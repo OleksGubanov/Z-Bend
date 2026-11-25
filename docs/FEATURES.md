@@ -46,10 +46,10 @@
 | F28 | Source Alignment Point | Дополнительные source anchors отложены; исходная опора Object Origin. |
 | F29 | Placement Offset | Утвержден при OFF и ON + Custom Length; в обычном ON не действует; знак еще открыт. |
 | F30 | Freeze Start / End | Утверждены независимые toggles и парный Vector 2D; Freeze допустим по всей области, включая арку; сохраняет продольную длину, не обеспечивает прямолинейность. При конфликте пропорционально ограничивать обе стороны. |
-| F31 | Snap Freeze | Утвержден один общий переключатель для Start/End; позиции из Finalized Flat Guide. |
-| F32 | Straight Start / End Margin | Утверждено: отсчет внутрь области изгиба; все плечо продолжает касательную новой границы. Внутренний остаток профиля неизменен, внешние точки и ориентация плеч могут меняться. Пропорциональный clamp с резервом 0.02 BU; side switches и Vector 2D. |
+| F31 | Snap Freeze | Один общий переключатель для Start/End; позиции из Finalized Flat Guide; общий Snap Rule. |
+| F32 | Straight Start / End Margin | Отсчет внутрь изгиба; плечо продолжает касательную новой границы, длина нового плеча = старая + замененная длина профиля. Внутренний остаток неизменен; пропорциональный clamp с резервом 0.02 BU. Side switches + Vector 2D. |
 | F33 | Snap Straights | Утвержден один общий переключатель для Start/End; позиции из Finalized Flat Guide. |
-| F34 | Snap Rule | Утверждены Previous / Nearest / Next. Точная конвенция направления и tie-break открыты. |
+| F34 | Snap Rule | Один глобальный Previous / Nearest / Next; Previous уменьшает, Next увеличивает запрошенное расстояние для обеих сторон. Tie-break открыт. |
 | F35 | Snap Source | Только Finalized Flat Guide; не вычислять независимые позиции базовых разрезов. |
 | F36 | Straight Snap Selection / Cut Index | Выбор по индексу исключен. Остаются расстояние и Snap. |
 | F37 | Fit Policy | Auto Fit / Strict / Extend Arms. Старые политики увеличивали плечи или ограничивали Freeze; в 5.0 не наследовались. |
@@ -68,18 +68,18 @@
 | F45 | Triangulate | Опционально; default OFF (интерпретация 25Б из сообщения автора). После Planar Supports. |
 | F46 | Triangulation Method | Утверждены Beauty / Symmetric / Symmetric Alternate; default Symmetric (интерпретация 25Б). |
 | F47 | Triangulation Scope | Утверждено All Faces, без меню выбора области. |
-| F48 | Cutter Padding / Envelope | Запас покрытия реальных поперечных границ; не толщина разреза. Ранее >=2% и >=0.01 BU. |
-| F49 | Cleanup generated geometry | Удаление cutter fragments; опциональное устранение лишь доказанно новых лишних collinear vertices/edges; не растворять исходные ребра. |
-| F50 | Merge / per-island | Локальная сшивка разреза, исторически обработка островов отдельно. Точные eps/selection открыты. |
+| F48 | Cutter Padding / Envelope | Утвержден Mesh Circle(3), N-Gon, FLOAT, запас max(2% максимального поперечного размера, 0.01 BU). Все углы Cutter Envelope должны находиться внутри треугольника. |
+| F49 | Cleanup generated geometry | Удалять только доказанные фрагменты cutter; не исправлять пользовательскую топологию. Точная идентификация открыта. |
+| F50 | Merge / per-island | Каждый исходный остров выбранного mesh отдельно; Merge внутри Repeat после Join, только вершины текущей плоскости, EPS=1e-6. |
 | F51 | Loose geometry | Деформация loose edges/points; их подразделение отдельно не было гарантировано. |
-| F52 | Validation / failure policy | Ранее area/provenance, orientation, Jacobian, raw fallback и island rollback. FINAL-R4 исключал silent rollback и скрытую смену solver. Новая политика открыта. |
+| F52 | Validation / failure policy | Best effort: завершать вычисление, не скрывать плохой результат, не возвращать raw fallback, не менять solver, не исправлять пользовательскую топологию. Только необходимые guards от заранее определимых опасных операций; конкретика открыта. |
 
 ## 5. UX, диагностика и сборка
 
 | ID | Функция | Историческое назначение |
 |---|---|---|
 | F53 | Debug View / Show Diagnostics | Краткие текстовые статусы внизу, точки направляющих вместо трубок, эффективные значения; developer-only. |
-| F54 | Debug Attributes | Сохранить только внутренние диагностические атрибуты для Spreadsheet при необходимости. |
+| F54 | Temporary Attributes | Named attributes разрешены с префиксом Z_Bend_; финальный Remove Named Attribute, Pattern Z_Bend_*. Коллизии имен/область очистки открыты. |
 | F55 | Preview / source and bent guides | Визуализация bounds и рабочих направляющих/точек; прежний auto-fit debug удален. |
 | F56 | Conditional controls | Неактивные параметры скрываются/отключаются без потери пользовательских значений. Панели по рабочим сценариям, а не внутреннему порядку. |
 | F57 | Generator layout | Semantic groups, frames, straight buses, local inputs, Bundles; Z Node Director как возможная независимая библиотека. |
@@ -99,6 +99,8 @@
 |---|---|---|
 | F60 | Custom Mesh Length | Утверждена опциональная ручная целевая длина при Stretching ON; Alignment/Placement Offset активны. При выходе за guide продолжать прямые плечи без обрезки. UI и формула открыты. |
 
+| F61 | Selective | Утвержден первый Boolean field input после Geometry, default True, FACE mask. Только выбранные faces участвуют во всех операциях и bounds. False сохраняется без обработки; границы между ветками, пустая маска и loose geometry требуют согласования. |
+
 ## 6.2. Подтвержденный архитектурный принцип
 
 Finalized Flat Guide — единственный источник координат основной нарезки. После расчета итоговой длины и mapping, mesh и направляющая находятся в едином пространстве. Сохранять соответствие сегментов Bent Guide; не строить независимый план базовых cuts. См. ARCHITECTURE A.6.
@@ -109,15 +111,15 @@ Finalized Flat Guide — единственный источник коорди�
 
 - Q01. Рабочие оси X=Length, Y=Depth, Z=Height, восстановление исходного смещения и отсутствие отдельного поворота плоскости подтверждены. Открыто: Blender 5.3, конкретная таблица осей и обратимое техническое преобразование. Вопрос 5 закрыт по размещению: Object Origin — начало guide по умолчанию; сохранять signed X/Y/Z, не центрировать по bounds; отдельные source anchors отложены. См. ARCHITECTURE A.3.
 - Q02. Утверждено: 5 исходных точек (Guide Start, Bend Start, Corner, Bend End, Guide End), Bevel центральной вершины с сохранением краев. Открыто: точное совмещение с точками 1/3, отрицательный Profile, асимметрия и вырожденные плечи. Считать направляющую единственным источником метрики.
-- Q03. Утвержден единый проектный EPS=1e-6 BU. Открыто: подтвердить Mesh Circle(3) + FLOAT, точную маску merge, способ очистки cutter и обработку отдельных островов. Внутренняя точность solver не задается этим контрактом автоматически.
+- Q03. Утверждены Mesh Circle(3) + FLOAT, запас покрытия 2%/0.01 BU, поостровная обработка и Merge только текущей плоскости внутри Repeat, EPS=1e-6. Открыта точная очистка cutter и проверка близких исходных вершин; внутреннюю точность solver EPS не переопределяет.
 - Q04. Design Bounds / Actual Bounds / Cutter Envelope подтверждены. Утверждено: выход по Y/Z расширяет только Cutter Envelope; по X — продолжение соответствующих прямых плеч без обрезки. Открыто: Preview, предупреждения и детали mapping хвостов.
 - Q05. Утверждены все три Size Mode, ручные парные Length Before/After, асимметрия фаски, собственная шкала Profile, оба Bend Mode (default Offset Bend), знак Curve Depth. Открыты: точное определение Radius при асимметрии и некруговом профиле, Bevel-алгоритм, пределы Segments и вырожденные случаи, Offset Clearance. Общее правило парных параметров см. ARCHITECTURE A.4.
 - Q06. Утверждены оба Stretching (default ON), Manual Mapping в обоих, Freeze во всей области и пропорциональный clamp max(финальная длина - 0.02, 0). Утверждено локальное перераспределение при OFF при сохранении суммарной длины. Открыты: точная математическая метрика Freeze в арке, необходимость ограничения также исходной длиной, формула распределения после Freeze. Утверждено разделение: Freeze сохраняет длину, Straight Margins — прямолинейность.
-- Q07. Утверждены tangent Straight Margins, резерв 0.02, Previous/Nearest/Next, общие Snap toggles отдельно для Freeze и Straights, отказ от индексов. Открыты метрика нового плеча, дискретная касательная, ациклический порядок Snap и финализации, tie-break.
+- Q07. Утверждены tangent Straight Margins, L_new=L_old+L_margin, резерв 0.02, глобальный Previous/Nearest/Next с направлением по величине расстояния, отдельные общие Snap toggles, отказ от индексов. Открыты окончательное подтверждение дискретной касательной, порядок Snap/финализации, tie-break.
 - Q08. Пять guide anchors и Placement Offset утверждены при OFF и ON + Custom Length; в обычном ON fit всего mesh на guide. Custom Mesh Length утверждена; при выходе за guide продолжать плечи. Открыты порядок mapping, ограничения вырожденных интервалов, взаимодействие с bounds и знак Offset. Source anchors отложены. Curve Depth утвержден, точные формулы открыты.
 - Q09. Утверждены оба Support Placement (default Planar), повторный вызов Triangle Slicer после deform для Planar, только Reference Guide и парные gaps. Открыты точные плоскости сечения, поведение невозможного support.
 - Q10. Утверждены равномерные Extra Cuts на сегмент всей guide, все три метода Triangulate и All Faces; default OFF/Symmetric (25Б интерпретировано из контекста). Открыты точная стадия extra cuts, хвосты и алгоритм симметричных диагоналей.
-- Q11. Нестандартные meshes: открытые, non-manifold, пересекающиеся острова, loose geometry. Realize Instances утвержден как переключатель Advanced; default и поведение OFF открыты. При ошибке — предупреждение, остановка или рассчитанный результат? Не возвращать raw молча. Какие временные технические атрибуты допустимы?
+- Q11. Утверждены Selective FACE Boolean mask default True, best-effort без исправления пользовательской топологии и скрытого fallback, внутренние Z_Bend_* attributes с одной очисткой Pattern. Открыты границы selection, пустая selection, loose geometry, Realize Instances default/OFF, коллизии имен и минимальные guards от опасных вычислений.
 - Q12. UI и дистрибуция: Bend/Mesh или иные панели, debug/preview, Z Node Director, новый модификатор или обновление, standalone .py / asset .blend / addon. Не назначать версию и лицензию без решения автора.
 
 Источники: предыдущие чаты, ZBend_3.3.1_RE.md (§6), ZBend_4.0.9_RE.md, сравнительный анализ 3.3.1/4.0.9, FINAL-R4 (§2, §10), аудит 5.0 и опыт 5.1. Полнота ограничена доступной историей и сохраненными документами.
