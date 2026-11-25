@@ -49,7 +49,7 @@
 | F31 | Snap Freeze | Один общий переключатель для Start/End; позиции из Finalized Flat Guide; общий Snap Rule. |
 | F32 | Straight Start / End Margin | Утверждены касательная внутреннего сохраненного сегмента в узле, L_new=L_old+L_margin, резерв 0.02 BU, side switches + Vector 2D. Mapping пересчитывается по новой guide; ненужные коллинеарные cuts исключаются, полностью прямой результат допустим (34А–В). |
 | F33 | Snap Straights | Утвержден один общий переключатель для Start/End; позиции из Finalized Flat Guide. |
-| F34 | Snap Rule | Один глобальный Previous / Nearest / Next; Previous уменьшает, Next увеличивает запрошенное расстояние для обеих сторон. 36Б: исключать недопустимые точки, при выходе за предел — последняя допустимая. Fallback, совместный выбор и tie-break открыты. |
+| F34 | Snap Rule | Один глобальный Previous / Nearest / Next; Previous уменьшает, Next увеличивает запрошенное расстояние для обеих сторон. 36Б: исключать недопустимые точки, при выходе за предел — последняя допустимая. 38В: при отсутствии кандидата в выбранном направлении использовать последнюю допустимую точку в обратном направлении. Полное отсутствие кандидатов, совместный выбор и tie-break открыты. |
 | F35 | Snap Source | Только Finalized Flat Guide; не вычислять независимые позиции базовых разрезов. |
 | F36 | Straight Snap Selection / Cut Index | Выбор по индексу исключен. Остаются расстояние и Snap. |
 | F37 | Fit Policy | Auto Fit / Strict / Extend Arms. Старые политики увеличивали плечи или ограничивали Freeze; в 5.0 не наследовались. |
@@ -63,7 +63,7 @@
 | F40 | Support Placement | Оба режима утверждены. Follow Profile — cut до deform; Planar (default) — плоское сечение после deform тем же Triangle Slicer. |
 | F41 | Support Gap | Парный Vector 2D; Y=0 наследует X, side switches определяют активность. |
 | F42 | Support Gap Origin | Только Reference Guide. Mesh Boundary и отдельное меню исключены. |
-| F43 | Extra Cuts | Равномерные cuts после Straight Margins на окончательных сегментах только внутри guide и там, где происходит деформация; вне guide исключены. Критерий деформируемого участка открыт. |
+| F43 | Extra Cuts | Равномерные cuts после Straight Margins на окончательных сегментах только внутри guide и там, где происходит деформация; вне guide исключены. 39А: изгиб и растянутые/сжатые плечи; прямые без деформации исключены. Пограничный случай OFF + Manual Mapping открыт. |
 | F44 | Geometry Tolerance | Исторический адаптивный критерий не нужен для утвержденного равномерного Extra Cuts. |
 | F45 | Triangulate | Опционально; default OFF (интерпретация 25Б из сообщения автора). После Planar Supports. |
 | F46 | Triangulation Method | Утверждены Beauty / Symmetric / Symmetric Alternate; default Symmetric (интерпретация 25Б). |
@@ -98,6 +98,7 @@
 | ID | Функция | Статус |
 |---|---|---|
 | F60 | Custom Mesh Length | Утверждена опциональная ручная целевая длина при Stretching ON; Alignment/Placement Offset активны. При выходе за guide продолжать прямые плечи без обрезки. UI и формула открыты. |
+| F61 | Snap Freeze to Extra Cuts (рабочее название) | Advanced Boolean, управляет включением дополнительных точек в кандидаты Snap Freeze (38Б); default и окончательное название открыты. |
 
 | F61 | Selective | Первый Boolean field после Geometry, FACE mask default True. Только True участвует во всех расчетах и обработке. False неизменна, Join без автоматического Merge; вся маска False — возврат исходного входа без вычислений. Loose geometry неизменна и исключена из bounds. |
 
@@ -115,10 +116,10 @@ Finalized Flat Guide — единственный источник коорди�
 - Q04. Design Bounds / Actual Bounds / Cutter Envelope подтверждены. Утверждено: выход по Y/Z расширяет только Cutter Envelope; по X — продолжение соответствующих прямых плеч без обрезки. Открыто: Preview, предупреждения и детали mapping хвостов.
 - Q05. Утверждены все три Size Mode, ручные парные Length Before/After, асимметрия фаски, собственная шкала Profile, оба Bend Mode (default Offset Bend), знак Curve Depth. Открыты: точное определение Radius при асимметрии и некруговом профиле, Bevel-алгоритм, пределы Segments и вырожденные случаи, Offset Clearance. Общее правило парных параметров см. ARCHITECTURE A.4.
 - Q06. Утверждены оба Stretching (default ON), Manual Mapping в обоих, Freeze во всей области и пропорциональный clamp max(min(sourceLength,targetLength) - 0.02, 0). Утверждено локальное перераспределение при OFF при сохранении суммарной длины. Открыты: точная математическая метрика Freeze в арке, формула распределения после Freeze. Утверждено разделение: Freeze сохраняет длину, Straight Margins — прямолинейность.
-- Q07. Утверждены tangent Straight Margins, направление внутреннего сегмента (26Б), L_new=L_old+L_margin, резерв 0.02, глобальный Previous/Nearest/Next, отдельные общие Snap toggles, отказ от индексов. Mapping по новой guide и правило необходимых cuts утверждены (O01 закрыт). 36Б: фильтрация недопустимых точек утверждена. Открыты порядок Snap/финализации, совместный выбор, fallback и tie-break.
+- Q07. Утверждены tangent Straight Margins, направление внутреннего сегмента (26Б), L_new=L_old+L_margin, резерв 0.02, глобальный Previous/Nearest/Next, отдельные общие Snap toggles, отказ от индексов. Mapping по новой guide и правило необходимых cuts утверждены (O01 закрыт). 36Б: фильтрация недопустимых точек утверждена. 38В: сохранять Snap при наличии допустимого кандидата. Открыты порядок Snap/финализации, совместный выбор, fallback при отсутствии всех кандидатов и tie-break.
 - Q08. Пять guide anchors и Placement Offset утверждены при OFF и ON + Custom Length; в обычном ON fit всего mesh на guide. Custom Mesh Length утверждена; при выходе за guide продолжать плечи. Открыты порядок mapping, ограничения вырожденных интервалов, взаимодействие с bounds и знак Offset. Source anchors отложены. Curve Depth утвержден, точные формулы открыты.
 - Q09. Утверждены оба Support Placement (default Planar), повторный вызов Triangle Slicer после deform для Planar, только Reference Guide и парные gaps. Открыты точные плоскости сечения, поведение невозможного support.
-- Q10. Утверждены равномерные Extra Cuts после Straight Margins только внутри guide и на деформируемых участках, все три метода Triangulate и All Faces; default OFF/Symmetric (25Б интерпретировано из контекста). Открыты точный критерий деформируемого участка, взаимодействие со Snap и алгоритм симметричных диагоналей.
+- Q10. Утверждены равномерные Extra Cuts после Straight Margins только внутри guide и на деформируемых участках, все три метода Triangulate и All Faces; default OFF/Symmetric (25Б интерпретировано из контекста). 39А: область изгиба и растянутые/сжатые плечи, без недеформируемых прямых. Открыты OFF + Manual Mapping, порядок Extra Cuts/Snap Freeze и алгоритм симметричных диагоналей.
 - Q11. Утверждены Selective, разъединение True/False без weld, пустая selection возвращает вход, best effort, зарезервированный namespace Z_Bend_* с примечанием. Loose geometry и Realize Instances default OFF/порядок утверждены. Открыты минимальные guards и другие неподдерживаемые компоненты.
 - Q12. Утверждены Mirror Input X/Y/Z до bounds, без Mirror Output, 6 Preview modes в Advanced с mesh + points и регулируемым размером. Открыты UI layout, Preview defaults/Render/Apply, Debug, Z Node Director, lifecycle, формат поставки, версия и лицензия.
 
