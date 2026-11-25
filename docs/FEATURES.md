@@ -9,10 +9,10 @@
 | F01 | Bend Axis X/Y/Z | Продольная ось исходного меша, перевод в каноническое пространство. |
 | F02 | Bend Plane / Depth Vector | Отдельный пользовательский параметр поворота плоскости отклонен автором. Ориентация через Bend Axis, Angle, Invert Bend; внутренняя таблица осей еще открыта. |
 | F03 | Invert Bend | Перевернуть сторону изгиба, не отражая сам входной меш. |
-| F04 | Mirror Input + Mirror Axis | Отразить входной меш до расчета, исправить winding через Flip Faces. |
-| F05 | Mirror Output | Старый отдельный выходной mirror; исключен в FINAL-R4, не возвращать автоматически. |
+| F04 | Mirror Input | Утверждены три независимых Boolean X/Y/Z; отражение выбранного mesh относительно Object Origin до bounds, коррекция winding при нечетном числе осей. |
+| F05 | Mirror Output | Окончательно исключен (32Г). |
 | F06 | Auto/Custom Bounds, Min/Max | Единая design-коробка для разных модулей; не обрезает меш. |
-| F07 | Preview Bounds | Исходный меш с выбранными границами во viewport, без влияния на render. Перед Apply отключить. |
+| F07 | Preview Bounds | Утвержден в общем меню Preview (33). Поведение Render/Apply еще согласовать. |
 | F08 | Origin Anchor | Размещение результата относительно origin: Start/Center/End/Corner. |
 | F09 | Mesh Offset | Финальная локальная трансляция, независимая от mapping. |
 | F10 | Curve Depth / Depth Origin | Curve Depth утвержден: позволяет сместить опорную линию по глубине и менять форму изгиба (в т.ч. расширять профиль). Утверждены default 0, положительный знак расширяет профиль, отрицательный сужает; точные формулы открыты. |
@@ -79,8 +79,8 @@
 | ID | Функция | Историческое назначение |
 |---|---|---|
 | F53 | Debug View / Show Diagnostics | Краткие текстовые статусы внизу, точки направляющих вместо трубок, эффективные значения; developer-only. |
-| F54 | Temporary Attributes | Named attributes разрешены с префиксом Z_Bend_; финальный Remove Named Attribute, Pattern Z_Bend_*. Коллизии имен/область очистки открыты. |
-| F55 | Preview / source and bent guides | Визуализация bounds и рабочих направляющих/точек; прежний auto-fit debug удален. |
+| F54 | Temporary Attributes | Зарезервированный префикс Z_Bend_; примечание в модификаторе; Remove Named Attribute Pattern Z_Bend_* только для обработанной ветки. |
+| F55 | Preview | Result / Bounds / Bent Guide / Finalized Flat Guide / Prepared Mesh / Sliced Mesh, одно меню Advanced. Guides: mesh + Mesh to Points + Join, регулируемый размер точек. |
 | F56 | Conditional controls | Неактивные параметры скрываются/отключаются без потери пользовательских значений. Панели по рабочим сценариям, а не внутреннему порядку. |
 | F57 | Generator layout | Semantic groups, frames, straight buses, local inputs, Bundles; Z Node Director как возможная независимая библиотека. |
 | F58 | Install lifecycle | Новая независимая группа на запуск против старого upgrade/reuse; формат доставки и миграция открыты. |
@@ -99,7 +99,7 @@
 |---|---|---|
 | F60 | Custom Mesh Length | Утверждена опциональная ручная целевая длина при Stretching ON; Alignment/Placement Offset активны. При выходе за guide продолжать прямые плечи без обрезки. UI и формула открыты. |
 
-| F61 | Selective | Утвержден первый Boolean field input после Geometry, default True, FACE mask. Только выбранные faces участвуют во всех операциях и bounds. False сохраняется без обработки; границы между ветками, пустая маска и loose geometry требуют согласования. |
+| F61 | Selective | Первый Boolean field после Geometry, FACE mask default True. Только True участвует во всех расчетах и обработке. False неизменна, Join без автоматического Merge; вся маска False — возврат исходного входа без вычислений. Loose geometry открыта. |
 
 ## 6.2. Подтвержденный архитектурный принцип
 
@@ -119,7 +119,7 @@ Finalized Flat Guide — единственный источник коорди�
 - Q08. Пять guide anchors и Placement Offset утверждены при OFF и ON + Custom Length; в обычном ON fit всего mesh на guide. Custom Mesh Length утверждена; при выходе за guide продолжать плечи. Открыты порядок mapping, ограничения вырожденных интервалов, взаимодействие с bounds и знак Offset. Source anchors отложены. Curve Depth утвержден, точные формулы открыты.
 - Q09. Утверждены оба Support Placement (default Planar), повторный вызов Triangle Slicer после deform для Planar, только Reference Guide и парные gaps. Открыты точные плоскости сечения, поведение невозможного support.
 - Q10. Утверждены равномерные Extra Cuts на сегмент всей guide, все три метода Triangulate и All Faces; default OFF/Symmetric (25Б интерпретировано из контекста). Открыты точная стадия extra cuts, хвосты и алгоритм симметричных диагоналей.
-- Q11. Утверждены Selective FACE Boolean mask default True, best-effort без исправления пользовательской топологии и скрытого fallback, внутренние Z_Bend_* attributes с одной очисткой Pattern. Подтверждено: не исправлять последствия странного выбора полигонов. Открыты границы selection, пустая selection, loose geometry, Realize Instances default/OFF, коллизии имен и минимальные guards от опасных вычислений; вопросы 31–33 отложены (OPEN_QUESTIONS).
-- Q12. UI и дистрибуция: Bend/Mesh или иные панели, debug/preview, Z Node Director, новый модификатор или обновление, standalone .py / asset .blend / addon. Не назначать версию и лицензию без решения автора.
+- Q11. Утверждены Selective, разъединение True/False без weld, пустая selection возвращает вход, best effort, зарезервированный namespace Z_Bend_* с примечанием. Открыты loose geometry, Realize Instances default/OFF и минимальные guards.
+- Q12. Утверждены Mirror Input X/Y/Z до bounds, без Mirror Output, 6 Preview modes в Advanced с mesh + points и регулируемым размером. Открыты UI layout, Preview defaults/Render/Apply, Debug, Z Node Director, lifecycle, формат поставки, версия и лицензия.
 
 Источники: предыдущие чаты, ZBend_3.3.1_RE.md (§6), ZBend_4.0.9_RE.md, сравнительный анализ 3.3.1/4.0.9, FINAL-R4 (§2, §10), аудит 5.0 и опыт 5.1. Полнота ограничена доступной историей и сохраненными документами.
