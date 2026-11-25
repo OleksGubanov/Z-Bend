@@ -49,10 +49,10 @@ Realize Instances default OFF; ON до FACE selection и bounds, OFF пропу�
 |---|---|---|---|---|
 | D01 Decode | Public sockets → effective values | R03 pair convention, side toggles | R02–R11.1 | Семантика частично утверждена; полный socket manifest открыт |
 | D02 Selective | Geometry + FACE mask → True/False | Realize Instances, empty selection, loose geometry | R02, R11 | Порядок и loose geometry утверждены; прочие компоненты открыты |
-| D03 Prepare Source | True → mirror + Flip Faces при нечетном числе осей, reversible axes, bounds | D02, Object Origin, custom bounds | R02 | Поведение утверждено; axis table, transforms открыты |
+| D03 Prepare Source | True → mirror + Flip Faces при нечетном числе осей, reversible axes, bounds | D02, Object Origin, custom bounds | R02 | Поведение и axis table утверждены; точное преобразование и round-trip открыты |
 | D04 Bent Guide | Angle, length pair, size, profile, segments, depth → ordered mesh guide | D01, D03 | R04 | Size Mode/Radius, отражение Profile, нулевые плечи, равные сегменты N>=3 кроме ±1, опциональные Preserve Symmetry / End Alignment / Optimize Cuts утверждены по принципам; 41В.4 допускает неравные сегменты при несовместимости; UI/взаимодействие опций согласованы; точный Bevel и плавное распределение направлений открыты |
 | D05 Flat Guide | Bent Guide → cumulative arc lengths and segment correspondence | D04 | R05 | Принцип утвержден; degeneracy handling открыт |
-| D06 Resolve shape & mapping | guides + source metrics + Straights/Freeze/Snap/Length/Placement → finalized pair + prepared mesh | D03–D05 | R05–R08 | Mapping после Margins утвержден; точная математика и ациклический порядок открыты |
+| D06 Resolve shape & mapping | guides + source metrics + Straights/Freeze/Snap/Length/Placement → finalized pair + prepared mesh | D03–D05 | R05–R08 | Mapping после Margins и ациклический порядок утверждены; точная математика открыта |
 | D07 Cut Plan | Finalized Flat Guide + Extra Cuts + Follow Profile → unique cut positions | D06 | R07–R10 | Единый источник и правило обязательного cut утверждены; точный алгоритм открыт |
 | D08 Triangle Slicer | Prepared mesh + cut plan + envelope → sliced mesh | D03, D07, island separation | R10 | FLOAT + two booleans + local merge утверждены; provenance/fixtures открыты |
 | D09 Deform Mesh | Sliced mesh + finalized guide correspondence → bent mesh | D06, D08 | R04, R05 | Точные формулы Uniform Fillet/Offset Bend открыты |
@@ -85,4 +85,6 @@ Realize Instances default OFF; ON до FACE selection и bounds, OFF пропу�
 Все этапы после G2 — будущие, код еще не начат. Точная методика тестирования, число fixtures и релизный процесс согласуются отдельно.
 
 ## 5. Точка продолжения
+Контрольный снимок после раунда 17: [Pit Stop №1](PIT_STOP_01.md).
+
 Раунд 17 завершен: F63–F65 согласованы, два независимых End Alignment, Optimize Cuts сохраняет ушки. Следующий блок — Offset Bend, Uniform Fillet, Curve Depth; точная математика Bent Guide и оставшиеся O05. Новые вопросы записывать до отправки и согласовывать по AGENTS.md. Пропущенный вопрос с однозначной рекомендацией при ответе на раунд считается принятым; не закрывать прежние вопросы задним числом.
