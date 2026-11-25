@@ -35,13 +35,13 @@ flowchart TD
     BG --> DF
     DF --> PS[Planar Supports]
     PS --> T[Triangulate]
-    T --> O[Cleanup + restore coordinates]
+    T --> O[Restore / final cleanup position TBD]
     O --> J[Join without weld]
     U --> J
     J --> R[Result]
 ```
 
-Realize Instances default OFF; ON до FACE selection и bounds, OFF пропускает instances. Loose vertices/edges без faces неизменны и исключены из bounds. При полностью False расчет выбранной ветки не требуется, Result возвращает исходный вход. Preview выбирает согласованные промежуточные представления в Advanced; их координаты, Render/Apply и исключение ненужных вычислений еще согласовать. Straight Margins, Freeze, Snap, Extra Cuts, Alignment и Custom Length входят в совместный блок Resolve shape and mapping — порядок внутри утвержден в 38А: Bent/Flat Guide → Straight Margins + Snap → Length/Placement/предварительный Mapping → Extra Cuts Candidates (при включенном Snap to Extra Cuts) → Freeze + Snap и окончательный Mapping → Finalization → Cut Plan. Follow Profile входит в Cut Plan, Planar использует тот же Slicer после deformation. Не строить второй независимый базовый Cut Plan.
+Realize Instances default OFF; ON до FACE selection и bounds, OFF пропускает instances. Loose vertices/edges без faces неизменны и исключены из bounds. При полностью False расчет выбранной ветки не требуется, Result возвращает исходный вход. Preview выбирает согласованные промежуточные представления в Advanced; default Result; выбранный Preview — выход (Render/Apply warning), координаты и исключение ненужных вычислений еще согласовать. Straight Margins, Freeze, Snap, Extra Cuts, Alignment и Custom Length входят в совместный блок Resolve shape and mapping — порядок внутри утвержден в 38А: Bent/Flat Guide → Straight Margins + Snap → Length/Placement/предварительный Mapping → Extra Cuts Candidates (при включенном Snap to Extra Cuts) → Freeze + Snap и окончательный Mapping → Finalization → Cut Plan. Follow Profile входит в Cut Plan, Planar использует тот же Slicer после deformation. Не строить второй независимый базовый Cut Plan.
 
 ## 2. Карта блоков
 
@@ -55,11 +55,11 @@ Realize Instances default OFF; ON до FACE selection и bounds, OFF пропу�
 | D06 Resolve shape & mapping | guides + source metrics + Straights/Freeze/Snap/Length/Placement → finalized pair + prepared mesh | D03–D05 | R05–R08 | Mapping после Margins и ациклический порядок утверждены; точная математика открыта |
 | D07 Cut Plan | Finalized Flat Guide + Extra Cuts + Follow Profile → unique cut positions | D06 | R07–R10 | Единый источник и правило обязательного cut утверждены; точный алгоритм открыт |
 | D08 Triangle Slicer | Prepared mesh + cut plan + envelope → sliced mesh | D03, D07, island separation | R10 | FLOAT + two booleans + local merge утверждены; provenance/fixtures открыты |
-| D09 Deform Mesh | Sliced mesh + finalized guide correspondence → bent mesh | D06, D08 | R04, R05 | Точные формулы Uniform Fillet/Offset Bend открыты |
-| D10 Planar Supports | Deformed mesh + reference guide → final support planes | D09, D08 reusable | R09, R10 | Режим утвержден; направление/невозможные случаи открыты |
+| D09 Deform Mesh | Sliced mesh + finalized guide correspondence → bent mesh | D06, D08 | R04, R05 | 43 A: offset line intersections; 44 B: central guide + section transfer; точные формулы и отличие режимов открыты |
+| D10 Planar Supports | Deformed mesh + reference guide → final support planes | D09, D08 reusable | R09, R10 | 59/61 A: gap к плечу, plane перпендикулярна плечу; невозможные случаи 60 D |
 | D11 Triangulate | Selected result → optionally triangulated faces | D10 | R11 | Методы/область утверждены; symmetric algorithm открыт |
-| D12 Finish | Selected result → cleanup, coordinate restore, Join False | D02, D03, D11 | R02, R11 | Принцип утвержден; cleanup ordering открыт |
-| D13 Preview / UI | Intermediate outputs + menu + point size → diagnostic geometry | D03–D12 | R11.1 | Режимы утверждены; defaults/render/apply/layout открыты |
+| D12 Finish | Selected result → cleanup, coordinate restore, Join False | D02, D03, D11 | R02, R11 | 67 C: cleanup в самом конце; Group Output/Join/Preview уточнить, False неизменна |
+| D13 Preview / UI | Intermediate outputs + menu + point size → diagnostic geometry | D03–D12 | R11.1 | 68–70 A: Result default, выход Preview в Render/Apply с предупреждением; manifest/layout открыты |
 
 ## 3. Ключевые зависимости и инварианты
 
@@ -85,6 +85,4 @@ Realize Instances default OFF; ON до FACE selection и bounds, OFF пропу�
 Все этапы после G2 — будущие, код еще не начат. Точная методика тестирования, число fixtures и релизный процесс согласуются отдельно.
 
 ## 5. Точка продолжения
-Контрольный снимок после раунда 17: [Pit Stop №1](PIT_STOP_01.md).
-
-Раунд 17 завершен: F63–F65 согласованы, два независимых End Alignment, Optimize Cuts сохраняет ушки. Следующий блок — Offset Bend, Uniform Fillet, Curve Depth; точная математика Bent Guide и оставшиеся O05. Новые вопросы записывать до отправки и согласовывать по AGENTS.md. Пропущенный вопрос с однозначной рекомендацией при ответе на раунд считается принятым; не закрывать прежние вопросы задним числом.
+[Pit Stop №1](PIT_STOP_01.md) — исторический снимок. Раунд 18 завершен: 24 направления согласованы, 9 D. Следующий этап — [REMAINING_POOL](REMAINING_POOL.md), сначала форма/деформация (48, 44.1, 47.1, M02/M03), затем bounds/mapping, topology, интерфейс/генератор, приемка. Поставка только Python script, возможный отдельный оркестратор addon/repo, решение о зависимости открыто. Код не начат. Новые вопросы заранее записывать по AGENTS.md.
