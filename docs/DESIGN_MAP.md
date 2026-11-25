@@ -50,7 +50,7 @@ Realize Instances default OFF; ON до FACE selection и bounds, OFF пропу�
 | D01 Decode | Public sockets → effective values | R03 pair convention, side toggles | R02–R11.1 | Семантика частично утверждена; полный socket manifest открыт |
 | D02 Selective | Geometry + FACE mask → True/False | Realize Instances, empty selection, loose geometry | R02, R11 | Порядок и loose geometry утверждены; прочие компоненты открыты |
 | D03 Prepare Source | True → mirror + Flip Faces при нечетном числе осей, reversible axes, bounds | D02, Object Origin, custom bounds | R02 | Поведение утверждено; axis table, transforms открыты |
-| D04 Bent Guide | Angle, length pair, size, profile, segments, depth → ordered mesh guide | D01, D03 | R04 | Size Mode/Radius, отражение Profile, нулевые плечи утверждены по принципам; точные Bevel, равные сегменты и краевые случаи открыты |
+| D04 Bent Guide | Angle, length pair, size, profile, segments, depth → ordered mesh guide | D01, D03 | R04 | Size Mode/Radius, отражение Profile, нулевые плечи, равные сегменты N>=3 кроме ±1, стыковка и Optimize Cuts утверждены по принципам; точные Bevel и несовместимые ограничения открыты |
 | D05 Flat Guide | Bent Guide → cumulative arc lengths and segment correspondence | D04 | R05 | Принцип утвержден; degeneracy handling открыт |
 | D06 Resolve shape & mapping | guides + source metrics + Straights/Freeze/Snap/Length/Placement → finalized pair + prepared mesh | D03–D05 | R05–R08 | Mapping после Margins утвержден; точная математика и ациклический порядок открыты |
 | D07 Cut Plan | Finalized Flat Guide + Extra Cuts + Follow Profile → unique cut positions | D06 | R07–R10 | Единый источник и правило обязательного cut утверждены; точный алгоритм открыт |
@@ -86,4 +86,4 @@ Realize Instances default OFF; ON до FACE selection и bounds, OFF пропу�
 
 ## 5. Точка продолжения
 
-Раунд 38–39 закрыт по принципам; точная метрика совместного выбора Snap и математическая реализация остаются в O05. 40А–42А подтверждены по основным принципам, 41В и 42Б уточнены автором. Следующий раунд 41В.1–3, 42Б.1–2, 42А.1: разрешимость выравнивания концов, ограничение setback, крайние profile/segments; записано в QUESTIONNAIRE. Новые вопросы сначала записывать в QUESTIONNAIRE, затем отправлять автору.
+Раунд 38–39 закрыт по принципам; точная метрика совместного выбора Snap и математическая реализация остаются в O05. 40А–42А подтверждены по основным принципам, 41В и 42Б уточнены автором. Раунд 15: N>=3 равные длины кроме ±1, плавное выравнивание концов, N<=2 без увеличения N; приоритет стыковки и Optimize Cuts утверждены по принципам. Следующий раунд 16: 41В.1 повтор (clamp), 41В.4–5 (несовместимые ограничения и торцы), 42Б.3–4 (UI/default и Profile=0). Записано в QUESTIONNAIRE. Новые вопросы сначала записывать в QUESTIONNAIRE, затем отправлять автору.
