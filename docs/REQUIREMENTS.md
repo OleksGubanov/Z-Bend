@@ -83,7 +83,7 @@
 - Для guide отображать обычный mesh с ребрами и дополнительно Mesh to Points по вершинам, объединенные Join Geometry; размер точек настраиваемый. Без трубок и других объемных оболочек. Точный default, диапазон размера, видимость controls, поведение Preview при Render/Apply еще открыты.
 
 ## R12. Порядок работ (проект, не финальная схема GN)
-Decode User Inputs → Prepare Source / Realize (optional) / Selective → Build Bent Guide → Flat Guide → Resolve Mapping / Finalize Flat Guide → Build Cut Plan → Triangle Slicer → Deform Mesh → Planar Supports → Triangulate → Finish.
+Decode User Inputs → Realize (optional) → Selective → Prepare Source → Build Bent Guide → Flat Guide → Resolve Mapping / Finalize Flat Guide → Build Cut Plan → Triangle Slicer → Deform Mesh → Planar Supports → Triangulate → Finish.
 Straights влияют на guide, Freeze на mapping; Follow Profile до deform. Утвержденный порядок внутреннего блока (38А): Bent/Flat Guide → Straight Margins + Snap → Length/Placement/предварительный Mapping → Extra Cuts Candidates (при включенном Snap to Extra Cuts) → Freeze + Snap и окончательный Mapping → Finalization → Cut Plan. Snap Straights по основным точкам до спрямления. При включенном Snap to Extra Cuts использовать предварительные точки той же guide без нарезки меша; после Freeze исключить ненужные дополнительные cuts. Точки привязки на целевой guide не смещать при финальном Mapping. Точная математика этапов остается открыта.
 
 ## R13. Критерии завершения спецификации
