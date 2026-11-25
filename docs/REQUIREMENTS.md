@@ -9,10 +9,11 @@
 - Blender 5.3 — рабочий ориентир документации, формальное подтверждение версии открыто. Не писать генератор до утверждения спецификации.
 
 ## R02. Вход, выбор геометрии, рабочее пространство
-- Первый пользовательский input после Geometry — Boolean field Selection (Selective), default True; оценка FACE domain. Только True участвует во всех расчетах и изменениях, включая bounds, triangulation, supports, islands. False игнорируется и не изменяется. Не чинить последствия неправильной маски автоматически. Конкретные правила границ, пустой selection, loose geometry — открыты.
+- Первый пользовательский input после Geometry — Boolean field Selection (Selective), default True; оценка FACE domain. Только True участвует во всех расчетах и изменениях, включая bounds, triangulation, supports, islands. False игнорируется и не изменяется. Не чинить последствия неправильной маски автоматически. Разделение общих границ True/False допускается; автоматический Merge между ветками запрещен. При полностью False возвращать исходную геометрию без обработки. Loose geometry и порядок Realize Instances открыты.
 - Канонические оси: X Length, Y Depth, Z Height. Управление Bend Axis, signed Angle и Invert Bend, без отдельного поворота плоскости.
 - По умолчанию Guide Start в Object Origin. Сохранять исходные signed X/Y/Z offsets, не центрировать по bounds. Независимые Source Anchors / Length-Depth-Height Reference отложены.
 - Обратимое техническое преобразование координат должно возвращать результат в исходное локальное пространство; предлагаемая реализация T и T^-1, а не повторное применение Object Mode transforms. При временном переносе переносить все референсы согласованно.
+- Mirror Input: три независимых Boolean X/Y/Z, допускаются любые комбинации; отражать только выбранную геометрию относительно Object Origin до расчета bounds. Отдельный Mirror Output исключен. Сохранять корректный winding: при нечетном количестве отражений необходима коррекция ориентации faces (техническое следствие, реализация открыта).
 - Realize Instances — опциональный toggle в Advanced в конце интерфейса; default и точное место относительно FACE mask открыты.
 - Design Bounds (auto/custom) задают расчетные размеры; Actual Bounds описывают выбранный mesh; Cutter Envelope обеспечивает покрытие. Выход за custom bounds по Y/Z расширяет только envelope, по X продолжает плечи. Не обрезать геометрию.
 
@@ -68,9 +69,13 @@
 
 ## R11. Выход, атрибуты, ошибки
 - Triangulate опционально после деформации и Planar Supports: All Faces выбранной ветки; Beauty / Symmetric / Symmetric Alternate. Default OFF / Symmetric (интерпретация ответа 25Б, отмеченная в истории).
-- Named temporary attributes разрешены с префиксом Z_Bend_; финальный Remove Named Attribute в Pattern режиме Z_Bend_*. Коллизии имен и область очистки еще согласовать.
+- Named temporary attributes разрешены с префиксом Z_Bend_; финальный Remove Named Attribute в Pattern режиме Z_Bend_*. Префикс Z_Bend_ зарезервирован, предупреждение в примечании модификатора; пользователь не должен использовать его для постоянных атрибутов. Очистка не должна менять False ветку; точное место cleanup согласовать.
 - Best effort: не останавливать вычисления из-за предположения о некорректной топологии, не возвращать скрыто исходный mesh, не менять solver, не исправлять исходную топологию. Пользователь видит реальный результат, даже неправильный. Предотвращать заранее определимые опасные состояния графа; конкретные guards открыты. GN не гарантирует отсутствие native crashes.
-- False ветка не изменяется; точная стратегия объединения границ открыта. Восстановить исходное локальное пространство.
+- False ветка не изменяется; Join без автоматической сшивки границ. Восстановить исходное локальное пространство.
+
+## R11.1. Preview
+- Один Menu Input в Advanced: Result / Bounds / Bent Guide / Flat Guide (финализированная) / Prepared Mesh / Sliced Mesh. Все шесть утверждены.
+- Для guide отображать обычный mesh с ребрами и дополнительно Mesh to Points по вершинам, объединенные Join Geometry; размер точек настраиваемый. Без трубок и других объемных оболочек. Точный default, диапазон размера, видимость controls, поведение Preview при Render/Apply еще открыты.
 
 ## R12. Порядок работ (проект, не финальная схема GN)
 Decode User Inputs → Prepare Source / Selective → Build Bent Guide → Flat Guide → Resolve Mapping / Finalize Flat Guide → Build Cut Plan → Triangle Slicer → Deform Mesh → Planar Supports → Triangulate → Finish.
