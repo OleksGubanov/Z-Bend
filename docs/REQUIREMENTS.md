@@ -37,7 +37,7 @@
 ## R05. Flat Guide, длина и размещение
 - Выпрямить Bent Guide по накопленным фактическим длинам ребер. Сохранить однозначное соответствие точек и сегментов.
 - Stretching default ON; режимы длины:
-  - ON + Auto: длина полного guide; Alignment/Placement Offset не действуют.
+  - ON + Auto Length: целевая длина полного guide; Alignment/Placement Offset не действуют. Для расчетного source interval Auto Bounds использует Actual, Custom Bounds — Design (52 A); выходящие за Design Bounds части продолжаются вдоль плеч, не обрезаются.
   - ON + Custom Mesh Length: заданная целевая длина на reference guide; Alignment/Placement активны.
   - OFF: исходная общая длина на reference guide; Alignment/Placement активны.
 - Guide Alignment: Guide Start / Bend Start / Bend Middle / Bend End / Guide End; Placement Offset продольный. Источник по умолчанию Object Origin; 56 A: положительный offset к Guide End; точная регистрация открыта.
@@ -74,7 +74,7 @@
 
 ## R11. Выход, атрибуты, ошибки
 - Triangulate опционально после деформации и Planar Supports: All Faces выбранной ветки; Beauty / Symmetric / Symmetric Alternate. Default OFF / Symmetric (явно подтверждено 65 A).
-- Named temporary attributes разрешены с префиксом Z_Bend_; финальный Remove Named Attribute в Pattern режиме Z_Bend_*. Префикс Z_Bend_ зарезервирован, предупреждение в примечании модификатора; пользователь не должен использовать его для постоянных атрибутов. Очистка не должна менять False ветку; точное место cleanup согласовать.
+- Named temporary attributes разрешены с префиксом Z_Bend_; финальный Remove Named Attribute в Pattern режиме Z_Bend_*. Префикс Z_Bend_ зарезервирован, предупреждение в примечании модификатора; пользователь не должен использовать его для постоянных атрибутов. Очистка в самом конце (67 C), не должна менять False ветку; точное место относительно Group Output/Join/Preview согласовать (67.1).
 - Best effort: не останавливать вычисления из-за предположения о некорректной топологии, не возвращать скрыто исходный mesh, не менять solver, не исправлять исходную топологию. Пользователь видит реальный результат, даже неправильный. Предотвращать заранее определимые опасные состояния графа; конкретные guards открыты. GN не гарантирует отсутствие native crashes.
 - False ветка не изменяется; Join без автоматической сшивки границ. Восстановить исходное локальное пространство.
 
