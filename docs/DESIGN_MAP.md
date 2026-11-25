@@ -47,7 +47,7 @@ flowchart TD
 |---|---|---|---|---|
 | D01 Decode | Public sockets → effective values | R03 pair convention, side toggles | R02–R11.1 | Семантика частично утверждена; полный socket manifest открыт |
 | D02 Selective | Geometry + FACE mask → True/False | Realize Instances, empty selection, loose geometry | R02, R11 | Основное утверждено, порядок компонентов открыт |
-| D03 Prepare Source | True → mirror, reversible axes, bounds | D02, Object Origin, custom bounds | R02 | Поведение утверждено; axis table, transforms открыты |
+| D03 Prepare Source | True → mirror + Flip Faces при нечетном числе осей, reversible axes, bounds | D02, Object Origin, custom bounds | R02 | Поведение утверждено; axis table, transforms открыты |
 | D04 Bent Guide | Angle, length pair, size, profile, segments, depth → ordered mesh guide | D01, D03 | R04 | Варианты утверждены; математика Bevel/Radius/Profile открыта |
 | D05 Flat Guide | Bent Guide → cumulative arc lengths and segment correspondence | D04 | R05 | Принцип утвержден; degeneracy handling открыт |
 | D06 Resolve shape & mapping | guides + source metrics + Straights/Freeze/Snap/Length/Placement → finalized pair + prepared mesh | D03–D05 | R05–R08 | Критический открытый блок; O01 и ациклический порядок |
