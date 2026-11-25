@@ -38,28 +38,28 @@
 
 | ID | Функция | Историческое назначение |
 |---|---|---|
-| F23 | Stretching | Автоматическое распределение длины source между плечами и изгибом. OFF — сохранение длины на reference guide, не обязательно на всех слоях. |
-| F24 | Manual Mapping | Переключение автоматического распределения в ручное. |
+| F23 | Stretching | Оба режима утверждены, default ON. OFF — исходная суммарная длина на reference guide; взаимодействие с ручным распределением уточняется. |
+| F24 | Manual Mapping | Утвержден для обоих режимов Stretching; прежние версии выключали в OFF. |
 | F25 | Manual Bend Width | Ширина исходной полосы, отводимой под изгиб; не радиус/размер дуги. |
 | F26 | Allocation Bias | Баланс остатка исходной длины между плечами. |
-| F27 | Guide Alignment Point | Guide Start / Bend Start / Bend Middle / Bend End / Guide End. |
-| F28 | Source Alignment Point | Actual Source Start / End. Ранее были Center и отдельный Alignment Reference Bend/Guide. |
-| F29 | Placement Offset | Продольный сдвиг относительно выбранной опоры; прежний знак — к Bend Middle. |
-| F30 | Freeze Start / End | Сохраняют исходную продольную длину крайних зон 1:1. В разных версиях отдельные toggles или нулевые значения. |
+| F27 | Guide Alignment Point | Все пять точек утверждены; OFF активен, в обычном ON не действует. Возможность ON с Custom Length обсуждается. |
+| F28 | Source Alignment Point | Дополнительные source anchors отложены; исходная опора Object Origin. |
+| F29 | Placement Offset | Утвержден в OFF; в обычном ON не действует. Возможность ON с Custom Length обсуждается; знак еще открыт. |
+| F30 | Freeze Start / End | Утверждены независимые toggles и парный Vector 2D; Freeze допустим по всей области, включая арку. При конфликте пропорционально ограничивать обе стороны. |
 | F31 | Snap Freeze Start / End | Привязка границ Freeze к допустимым срезам. |
-| F32 | Straight Start / End Margin | Прямолинейное продолжение выбранных участков около изгиба; изменяет форму, не равнозначно Freeze. Отдельные toggles или нулевые длины. |
+| F32 | Straight Start / End Margin | Спрямляемые участки; утвержден принцип независимых side switches и парного Vector 2D расстояний. Семантика еще открыта. |
 | F33 | Snap Straight Start / End | Привязка границ спрямления к узлам guide. |
 | F34 | Snap Rule | Старые Nearest / Previous / Next; позже только Nearest. |
 | F35 | Straight Snap Source | Исторические Source + Bend Cuts / Bend Cuts / Source Vertices; позже guide-only; также обсуждались source/final guide snap. |
 | F36 | Straight Snap Selection / Cut Index | Distance или порядковый индекс разреза Start/End. |
 | F37 | Fit Policy | Auto Fit / Strict / Extend Arms. Старые политики увеличивали плечи или ограничивали Freeze; в 5.0 не наследовались. |
-| F38 | Minimum source bend strip | Исторически 0.02, позднее 0.001 BU. Отдельно от eps нарезки. Не утверждено для нового цикла. |
+| F38 | Minimum unfrozen reserve | Утвержден запас 0.02 BU для ограничения суммарного Freeze относительно финальной длины; не EPS. Не наследовать 0.001 автоматически. Учет исходной длины и отдельный минимум bend strip требуют решения. |
 
 ## 4. Нарезка, поддерживающие ребра и результат
 
 | ID | Функция | Историческое назначение |
 |---|---|---|
-| F39 | Support Start / End | Независимые дополнительные ребра рядом с границами для качества деформации текстур и швов. Не ручная UV-коррекция. |
+| F39 | Support Start / End | Утвержден принцип независимых side switches и парного Vector 2D расстояний, окончательная семантика supports открыта. |
 | F40 | Support Placement | Follow Profile — source cut; Planar — прямое конечное сечение, в FINAL-R4 допускался post-deform cut. |
 | F41 | Support Gap / Start Gap / End Gap | Дистанция от выбранной границы; ранее независимые gaps, позже общий + End Override (0 = наследовать). |
 | F42 | Support Gap Origin | Reference Guide или фактическая Mesh Boundary. |
@@ -93,6 +93,12 @@
 - Exact box-cell cutter, замкнутая призма вместо утвержденной плоской треугольной грани; Points + Convex Hull вместо исторически выбранного Mesh Circle(3).
 - Автоматический перенос старого кода, старой структуры или safety systems. Исторические решения не являются текущими требованиями.
 
+## 6.1. Новая функция (предложение автора)
+
+| ID | Функция | Статус |
+|---|---|---|
+| F60 | Custom Mesh Length | Ручная целевая длина результата на опорной направляющей, независимая от полной длины guide; предполагает Stretching ON с возможностью Placement/Offset. Требует согласования семантики и UI. |
+
 ## 7. Открытые вопросы (ответ автора обязателен до реализации)
 
 - Q01. Рабочие оси X=Length, Y=Depth, Z=Height, восстановление исходного смещения и отсутствие отдельного поворота плоскости подтверждены. Открыто: Blender 5.3, конкретная таблица осей и обратимое техническое преобразование. Вопрос 5 закрыт по размещению: Object Origin — начало guide по умолчанию; сохранять signed X/Y/Z, не центрировать по bounds; отдельные source anchors отложены. См. ARCHITECTURE A.3.
@@ -100,9 +106,9 @@
 - Q03. Утвержден единый проектный EPS=1e-6 BU. Открыто: подтвердить Mesh Circle(3) + FLOAT, точную маску merge, способ очистки cutter и обработку отдельных островов. Внутренняя точность solver не задается этим контрактом автоматически.
 - Q04. Design Bounds / Actual Bounds / Cutter Envelope подтверждены. Утверждено: выход по Y/Z расширяет только Cutter Envelope; по X — продолжение соответствующих прямых плеч без обрезки. Открыто: Preview, предупреждения и детали mapping хвостов.
 - Q05. Утверждены все три Size Mode, ручные парные Length Before/After, асимметрия фаски, собственная шкала Profile, оба Bend Mode (default Offset Bend), знак Curve Depth. Открыты: точное определение Radius при асимметрии и некруговом профиле, Bevel-алгоритм, пределы Segments и вырожденные случаи, Offset Clearance. Общее правило парных параметров см. ARCHITECTURE A.4.
-- Q06. Stretching, Manual Mapping, Freeze: как делить source между плечами и дугой; сохраняем ли 0.001 BU резерв? При конфликте Freeze пропорционально уменьшать (FINAL-R4) или Start-priority (4.0.9)? Freeze только на плечах или допускаем иные случаи?
+- Q06. Утверждены оба Stretching (default ON), Manual Mapping в обоих, Freeze во всей области и пропорциональный clamp max(финальная длина - 0.02, 0). Открыты: локальное перераспределение при OFF при сохранении суммарной длины, точная метрика Freeze в арке, необходимость ограничения также исходной длиной, формула распределения после Freeze.
 - Q07. Straight Margins: точная семантика, source/final snap, отдельные toggles; Snap только к guide, к authored вершинам или оба? Nearest only или другие режимы/индексы?
-- Q08. Alignment: по умолчанию Guide Start в Object Origin, исходное положение mesh сохраняется. Дополнительный выбор точек самого mesh и независимые Length/Depth/Height Reference отложены. Curve Depth утвержден. Открыты: дополнительные guide anchors, продольный Placement Offset, точные формулы Curve Depth и Reference Depth.
+- Q08. Пять guide anchors и Placement Offset утверждены при OFF; в обычном ON fit всего mesh на guide. Автор предложил новую Custom Length для ручного размещения также при ON: согласовать контракт, ограничения, порядок mapping, знак Offset. Source anchors отложены. Curve Depth утвержден, точные формулы открыты.
 - Q09. Supports: остаются ли Follow Profile и Planar? Допустим ли второй вызов того же slicer после деформации для Planar, или строго все cuts по Flat Guide? Источник gap и override.
 - Q10. Extra Cuts: явное количество, адаптивный лимит либо удалить; Triangulation — нужен ли весь набор методов и scopes?
 - Q11. Нестандартные meshes: открытые, non-manifold, пересекающиеся острова, loose geometry. Realize Instances утвержден как переключатель Advanced; default и поведение OFF открыты. При ошибке — предупреждение, остановка или рассчитанный результат? Не возвращать raw молча. Какие временные технические атрибуты допустимы?
