@@ -15,7 +15,7 @@
 | F07 | Preview Bounds | Исходный меш с выбранными границами во viewport, без влияния на render. Перед Apply отключить. |
 | F08 | Origin Anchor | Размещение результата относительно origin: Start/Center/End/Corner. |
 | F09 | Mesh Offset | Финальная локальная трансляция, независимая от mapping. |
-| F10 | Curve Depth / Depth Origin | Сдвиг продольной направляющей по глубине исходного модуля. |
+| F10 | Curve Depth / Depth Origin | Curve Depth утвержден: позволяет сместить опорную линию по глубине и менять форму изгиба (в т.ч. расширять профиль). Знак, default и точный контракт с Bend Mode еще открыты. |
 | F11 | Reference Depth | Опорный слой для длины/Offset Bend. Ранее ручной, в 5.0 автоматический из Design Bounds. |
 | F12 | Realize Instances | Утвержден опциональный boolean switch в Advanced в конце интерфейса; при включении перед bounds. Default и поведение OFF еще открыты. |
 
@@ -95,14 +95,14 @@
 
 ## 7. Открытые вопросы (ответ автора обязателен до реализации)
 
-- Q01. Рабочие оси X=Length, Y=Depth, Z=Height, восстановление исходного смещения и отсутствие отдельного поворота плоскости подтверждены. Открыто: Blender 5.3, конкретная таблица осей и точка нормализации/регистрации. Вопрос 5 переоткрыт: автоматическое центрирование глубины по bounds не утверждено, требуется сохранить ручное расположение относительно Object Origin (см. ARCHITECTURE A.2).
+- Q01. Рабочие оси X=Length, Y=Depth, Z=Height, восстановление исходного смещения и отсутствие отдельного поворота плоскости подтверждены. Открыто: Blender 5.3, конкретная таблица осей и обратимое техническое преобразование. Вопрос 5 закрыт по размещению: Object Origin — начало guide по умолчанию; сохранять signed X/Y/Z, не центрировать по bounds; отдельные source anchors отложены. См. ARCHITECTURE A.3.
 - Q02. Утверждено: 5 исходных точек (Guide Start, Bend Start, Corner, Bend End, Guide End), Bevel центральной вершины с сохранением краев. Открыто: точное совмещение с точками 1/3, отрицательный Profile, асимметрия и вырожденные плечи. Считать направляющую единственным источником метрики.
 - Q03. Утвержден единый проектный EPS=1e-6 BU. Открыто: подтвердить Mesh Circle(3) + FLOAT, точную маску merge, способ очистки cutter и обработку отдельных островов. Внутренняя точность solver не задается этим контрактом автоматически.
 - Q04. Design Bounds / Actual Bounds / Cutter Envelope подтверждены. Утверждено: выход по Y/Z расширяет только Cutter Envelope; по X — продолжение соответствующих прямых плеч без обрезки. Открыто: Preview, предупреждения и детали mapping хвостов.
 - Q05. Какие F13–F22 режимы формы сохраняем? В частности, Uniform Fillet/Offset Bend и три Size Modes; Profile=0, ±.5, ±1 как раньше или нативная шкала Bevel?
 - Q06. Stretching, Manual Mapping, Freeze: как делить source между плечами и дугой; сохраняем ли 0.001 BU резерв? При конфликте Freeze пропорционально уменьшать (FINAL-R4) или Start-priority (4.0.9)? Freeze только на плечах или допускаем иные случаи?
 - Q07. Straight Margins: точная семантика, source/final snap, отдельные toggles; Snap только к guide, к authored вершинам или оба? Nearest only или другие режимы/индексы?
-- Q08. Alignment: разделить положение Bent Guide относительно Object Origin, положение source относительно Flat Guide и временную обратимую нормализацию. Кандидаты Source Anchor: Object Origin, точки bounds; сохранить signed Y/Z относительно опорной линии либо явно выбрать другую привязку. Утвердить defaults, 5 anchors, знак Offset, Curve Depth и Reference Depth.
+- Q08. Alignment: по умолчанию Guide Start в Object Origin, исходное положение mesh сохраняется. Дополнительный выбор точек самого mesh и независимые Length/Depth/Height Reference отложены. Curve Depth утвержден. Открыты: дополнительные guide anchors, продольный Placement Offset, точная семантика Curve Depth и Reference Depth.
 - Q09. Supports: остаются ли Follow Profile и Planar? Допустим ли второй вызов того же slicer после деформации для Planar, или строго все cuts по Flat Guide? Источник gap и override.
 - Q10. Extra Cuts: явное количество, адаптивный лимит либо удалить; Triangulation — нужен ли весь набор методов и scopes?
 - Q11. Нестандартные meshes: открытые, non-manifold, пересекающиеся острова, loose geometry. Realize Instances утвержден как переключатель Advanced; default и поведение OFF открыты. При ошибке — предупреждение, остановка или рассчитанный результат? Не возвращать raw молча. Какие временные технические атрибуты допустимы?
