@@ -102,3 +102,6 @@ M05 exact finite event candidate selection on feasible domains (4000 tests incl.
 
 ## 20. После раунда 29 — R28
 137 A (П), закрыта семантика дополнительной коррекции Manual. Следующая инженерная проверка: fixed-q projection and nearest Bias, ordinary saturation/inactive class/anchor degeneracy, combined real station ranking, float/native constraints. M07–M11 remain; generator not authorized.
+
+## 21. После инженерного аудита №10
+M04 R28 fixed-q scalar interval clipping/Width then Bias matched independent rational bounded polygon in 4000 cases +700 zero-free-Bend scale cases; 40500 exact round-trips; 217/240 constructed joint cases on finite q lattice, 2619 station/q checks, 434 winner comparisons, no mismatch. Not full continuum/native. Q138 О: partial direction fallback count vs binary, exact reachable fixture; A recommended not adopted. M04/M05 continuous domain/representability/actual GN, M07–M11. [MATH_AUDIT_10](MATH_AUDIT_10.md).

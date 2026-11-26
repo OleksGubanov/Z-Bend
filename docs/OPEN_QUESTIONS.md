@@ -194,3 +194,6 @@ R25 accepted. Exact ±180 range and radius candidate derived; true undefined ope
 
 ## Раунд 29 закрыт R28
 137 A (П): необходимая коррекция при выбранном q/stations Width прежде Bias. Из раунда 29 открытых продуктовых вопросов нет. Remaining M04/M05 joint anchor/domain/rank, fixed-q exact allocation, precision, reachable station ties; M07–M11. R24/R26/R27 действуют.
+
+## O21 — раунд 30 (138, О)
+[MATH_AUDIT_10](MATH_AUDIT_10.md): exact reachable exterior-origin fixture различает binary vs count direction fallback. A рекомендован: минимизировать количество нарушенных активных snapped направлений, затем прежние R22/R24 tiers; B binary fallback, C собственный, D отложить. Не применять до ответа. R28 fixed-q allocation exact model verified; full continuous domain/native precision remain. R26/R27 unchanged.

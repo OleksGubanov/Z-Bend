@@ -450,3 +450,6 @@
 
 ## R28. Раунд 29 — необходимая коррекция Width/Bias (26.11.2026)
 137 A (П), прямой ответ. В D06 после global compatible Snap/Placement selector и только при требуемой коррекции Manual: min additional Width deviation after ordinary saturation → at chosen width min additional Bias deviation. Neutral bounds, exact Anchor/Freeze/occupied length/selected stations/q remain hard. Diagnostic effective values, original inputs unchanged. Fixed-q feasible width-polygon/anchor-line projection candidate audit09; representability, saturation and inactive class handling pending. No coupled normalized compromise. R24 higher ranking and R26/R27 unchanged.
+
+## Инженерный аудит №10 (26.11.2026)
+[MATH_AUDIT_10](MATH_AUDIT_10.md). R28 exact fixed-q projection via scalar clipping, case split for degenerate anchor, 4700 exact polygon comparisons and 40500 round-trips; joint actual station domains sampled on finite q lattice (217 compared, 434 winning allocations). Q138 О: count vs binary partial direction fallback, exact direct-q counterexample, A recommended before response. R24/R28 unchanged. Full continuous solver/Blender 5.3 not verified.

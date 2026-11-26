@@ -197,3 +197,6 @@ F25 Bend Width и Allocation Bias, Snap без новых controls или изм
 
 ## R28 — F25 / Manual Mapping
 137 A (П): в необходимой дополнительной коррекции выбранного совместимого allocation приоритет эффективной ширины Bend Width, лишь затем Allocation Bias. R24 сохраняется; нет дополнительных UI inputs, изменения исходных значений или нарушения Anchor/Freeze. Точная реализация M04/M05 пока проектируется.
+
+## Audit 10 — F25/F26, F34 (статус)
+R28 Width-first fixed-q allocation tested in exact math model; F34 Q138 О (partial direction fallback), no elected new tie behavior. Input and all previously approved controls unchanged. [MATH_AUDIT_10](MATH_AUDIT_10.md).

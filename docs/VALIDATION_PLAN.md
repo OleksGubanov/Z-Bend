@@ -74,3 +74,6 @@ Compare all-tier interval selector against exhaustive abstract-domain enumeratio
 
 ## R28 — V06/V07 necessary Manual correction
 Q137 A: anchor fixture audit09 (q=0, requested Width=-20%, Bias=.5, F0=F1=.5) must choose effective Width=-20%, Bias=.4375 when the given assignment is the winning one and correction is necessary. Verify forbidden extra correction, absent free classes, saturated width/share, exact anchor and 1:1, original input unchanged. Not a native test result.
+
+## Audit 10 additions V06/V07/V08/V14
+R28 verify scalar projection vs independent polygon, all seven active-class masks (incl. zero Bend with both shoulders); fixed-q anchor equation full/degenerate/protected/exterior, ordinary saturation vs extra correction, actual knot inverse and 1:1 end/tail slopes. 4000+700 exact mathematical cases, 40500 round-trips; 217 joint lattice cases out of 240, 2619 pair checks. Q138 direct exterior q=.1 fixture with station grid [0,.7,3.55,4,4.5], Previous req .5/.5; test adopted partial-direction behavior once answered. No full continuum or native pass. Separate actual float32 and scale conditions.

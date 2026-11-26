@@ -131,3 +131,6 @@ D06 feasible station assignment domains tagged preserved/correctable → split e
 
 ## 20. R28 — D06 necessary allocation correction
 Q137 A: selected feasible q/stations → feasible allocation domain at q → minimize extra Bend Width deviation → minimum extra Bias deviation at this width → validate original exact constraints and construct one MappingSolution. Do not rerank Snap or unnecessarily correct preserved Manual; diagnostics and physical saturation distinct. No UI change.
+
+## 21. Audit 10 — D06 fixed-q allocation kernel candidate
+After compatible rank selector, solve affine anchor on allowed width/share/floor domain by scalar interval clipping, projection or degenerate anchor branch. R28 Width first then Bias, one MappingSolution with exact inverse/1:1 validation. Q138 O: direction rank when only part of pair can meet Previous/Next; alternatives not yet adopted. [MATH_AUDIT_10](MATH_AUDIT_10.md).
