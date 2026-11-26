@@ -32,3 +32,9 @@ Python 3.12.14, NumPy 2.3.5 and SymPy 1.14.0. Imports Audit12 mapping_domain_ora
 python docs/research/mapping_joint_oracle.py 360
 ```
 Python 3.12.14, SymPy 1.14.0. Imports Audit12 oracles; exact algebraic root evaluation, global rank and R28/independent knot checks. Default 360; count 0 runs targeted fixtures only. Executed 360-case stream and targeted fixture suite separately. Research floor and zero-ratio handling not adopted; no product dependency, no bpy. [Audit16](../MATH_AUDIT_16.md).
+
+## Audit17 — paired polygon triangulation research
+```sh
+node docs/research/triangulation_pair_oracle.mjs
+```
+Standalone JS, no external dependency. Seeded synthetic tolerant face pairing, planar/projectable common DP vs exhaustive, abstract current quad corner method parity. No native Blender run, research eps/padding/metric not product decisions. [Audit17](../MATH_AUDIT_17.md).

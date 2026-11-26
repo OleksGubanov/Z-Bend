@@ -155,3 +155,6 @@ One immutable station assignment → geometry cells → local predicate/residual
 
 ## 28. Audit 16 — integrated D06 exact reference
 Actual station IDs/assignments → hard geometry + rank affine events → exact continuous algebraic predicate/residual roots → compare feasible point ranks and one-sided open limits → single attained winner → R28 projection → verify original inverse anchor and paired knots. Mark an unresolved limiting candidate rather than emit an excluded endpoint. 360 test problems, 334 winners, 81 irrational; no new production algorithm/tolerance. [Audit16](MATH_AUDIT_16.md).
+
+## 29. Audit17 — D11 pairing and native handoff
+Temporary source position evidence through D08/D09/D10 → current ordered corner cycles → conservative source-mean range lookup and unique joint reflection → dual-face validity → canonical diagonal/DP plan → R27 phases → native two quad-method FACE passes + authorized Beauty cases. N-gon arbitrary plan emission not established; do not conflate mathematical DP with native mesh operation. Source reference along post-deform cut edge ≠ analytic inverse. [Audit17](MATH_AUDIT_17.md), [D11 plan](TRIANGULATION_PLAN.md).

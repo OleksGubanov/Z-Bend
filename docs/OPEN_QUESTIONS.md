@@ -218,3 +218,6 @@ No new product question. M04/M05 numerical event coverage/certification candidat
 
 ## После инженерного аудита №16
 No new product question. Joint exact-real D06 reference validated for tested actual station sets and interior/exterior anchors; 81/334 winners irrational illustrate representation risk. Actual Fit/upstream q_auto, zero-total/ties/tolerance, coefficient/event ordering and represented knots remain engineering. M08/M10–M11, native M02/M03/M07 proof and explicit implementation permission remain. [Audit16](MATH_AUDIT_16.md).
+
+## После инженерного аудита №17
+No new product question. M08 tolerant matching and common projected triangle DP tested; native quad method candidate, general nonplanar validity/quality/strip grouping and n-gon diagonal emission remain. Native proof requires explicit permission for isolated GN diagnostics (P01–P06 [D11 plan](TRIANGULATION_PLAN.md)); no generator authorization. No R26/R27 change. [Audit17](MATH_AUDIT_17.md).

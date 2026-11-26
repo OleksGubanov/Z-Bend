@@ -32,3 +32,6 @@ Diagnostics carries actual stage/valid-artifact state separately from count=0 an
 
 ## Audit 15 — D06 transient candidate table (logical design only)
 Per immutable assignment: station IDs/active masks, q geometry cell bounds and boundary points, conditional predicate/residual coefficients and original signs, root enclosure/status, domain flags preserved/correctable/unresolved, rank-filter state. Temporary internal rows, not another public Bundle or geometry grid; select one q and allocation before Final GuidePair/MappingSolution validation. An unresolved competitor can prevent a certified winner; not true infeasibility. Actual physical types/cardinality/storage/Repeat capability pending. [D06 plan](MAPPING_SOLVER_PLAN.md).
+
+## Audit17 — D11 transient correspondence/diagonal plan
+Use current face/corner records with temporary source reference position through native D08/D10 interpolation, final position and actual current corner order; reciprocal unique pair+shift map, common allowed diagonals/triangle plan, strip/component phase and per-face native method. Internal logical records, not public Bundle; no seam keys used for R26 welding and no UV/material restore. Native n-gon emission/API representation unresolved. [D11 plan](TRIANGULATION_PLAN.md).
