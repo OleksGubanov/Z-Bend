@@ -231,3 +231,6 @@ R28 действует, проверено exact mathematical fixed-q allocation
 
 ## Audit 11 — M07 (инженерный статус, не новый R)
 [MATH_AUDIT_11](MATH_AUDIT_11.md): independent convex partition oracle and isolated older Blender 4.3.2 FAST modifier evidence. Explicit FACE lineage distinguishes source/cutter/unknown; only proven cutter faces may be removed under existing contract. Native data transfer remains the rule. Observed missed nonmanifold cuts and large-scale plane-distance errors; no change to R26 1e-6 BU plane-selected local Merge, no extra recovery, no new input. Target 5.3 FLOAT/Join/Merge acceptance remains open.
+
+## Подтверждение R25 — после аудита №13 (26.11.2026)
+Прямое уточнение автора (П, не новый вопрос): «стоит использовать угол 180. Не будем ограничевать до 179». Reconfirm signed inclusive [-180°,180°], default 90°, >120° user responsibility, existing guards only. 179° was an experimental sample, not a clamp. Exact endpoint classified separately from nearest representable finite neighbor; no angle substitution. [MATH_AUDIT_14](MATH_AUDIT_14.md).

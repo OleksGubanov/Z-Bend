@@ -14,3 +14,9 @@ python docs/research/guide_chord_oracle.py
 python docs/research/guide_section_oracle.py
 ```
 First script reproduces the legacy Blender 4.3.2 BMesh baseline; no graph or user mesh. Last two require NumPy, not a Z-Bend dependency. See [Audit 13](../MATH_AUDIT_13.md). No target Blender 5.3 test or product implementation.
+
+## Audit 14 — endpoint research
+```sh
+python docs/research/angle_endpoint_oracle.py
+```
+NumPy 2.3.5, mpmath 1.3.0 used; no product dependency or Blender execution. Reference 65 decimal digits and represented binary32 scalar arithmetic; uniform-u path examples are not the final equal-chord discretization. [Audit14](../MATH_AUDIT_14.md).

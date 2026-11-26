@@ -206,3 +206,6 @@ R28 Width-first fixed-q allocation tested in exact math model; F34 Q138 О (part
 
 ## Audit 11 — Triangle Slicer (инженерный статус)
 [MATH_AUDIT_11](MATH_AUDIT_11.md): source/cutter FACE lineage and native UV/material checks pass on sampled legacy FAST outputs; partition not universally valid, even when provenance and area pass. Target FLOAT/Join/Merge unverified. No feature change, no added controls, no change to R26.
+
+## R25 reaffirmed — F13 Angle
+Signed [-180°,180°] inclusive, default 90°, abs>120° not recommended; do not clamp to 179°. Exact endpoint math/guard distinction in [MATH_AUDIT_14](MATH_AUDIT_14.md). No new public control.

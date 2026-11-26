@@ -117,3 +117,6 @@ M04/M05 exact continuous compatibility oracle advanced: reduce fixed-q polygon f
 
 ## 25. После инженерного аудита №13
 M02/M03: 3888 old native BMesh paths (4.3.2), zero-edge/arc profile/mandatory sharp-corner evidence. Target Mesh Bevel (5.2+) Profile geometry documented; canonical forward profile candidate, native target unverified. PCR Newton 945 double +945 mixed-float32 shapes (one >1e-4 recomputed spread at 179°). Section/J affine depth-envelope certifier and 28080 cases, 12 exploratory endpoint singularities. No new product decision. Target Mesh Bevel wire/role/profile and GN field/Repeat feasibility, final precision/quality; M04/M05 actual numeric ranking, M09/M10/M11 and M12. [Audit13](MATH_AUDIT_13.md).
+
+## 26. После инженерного аудита №14
+R25 reconfirmed, no clamp to 179. Endpoint chord precision 2200 cases (110 exact); collinear profile 450 cases/10800 illustrative paths; repeated geometric coordinates ≠ same station. M09 consolidated per-artifact guard table; exact math branches separate from finite poor output. Continue preimplementation M04/M05 numeric rank, M08 implementation feasibility, M10/M11 API/schema and G1/G2 closure, actual target testing pending. No diagnostic GN script or generator authorized. [Audit14](MATH_AUDIT_14.md), [Guard contracts](GUARD_CONTRACTS.md).

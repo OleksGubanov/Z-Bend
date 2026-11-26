@@ -146,3 +146,6 @@ Per immutable station assignment compute hard-feasible geometric q cells, sign p
 
 ## 25. Audit 13 — D04/D05/D09 candidates
 Five-point Mesh Bevel first; normalized profile weights → forward requested shape → ordered semantic stations → equal-chord correction (PCR point-table candidate) → one cumulative Flat metric. Preserve exact roles/endpoints; no source mesh weld. D09 interpolate section vectors, J affine in edge parameter and depth, possible-collapse diagnostic from four corners. Target Profile/role/Repeat feasibility unverified; no alternate generator on failure. [MATH_AUDIT_13](MATH_AUDIT_13.md).
+
+## 26. Audit 14 — D04/D05/D09 endpoint/guard contract
+Exact +/-180° input remains allowed. Canonical antiparallel direction; separate exact angle/zero chord/section validity, do not merge nonconsecutive spatially coincident stations. Diagnostic per required artifact/precondition follows 102/103; finite poor stays visible, no hidden angle correction. [MATH_AUDIT_14](MATH_AUDIT_14.md), [GUARD_CONTRACTS](GUARD_CONTRACTS.md).

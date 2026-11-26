@@ -209,3 +209,6 @@ No new product question. M04/M05 continuous per-assignment exact algebraic compa
 
 ## После инженерного аудита №13
 No new product question. M02/M03 concrete reference candidates and old native Bevel evidence recorded; actual 5.3 wire/profile/semantic stations and Repeat field tests remain. PCR mixed float32 near-179° exception and local determinant diagnostic not production tolerances/mandatory geometry corrections. Need separate explicit permission if preparing isolated target GN diagnostic script; generator still not authorized. [Audit13](MATH_AUDIT_13.md).
+
+## После инженерного аудита №14
+R25 directly reconfirmed: [-180,180] inclusive, no new question or clamp. Exact endpoint/chord/station examples and M09 precondition draft recorded. Target-specific numeric tolerances, lazy branching, diagnostics representation, actual Bevel/FLOAT/API unverified. No separate GN probe authorization; no generator. [Audit14](MATH_AUDIT_14.md), [Guard contracts](GUARD_CONTRACTS.md).

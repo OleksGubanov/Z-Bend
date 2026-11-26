@@ -26,3 +26,6 @@ Triangle Slicer iteration-local attribute/reference table, not new public Bundle
 
 ## R26 — remove unneeded seam reference schema
 Do not implement audit07 iteration-local VERTEX/EDGE seam key, expected-pair membership, output branch matching or ambiguity/conflict bookkeeping for welding. Use current plane and island from existing CutPlan/slicer context, Distance EPS=1e-6. Retain only FACE source/cutter provenance required for cleanup/validation and Diagnostics. No new Bundle for Merge. This supersedes candidate above.
+
+## M09 — validity per artifact (audit 14 design)
+Diagnostics carries actual stage/valid-artifact state separately from count=0 and finite poor-result severity. GuidePair retains ordered semantic IDs and cumulative station metric even for repeated nonadjacent XYZ, exact input angle preserved in UserParams; do not conflate with spatial merge. Consumer requires its necessary artifact fields valid, not global angle reject. [GUARD_CONTRACTS](GUARD_CONTRACTS.md). Concrete 5.3 Bundle/diagnostic representation pending; no new public socket.

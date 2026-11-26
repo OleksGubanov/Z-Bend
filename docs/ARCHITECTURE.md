@@ -465,3 +465,6 @@ M04/M05 [MATH_AUDIT_12](MATH_AUDIT_12.md): replace general fixed-q halfplane int
 
 ## Инженерный аудит №13 (26.11.2026)
 [MATH_AUDIT_13](MATH_AUDIT_13.md): old native BMesh baseline (3888 wire paths, zero edges and shape/endpoint/spread discrepancies), documented target Mesh Bevel/Profile socket candidate; no actual 5.3. Forward normalized Profile weights avoid inverse skew; PCR point-table Newton stage mathematically tested, 945 double +945 mixed float32 shapes; exact affine local section determinant bound, 28080 shape-mode cases. No new product decision, no GN implementation; M02/M03 target/quality and M09–M11 pending.
+
+## Инженерный аудит №14 (26.11.2026)
+Автор подтверждает R25 no clamp to 179; exact ±180 allowed. [MATH_AUDIT_14](MATH_AUDIT_14.md): 2200 chord precision comparisons, 450 exact antiparallel profiles/10800 illustrative paths, critical distinct station identity at coincident XYZ, no new special correction. [GUARD_CONTRACTS](GUARD_CONTRACTS.md): consolidated M09 per-artifact preconditions and diagnostic/blocked semantics, no extra public inputs. Target verification and actual lazy/diagnostic API pending. No separate GN script or product generator authorized.
