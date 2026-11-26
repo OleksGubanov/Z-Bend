@@ -104,3 +104,6 @@ Independent exact root brackets vs interval root cover (800 reused model cases, 
 
 ## Native diagnostics 01 — first actual isolated GN baseline
 30 records in 4.3.2: 25 scoped passes, 4 failures (scale100 rotated cube/open/nonmanifold and axis cube duplicate seam), 1 unsupported Mesh Bevel. All 129 desired P03 native diagonals, zero new verts/boundary loss; P02 actual two-cut Repeat on quad pass; P05 CORNER lineage pass, POINT fails. P04 modes only/P06 RNA inventory only. Target 5.3 and V01–V16 not passed. [Report](NATIVE_DIAGNOSTICS_01.md), [run instructions](diagnostics/README.md).
+
+## 26.11.2026 — строгий gate Blender 5.3.x
+Прямое указание автора: [Blender 5.3 test gate](BLENDER_53_TEST_GATE.md) обязателен, native tests только 5.3.x. 4.3.2 baseline архивный. До ручной QA все обязательные P/M и V01–V16 automatic tests PASS, каждый фактический native fixture привязан к точному target build/source, никаких FAIL/SKIP/UNSUPPORTED/INCOMPLETE/missing cases or execution/cleanup errors. Host-only tests gate 12/12 PASS, не GN. Product acceptance пока не реализована; native target execution BLOCKED (archive HTTP 403).

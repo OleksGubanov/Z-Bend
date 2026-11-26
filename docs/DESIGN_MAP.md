@@ -161,3 +161,6 @@ Temporary source position evidence through D08/D09/D10 → current ordered corne
 
 ## 30. Native diagnostics 01 — target handoff
 D08 actual 4.3.2 FLOAT/Join/local Merge and two-cut Repeat proof on simple fixture; larger-scale failures remain. D11 two selected native Fixed/Alternate passes execute known plan with shared edges. D10→D11 carry source reference on CORNER candidate (native LINEAGE evidence; POINT failed), not UV or seam match. No 5.3 result, arbitrary n-gon plan and real pair/strip field execution still open. [Native diagnostics](NATIVE_DIAGNOSTICS_01.md).
+
+## 31. Target-only verification gate
+Verified Blender 5.3.x executable → version check in runner and probe → isolated D02/D03/D08/D10/D11/P06 fixtures → exact source hash and native evidence → complete P/M capability proof → authorized generator → automated V01–V16 PASS → manual QA. No older/newer Blender branch as substitute. Host-only gate tests 12/12 PASS; target execution BLOCKED. [Gate](BLENDER_53_TEST_GATE.md).

@@ -480,3 +480,6 @@ M08 [Audit17](MATH_AUDIT_17.md): tolerance-aware source-mean range lookup + reci
 
 ## Native diagnostics 01 (26.11.2026) — переход к изолированным GN-пробам
 After Audit17 author answered «продолжай» to permission request; isolated P01–P06 diagnostics only. [Report](NATIVE_DIAGNOSTICS_01.md) + [standalone script](diagnostics/z_bend_native_probes.py) and full legacy JSON. Actual 4.3.2 GN P03 two native quad passes 129/129 selected diagonals; P02 FLOAT single cut 20/24 limited cases, 4 scale100 failures; two Repeat cuts pass on open quad. P05 POINT reference zeros at new seam, CORNER valid through Difference/Intersect/Join/Merge in tested fixture. P04 native modes only/P01 unsupported/P06 capability only. Target=false, no generator. R25/R26/R27 unchanged.
+
+## 26.11.2026 — Blender 5.3 only, автоматический gate
+Direct author instruction supersedes former testing-version policy: all native checks exclusively 5.3.x and all mandatory automated checks must pass before asking author for manual QA. [Gate / evidence / handoff](BLENDER_53_TEST_GATE.md). Schema 2 probe, strict runner, 12 host-only tests passed; no target run (403 on official archive), legacy 4.3.2 archival only. Scope remains isolated diagnostics, generator not authorized; no product semantic change.

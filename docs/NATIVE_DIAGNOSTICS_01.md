@@ -1,8 +1,10 @@
-# Native diagnostics 01 — actual GN baseline and target-ready probe
+# Native diagnostics 01 — historical GN baseline
+
+> **Архив; не действующая инструкция.** 26.11.2026 автор установил режим Blender 5.3.x only. Ни один результат ниже не засчитывается в целевой gate. Старый скрипт и команды сохранены для истории; не запускать 4.3.2 и не поручать автору ручной запуск. Действующий порядок: [Blender 5.3 gate](BLENDER_53_TEST_GATE.md). Исходный скрипт этого исторического снимка: [f08b044](https://github.com/OleksGubanov/Z-Bend/blob/f08b04404c94c24e7abe59310d5d36a14d073996/docs/diagnostics/z_bend_native_probes.py).
 26.11.2026. The author's “продолжай” in direct response to the Audit17 request to begin **isolated diagnostic GN scripts** is interpreted as authorization for P01–P06 only. No permission inferred for production Z-Bend graph, release, changing feature decisions, or writing runtime Python deformation. All results here are from a local Blender 4.3.2 executable; target 5.3 has NOT been executed. [Audit17](MATH_AUDIT_17.md), [D11 diagnostic plan](TRIANGULATION_PLAN.md).
 
 ## Run and scope
-[Single standalone diagnostic script](diagnostics/z_bend_native_probes.py) builds isolated disposable test geometry and native GN modifiers. [Exact machine report of the final run](diagnostics/results/blender_4_3_2.json). Command:
+[Historical standalone diagnostic script](https://github.com/OleksGubanov/Z-Bend/blob/f08b04404c94c24e7abe59310d5d36a14d073996/docs/diagnostics/z_bend_native_probes.py) builds isolated disposable test geometry and native GN modifiers. [Exact machine report of the final run](diagnostics/results/blender_4_3_2.json). Command:
 ```sh
 blender -b -t 2 --factory-startup --python docs/diagnostics/z_bend_native_probes.py
 ```

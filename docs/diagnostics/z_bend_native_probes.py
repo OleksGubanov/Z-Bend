@@ -3,16 +3,29 @@ Run Blender background factory-startup, or Run Script in a spare scene.
 Creates disposable objects/groups only; prints JSON; no blend save, no install.
 """
 import bpy
+import hashlib
+from pathlib import Path
 import json
 import math
 import traceback
 import random
 from collections import Counter, defaultdict
 from itertools import combinations
+# Reject every non-5.3 build before creating a collection, mesh or node.
+# This applies to CLI and Text Editor execution.
+if tuple(bpy.app.version[:2]) != (5,3):
+    raise RuntimeError("Z-Bend diagnostics require Blender 5.3.x exactly; no tests executed")
 from mathutils import Vector
 
 PREFIX="ZB_Probe_"
-REPORT={"blender":bpy.app.version_string,"version":list(bpy.app.version),"target":bpy.app.version >= (5,3,0),"cases":[]}
+def script_digest():
+    try:return hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
+    except (OSError,NameError):return None
+def as_text(value):
+    return value.decode("ascii","replace") if isinstance(value,bytes) else str(value)
+REPORT={"schema":2,"suite":"ZB_NATIVE_PROBES_V2","blender":bpy.app.version_string,
+        "version":list(bpy.app.version),"build_hash":as_text(bpy.app.build_hash),
+        "target":True,"script_sha256":script_digest(),"cases":[]}
 COL=None
 CREATED=[]
 class Unsupported(Exception):pass
@@ -22,8 +35,9 @@ def own(db,name,*args):
 def record(case,status,**data):
     REPORT["cases"].append(dict(case=case,status=status,**data))
     print("ZB_PROBE",json.dumps(REPORT["cases"][-1],ensure_ascii=True),flush=True)
-def run(name,func):
-    try:record(name,"PASS",**func())
+def run(name,func,complete=True):
+    # An observation is not a pass of the required engineering contract.
+    try:record(name,"PASS" if complete else "INCOMPLETE",**func())
     except Unsupported as e:record(name,"UNSUPPORTED",reason=str(e))
     except Exception as e:record(name,"FAIL",reason=str(e),trace=traceback.format_exc(limit=5))
 def sock(items,name,typ=None):
@@ -367,7 +381,7 @@ def P05():
     # Separate observed POINT and CORNER behavior, not a selected production schema.
     print("ZB_PROBE_LINEAGE "+json.dumps(stages),flush=True)
     final=stages["merge"]
-    assert final["point_ok"] or final["corner_ok"],("neither source reference representation preserved",stages)
+    assert all(stage["corner_ok"] for stage in stages.values()),("required CORNER source reference not preserved",stages)
     return dict(stages=stages,analytic_inverse_not_used=True)
 def inventory():
     g,_,_=group("inventory");items={}
@@ -436,18 +450,20 @@ def main():
     try:
         REPORT["inventory"]=inventory()
         run("P03_quad_native_two_pass",P03)
-        run("P04_ngon_native_modes",P04)
+        run("P04_ngon_native_modes",P04,complete=False)
         for kind in ("cube","open","coplanar","nonmanifold"):
             for s in (.001,1.,100.):
                 for ex in (False,True):run(f"P02_{kind}_{s:g}_{'axis' if ex else 'rotation'}",lambda k=kind,s=s,ex=ex:P02_case(k,s,ex))
         run("P02_two_actual_repeat_cuts",P02_repeat)
         run("P05_source_lineage",P05)
-        run("P01_bevel_capability",P01)
-        run("P06_interface_capability",P06)
+        run("P01_bevel_capability",P01,complete=False)
+        run("P06_interface_capability",P06,complete=False)
     finally:
         # Remove only datablocks created by this probe, not existing user meshes.
         for db,value in reversed(CREATED):
             try:db.remove(value,do_unlink=True)
             except (ReferenceError,RuntimeError,TypeError) as e:REPORT.setdefault("cleanup_errors",[]).append(str(e))
-    print("ZB_PROBE_REPORT "+json.dumps(REPORT,ensure_ascii=True),flush=True)
+    print("ZB_PROBE_REPORT "+json.dumps(REPORT,ensure_ascii=True,allow_nan=False),flush=True)
+    if REPORT.get("cleanup_errors") or any(c["status"]!="PASS" for c in REPORT["cases"]):
+        raise RuntimeError("Z-Bend native diagnostics NOT passed; see ZB_PROBE_REPORT")
 if __name__=="__main__":main()

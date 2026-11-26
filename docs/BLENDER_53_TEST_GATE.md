@@ -1,0 +1,35 @@
+# Z-Bend — Blender 5.3 only / автоматический gate
+26.11.2026. Прямое указание автора: запускать скрипт только в Blender 5.3, не использовать другие версии для проверки; сначала все автоматические тесты PASS, затем ручное тестирование. Возможен отдельный рабочий чат для развёртывания 5.3 и исследований. Это правило процесса, не новое продуктовое решение. R25 (±180° inclusive), R26 (plane-local Merge, EPS=1e-6), R27 и последующие согласованные контракты не меняются.
+
+## Что сделано
+- [Native probe schema 2](diagnostics/z_bend_native_probes.py): версия проверяется до fixture creation; версия, build hash, SHA256 скрипта, 30 уникальных cases; INCOMPLETE вместо PASS для P01/P04/P06 наблюдений без полного доказательства; проверки стадий CORNER; исключение при FAIL/UNSUPPORTED/INCOMPLETE/cleanup error.
+- [Host runner](../tools/run_blender_checks.py): путь бинарника только явно, строго 5.3.x до запуска скрипта; factory-startup, timeout, --python-exit-code, проверка case inventory/отчёта/хеша/кода выхода. Нет fallback на PATH. Старый отчет очищается перед запуском. Статусы diagnostics_passed и manual_qa_ready разделены; продуктовый допуск намеренно false до реализации всех обязательных проверок, даже если все ограниченные пробы прошли.
+- [Host self-tests](../tests/test_blender_gate.py): 12/12 PASS в CPython, py_compile PASS. Тесты моделируют отчеты и процесс, не запускают Blender. Wrong version, absent/duplicate/extra case, unsupported/skip/incomplete, timeout, wrong digest/metadata, stale evidence, nonzero exit, and no premature manual QA.
+- План CI: строго официальный Linux x64 Blender 5.3.0, скачивание архива и официального SHA256 manifest, сверка checksum, запуск через runner, сохранение evidence независимо от исхода. Автоматизация не подменяет реальные тесты. Пин 5.3.0 — воспроизводимая первая цель, другие patch-релизы 5.3.x только после фиксации точного build в отчете.
+
+## Реальный статус
+| Проверка | Статус |
+|---|---|
+| 12 host-only tests gate | PASS |
+| Python syntax | PASS |
+| Развёртывание 5.3.0 локально | BLOCKED: запрос официального Blender release archive HEAD и GET получили HTTP 403 |
+| 30 нативных записей новой schema 2 | NOT RUN в 5.3.x |
+| Все P01–P06 и M04/M05 | OPEN |
+| Генератор продукта / V01–V16 | NOT IMPLEMENTED — отдельное разрешение требуется |
+| Ручная QA | BLOCKED |
+
+Официальный архив: https://download.blender.org/release/Blender5.3/blender-5.3.0-linux-x64.tar.xz ; манифест: https://download.blender.org/release/Blender5.3/blender-5.3.0.sha256 . Доступ/подлинность загруженного архива здесь не проверены: архив не получен, Blender 5.3 не установлен и не запущен. Результаты [4.3.2](NATIVE_DIAGNOSTICS_01.md) — история, не целевая приемка. В этом проходе никакой Blender не запускался.
+
+## Engineering handoff
+1. Получить официальную целевую 5.3.x сборку на исполнителе с разрешенным доступом, проверить авторитетный checksum; зафиксировать версию/commit/build/binary provenance. Если недоступна, оставить BLOCKED; не заменять версию.
+2. Из корня актуального commit:
+   ```sh
+   python3 -m unittest discover -s tests -v
+   python3 tools/run_blender_checks.py --blender /absolute/path/to/blender-5.3.0-linux-x64/blender --out native-evidence
+   ```
+   Сохранить лог и JSON; отсутствие отчета/timeout — failure, не PASS. Ограниченный probe gate сейчас не может разрешить manual QA.
+3. Запустить и исправить диагностические failures по фактическому 5.3 API/solver, не подменять контракт. Первый приоритет: native FLOAT/scale/plane-local Merge/duplicate seam P02 (проверять старые проблемные fixtures с нуля), wire & custom profile ±180° P01, CORNER P05. Затем реальный mirror/Alternate P03, arbitrary valid n-gon native emission P04, интерфейс/Bundle/Repeat P06; M04/M05 represented rank/knots. Сохранить отдельные регрессии на каждое исправление.
+4. Закончив математический и нативный feasibility этап, получить явное разрешение автора на full generator. Реализовать автоматические V01–V16 по [Validation plan](VALIDATION_PLAN.md), сопоставить независимые oracle/stage results, закрыть обязательные P/M cases. Ни PASS исследовательского fixture, ни отсутствие исключения не означают приемку.
+5. Лишь после фактического PASS всех обязательных automatic tests на одном зафиксированном билде в 5.3.x, без SKIP/UNSUPPORTED/INCOMPLETE/missing/cleanup errors, разрешить ручную QA. Для автора — визуальные, интерфейсные, seam/shading, practical workflows, а не поиск базовых ошибок. Если нужна другая продуктовая семантика, вопрос заранее в QUESTIONNAIRE, по существующим правилам.
+
+Список незакрытых capabilities — в runner и [remaining pool](REMAINING_POOL.md). Ни CI-конфигурация, ни факт её публикации не означают, что нативные тесты уже запущены или пройдены.

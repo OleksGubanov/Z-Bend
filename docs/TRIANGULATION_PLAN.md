@@ -30,3 +30,6 @@ These are target feasibility probes, not release tests. V01–V16 acceptance rem
 
 ## Native diagnostics 01 — scoped authorization and baseline
 Author replied “продолжай” to direct request for isolated script permission; P01–P06 probe work authorized, not production generator. [Native diagnostics 01](NATIVE_DIAGNOSTICS_01.md), [script and running instructions](diagnostics/README.md). Actual 4.3.2 P03 known-diagonal two-pass succeeded 129/129, no vertices added; P05 native CORNER source reference passed in one fixture while POINT zeroed in both Boolean branches. D11 CORNER lineage is a promising candidate, target confirmation required. P04 actual modes only, arbitrary plan not yet executable. P01 5.3-only node unavailable; P06 limited capability. No R26/R27 change.
+
+## 26.11.2026 — target-only native proof
+Run P01–P06 only under Blender 5.3.x, not older/newer versions. Legacy 4.3.2 results are research clues only. Schema 2 runner reports partial observations as INCOMPLETE, validates exact case inventory and source/build identity, blocks manual QA. P04 arbitrary plan emission and P03 native dynamic correspondence still open, no R26/R27 changes. [Gate and handoff](BLENDER_53_TEST_GATE.md).

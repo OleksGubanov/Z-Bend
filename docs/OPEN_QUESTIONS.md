@@ -224,3 +224,6 @@ No new product question. M08 tolerant matching and common projected triangle DP 
 
 ## Native diagnostics 01
 Isolated P01–P06 probe scope authorized by reply «продолжай» following Audit17; product generator still needs separate permission. Actual 4.3.2 GN baseline: P03 129 exact selected diagonals, P02 20/24 single-cut cases + repeat pass, four scale100 failures, P05 CORNER vs failing POINT. P04 arbitrary n-gon emission and actual 5.3, P01/P06 full capabilities, M04/M05 represented ranking remain. No new product question; R26 EPS unchanged. [Report](NATIVE_DIAGNOSTICS_01.md).
+
+## Blender 5.3 / gate (26.11.2026)
+Process rule directly stated by author, no questionnaire question: native exclusively 5.3.x; manual QA only after all mandatory automatic checks pass. Target environment still blocked (403 download; not run), 12 host-only gate checks pass. [Gate and handoff](BLENDER_53_TEST_GATE.md). P01–P06, represented Mapping M04/M05, V01–V16 remain; no new product question, no generator authorization.

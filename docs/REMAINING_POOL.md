@@ -132,3 +132,6 @@ M08 paired lookup/projected triangulation candidate verified; 1000 collections/1
 
 ## 30. Native diagnostics 01 — stage change (isolated probes)
 Author permission interpreted for diagnostic scripts only. Actual old GN baseline completed 30 scoped records, 25 pass/4 fail/1 unsupported. Key remaining practical actions: target 5.3 suite run, P01 actual custom profile/wire/roles, P02 native large-scale and island scope, P03 dynamic per-face corner extraction, P04 arbitrary n-gon emission, P05 multi-cut CORNER lineage, P06 real 41 sockets and Bundle/visibility roundtrip. M04/M05 represented solver still open. No generator permission; avoid substituting endless synthetic research for target verification. [Report](NATIVE_DIAGNOSTICS_01.md).
+
+## 31. Target-only validation gate (26.11.2026)
+Critical path: provision exact official Blender 5.3.x, execute schema 2 probes, fix actual target failures, extend all P01–P06/M04–M05 capability and regression records, secure explicit generator authorization, build and pass V01–V16 automated acceptance, only then manual QA. 12/12 host-only gate tests PASS; archive fetch 403, no native 5.3 evidence. Legacy baseline can't count. [Gate](BLENDER_53_TEST_GATE.md).
