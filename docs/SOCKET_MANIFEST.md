@@ -14,8 +14,8 @@
 | Shape / Length Before/After | 2D Distance | (1.5,0) | nonnegative, длина от Corner; 0=inherit only second | П |
 | Shape / Size Mode | Menu Setback/Radius/Straight Length | Setback | всегда | П |
 | Shape / Setback | 2D Distance | (0.5,0) | Size Mode Setback | П |
-| Shape / Radius | 2D Distance | (0.5,0) | Radius | Р (116) |
-| Shape / Straight Length | 2D Distance | (1,0) | Straight Length | Р (116) |
+| Shape / Radius | 2D Distance | (0.5,0) | Radius | П (116 A) |
+| Shape / Straight Length | 2D Distance | (1,0) | Straight Length | П (116 A) |
 | Shape / Preserve Symmetry | Boolean | ON | при симметричном запросе Setback; показывать всегда рядом с Size | П default |
 | Shape / Profile | Float | +0.5 | -1..1 | П |
 | Shape / Segments | Integer | 8 | >=1; не произвольный hard max | П |
@@ -59,4 +59,4 @@
 - Исторические F08 Origin Anchor, F09 Mesh Offset, F28 Source Alignment, F53 text debug — не добавлять автоматически как новые публичные controls. F08 покрывается Guide Alignment по текущим правилам; F09 отдельная финальная трансляция не утверждена свежим R-контрактом; Source Alignment отложен; BuildReport Info и runtime diagnostics обязательны, отдельный checkbox debug не требуется для базового интерфейса. 115 A подтверждает этот scope.
 - Уведомление о reserved Z_Bend_* и Render/Apply Preview. Не обещать conditional UI, пока не подтвержден API. Если native interface ограничивает видимость, согласовать вынужденный UI compromise отдельно.
 
-113 C: Auto/Custom menu — пробное решение, если UX неудобен, вернуться к Boolean Custom Bounds / Custom Length (с согласованием). Radius/Straight Length defaults 116 пока предложение. Другие UI details и API verification M10 остаются.
+113 C: Auto/Custom menu — пробное решение, если UX неудобен, вернуться к Boolean Custom Bounds / Custom Length (с согласованием). Radius/Straight Length defaults утверждены 116 A. R21. Другие UI details и API verification M10 остаются.

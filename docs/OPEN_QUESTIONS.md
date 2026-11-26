@@ -121,3 +121,15 @@
 Все пять ответов явные. Не применять правило пропуска к дополнительным еще не отправленным вариантам. M10 пользовательский scope и layout согласованы по смыслу, API и конкретные details еще требуют верификации.
 
 Открыты 116–121: defaults, placement, Uniform Fillet end sections, unsupported components, validation, tails. [MATH_CONTRACTS](MATH_CONTRACTS.md), [BUNDLE_CONTRACTS](BUNDLE_CONTRACTS.md), [VALIDATION_PLAN](VALIDATION_PLAN.md), [SOCKET_MANIFEST](SOCKET_MANIFEST.md).
+
+## O15. Раунд 24 — ответы автора (26.11.2026)
+| ID | Ответ | Статус |
+|---|---|---|
+| 116 | A: одинаковая начальная геометрия Size Modes, Radius(.5,0), Straight Length(1,0). | П |
+| 117 | A: сохранять Anchor/занятую длину/Freeze 1:1, при необходимости ограничивать Manual Width/Bias и диагностировать. | П |
+| 118 | A: Uniform Fillet — translation арок, линейное изменение вектора сечения плеч, Natural/Align при полном setback по исходному варианту. | П |
+| 119 | A: немешевые компоненты passthrough, Realize до mesh selection. | П |
+| 120 | A: независимые oracle, проверка generated graph, Blender fixtures и visual QA; все обязательные критерии. | П |
+| 121 | A: прямой 1:1 хвост по касательной от выхода из Design Bounds, секция из занятой стороны. | П |
+
+Все шесть прямые ответы A, без уточнений и без принятия по пропуску. Раунд закрыт. См. R21; открыты инженерные задачи M01–M12 (не новые вопросы о функциях). [MATH_AUDIT_01](MATH_AUDIT_01.md). 74 номер версии/лицензия остаются на этап выпуска. Код генератора не разрешен.

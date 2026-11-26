@@ -167,3 +167,6 @@ Finalized Flat Guide — единственный источник коорди�
 ## Уточнения R20
 - F13–F21: начальная форма 90°, 8 segments, Length(1.5,0), Setback(.5,0), Offset Bend; Profile +.5 по непротиворечащей рекомендации. Radius/straight defaults согласовать 116.
 - F06/F23/F60: пробный Auto/Custom menus; при неудобстве вернуться к Boolean toggles. F31–F43/F55: defaults 114 A, UI scope 115 A. См. SOCKET_MANIFEST. [MATH_CONTRACTS](MATH_CONTRACTS.md), [BUNDLE_CONTRACTS](BUNDLE_CONTRACTS.md), [VALIDATION_PLAN](VALIDATION_PLAN.md) — проекты, не проверенные реализации.
+
+## Уточнения R21
+116 A — defaults трех Size Modes дают одну стартовую геометрию (F13–F21, SOCKET_MANIFEST). 117 A — приоритет anchor/длины/Freeze 1:1 над Manual Width/Bias (F23–F36). 118 A — Uniform Fillet: общий miter-перенос арки, линейный переход к нормальному сечению на прямых плечах; полный setback/Align по R21 (F14). 119 A — прочие Geometry компоненты passthrough, Realize до обработки mesh. 120 A — четырехуровневая приемка (VALIDATION_PLAN). 121 A — прямой внешний хвост 1:1 от точки выхода по касательной, не продолжать арку за custom bounds (Mapping). Все П; вычислительные реализации не проверены. [MATH_AUDIT_01](MATH_AUDIT_01.md).

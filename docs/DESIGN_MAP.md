@@ -82,7 +82,7 @@ Realize Instances default OFF; ON до FACE selection и bounds, OFF пропу�
 | G4 — будущая проверка | Реальное выполнение в целевой Blender, ручные fixtures, ошибки, topology/UV visual checks | Результаты подтверждены; дефекты зафиксированы |
 | G5 — будущий выпуск | Согласованный формат поставки, версия, лицензия, документация | Явное одобрение автора |
 
-Все этапы после G2 — будущие, код еще не начат. Точная методика тестирования, число fixtures и релизный процесс согласуются отдельно.
+Все этапы после G2 — будущие, код еще не начат. Уровни и критерии приемки 120 A утверждены, baseline 16 категорий, конкретные случаи уточняются по проверкам. Релизный процесс отдельно.
 
 ## 5. Точка продолжения
-[Pit Stop №1](PIT_STOP_01.md) — исторический снимок. Раунд 23 завершен, R20, [SOCKET_MANIFEST](SOCKET_MANIFEST.md) — согласованный UI draft, API pending. [MATH_CONTRACTS](MATH_CONTRACTS.md) M01–M09, [BUNDLE_CONTRACTS](BUNDLE_CONTRACTS.md) M11, [VALIDATION_PLAN](VALIDATION_PLAN.md) M12 — проекты. Раунд 24 (116–121) открыт. [GN_LAYOUT](GN_LAYOUT.md), [REMAINING_POOL](REMAINING_POOL.md). Код не начат; завершить математические решения, разрешимость, API, acceptance и получить явное разрешение.
+[Pit Stop №1](PIT_STOP_01.md) — исторический снимок. Раунд 23 завершен, R20, [SOCKET_MANIFEST](SOCKET_MANIFEST.md) — согласованный UI draft, API pending. [MATH_CONTRACTS](MATH_CONTRACTS.md) M01–M09, [BUNDLE_CONTRACTS](BUNDLE_CONTRACTS.md) M11, [VALIDATION_PLAN](VALIDATION_PLAN.md) M12 — проекты. Раунд 24 (116–121) закрыт, все A (R21). [MATH_AUDIT_01](MATH_AUDIT_01.md) — первые численные проверки, не Blender. [GN_LAYOUT](GN_LAYOUT.md), [REMAINING_POOL](REMAINING_POOL.md). Код не начат; завершить математические решения, разрешимость, API, acceptance и получить явное разрешение.

@@ -1,12 +1,12 @@
 # Z-Bend — план проверки и приемки M12 (проект)
-26.11.2026. 75 A: независимые численные эталоны + реальное GN + визуальная проверка. Раунд 24 Q120 предлагает структуру gate. Ниже proposed fixtures, не результаты tests.
+26.11.2026. 75 A: независимые численные эталоны + реальное GN + визуальная проверка. Раунд 24 Q120 A утверждает структуру gate. Начальные частичные проверки математических формул: [MATH_AUDIT_01](MATH_AUDIT_01.md). Ниже proposed fixtures, не результаты tests.
 
 ## Уровни
 1. Независимая математика без bpy: oracle formulas and deterministic cases, seed and inputs recorded, expected values independent of generated GN. Tests exercise axes/bounds, guides, mapping, snap, triangle containment, geometry/triangulation. Compare with specified invariants, not same implementation twice. No Python runtime mesh deformation in product.
 2. Статическая проверка generated graph: correct sockets/types, menu entries, schema IDs, dependency order, link endpoints, Repeat pairing, no disconnected mandatory ports, two FLOAT booleans same input, no hidden fallback, layout after collapse. Validate type/field API for Blender 5.3. Headless static cannot prove viewport layout or solver.
 3. Реальные Blender fixtures: target build/version, object and modifier inputs, actual evaluated geometry and stage previews, numerical comparisons, logs and warning classification. Inspect attribute/corner transfer, authored topology, seam/duplicate vertices, normals, UV/material preservation via native operations. Report actual solver failures; do not claim safety from native crashes. 
 4. Ручной visual QA: modular pieces, tile/normal-map bake, end seams, symmetric/asymmetric bevels, viewport/Render/Apply behavior, interface, node graph readability, routes and collapse after actual layout, metadata notes. 
-## Proposed baseline fixtures
+## Baseline fixtures (обязательные категории; конкретные cases могут дополняться)
 | ID | Mesh / parameters | Required oracle / outcome |
 |---|---|---|
 | V01 | rectangular strip, default shape 90°, N8, S=.5, L=1.5 | 8 equal arc chords, reference length 2.78413712 BU, exact anchors |
@@ -33,3 +33,6 @@
 - Performance: record mesh vertex/face/island sizes, cut count and iteration count, timings (cold/warm), memory if available, node and logical/physical link counts; baseline measured on real Blender target, stress separately; no invented thresholds/benchmarks. 
 - Acceptance: all agreed mandatory fixtures and independent invariants pass, errors classified, no critical unexplained data loss, no hidden fallback, UI native behavior/preview/Info checked. Author manual approval before public release, version/license separate. No percentage claiming readiness before executed checks. 
 - Code only after explicit authorization and preimplementation closure of mathematical contracts. 
+
+## Аудит 01 — промежуточный результат
+[MATH_AUDIT_01](MATH_AUDIT_01.md): N01–N09, 21317 скалярных сравнений, 15 equal-chord examples. Это проверки отдельных формул в double precision, ни один полный V01–V16 fixture не объявлен пройденным. Target Blender 5.3 отсутствует в текущем окружении (обнаружена 4.3.2). Структурный, runtime и визуальный уровни еще не выполнены.
