@@ -90,3 +90,6 @@ Angle limits ±180° (inclusive), above abs 120° not recommended, result respon
 
 ## 16. R26 — сокращение M07
 Merge algorithm по смыслу закрыт: один локальный Merge by Distance на плоскости, per-island, EPS 1e-6; пользователю ответственность за отличные вершины в этом допуске. Не разрабатывать seam keys, reciprocal pairs, batching, conflict graph. Остаются native FLOAT + FACE cutter provenance, plane selection/Join/Merge behavior и attribute transfer. Следующий инженерный этап M08 (Alternate), M05 ranking, M09–M11; no generator.
+
+## 17. После инженерного аудита №8
+M08: совместный source/final boundary key (1000 trials, 16044 face records, 0 mismatches), connected strip parity + forced diagonal phases (3000 trials, 7061 components, 306840 exhaustive checks, 0 mismatches), regular-chain 600 cases. Точный conforming 9-quad counterexample: strict alternating parity невозможна. Q136 О, A рекомендован до ответа не применяется. [MATH_AUDIT_08](MATH_AUDIT_08.md). Остаются tolerance, correspondence через slicing/Planar, quality, arbitrary strips/n-gons, target GN feasibility. R26 без изменений. Следующее: ответ Q136 и независимый M05 global ranking/precision, M07 FACE provenance, M09–M11; генератор не начинать.

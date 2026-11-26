@@ -182,3 +182,6 @@ R25 accepted. Exact ±180 range and radius candidate derived; true undefined ope
 
 ## R26 — Merge selection закрыт
 Прямое уточнение автора: обычный plane-local/per-island Merge by Distance 1e-6, без дополнительных seam matching/batches и защиты различных authored vertices ближе EPS. Не возвращать вопрос 99 A. Остается native FLOAT/доказуемая маркировка cutter FACE и проверка области Selection/атрибутов. M08 Alternate, M05, M09–M11 далее.
+
+## O19 — раунд 28 (136, О)
+[MATH_AUDIT_08](MATH_AUDIT_08.md): Q136 о невозможности полного Symmetric Alternate при конфликте чётности. A рекомендован: обычный Symmetric только внутри конфликтующего связного компонента, остальные Alternate; диагностика, валидные диагонали и зеркальность сохраняются. B частичный Alternate с детерминированным нарушением отдельных соседств; C свой вариант, D отложить. Не применять до ответа. M08 joint source/final cycle test и parity solver проверены на exact/abstract oracle, native correspondence/3D/quality ещё открыты. M07 provenance и R26, M04/M05, M09–M11 остаются независимыми.

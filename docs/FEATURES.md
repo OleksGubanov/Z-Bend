@@ -185,3 +185,6 @@ Angle диапазон от -180° до +180° включительно; |Angle|
 
 ## R26 — F50
 Один Merge by Distance на текущей плоскости после Join внутри каждого cut Repeat per-original-island, EPS 1e-6 BU. Дополнительный seam correspondence/grouper/пакеты отвергнуты автором. Допустимо слияние разных близких исходных вершин внутри области отбора в этом допуске. FACE cutter provenance остается отдельным обязательным условием очистки. П.
+
+## Audit 08 — F46 (статус, не утвержденное изменение)
+Symmetric Alternate сохранен (132 B). Доказано наличие conforming strips с несовместимой чётностью даже при правильной зеркальной геометрии. Q136 О; поведение infeasible component ещё требует ответа, базовые Beauty/Symmetric/центральный face и default без изменений. [MATH_AUDIT_08](MATH_AUDIT_08.md).

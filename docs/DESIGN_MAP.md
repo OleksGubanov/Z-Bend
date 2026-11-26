@@ -119,3 +119,6 @@ D08 current island & plane → expected seam references with iteration-local lin
 
 ## 16. R26 — упрощенный D08
 Supersedes the candidate seam-key batching in §15: current island & plane → same input two FLOAT Booleans → proven cutter FACE cleanup → Join → one Merge by Distance, selected abs(signed plane distance)<=1e-6, distance 1e-6 → next cut. No seam-key table, reciprocal matching, conflict graph, batches. No merge across separate original islands or Selective bypass. Native verification pending.
+
+## 17. Audit 08 — D11 strip parity and correspondence (candidate)
+D10 final mesh and proven source/final provenance → D11 reciprocal joint cycle matching → admissible diagonal/polygon triangulation → only for Alternate, compatible longitudinal strip grouping and graph constraints → independent connected components with two candidate phases. Reflection correspondence transfers phase, no re-index dependence. Conforming quad counterexample proves impossibility in some components. Q136 О: regular Symmetric on conflict vs partial Alternate (not adopted). D08 R26 local Merge remains independent of D11 matching. [MATH_AUDIT_08](MATH_AUDIT_08.md).
