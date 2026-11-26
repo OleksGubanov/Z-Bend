@@ -497,7 +497,7 @@ def build_size(bpy):
     return g
 
 
-def build_bent_guide(bpy):
+def build_bent_guide(bpy,diagnostic=False):
     """D04 native Bevel candidate: symmetric setbacks; round ±.5 or flat 0.
     One segment uses a chord. Positive shoulders and distinct stations required.
     Not the general D04 solver. Unsupported requests return an empty diagnostic
@@ -506,7 +506,9 @@ def build_bent_guide(bpy):
     fields=(("seed","Five Point Seed","GEO"),("l0","Length Before","DIST"),("l1","Length After","DIST"),
             ("s0","Effective Setback Before","DIST"),("s1","Effective Setback After","DIST"),
             ("angle","Angle","ANGLE"),("profile","Profile","FLOAT"),("segments","Segments","INT"))
-    g,i,o=stage(bpy,"D04 Native Bent Guide Candidate",fields,(("curve","Ordered Poly Curve","GEO"),("valid","Topology Valid","BOOL"),("supported","Candidate Scope","BOOL")))
+    outputs=(("curve","Ordered Poly Curve","GEO"),("valid","Topology Valid","BOOL"),("supported","Candidate Scope","BOOL"))
+    if diagnostic:outputs+=(("raw","Raw native Bevel","GEO"),("stitched","Stitched native mesh","GEO"))
+    g,i,o=stage(bpy,"D04 Native Bent Guide Candidate",fields,outputs)
     a=g.combine("Reference A",g.math("A X","SUBTRACT",i["l0"],i["s0"]),0.)
     c=g.combine("Reference Corner",i["l0"],0.)
     tx=g.math("Cos Angle","COSINE",i["angle"]);ty=g.math("Sin Angle","SINE",i["angle"])
@@ -551,6 +553,9 @@ def build_bent_guide(bpy):
     g.wire(merge,Geometry=raw,Selection=select,Distance=EPS_GUIDE)
     set_menu(merge,"Mode","ALL","All")
     stitched=g.output(merge)
+    if diagnostic:
+        g.put(g.ins(o,"raw"),raw)
+        g.put(g.ins(o,"stitched"),stitched)
     convert=g.node("Follow connected edges","GeometryNodeMeshToCurve")
     g.wire(convert,Mesh=stitched)
     poly=g.output(convert,"Curve")

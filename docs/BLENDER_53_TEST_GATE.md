@@ -43,3 +43,5 @@ GitHub Actions [run 45887974728](https://github.com/OleksGubanov/Z-Bend/actions/
 G3-02 first actual CI [45890834079](https://github.com/OleksGubanov/Z-Bend/actions/runs/45890834079): 0/8 native generator categories PASS (7 interface API failures, 1 loose bypass failure); verified 5.3.0, 18/18 host PASS. Candidate API and bypass fixes documented in IMPLEMENTATION_02; native rerun mandatory. manual_qa_ready=false.
 
 G3-02 native iteration 02 [45891277772](https://github.com/OleksGubanov/Z-Bend/actions/runs/45891277772): 7/8 scoped generator checks pass in 5.3.0; G04_G05 at 120° native Bevel discretization FAIL. Candidate correction within R15/76 and stronger tests committed; native run pending; product gate and manual QA still closed.
+
+G3-02 native iteration 03 [45891590411](https://github.com/OleksGubanov/Z-Bend/actions/runs/45891590411): 7/8 scoped categories pass; expanded guide regression hits empty output. Added per-trial raw/stitch fixture telemetry, no weakened tests. Manual gate closed.

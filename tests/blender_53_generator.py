@@ -181,13 +181,14 @@ def guide_fixture():
     fields=(("l0","Length Before","DIST"),("l1","Length After","DIST"),
             ("s0","Setback Before","DIST"),("s1","Setback After","DIST"),
             ("angle","Angle","ANGLE"),("profile","Profile","FLOAT"),("segments","Segments","INT"))
-    h,i,o=z.stage(bpy,"Guide Pair Fixture",fields,(("bent","Bent Mesh","GEO"),("flat","Flat Mesh","GEO")))
-    seed=z.build_seed(bpy);bent=z.build_bent_guide(bpy);flat=z.build_flat_guide(bpy)
+    h,i,o=z.stage(bpy,"Guide Pair Fixture",fields,(("bent","Bent Mesh","GEO"),("flat","Flat Mesh","GEO"),("raw","Raw native Bevel","GEO"),("stitched","Stitched native mesh","GEO")))
+    seed=z.build_seed(bpy);bent=z.build_bent_guide(bpy,diagnostic=True);flat=z.build_flat_guide(bpy)
     seed_values={k:i[k] for k in ("l0","l1","s0","s1","angle")}
     s=h.call("Actual seed",seed,**seed_values)
     b=h.call("Actual bevel candidate",bent,seed=s["seed"],**i)
     f=h.call("Actual Flat Guide",flat,curve=b["curve"],segments=i["segments"])
     for key in ("bent","flat"):h.put(h.ins(o,key),f[key])
+    for key in ("raw","stitched"):h.put(h.ins(o,key),b[key])
     for child in (seed,bent,flat):child.finish()
     return h
 
@@ -236,12 +237,18 @@ def guides():
             (120,-.5,5,2.,2.5,.75),(-120,-.5,5,2.,2.5,.75),
             (150,.5,7,2.,2.5,.75),(-150,-.5,7,2.,2.5,.75),
             (150,0.,5,2.,2.5,.75)]
-    max_error=0.;length_default=None
+    max_error=0.;length_default=None; failures=[]
     for a,p,N,L0,L1,S in trials:
         angle=math.radians(a)
         options=dict(l0=L0,l1=L1,s0=S,s1=S,angle=angle,profile=p,segments=N)
-        bp,bs=ordered(evaluate(o,h,"bent",**options),N)
-        fp,fs=ordered(evaluate(o,h,"flat",**options),N)
+        bout=evaluate(o,h,"bent",**options);fout=evaluate(o,h,"flat",**options)
+        try:
+            bp,bs=ordered(bout,N);fp,fs=ordered(fout,N)
+        except AssertionError as exc:
+            evidence=dict(trial=(a,p,N,L0,L1,S),reason=str(exc),raw=evaluate(o,h,"raw",**options),stitched=evaluate(o,h,"stitched",**options))
+            failures.append(evidence)
+            print("ZB_GUIDE_TOPOLOGY_FAILURE "+json.dumps(evidence,allow_nan=False),flush=True)
+            continue
         expected=arc_oracle(angle,p,N,L0,L1,S)
         cumulative=[0.]
         for k in range(1,len(expected)):cumulative.append(cumulative[-1]+math.dist(expected[k-1],expected[k]))
@@ -253,6 +260,8 @@ def guides():
         lengths=[math.dist(bp[k],bp[k+1]) for k in range(1,N+1)]
         assert max(lengths)-min(lengths)<2e-5,lengths
         if (a,p,N)==(90,.5,8):length_default=bs[-1]
+        print("ZB_GUIDE_TRIAL_PASS "+json.dumps(dict(trial=(a,p,N,L0,L1,S),position_error=max(math.dist(x,y) for x,y in zip(bp,expected))),allow_nan=False),flush=True)
+    assert not failures,[(f["trial"],f["reason"]) for f in failures]
     assert abs(length_default-2.78413712)<2e-5,length_default
     return {"native_cases":len(trials),"max_oracle_position_error":max_error,"default_measured_length":length_default}
 
