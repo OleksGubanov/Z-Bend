@@ -80,3 +80,6 @@ R28 verify scalar projection vs independent polygon, all seven active-class mask
 
 ## R29 — V07/V08 partial direction
 Q138 A: direct reachable Previous fixture produces (.6,.1) rather than (.6,.55), preserving End direction even though Distance is worse. Mirror fixture for Next, one inactive side, both inactive, two fully compatible directions, all opposite candidates, correctable/preserved and symmetry tiers. Same global choice before R24; do not count fixed sides. No full runtime pass claimed.
+
+## Audit 11 — M07 acceptance additions
+[MATH_AUDIT_11](MATH_AUDIT_11.md): reproduce 8 canonical fixtures at .001,1,100 BU, three rotations and both cutter windings; two same-input branches, open triangle, explicit FACE marker incl. unknown/default, parent ID audit, overlap/coverage/side and coplanar authored retention. Native UV/material propagation only. Test selected/nonselected plane vertices, local vs restored frame, per-island Join then R26 1e-6 Merge (not tested here), two Repeat cuts, False bypass, no global weld. Older modifier baseline: 288 pairs (576 operations), missed splits and >EPS near-plane occurrences at large scale. 8400 rational grouped cases for convex partition oracle. Require target 5.3 GN evidence; no pass implied by older solver.

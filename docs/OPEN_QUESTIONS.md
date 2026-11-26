@@ -200,3 +200,6 @@ R25 accepted. Exact ±180 range and radius candidate derived; true undefined ope
 
 ## Раунд 30 закрыт R29
 138 A (П): partial direction tier is count of violated active snapped sides; Nearest=0. No new open product question from this round. Continuous M04/M05 domain, numeric precision and native target verification remain. Next M07 cutter FACE provenance and native partition feasibility; R26 weld simplified and unchanged.
+
+## После инженерного аудита №11
+No new product question. M07 partial engineering evidence: 8400 exact convex partition scenarios; two 144-pair isolated Blender 4.3.2 FAST experiments. Nonmanifold misses at scale100 and plane-distance errors beyond R26 EPS 1e-6 remain. Target 5.3 unavailable here; actual 5.3 FLOAT/Join/Merge acceptance blocking. Do not change R26 from these older-runtime results. M08–M11 and continuous M04/M05 still pending. [MATH_AUDIT_11](MATH_AUDIT_11.md).

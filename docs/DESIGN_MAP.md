@@ -137,3 +137,6 @@ After compatible rank selector, solve affine anchor on allowed width/share/floor
 
 ## 22. R29 — D06 direction tier
 Q138 A: hard feasibility -> minimize number of violated active snapped directions -> symmetry -> R24 -> Distance/ties -> R28. Per-side active status from R22; Nearest=0. No second Snap or independently computed station table.
+
+## 23. Audit 11 — D08/M07 provenance and partition proof
+Source/cutter FACE markers initialized independently for both branch inputs; unknown is not proof of cutter. Verify parent coverage, no overlap, intended side/noncrossing, authored coplanar preserved once, and native attributes. Oracle belongs to acceptance tests, not new runtime algorithm. Old FAST experiments show unresolved missed cuts and precision. Keep original R26 per-current-cut/per-island Join and local Merge. [MATH_AUDIT_11](MATH_AUDIT_11.md).

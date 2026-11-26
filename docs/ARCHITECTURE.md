@@ -456,3 +456,6 @@
 
 ## R29. Раунд 30 — partial direction fallback (26.11.2026)
 138 A (П), direct author response. D06 joint ranking hard compatible -> minimal count of active snapped sides violating requested Previous/Next -> applicable symmetry -> R24 preserved Manual -> Distance/ties -> R28 allocation. Nearest direction tier=0; inactive/fixed sides excluded. Count replaces experimental binary fallback from audits09/10. No UI change; preserve 38В/131. Audit10 fixture winner (.6,.1) despite larger Distance because one rather than two violated directions.
+
+## Инженерный аудит №11 (26.11.2026)
+[MATH_AUDIT_11](MATH_AUDIT_11.md): M07 exact convex partition oracle (8400 grouped cases), actual isolated Blender 4.3.2 FAST modifier (144 branch pairs in direct coordinates +144 in local frame). Explicit FACE origin and independently checked parent ID, natural UV/material transfer; area agreement alone cannot certify a split. Nonmanifold scale100: 4 direct vs 2 local variants with missed source splits; fixed EPS exceeded in both frames. No target 5.3 or native Merge verification. Local frame experiment not a selected production solution; R26 unchanged.

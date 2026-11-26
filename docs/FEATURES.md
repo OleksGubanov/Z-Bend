@@ -203,3 +203,6 @@ R28 Width-first fixed-q allocation tested in exact math model; F34 Q138 О (part
 
 ## R29 — F31/F33/F34
 138 A (П): Previous/Next — direction tier number of violated active snapped sides (0/1/2), Nearest=0. Then existing applicable symmetry/Manual preservation/Distance/ties. Inactive side never activated. No added input, fallback or priority menu.
+
+## Audit 11 — Triangle Slicer (инженерный статус)
+[MATH_AUDIT_11](MATH_AUDIT_11.md): source/cutter FACE lineage and native UV/material checks pass on sampled legacy FAST outputs; partition not universally valid, even when provenance and area pass. Target FLOAT/Join/Merge unverified. No feature change, no added controls, no change to R26.

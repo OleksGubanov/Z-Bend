@@ -101,3 +101,6 @@ After cutter FACE cleanup and Join inside each cut iteration and original select
 
 ## R29 — count direction violations
 138 A (П). Compare count of active snapped sides contradicting requested Previous/Next after reserve clamp (0,1,2) prior to applicable symmetry, R24, Distance/ties. Nearest=0 and inactive/fixed sides excluded. Q138 exact fixture must select (.6,.1) over (.6,.55). No binary direction tier in final contract; earlier binary tests historical. R28 allocation unchanged.
+
+## Audit 11 — M07 partition acceptance oracle
+For planar convex parent P, verify each retained positive-area fragment lies in P, does not cross intended separating plane and respects branch side where defined; pairwise interior intersection area zero and total area equal P imply coverage up to boundaries. Coplanar authored face coverage exactly once independent of branch, not cutter detection by geometry. Boundary/topology/seam/attributes tested separately. 8400 exact synthetic grouped cases matched expectation; legacy FAST trials show conserving area and markers does not imply actual split. R26 EPS unchanged; no production repair or full target validation. [MATH_AUDIT_11](MATH_AUDIT_11.md).
