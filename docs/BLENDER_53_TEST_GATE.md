@@ -59,3 +59,5 @@ G3-03 iteration 03 [45899844007](https://github.com/OleksGubanov/Z-Bend/actions/
 G3-04: added mandatory G04_G05_unified_guide (33 fixtures for sharp, zero/full setback, exact 0/±180 and semantic tags); 13 scoped categories. Actual native pending, 18 host pass; no manual QA. [Implementation 04](IMPLEMENTATION_04.md).
 
 G3-04 run [45901369844](https://github.com/OleksGubanov/Z-Bend/actions/runs/45901369844), code 3ddf364: actual 5.3.0, 18/18 host, 13/13 scoped categories; 33/33 new fixture outcomes (28 defined paths, five expected blocked including unresolved case), six overlapping paths preserve traversal stations. Archives in diagnostics/results. Overall gate FAIL/manual_qa_ready=false; [Implementation 04](IMPLEMENTATION_04.md).
+
+G3-05: G06_automatic_mapping added (30 fixtures) to all 13 prior categories; exact run pending, host 18/18. [Implementation 05](IMPLEMENTATION_05.md); manual gate closed.

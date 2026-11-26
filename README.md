@@ -46,3 +46,6 @@ Z-Bend — неразрушающий Geometry Nodes модификатор дл
 
 ## G3-04 — особые формы и семантика станций
 [Implementation 04](docs/IMPLEMENTATION_04.md): unified D04/D05 research candidate, ±1 sharp, zero/full setbacks, straight and defined exact ±180 cases, ordered semantic tags and removal of declared zero spans. Native 5.3.0: 13/13 scoped categories, 33/33 new fixture outcomes (28 geometries and five expected blocks), [run 45901369844](https://github.com/OleksGubanov/Z-Bend/actions/runs/45901369844). Overall gate red, no manual QA.
+
+## G3-05 — автоматический Mapping
+[Implementation 05](docs/IMPLEMENTATION_05.md): единая GuidePair → D06, все три Length Mode, unsnapped Freeze, точный автоматический anchor, paired knots и inverse stations. 14 scoped native categories pending; Manual/Snap/Margins, D07–D13 and overall gate open.

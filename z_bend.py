@@ -13,7 +13,7 @@ from math import pi
 import json
 import time
 
-CHECKPOINT = "G3-04"
+CHECKPOINT = "G3-05"
 EPS_MERGE = 1e-6
 EPS_GUIDE = 1e-5
 MIN_ZERO_SPAN = 1e-4
@@ -1306,6 +1306,172 @@ def build_flat_guide(bpy):
 
 
 
+# G3-05: fixed/automatic Mapping in an isolated native GN pipeline.
+# One immutable station table and one paired knot table; no mesh deformation.
+MAP_X="Z_Bend_X"
+MAP_S="Z_Bend_S"
+MAP_ROLE="Z_Bend_MapRole"
+
+
+def build_affine_map_field(bpy):
+    """Map scalar field through protected ends + one proportional free class.
+
+    Domain may be source X or target S; swapping intervals yields the inverse.
+    Outside the occupied interval continue 1:1. Denominator is guarded;
+    validity of the actual represented intervals is owned by the caller.
+    """
+    g=Graph(bpy,"Z-Bend | D06 Piecewise affine field","D06 Piecewise affine field")
+    keys=(("x","Coordinate"),("a","Domain start"),("b","Domain end"),("q","Image start"),
+          ("r","Image end"),("f0","Protected start length"),("f1","Protected end length"))
+    for k,label in keys:g.interface(k,label,"FLOAT",field=(k=="x"))
+    g.interface("value","Mapped coordinate","FLOAT","OUTPUT")
+    i0=g.inputs();o=g.outputs();i={k:g.outs(i0,k) for k,_ in keys}
+    a,b,q,r,f0,f1=[i[k] for k in ("a","b","q","r","f0","f1")]
+    u=g.math("Domain start protected boundary","ADD",a,f0)
+    v=g.math("Domain end protected boundary","SUBTRACT",b,f1)
+    U=g.math("Image start protected boundary","ADD",q,f0)
+    V=g.math("Image end protected boundary","SUBTRACT",r,f1)
+    free=g.math("Domain free span","SUBTRACT",v,u)
+    safe=g.switch("Guard zero free span","FLOAT",g.compare("Positive free span","GREATER_THAN",free,0.),1.,free)
+    t=g.math("Free fraction","DIVIDE",g.math("From free start","SUBTRACT",i["x"],u),safe)
+    middle=g.math("Free image","ADD",U,g.math("Scale free fraction","MULTIPLY",
+        g.math("Image free span","SUBTRACT",V,U),t))
+    left=g.math("Protected and outside start","ADD",q,g.math("Signed offset from start","SUBTRACT",i["x"],a))
+    right=g.math("Protected and outside end","ADD",r,g.math("Signed offset from end","SUBTRACT",i["x"],b))
+    result=g.switch("End branch","FLOAT",g.compare("At or beyond end protection","GREATER_EQUAL",i["x"],v),middle,right)
+    result=g.switch("Start branch","FLOAT",g.compare("At or before start protection","LESS_EQUAL",i["x"],u),result,left)
+    # Explicit boundary identities, avoiding a second rounding of q+f0.
+    result=g.switch("Exact free start","FLOAT",g.compare("Exactly free start","EQUAL",i["x"],u),result,U)
+    result=g.switch("Exact free end","FLOAT",g.compare("Exactly free end","EQUAL",i["x"],v),result,V)
+    result=g.switch("Exact start","FLOAT",g.compare("Exactly domain start","EQUAL",i["x"],a),result,q)
+    result=g.switch("Exact end","FLOAT",g.compare("Exactly domain end","EQUAL",i["x"],b),result,r)
+    g.put(g.ins(o,"value"),result)
+    return g
+
+
+def tag_flag(g,key,bits,flag):
+    # Exact on the small nonnegative integer flag combinations used in D05.
+    val=g.math(key+" quotient floor","FLOOR",g.math(key+" divide","DIVIDE",bits,float(flag)))
+    return g.compare(key+" flag set","EQUAL",g.math(key+" low bit","FLOORED_MODULO",val,2.),1.)
+
+
+def build_auto_mapping(bpy,field):
+    """D06 automatic candidate, all three Length Modes, unsnapped Freeze.
+    No Manual Mapping, active Straight Margins or active Snap Freeze.
+    It is not a substitute for the unresolved coupled solver.
+    """
+    fields=(("guide","Bent guide stations","GEO"),("guide_valid","Guide valid","BOOL"),("length","Guide length","DIST"),
+        ("selected","Has selected faces","BOOL"),("a","Effective source min","FLOAT"),("b","Effective source max","FLOAT"),
+        ("mode","Length mode","INT"),("custom","Custom length","DIST"),("alignment","Guide alignment","INT"),
+        ("offset","Placement offset","DIST"),("f0","Freeze Start request","DIST"),("f1","Freeze End request","DIST"),
+        ("manual","Manual Mapping","BOOL"),("snap","Snap Freeze","BOOL"),("m0","Start margin","DIST"),("m1","End margin","DIST"))
+    g,i,o=stage(bpy,"D06 Automatic mapping candidate",fields,
+        (("knots","Paired mapping knots","GEO"),("stations","Immutable guide stations in source space","GEO"),
+        ("valid","Mapping valid","BOOL"),("supported","Candidate scope","BOOL"),("q","Target start","FLOAT"),
+        ("r","Target end","FLOAT"),("f0_out","Effective Freeze Start","DIST"),("f1_out","Effective Freeze End","DIST"),
+        ("anchor","Requested anchor","FLOAT"),("clamped","Freeze proportionally limited","BOOL")))
+    a,b=i["a"],i["b"]
+    S=g.math("Source span","SUBTRACT",b,a)
+    fit=g.compare("Fit Guide","EQUAL",i["mode"],0,"INT")
+    original=g.compare("Original Length","EQUAL",i["mode"],1,"INT")
+    T=g.switch("Requested occupied length","FLOAT",fit,g.switch("Original or custom","FLOAT",original,i["custom"],S),i["length"])
+    zero0=g.compare("No start margin","EQUAL",i["m0"],0.);zero1=g.compare("No end margin","EQUAL",i["m1"],0.)
+    positive_request=g.boolean("Any Freeze requested","OR",g.compare("Start Freeze active","GREATER_THAN",i["f0"],0.),g.compare("End Freeze active","GREATER_THAN",i["f1"],0.))
+    active_snap=g.boolean("Active snapped request","AND",i["snap"],positive_request)
+    supported=and_all(g,"Automatic mode scope",g.boolean("Manual not enabled","NOT",i["manual"]),
+        g.boolean("No active Snap Freeze","NOT",active_snap),zero0,zero1)
+    finite_max=3.402823e38
+    def finite(key,x):return g.compare(key+" finite","LESS_EQUAL",g.math(key+" absolute","ABSOLUTE",x),finite_max)
+    inputs_ok=and_all(g,"Valid requested mapping",i["selected"],i["guide_valid"],supported,
+        g.compare("Source span positive","GREATER_THAN",S,0.),g.compare("Occupied length positive","GREATER_THAN",T,0.),
+        g.compare("Guide length positive","GREATER_THAN",i["length"],0.),
+        g.compare("Length mode lower","GREATER_EQUAL",i["mode"],0,"INT"),g.compare("Length mode upper","LESS_EQUAL",i["mode"],2,"INT"),
+        g.compare("Alignment lower","GREATER_EQUAL",i["alignment"],0,"INT"),g.compare("Alignment upper","LESS_EQUAL",i["alignment"],4,"INT"),
+        g.compare("Nonnegative start Freeze","GREATER_EQUAL",i["f0"],0.),g.compare("Nonnegative end Freeze","GREATER_EQUAL",i["f1"],0.),
+        finite("Source start",a),finite("Source end",b),finite("Source span",S),finite("Target length",T),finite("Guide length",i["length"]),
+        finite("Start Freeze",i["f0"]),finite("End Freeze",i["f1"]),
+        g.boolean("Offset unused or finite","OR",fit,finite("Placement offset",i["offset"])))
+    # Proportional clamp with reserve .02; normalize the request pair first,
+    # so a large finite request cannot overflow on f0+f1.
+    capacity=g.math("Freeze capacity","MAXIMUM",0.,g.math("Reserve free interval","SUBTRACT",g.math("Shorter occupied span","MINIMUM",S,T),RESERVE))
+    max_req=g.math("Maximum Freeze request","MAXIMUM",i["f0"],i["f1"])
+    req_any=g.compare("Nonzero request","GREATER_THAN",max_req,0.)
+    divisor=g.switch("Safe request scale","FLOAT",req_any,1.,max_req)
+    norm=[g.math("Request ratio "+k,"DIVIDE",i[k],divisor) for k in ("f0","f1")]
+    normsum=g.math("Sum normalized requests","ADD",*norm)
+    nd=g.switch("Safe normalized sum","FLOAT",req_any,1.,normsum)
+    cap_unit=g.math("Allowed max proportional request","DIVIDE",capacity,nd)
+    clamped=g.compare("Proportional Freeze exceeds capacity","GREATER_THAN",max_req,cap_unit)
+    freeze=[g.switch("Effective "+k,"FLOAT",clamped,i[k],g.math("Scaled "+k,"MULTIPLY",v,cap_unit)) for k,v in zip(("f0","f1"),norm)]
+    f0,f1=freeze
+    # A/B are retrieved from exactly one immutable tagged guide point each.
+    ss=read_point(g,"Immutable guide distance",MAP_S,"FLOAT")
+    tags=read_point(g,"Guide semantic tags",GUIDE_TAG,"INT")
+    def boundary(key,flag):
+        sel=tag_flag(g,key,tags,flag)
+        sep=g.node(key+" select tagged point","GeometryNodeSeparateGeometry",domain="POINT")
+        g.wire(sep,Geometry=i["guide"],Selection=sel)
+        size=g.node(key+" tagged count","GeometryNodeAttributeDomainSize",component="MESH")
+        g.wire(size,Geometry=g.output(sep,"Selection"))
+        return point_stat(g,key+" station",i["guide"],ss,sel,"Max"),g.compare(key+" unique tag","EQUAL",g.output(size,"Point Count"),1,"INT")
+    A,av=boundary("Bend Start",TAG_A);B,bv=boundary("Bend End",TAG_B)
+    G0,g0v=boundary("Guide Start",TAG_START);G1,g1v=boundary("Guide End",TAG_END)
+    tag_ok=and_all(g,"Guide role preconditions",av,bv,g0v,g1v,
+        g.compare("Start at zero","EQUAL",G0,0.),
+        g.compare("Bend starts inside guide","GREATER_EQUAL",A,0.),g.compare("Bend boundaries ordered","LESS_EQUAL",A,B),
+        g.compare("Bend ends inside guide","LESS_EQUAL",B,G1),
+        g.compare("Positive tagged guide length","GREATER_THAN",G1,0.))
+    # Bend Middle is the midpoint of immutable arc-length boundaries,
+    # not the arithmetic midpoint of 3D coordinates.
+    middle=g.math("Bend middle station","ADD",A,g.math("Half bend span","MULTIPLY",g.math("Bend length","SUBTRACT",B,A),.5))
+    anchor=0.
+    for k,v in enumerate((G0,A,middle,B,G1)):
+        anchor=g.switch("Alignment choice "+str(k),"FLOAT",g.compare("Alignment "+str(k),"EQUAL",i["alignment"],k,"INT"),anchor,v)
+    anchor=g.math("Requested aligned station","ADD",anchor,i["offset"])
+    # Automatic free slope does not depend on how target crosses the bend.
+    # Thus f_rel(0) from the zero-based target interval is exact for interior,
+    # protected and external anchors; q=anchor-f_rel(0). Fit always q=0.
+    origin=g.call("Evaluate unplaced source Origin",field,x=0.,a=a,b=b,q=0.,r=T,f0=f0,f1=f1)["value"]
+    q=g.switch("Fit ignores alignment and placement","FLOAT",fit,g.math("Place source Origin at anchor","SUBTRACT",anchor,origin),0.)
+    r=g.math("Occupied interval end","ADD",q,T)
+    x0=g.math("Start protected source knot","ADD",a,f0);x1=g.math("End protected source knot","SUBTRACT",b,f1)
+    t0=g.math("Start protected target knot","ADD",q,f0);t1=g.math("End protected target knot","SUBTRACT",r,f1)
+    have0=g.compare("Start protected interval exists","GREATER_THAN",f0,0.)
+    have1=g.compare("End protected interval exists","GREATER_THAN",f1,0.)
+    def represented(key,active,x,y,z,w):
+        actual=and_all(g,key+" represented positive",g.compare(key+" source positive","GREATER_THAN",y,x),g.compare(key+" target positive","GREATER_THAN",w,z))
+        return g.boolean(key+" absent or represented","OR",g.boolean(key+" absent","NOT",active),actual)
+    valid=and_all(g,"Representable automatic solution",inputs_ok,tag_ok,finite("Target start",q),finite("Target end",r),
+        g.compare("Representable target interval","GREATER_THAN",r,q),
+        g.compare("Actual source free span","GREATER_THAN",x1,x0),g.compare("Actual target free span","GREATER_THAN",t1,t0),
+        represented("Start",have0,a,x0,q,t0),represented("End",have1,x1,b,t1,r))
+    # One exact paired knot table, omit inactive protected boundaries.
+    count=g.math("Knot count","ADD",2.,g.math("Active boundary count","ADD",have0,have1))
+    line=g.node("Paired knot table","GeometryNodeMeshLine");g.wire(line,Count=count)
+    idx=g.output(g.node("Knot index","GeometryNodeInputIndex"),"Index")
+    last=g.math("Last knot ID","SUBTRACT",count,1.)
+    is0=g.compare("First knot","EQUAL",idx,0,"INT");is1=g.compare("Last knot","EQUAL",idx,last,"INT")
+    start_knot=and_all(g,"Internal start freeze knot",have0,g.compare("Second knot","EQUAL",idx,1,"INT"))
+    x=g.switch("Internal X","FLOAT",start_knot,x1,x0);s=g.switch("Internal S","FLOAT",start_knot,t1,t0)
+    role=g.switch("Protected boundary role","INT",start_knot,4,2)
+    for k,test,X,Y,Role in (("First",is0,a,q,1),("Last",is1,b,r,8)):
+        x=g.switch(k+" X","FLOAT",test,x,X);s=g.switch(k+" S","FLOAT",test,s,Y);role=g.switch(k+" role","INT",test,role,Role)
+    knots=store_point(g,"Store source knot X",g.output(line,"Mesh"),MAP_X,"FLOAT",x)
+    knots=store_point(g,"Store paired target S",knots,MAP_S,"FLOAT",s)
+    knots=store_point(g,"Store mandatory knot role",knots,MAP_ROLE,"INT",role)
+    knots=g.set_position("Knot table in working source space",knots,g.combine("Source coordinate",read_point(g,"Stored source X",MAP_X,"FLOAT"),0.))
+    # No guide resampling and no future cut pruning. Retain outside-occupied
+    # guide stations too; D07 will determine which cuts affect actual source.
+    inv=g.call("Inverse mapping of immutable stations",field,x=ss,a=q,b=r,q=a,r=b,f0=f0,f1=f1)["value"]
+    stations=store_point(g,"Attach inverse mapped source X",i["guide"],MAP_X,"FLOAT",inv)
+    stations=g.set_position("Source positions of guide stations",stations,g.combine("Mapped station X",read_point(g,"Mapped source X",MAP_X,"FLOAT"),0.))
+    for key,value in (("knots",empty_when(g,"Only valid knot table",valid,knots)),("stations",empty_when(g,"Only valid mapped stations",valid,stations)),
+        ("valid",valid),("supported",supported),("q",q),("r",r),("f0_out",f0),("f1_out",f1),("anchor",anchor),("clamped",clamped)):
+        g.put(g.ins(o,key),value)
+    return g
+
+
+
 def store_face(g,key,geom,name,value):
     n=g.node(key,"GeometryNodeStoreNamedAttribute",data_type="INT",domain="FACE")
     return g.output(g.wire(n,Geometry=geom,Name=name,Value=value))
@@ -1372,7 +1538,7 @@ def generate(obj=None):
     mod=obj.modifiers.new("Z-Bend [INTERNAL - INCOMPLETE]","NODES")
     mod.show_viewport=False;mod.show_render=False
     try:
-        root=Graph(bpy,"Z-Bend | INTERNAL G3-04","ROOT")
+        root=Graph(bpy,"Z-Bend | INTERNAL G3-05","ROOT")
         groups.append(root);mod.node_group=root.tree
         root.tree.description="INCOMPLETE; not for user testing. Reserved attributes Z_Bend_*. Preview replaces Result (Render/Apply)."
         root.interface("geo","Geometry","GEO")
@@ -1400,24 +1566,28 @@ def generate(obj=None):
                           a0=pairs["setback"][0],a1=pairs["setback"][1],r0=pairs["radius"][0],r1=pairs["radius"][1],
                           h0=pairs["straight_length"][0],h1=pairs["straight_length"][1],mode=values["size_mode"],angle=values["angle"])
         seed=build_seed(bpy);groups.append(seed)
-        seed_out=root.call("D04 Seed",seed,l0=lengths[0],l1=lengths[1],s0=decoded["s0"],s1=decoded["s1"],angle=values["angle"])
         bent=build_bent_guide(bpy);groups.append(bent)
-        bent_out=root.call("D04 Native Bent Guide candidate",bent,seed=seed_out["seed"],l0=lengths[0],l1=lengths[1],
-                           s0=decoded["s0"],s1=decoded["s1"],angle=values["angle"],profile=values["profile"],segments=values["segments"])
         profile=build_profile_field(bpy);groups.append(profile)
         pcr=build_pcr(bpy);groups.append(pcr)
         delta=build_profile_delta(bpy);groups.append(delta)
         solver=build_equal_chord(bpy,profile,pcr,delta);groups.append(solver)
         general=build_general_guide(bpy,seed,bent,profile,solver);groups.append(general)
-        general_out=root.call("D04 Regular profile research - NOT ROUTED",general,l0=lengths[0],l1=lengths[1],
-                            s0=decoded["s0"],s1=decoded["s1"],angle=values["angle"],profile=values["profile"],segments=values["segments"])
         special=build_special_guide(bpy,seed,bent);groups.append(special)
         station_pair=build_station_pair(bpy);groups.append(station_pair)
         unified=build_guide_pair_candidate(bpy,general,special,station_pair);groups.append(unified)
-        unified_out=root.call("D04 D05 Unified research - NOT ROUTED",unified,l0=lengths[0],l1=lengths[1],
+        unified_out=root.call("D04 D05 Unified guide candidate",unified,l0=lengths[0],l1=lengths[1],
                     s0=decoded["s0"],s1=decoded["s1"],angle=values["angle"],profile=values["profile"],segments=values["segments"])
-        flat=build_flat_guide(bpy);groups.append(flat)
-        root.call("D05 Matching Flat Guide candidate",flat,curve=bent_out["curve"],segments=values["segments"])
+        # Single unified GuidePair supplies the D06 research pipeline.
+        # Older G3-02/03 groups remain regression fixtures, not fallback.
+        affine=build_affine_map_field(bpy);groups.append(affine)
+        auto=build_auto_mapping(bpy,affine);groups.append(auto)
+        ax,_,_=root.xyz("Effective source minimum",prepared["eff_min"])
+        bx,_,_=root.xyz("Effective source maximum",prepared["eff_max"])
+        root.call("D06 Automatic mapping - NOT ROUTED TO RESULT",auto,
+                  guide=unified_out["bent"],guide_valid=unified_out["valid"],length=unified_out["length"],
+                  selected=split["has_faces"],a=ax,b=bx,mode=values["length_mode"],custom=values["custom_length"],
+                  alignment=values["alignment"],offset=values["placement"],f0=pairs["freeze"][0],f1=pairs["freeze"][1],
+                  manual=values["manual"],snap=values["snap_freeze"],m0=pairs["margins"][0],m1=pairs["margins"][1])
         cut=build_axis_cut(bpy);groups.append(cut)
         # D08 is not routed until D06/D07/island isolation exist.
         holder=root.node("D08 isolated primitive - NOT ROUTED","GeometryNodeGroup");holder.node_tree=cut.tree

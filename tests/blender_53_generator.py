@@ -48,7 +48,7 @@ def evaluate(obj,child,output,**values):
                         edges=[tuple(e.vertices) for e in out.edges],
                         area=sum(f.area for f in out.polygons),
                         attrs={name:[a.value for a in out.attributes[name].data]
-                               for name in ("Z_Bend_Station","Z_Bend_Role","Z_Bend_S","Z_Bend_Tags")
+                               for name in ("Z_Bend_Station","Z_Bend_Role","Z_Bend_S","Z_Bend_Tags","Z_Bend_X","Z_Bend_MapRole")
                                if name in out.attributes})
         finally:ev.to_mesh_clear()
     finally:obj.modifiers.remove(mod)
@@ -598,10 +598,148 @@ def unified_guides():
     return dict(native_cases=len(trials),expected_blocked=blocked,overlapping_paths=overlaps,max_position_error=maxerr)
 
 
+def automatic_mapping_fixture():
+    fields=(("geo","Test points","GEO"),("a","Source min","FLOAT"),("b","Source max","FLOAT"),
+        ("mode","Length mode","INT"),("custom","Custom length","DIST"),("alignment","Alignment","INT"),("offset","Placement","DIST"),
+        ("f0","Freeze start","DIST"),("f1","Freeze end","DIST"),("manual","Manual","BOOL"),("snap","Snap","BOOL"),
+        ("m0","Start margin","DIST"),("m1","End margin","DIST"),("selected","Selected","BOOL"),
+        ("l0","Length before","DIST"),("l1","Length after","DIST"),("s0","Before setback","DIST"),("s1","After setback","DIST"),
+        ("angle","Angle","ANGLE"),("profile","Profile","FLOAT"),("segments","Segments","INT"))
+    h,i,o=z.stage(bpy,"Automatic mapping fixture",fields,(("knots","Knots","GEO"),("stations","Stations","GEO"),
+        ("state","State","GEO"),("roundtrip","Forward and inverse","GEO")))
+    seed=z.build_seed(bpy);bevel=z.build_bent_guide(bpy);p=z.build_profile_field(bpy);d=z.build_profile_delta(bpy);pcr=z.build_pcr(bpy)
+    solver=z.build_equal_chord(bpy,p,pcr,d);general=z.build_general_guide(bpy,seed,bevel,p,solver)
+    special=z.build_special_guide(bpy,seed,bevel);pair=z.build_station_pair(bpy);unified=z.build_guide_pair_candidate(bpy,general,special,pair)
+    affine=z.build_affine_map_field(bpy);auto=z.build_auto_mapping(bpy,affine)
+    G=h.call("Real unified guide",unified,**{k:i[k] for k in ("l0","l1","s0","s1","angle","profile","segments")})
+    r=h.call("Automatic mapping",auto,guide=G["bent"],guide_valid=G["valid"],length=G["length"],
+        **{k:i[k] for k in ("a","b","mode","custom","alignment","offset","f0","f1","manual","snap","m0","m1","selected")})
+    for k in ("knots","stations"):h.put(h.ins(o,k),r[k])
+    line=h.node("Three state rows","GeometryNodeMeshLine",mode="OFFSET");h.wire(line,Count=3)
+    idx=h.output(h.node("State row","GeometryNodeInputIndex"),"Index")
+    v0=h.combine("Validity and interval",r["valid"],r["q"],r["r"])
+    v1=h.combine("Effective Freeze and anchor",r["f0_out"],r["f1_out"],r["anchor"])
+    v2=h.combine("Scope and clamp",r["supported"],r["clamped"],G["valid"])
+    state=h.switch("Choose row two","VECTOR",h.compare("State row 2","EQUAL",idx,2,"INT"),
+        h.switch("Choose row one","VECTOR",h.compare("State row 1","EQUAL",idx,1,"INT"),v0,v1),v2)
+    h.put(h.ins(o,"state"),h.set_position("Expose scalar solution",h.output(line,"Mesh"),state))
+    x,_,_=h.xyz("Source test X",h.output(h.node("Test Position","GeometryNodeInputPosition"),"Position"))
+    fx=h.call("Forward actual map",affine,x=x,a=i["a"],b=i["b"],q=r["q"],r=r["r"],f0=r["f0_out"],f1=r["f1_out"])["value"]
+    back=h.call("Inverse actual map",affine,x=fx,a=r["q"],b=r["r"],q=i["a"],r=i["b"],f0=r["f0_out"],f1=r["f1_out"])["value"]
+    h.put(h.ins(o,"roundtrip"),h.set_position("Expose x f(x) inverse",i["geo"],h.combine("Round trip tuple",x,fx,back)))
+    for g in (seed,bevel,p,d,pcr,solver,general,special,pair,unified,affine,auto,h):g.finish()
+    return h
+
+
+def automatic_oracle(guide,a,b,mode,custom,alignment,offset,F0,F1):
+    """Independent double piecewise linear interpolation with explicit knots.
+    Returns source/target knot arrays and bidirectional mapping.
+    """
+    s=[0.]
+    for (p,_),(q,_) in zip(guide,guide[1:]):s.append(s[-1]+abs(q-p))
+    tags=[t for _,t in guide];L=s[-1]
+    A=next(x for x,t in zip(s,tags) if t&2)
+    B=next(x for x,t in zip(s,tags) if t&4)
+    anchor=(0.,A,(A+B)/2,B,L)[alignment]+offset
+    T=(L,b-a,custom)[mode];reserve=max(min(b-a,T)-.02,0.)
+    factor=min(1.,reserve/(F0+F1)) if F0+F1>0. else 1.
+    f0,f1=F0*factor,F1*factor
+    X=[a];Y=[0.]
+    roles=[1]
+    if f0>0: X.append(a+f0);Y.append(f0);roles.append(2)
+    if f1>0: X.append(b-f1);Y.append(T-f1);roles.append(4)
+    X.append(b);Y.append(T);roles.append(8)
+    def interp(u,P,Q):
+        if u<=P[0]:return Q[0]+(u-P[0])
+        if u>=P[-1]:return Q[-1]+(u-P[-1])
+        j=next(j for j in range(len(P)-1) if P[j]<=u<=P[j+1])
+        return Q[j]+(Q[j+1]-Q[j])*(u-P[j])/(P[j+1]-P[j])
+    q=0. if mode==0 else anchor-interp(0.,X,Y)
+    Y=[v+q for v in Y]
+    return (X,Y,roles,s,tags,f0,f1,anchor,
+            lambda x:interp(x,X,Y),lambda t:interp(t,Y,X))
+
+
+def automatic_mapping():
+    h=automatic_mapping_fixture()
+    base=dict(a=-1.,b=3.,mode=0,custom=2.5,alignment=0,offset=0.,f0=0.,f1=0.,manual=False,snap=False,
+        m0=0.,m1=0.,selected=True,l0=1.5,l1=1.5,s0=.5,s1=.5,angle=math.pi/2,profile=.5,segments=8)
+    trials=[
+        {},dict(a=4.,b=7.,alignment=4,offset=9.5),dict(a=-7.,b=-2.,offset=-7.),
+        dict(f0=.3,f1=.7),dict(f0=0.,f1=.8),dict(f0=.8,f1=0.),dict(f0=7.,f1=3.),dict(f0=1e30,f1=3e30),
+        dict(a=-.003,b=.004,f0=.5,f1=.5),dict(a=0.,b=4.,snap=True),
+        dict(mode=1,alignment=2,offset=.4,f0=.3,f1=.5),dict(mode=1,a=2.,b=5.,alignment=3,offset=-.3),
+        dict(mode=1,a=-5.,b=-2.,alignment=4),dict(mode=2,a=-2.,b=4.,custom=3.,alignment=1,f0=.6,f1=.4),
+        dict(mode=2,a=-.2,b=2.8,custom=6.,alignment=3,offset=-.7,f0=.4,f1=.2),
+        dict(mode=2,a=-3.,b=.2,custom=1.5,alignment=4,offset=.8,f0=.4,f1=.4),
+        dict(mode=2,a=1.,b=3.,custom=4.,alignment=2,offset=1.5,f0=.3),
+        dict(mode=2,a=-3.,b=-1.,custom=4.,alignment=1,offset=-3.,f1=.5),
+        dict(mode=2,custom=.01,f0=.5,f1=.7,alignment=2),
+        dict(angle=0.,mode=2,alignment=2,custom=2.,f0=.1,f1=.2),
+        dict(angle=math.pi,profile=.5,mode=1,alignment=2),
+        dict(profile=-1.,s0=.4,s1=.8,mode=2,alignment=3,offset=.2),
+        dict(l0=.5,s0=.5,l1=.5,s1=.5,mode=0,f0=.1,f1=.1),
+        dict(manual=True),dict(snap=True,f0=.4),dict(m1=.1),dict(selected=False),
+        dict(a=1.,b=1.),dict(mode=2,custom=0.),dict(angle=math.pi,profile=-.5),
+    ]
+    fail=[];maxerr=0.;max_round=0.;blocked=0
+    for num,patch in enumerate(trials):
+        i=dict(base,**patch);a,b=i["a"],i["b"];span=b-a
+        Xtest=[a-1.,a,a+.1*span,a+.35*span,a+.5*span,a+.8*span,b,b+1.,0.]
+        obj=mesh("Mapping sample "+str(num),[(x,0.,0.) for x in Xtest])
+        state=evaluate(obj,h,"state",**i)["verts"]
+        ks=evaluate(obj,h,"knots",**i);st=evaluate(obj,h,"stations",**i)
+        # Independent real shape oracle (including exact tagged degeneracies).
+        guide=tagged_oracle(round(math.degrees(i["angle"]),10),i["profile"],i["segments"],i["l0"],i["l1"],i["s0"],i["s1"])
+        supported=not i["manual"] and not (i["snap"] and (i["f0"] or i["f1"])) and not (i["m0"] or i["m1"])
+        valid=supported and i["selected"] and b>a and (i["mode"]!=2 or i["custom"]>0) and guide is not None
+        try:
+            assert len(state)==3 and state[0][0]==int(bool(valid)) and state[2][0]==int(bool(supported)),(state,valid,supported)
+            if not valid:
+                assert not ks["verts"] and not st["verts"],(ks,st);blocked+=1
+            else:
+                X,Y,roles,S,tags,f0,f1,anchor,forward,inverse=automatic_oracle(guide,a,b,i["mode"],i["custom"],i["alignment"],i["offset"],i["f0"],i["f1"])
+                K=len(X)
+                assert len(ks["verts"])==K and len(ks["edges"])==K-1 and not ks["faces"],ks
+                assert ks["attrs"]["Z_Bend_MapRole"]==roles,ks
+                tol=2e-5
+                def delta(actual,expected):
+                    return max(abs(x-y) for x,y in zip(actual,expected))
+                assert len(ks["attrs"]["Z_Bend_X"])==K and len(ks["attrs"]["Z_Bend_S"])==K,ks
+                err=max(delta(ks["attrs"]["Z_Bend_X"],X),delta(ks["attrs"]["Z_Bend_S"],Y),
+                    delta(state[0][1:],[Y[0],Y[-1]]),delta(state[1][:2],[f0,f1]))
+                assert err<tol,(err,state,X,Y,ks)
+                assert all(x<y for x,y in zip(ks["attrs"]["Z_Bend_X"],ks["attrs"]["Z_Bend_X"][1:]))
+                assert all(x<y for x,y in zip(ks["attrs"]["Z_Bend_S"],ks["attrs"]["Z_Bend_S"][1:]))
+                assert max(math.dist(p,(x,0.,0.)) for p,x in zip(ks["verts"],X))<tol
+                assert len(st["verts"])==len(S) and st["attrs"]["Z_Bend_Station"]==list(range(len(S))),st
+                assert st["attrs"]["Z_Bend_Tags"]==tags,(tags,st)
+                assert delta(st["attrs"]["Z_Bend_S"],S)<tol
+                assert delta(st["attrs"]["Z_Bend_X"],[inverse(s) for s in S])<tol,(st,S)
+                assert max(math.dist(p,(inverse(s),0.,0.)) for p,s in zip(st["verts"],S))<tol
+                out=evaluate(obj,h,"roundtrip",**i)["verts"]
+                assert len(out)==len(Xtest),out
+                source_error=max(abs(v[2]-v[0]) for v in out);max_round=max(max_round,source_error)
+                assert source_error<tol,(source_error,out)
+                assert max(abs(v[1]-forward(v[0])) for v in out)<tol,(out,Xtest,X,Y)
+                if i["mode"]==0:assert state[0][1]==0.
+                else:assert abs(out[-1][1]-anchor)<tol,(out[-1],anchor)
+                # Check end-protected interval length preservation in paired knots.
+                if f0>0:assert abs((Y[1]-Y[0])-(X[1]-X[0]))<tol
+                if f1>0:assert abs((Y[-1]-Y[-2])-(X[-1]-X[-2]))<tol
+                maxerr=max(maxerr,err)
+            print("ZB_MAPPING_TRIAL "+json.dumps(dict(trial=num,status="PASS",blocked=not valid,patch=patch),allow_nan=False),flush=True)
+        except (AssertionError,KeyError) as exc:
+            fail.append(dict(trial=num,patch=patch,reason=str(exc),state=state,knots=ks,stations=st))
+            print("ZB_MAPPING_TRIAL "+json.dumps(dict(status="FAIL",**fail[-1]),allow_nan=False),flush=True)
+    assert not fail,[(f["trial"],f["patch"],f["reason"]) for f in fail]
+    return dict(native_cases=len(trials),expected_blocked=blocked,max_knot_error=maxerr,max_roundtrip_error=max_round)
+
+
 for case,fn in [("G01_public_build",public_build),("G02_selective",selective),("G03_axis_mirror",prepare),
-                ("G04_five_point_seed",five_point_seed),("G01_size_modes",size_modes),("G04_G05_guide_pair",guides),("G04_scope_guard",guide_scope),("G08_single_plane_cut",single_plane_cut),("G04_profile_field",profile_field),("G04_chord_field",chord_field),("G04_PCR",pcr_fixture),("G04_general_guide",general_guides),("G04_G05_unified_guide",unified_guides)]:
+                ("G04_five_point_seed",five_point_seed),("G01_size_modes",size_modes),("G04_G05_guide_pair",guides),("G04_scope_guard",guide_scope),("G08_single_plane_cut",single_plane_cut),("G04_profile_field",profile_field),("G04_chord_field",chord_field),("G04_PCR",pcr_fixture),("G04_general_guide",general_guides),("G04_G05_unified_guide",unified_guides),("G06_automatic_mapping",automatic_mapping)]:
     run(case,fn)
-report=dict(schema=1,suite="ZB_GENERATOR_CHECKPOINT_04",version=list(bpy.app.version),
+report=dict(schema=1,suite="ZB_GENERATOR_CHECKPOINT_05",version=list(bpy.app.version),
             build_hash=bpy.app.build_hash.decode() if isinstance(bpy.app.build_hash,bytes) else bpy.app.build_hash,
             source_sha256=sha256((ROOT/"z_bend.py").read_bytes()).hexdigest(),
             fixtures_sha256=sha256(Path(__file__).read_bytes()).hexdigest(),

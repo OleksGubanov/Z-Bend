@@ -243,3 +243,6 @@ G3-03 native checkpoint 12/12 PASS, no general acceptance; regular solver still 
 [Implementation 04](IMPLEMENTATION_04.md): isolated exact case and ordered station candidate; native validation pending. Exact halfturn retracing intermediate nonsharp, extreme regular ratios, final guards, future-cut dedup/Optimize Cuts and D06–D13 remain open. No new R.
 
 G3-04 scoped 13/13 actual native PASS. Scope guard for exact intermediate retracing halfturn explicitly still unresolved; other expected blocks are mathematical degeneracy. Stress, final cut dedup, D06–D13 and overall gate remain. [Evidence](IMPLEMENTATION_04.md).
+
+## G3-05
+[Implementation 05](IMPLEMENTATION_05.md): automatic fixed/anchor placement and unsnapped Freeze candidate; actual native validation pending. Coupled Manual/Snap, active Margins, final dedup, complex guide stress and D07–D13 remain open. No new R.

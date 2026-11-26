@@ -36,3 +36,6 @@
 
 ## G3-04: exact cases and station semantics
 [IMPLEMENTATION_04](docs/IMPLEMENTATION_04.md). Keep all prior native cases and new exact-case regressions. Distinguish true zero span, nonadjacent XYZ overlap and future-cut dedup; do not widen R26. Unified group isolated until verified. No hidden fallback for unresolved halfturn or undefined reflection.
+
+## G3-05
+D06 automatic Mapping candidate consumes unified GuidePair. [IMPLEMENTATION_05](docs/IMPLEMENTATION_05.md). Preserve scope guard (no implicit Manual/Snap/Margins fallback), all prior tests, and disabled Result until product acceptance.
