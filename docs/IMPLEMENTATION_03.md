@@ -10,3 +10,6 @@
 
 ## Iteration 01
 [Run 45899428470](https://github.com/OleksGubanov/Z-Bend/actions/runs/45899428470), code 36e4b43, Blender 5.3.0, host 18 PASS, 8/11 generator categories PASS. New field passed all 630 samples: max position error 2.0084e-7, derivative error 2.9805e-7. PCR, general fixture and full assembly fail at same actual API integer socket default float literal (0.); changed to int 0. Added assertion for nonempty exact profile sample counts. Native rerun pending, no gate relaxation.
+
+## Iteration 02
+[Run 45899586533](https://github.com/OleksGubanov/Z-Bend/actions/runs/45899586533), code 266a9ba, 10/11 generator categories pass, including full assembly, profile and PCR 7/7 (max step err 2.9661e-7). General 11/12 pass. Only (90°, P=.5,N16,s0=.3,s1=.6) not converged: normalized relative spread 2.85646e-6 > 2e-6 research criterion. Do not weaken tolerance. Evaluate analytic chord delta directly via sin² difference identity sin(x+y)sin(x-y), avoiding subtraction of neighboring rounded coordinates; retain derivative, Jacobian, ordering and cost checks. Add 630 short/long/reversed/crossover chord field regressions against independent double Cartesian oracle; suite now 12 required categories. Native rerun pending.

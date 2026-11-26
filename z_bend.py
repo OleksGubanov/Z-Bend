@@ -751,6 +751,52 @@ def build_profile_field(bpy):
     return g
 
 
+def build_profile_delta(bpy):
+    """Stable analytic P(v)-P(u), not subtraction of nearby rounded positions.
+
+    sin²(x)-sin²(y)=sin(x+y)*sin(x-y).
+    Retains Audit04 profile and derivatives; improves small chord residuals.
+    """
+    g=Graph(bpy,"Z-Bend | D04 Profile chord field","D04 Profile chord field")
+    for k,label,kind,field in (("u","Start parameter","FLOAT",True),("v","End parameter","FLOAT",True),
+        ("s0","Before","FLOAT",False),("s1","After","FLOAT",False),("angle","Angle","ANGLE",False),("p","Magnitude","FLOAT",False)):
+        g.interface(k,label,kind,field=field)
+    g.interface("delta","Exact analytic chord","VECTOR","OUTPUT")
+    inp=g.inputs();o=g.outputs();i={k:g.outs(inp,k) for k in ("u","v","s0","s1","angle","p")}
+    h=g.math("Unsigned half angle","MULTIPLY",g.math("Unsigned angle","ABSOLUTE",i["angle"]),.5)
+    sh=g.math("Sine half angle","SINE",h)
+    safe=g.switch("Safe nonzero sine","FLOAT",g.compare("Nonzero sine","NOT_EQUAL",sh,0.),1.,sh)
+    diff=g.math("Parameter difference","SUBTRACT",i["v"],i["u"])
+    sumuv=g.math("Parameter sum","ADD",i["u"],i["v"])
+    delta_sin=g.math("Sine diff ratio","DIVIDE",g.math("Sine of half sweep difference","SINE",g.math("Half sweep difference","MULTIPLY",diff,h)),safe)
+    def arc_weight(key,qq,sign):
+        ratio=g.math(key+" sum sine ratio","DIVIDE",g.math(key+" sum sine","SINE",g.math(key+" sum sweep","MULTIPLY",qq,h)),safe)
+        return g.math(key+" arc weight difference","MULTIPLY",g.math(key+" ratio product","MULTIPLY",ratio,delta_sin),sign)
+    a_arc=arc_weight("A",g.math("A parameter sum","SUBTRACT",2.,sumuv),-1.)
+    b_arc=arc_weight("B",sumuv,1.)
+    a_chord=g.math("A chord difference","MULTIPLY",diff,-1.)
+    b_chord=diff
+    # Difference of piecewise linear sharp weights, no subtraction of
+    # near-unit transformed weights; exact even across the midpoint.
+    a_sharp=g.math("A sharp difference","MULTIPLY",
+        g.math("First half overlap","SUBTRACT",g.math("V first half","MINIMUM",i["v"],.5),g.math("U first half","MINIMUM",i["u"],.5)),-2.)
+    b_sharp=g.math("B sharp difference","MULTIPLY",
+        g.math("Second half overlap","SUBTRACT",g.math("V second half","MAXIMUM",i["v"],.5),g.math("U second half","MAXIMUM",i["u"],.5)),2.)
+    low=g.compare("Chord to arc","LESS_EQUAL",i["p"],.5)
+    twice=g.math("Twice profile","MULTIPLY",i["p"],2.)
+    t=g.switch("Blend factor","FLOAT",low,g.math("Upper blend","SUBTRACT",twice,1.),twice)
+    def mix(key,a,b):
+        return g.math(key+" mix","ADD",a,g.math(key+" blend","MULTIPLY",t,g.math(key+" delta","SUBTRACT",b,a)))
+    a=g.switch("A blended chord weight","FLOAT",low,mix("A upper",a_arc,a_sharp),mix("A lower",a_chord,a_arc))
+    b=g.switch("B blended chord weight","FLOAT",low,mix("B upper",b_arc,b_sharp),mix("B lower",b_chord,b_arc))
+    before=g.combine("Incoming delta",g.math("Before signed delta","MULTIPLY",g.math("Negative Before","MULTIPLY",i["s0"],-1.),a),0.)
+    tangent=g.combine("Outgoing tangent",g.math("Cos theta","COSINE",i["angle"]),g.math("Sin theta","SINE",i["angle"]))
+    after=vscale(g,"Outgoing delta",tangent,g.math("After scale","MULTIPLY",i["s1"],b))
+    g.put(g.ins(o,"delta"),g.vector_math("Actual analytic chord","ADD",before,after))
+    return g
+
+
+
 def read_point(g,key,name,kind):
     n=g.node(key,"GeometryNodeInputNamedAttribute",data_type=kind)
     g.wire(n,Name=name)
@@ -851,7 +897,7 @@ def build_pcr(bpy):
     return g
 
 
-def build_equal_chord(bpy,profile,pcr):
+def build_equal_chord(bpy,profile,pcr,delta):
     """Candidate single-seed damped Newton/PCR numerical kernel.
     Explicit residual/order acceptance, no implied proof of global feasibility.
     """
@@ -875,17 +921,17 @@ def build_equal_chord(bpy,profile,pcr):
         u=read_point(g,key+" read u",SOLVER_U,"FLOAT")
         result=g.call(key+" analytic profile",profile,u=u,s0=i["s0"],s1=i["s1"],angle=i["angle"],p=i["p"])
         x=result["point"];d=result["derivative"]
-        xl=sample_point(g,key+" left position",geo,x,left_idx,"FLOAT_VECTOR")
-        xr=sample_point(g,key+" right position",geo,x,right_idx,"FLOAT_VECTOR")
-        e0=g.vector_math(key+" incoming edge","SUBTRACT",x,xl)
-        e1=g.vector_math(key+" outgoing edge","SUBTRACT",xr,x)
+        ul=sample_point(g,key+" left u",geo,u,left_idx,"FLOAT")
+        ur=sample_point(g,key+" right u",geo,u,right_idx,"FLOAT")
+        e0=g.call(key+" stable incoming chord",delta,u=ul,v=u,s0=i["s0"],s1=i["s1"],angle=i["angle"],p=i["p"])["delta"]
+        e1=g.call(key+" stable outgoing chord",delta,u=u,v=ur,s0=i["s0"],s1=i["s1"],angle=i["angle"],p=i["p"])["delta"]
         r=g.math(key+" squared chord residual","SUBTRACT",vdot(g,key+" left squared",e0,e0),vdot(g,key+" right squared",e1,e1))
         cost=point_stat(g,key+" residual cost",geo,g.math(key+" residual square","MULTIPLY",r,r),internal,"Sum")
         length=vlength(g,key+" outgoing length",e1)
         maximum=point_stat(g,key+" max chord",geo,length,chord_row,"Max")
         minimum=point_stat(g,key+" min chord",geo,length,chord_row,"Min")
         mean=point_stat(g,key+" mean chord",geo,length,chord_row,"Mean")
-        gap=g.math(key+" parameter gap","SUBTRACT",sample_point(g,key+" next u",geo,u,right_idx,"FLOAT"),u)
+        gap=g.math(key+" parameter gap","SUBTRACT",ur,u)
         order=g.compare(key+" strict order","GREATER_THAN",point_stat(g,key+" smallest gap",geo,gap,chord_row,"Min"),0.)
         positive=g.compare(key+" positive mean","GREATER_THAN",mean,0.)
         denom=g.switch(key+" safe mean","FLOAT",positive,1.,mean)
@@ -1137,7 +1183,8 @@ def generate(obj=None):
                            s0=decoded["s0"],s1=decoded["s1"],angle=values["angle"],profile=values["profile"],segments=values["segments"])
         profile=build_profile_field(bpy);groups.append(profile)
         pcr=build_pcr(bpy);groups.append(pcr)
-        solver=build_equal_chord(bpy,profile,pcr);groups.append(solver)
+        delta=build_profile_delta(bpy);groups.append(delta)
+        solver=build_equal_chord(bpy,profile,pcr,delta);groups.append(solver)
         general=build_general_guide(bpy,seed,bent,profile,solver);groups.append(general)
         general_out=root.call("D04 Regular profile research - NOT ROUTED",general,l0=lengths[0],l1=lengths[1],
                             s0=decoded["s0"],s1=decoded["s1"],angle=values["angle"],profile=values["profile"],segments=values["segments"])

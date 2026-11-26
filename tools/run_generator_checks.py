@@ -7,7 +7,7 @@ from pathlib import Path
 from run_blender_checks import version_from_output
 
 ROOT=Path(__file__).resolve().parents[1]
-CASES={"G01_public_build","G02_selective","G03_axis_mirror","G04_five_point_seed","G08_single_plane_cut","G01_size_modes","G04_G05_guide_pair","G04_scope_guard","G04_profile_field","G04_PCR","G04_general_guide"}
+CASES={"G01_public_build","G02_selective","G03_axis_mirror","G04_five_point_seed","G08_single_plane_cut","G01_size_modes","G04_G05_guide_pair","G04_scope_guard","G04_profile_field","G04_chord_field","G04_PCR","G04_general_guide"}
 
 
 def main():

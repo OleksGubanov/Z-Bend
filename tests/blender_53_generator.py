@@ -329,6 +329,33 @@ def profile_field():
     return dict(points=count,max_position_error=err,max_derivative_error=derr)
 
 
+def chord_field():
+    from struct import pack,unpack
+    def f32(v):return unpack("f",pack("f",v))[0]
+    pairs=[(f32(u),f32(v)) for u,v in ((.1,.100001),(.49,.51),(.5,.500001),(.7,.71),(.99,.9900001),(0.,1.),(.9,.1))]
+    o=mesh("Close parameter pairs",[(u,v,0.) for u,v in pairs])
+    d=z.build_profile_delta(bpy)
+    h,i,out=z.stage(bpy,"Chord delta fixture",(("geo","Geometry","GEO"),("s0","Before","FLOAT"),
+        ("s1","After","FLOAT"),("angle","Angle","ANGLE"),("p","Profile","FLOAT")),(("out","Geometry","GEO"),))
+    u,v,_=h.xyz("Input parameters",h.output(h.node("Input points","GeometryNodeInputPosition"),"Position"))
+    q=h.call("Stable chord field",d,u=u,v=v,s0=i["s0"],s1=i["s1"],angle=i["angle"],p=i["p"])["delta"]
+    h.put(h.ins(out,"out"),h.set_position("Expose chord as position",i["geo"],q))
+    d.finish();h.finish()
+    max_rel=0.;n=0
+    for a in (15,60,-90,120,-150):
+        theta=math.radians(a)
+        for s0,s1 in ((1.,1.),(.4,1.),(1.,.15)):
+            for p in (0.,.2,.5,.75,.95,1.):
+                q=evaluate(o,h,"out",s0=s0,s1=s1,angle=theta,p=p)["verts"]
+                assert len(q)==len(pairs),q
+                for (u,v),w in zip(pairs,q):
+                    expected=profile_oracle(theta,p,s0,s1,v)-profile_oracle(theta,p,s0,s1,u)
+                    err=abs(complex(*w[:2])-expected)/abs(expected);max_rel=max(max_rel,err)
+                    assert err<4e-5,(a,s0,s1,p,u,v,w,expected,err)
+                    n+=1
+    return dict(chords=n,max_relative_error=max_rel)
+
+
 def pcr_fixture():
     # Independently manufactured diagonally dominant systems with known solution.
     p=z.build_pcr(bpy);h,i,out=z.stage(bpy,"PCR fixture",(("geo","Geometry","GEO"),("count","Rows","INT")),(("out","Geometry","GEO"),))
@@ -398,7 +425,7 @@ def general_fixture():
     h,i,o=z.stage(bpy,"Regular guide test fixture",fields,(("bent","Bent","GEO"),("flat","Flat","GEO"),
         ("candidate","Numerical guide","GEO"),("state","Solver state","GEO")))
     seed=z.build_seed(bpy);bevel=z.build_bent_guide(bpy);p=z.build_profile_field(bpy);pcr=z.build_pcr(bpy)
-    solver=z.build_equal_chord(bpy,p,pcr);general=z.build_general_guide(bpy,seed,bevel,p,solver);flat=z.build_flat_guide(bpy)
+    delta=z.build_profile_delta(bpy);solver=z.build_equal_chord(bpy,p,pcr,delta);general=z.build_general_guide(bpy,seed,bevel,p,solver);flat=z.build_flat_guide(bpy)
     r=h.call("Regular candidate",general,**i)
     f=h.call("Matching Flat Guide",flat,curve=r["curve"],segments=i["segments"])
     diagnostic=h.call("Last actual numerical guide",flat,curve=r["candidate"],segments=i["segments"])
@@ -407,7 +434,7 @@ def general_fixture():
     state=h.set_position("Solver state",h.output(line,"Mesh"),h.combine("Valid and spread",r["valid"],r["spread"]))
     for key,value in (("bent",f["bent"]),("flat",f["flat"]),("candidate",diagnostic["bent"]),("state",state)):
         h.put(h.ins(o,key),value)
-    for g in (seed,bevel,p,pcr,solver,general,flat,h):g.finish()
+    for g in (seed,bevel,p,pcr,delta,solver,general,flat,h):g.finish()
     return h
 
 
@@ -448,7 +475,7 @@ def general_guides():
 
 
 for case,fn in [("G01_public_build",public_build),("G02_selective",selective),("G03_axis_mirror",prepare),
-                ("G04_five_point_seed",five_point_seed),("G01_size_modes",size_modes),("G04_G05_guide_pair",guides),("G04_scope_guard",guide_scope),("G08_single_plane_cut",single_plane_cut),("G04_profile_field",profile_field),("G04_PCR",pcr_fixture),("G04_general_guide",general_guides)]:
+                ("G04_five_point_seed",five_point_seed),("G01_size_modes",size_modes),("G04_G05_guide_pair",guides),("G04_scope_guard",guide_scope),("G08_single_plane_cut",single_plane_cut),("G04_profile_field",profile_field),("G04_chord_field",chord_field),("G04_PCR",pcr_fixture),("G04_general_guide",general_guides)]:
     run(case,fn)
 report=dict(schema=1,suite="ZB_GENERATOR_CHECKPOINT_03",version=list(bpy.app.version),
             build_hash=bpy.app.build_hash.decode() if isinstance(bpy.app.build_hash,bytes) else bpy.app.build_hash,
