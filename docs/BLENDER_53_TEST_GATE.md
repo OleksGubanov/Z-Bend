@@ -39,3 +39,5 @@ GitHub Actions [run 45887974728](https://github.com/OleksGubanov/Z-Bend/actions/
 
 ## G3-02 (26.11.2026)
 [Implementation 02](IMPLEMENTATION_02.md): D01 size modes, exact halfturn seed, native Bevel scoped to round/flat symmetric with two positive shoulders, local guide seam stitch, single-chain orientation, negative chord reflection, matching Flat Guide station IDs/S/Role. Profile/degenerate/asymmetric general solver and D06 onward remain open. 18/18 host tests, 8 required native checkpoint categories pending actual results. Workflow pull_request instrumentation only, manual gate remains false. No R-contract change or merge.
+
+G3-02 first actual CI [45890834079](https://github.com/OleksGubanov/Z-Bend/actions/runs/45890834079): 0/8 native generator categories PASS (7 interface API failures, 1 loose bypass failure); verified 5.3.0, 18/18 host PASS. Candidate API and bypass fixes documented in IMPLEMENTATION_02; native rerun mandatory. manual_qa_ready=false.

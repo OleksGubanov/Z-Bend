@@ -18,3 +18,7 @@ For CI observability, prepare draft PR from impl/first-generator to diagnostic b
 
 ## Next
 Obtain actual checkpoint CI report, fix API and native failures first. Extend native D04 to full mathematically accepted profiles/size/degenerate cases without hidden fallback. Then D05 semantic merge/validation, D06 joint solver and D07 plan, D08 island/plane iteration, D09 deformation. Preserve all pending product acceptance and do not suggest manual testing.
+
+## Native iteration 01 (26.11.2026)
+Actual [CI run 45890834079](https://github.com/OleksGubanov/Z-Bend/actions/runs/45890834079) on G3-02 e8fe70f: verified Blender 5.3.0 archive, 18/18 host tests PASS; 0/8 native generator categories PASS. Seven categories stopped on interface construction (5.3 new_socket requires base socket types), G02 failed preservation of loose mesh edges/vertices. Draft PR #1 targets QA branch, not main.
+Candidate correction: use native base sockets and set subtype/dimensions explicitly, retaining logical kinds and requiring true 2D pairs; preserve bypass as one mesh by anonymous original edge/vertex incidence, remove selected faces only, then remove only newly orphaned former surface edges/points. G02 regression extends attached-loose-edge and all-True cases. Host 18/18 and syntax PASS, native verification pending next CI; no manual QA allowance.

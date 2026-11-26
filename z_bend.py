@@ -95,6 +95,11 @@ TYPES = dict(BOOL="NodeSocketBool", MENU="NodeSocketMenu", ANGLE="NodeSocketFloa
              PAIR="NodeSocketVectorTranslation2D", VECTOR="NodeSocketVectorTranslation",
              FLOAT="NodeSocketFloat", INT="NodeSocketInt", DIST="NodeSocketFloatDistance",
              PERCENT="NodeSocketFloatPercentage", GEO="NodeSocketGeometry")
+# Blender 5.3 interface.new_socket accepts only base socket types. The
+# effective subtype/dimensions must be set on the new interface item.
+BASE_TYPES = {**TYPES, "ANGLE":"NodeSocketFloat","DIST":"NodeSocketFloat",
+              "PERCENT":"NodeSocketFloat","PAIR":"NodeSocketVector","VECTOR":"NodeSocketVector"}
+SUBTYPES = {"ANGLE":"ANGLE","DIST":"DISTANCE","PERCENT":"PERCENTAGE","PAIR":"TRANSLATION","VECTOR":"TRANSLATION"}
 BY_KEY = {p.key:p for p in PARAMS}
 
 
@@ -126,13 +131,26 @@ class Graph:
         self.nodes={}
         self.routes=[]
         self.io={}
+        self.io_kind={}
         self.depth={}
         self.counts={}
 
     def interface(self,key,label,kind,direction="INPUT",default=None,panel=None,limits=(None,None),description="",field=False):
-        params=dict(name=label,in_out=direction,socket_type=TYPES[kind],description=description)
+        params=dict(name=label,in_out=direction,socket_type=BASE_TYPES[kind],description=description)
         if panel is not None:params["parent"]=panel
         s=self.tree.interface.new_socket(**params)
+        uid=s.identifier
+        def current():
+            return next(item for item in self.tree.interface.items_tree
+                        if item.item_type=="SOCKET" and item.identifier==uid)
+        if kind=="PAIR":
+            s.dimensions=2
+            s=current()
+            if s.dimensions!=2:raise BuildError("native 2D vector dimensions unavailable")
+        if kind in SUBTYPES:
+            s.subtype=SUBTYPES[kind]
+            s=current()
+            if s.subtype!=SUBTYPES[kind]:raise BuildError(f"{key}: incorrect socket subtype")
         if direction=="INPUT" and kind not in ("MENU","GEO"):
             lo,hi=limits
             if lo is not None:s.min_value=lo
@@ -141,6 +159,7 @@ class Graph:
             # Selective remains a field; other UI inputs are uniform values.
             if not field:s.force_non_field=True
         self.io[key]=s
+        self.io_kind[key]=kind
         return s
 
     def node(self,key,typ,**properties):
@@ -274,9 +293,27 @@ def build_selective(bpy):
     vertex=g.node("Vertex Face Count","GeometryNodeInputMeshVertexNeighbors")
     loose_points=g.compare("No adjacent faces","EQUAL",g.output(vertex,"Face Count"),0,"INT")
     surface=g.delete("Remove loose vertices from surface",surface,"POINT","ALL",loose_points)
-    # Complement: native face deletion is the candidate for preserving loose geometry.
-    # Attached loose edges and isolated vertices MUST be confirmed by native fixtures.
-    loose=g.delete("Loose complement",mesh,"FACE","ALL",True)
+    # Preserve bypass as one mesh, including loose edges attached to FALSE
+    # faces. Native FACE/ALL deletion erased the loose complement in 5.3 CI.
+    # Capture source incidence anonymously BEFORE deleting any faces/edges.
+    def capture(key,geo,domain,field):
+        n=g.node(key,"GeometryNodeCaptureAttribute",domain=domain)
+        n.capture_items.clear()
+        n.capture_items.new("INT","Source incidence")
+        g.wire(n,Geometry=geo)
+        g.put(socket(n.inputs,"Source incidence"),field)
+        return g.output(n),g.output(n,"Source incidence")
+    captured,original_face_count=capture("Capture original edge incidence",mesh,"EDGE",g.output(edge,"Face Count"))
+    captured,original_degree=capture("Capture original vertex incidence",captured,"POINT",g.output(vertex,"Vertex Count"))
+    keep_false=g.delete("Remove selected faces only",captured,"FACE","ONLY_FACE",i["mask"])
+    dead_edge=g.boolean("Former face edges now unused","AND",
+        g.compare("Originally attached to a face","GREATER_THAN",original_face_count,0,"INT"),
+        g.compare("No remaining adjacent faces","EQUAL",g.output(edge,"Face Count"),0,"INT"))
+    keep_false=g.delete("Remove selected-only surface edges",keep_false,"EDGE","EDGE_FACE",dead_edge)
+    dead_point=g.boolean("Former surface points now unused","AND",
+        g.compare("Originally attached to an edge","GREATER_THAN",original_degree,0,"INT"),
+        g.compare("No remaining adjacent vertices","EQUAL",g.output(vertex,"Vertex Count"),0,"INT"))
+    keep_false=g.delete("Remove selected-only surface points",keep_false,"POINT","ALL",dead_point)
     split=g.node("Selective FACE","GeometryNodeSeparateGeometry",domain="FACE")
     g.wire(split,Geometry=surface,Selection=i["mask"])
     selected=g.output(split,"Selection")
@@ -284,7 +321,7 @@ def build_selective(bpy):
     g.wire(size,Geometry=selected)
     has=g.compare("Has selected faces","GREATER_THAN",g.output(size,"Face Count"),0,"INT")
     others=[s for s in comp.outputs if s.enabled and s.bl_idname=="NodeSocketGeometry" and s.name!="Mesh"]
-    joined=g.join("Join only bypass",g.output(split,"Inverted"),loose,*others)
+    joined=g.join("Join only bypass",keep_false,*others)
     # Exact all-False pass-through, including non-mesh and loose, without rejoining.
     bypass=g.switch("Empty selection exact bypass","GEOMETRY",has,src,joined)
     for key,value in (("selected",selected),("bypass",bypass),("has_faces",has)):g.put(g.ins(o,key),value)

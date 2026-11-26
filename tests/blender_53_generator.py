@@ -69,17 +69,19 @@ def public_build():
     for p in z.PARAMS:
         s=next(s for s in sockets if s.identifier==ids[p.key])
         assert s.name==p.label
-        assert s.bl_socket_idname==z.TYPES[p.kind],(p.key,s.bl_socket_idname)
+        if p.kind in z.SUBTYPES:
+            assert s.subtype==z.SUBTYPES[p.kind],(p.key,s.subtype)
+        else:assert s.bl_socket_idname==z.TYPES[p.kind],(p.key,s.bl_socket_idname)
         if p.kind=="MENU":assert s.default_value==p.default,(p.key,s.default_value)
-        elif p.kind=="PAIR":assert len(s.default_value)==2,(p.key,s.default_value)
+        elif p.kind=="PAIR":assert s.dimensions==2 and len(s.default_value)==2,(p.key,s.default_value)
     assert not o.modifiers[-1].show_viewport
     return {"inputs":len(sockets)-1,"groups":report["stages"],"manual_qa_ready":False}
 
 def selective():
     # Wall panel with separated face, an attached loose edge, isolated edge and vertex.
     V=[(0,0,0),(1,0,0),(1,1,0),(0,1,0),(3,0,0),(4,0,0),(4,1,0),(3,1,0),
-       (0,-1,0),(6,0,0),(7,0,0),(8,0,0)]
-    F=[(0,1,2,3),(4,5,6,7)];E=[(0,8),(9,10)]
+       (0,-1,0),(6,0,0),(7,0,0),(8,0,0),(3,-1,0)]
+    F=[(0,1,2,3),(4,5,6,7)];E=[(0,8),(9,10),(4,12)]
     o=mesh("Selective modular panel",V,F,E)
     attr=o.data.attributes.new("ZB_Test_Selection","BOOLEAN","FACE")
     attr.data[0].value=True;attr.data[1].value=False
@@ -89,8 +91,12 @@ def selective():
     g=z.build_selective(bpy)
     a=evaluate(o,g,"selected",mask=mask,realize=False);b=evaluate(o,g,"bypass",mask=mask,realize=False)
     assert len(a["faces"])==1 and {key(v) for v in a["verts"]}=={key(v) for v in V[:4]},a
-    assert len(b["faces"])==1 and {key(v) for v in b["verts"]}=={key(V[j]) for j in (0,4,5,6,7,8,9,10,11)},b
-    assert len(b["edges"])==6,b
+    assert len(b["faces"])==1 and {key(v) for v in b["verts"]}=={key(V[j]) for j in (0,4,5,6,7,8,9,10,11,12)},b
+    assert len(b["edges"])==7 and len(b["verts"])==10,b
+    bedges={frozenset((key(b["verts"][u]),key(b["verts"][v]))) for u,v in b["edges"]}
+    assert bedges=={frozenset((key(V[u]),key(V[v]))) for u,v in ((4,5),(5,6),(6,7),(7,4),(0,8),(9,10),(4,12))},b
+    all_selected=evaluate(o,g,"bypass",mask=True,realize=False)
+    assert not all_selected["faces"] and len(all_selected["edges"])==3 and len(all_selected["verts"])==7,all_selected
     off=evaluate(o,g,"bypass",mask=False,realize=False)
     assert off["verts"]==[tuple(v.co) for v in o.data.vertices],off
     assert off["faces"]==[tuple(p.vertices) for p in o.data.polygons],off
@@ -144,8 +150,7 @@ def single_plane_cut():
 def size_modes():
     """Test native size decode by emitting the two scalar outputs as one point."""
     stage=z.build_size(bpy)
-    inputs=[(k,s.name, next(kind for kind,typ in z.TYPES.items() if typ==s.bl_socket_idname))
-            for k,s in stage.io.items() if s.in_out=="INPUT"]
+    inputs=[(k,s.name,stage.io_kind[k]) for k,s in stage.io.items() if s.in_out=="INPUT"]
     h,i,o=z.stage(bpy,"Size Decode Fixture",inputs,(("out","Geometry","GEO"),))
     v=h.call("Actual size group",stage,**i)
     line=h.node("Single value point","GeometryNodeMeshLine");h.wire(line,Count=1)
