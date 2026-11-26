@@ -453,3 +453,6 @@
 
 ## Инженерный аудит №10 (26.11.2026)
 [MATH_AUDIT_10](MATH_AUDIT_10.md). R28 exact fixed-q projection via scalar clipping, case split for degenerate anchor, 4700 exact polygon comparisons and 40500 round-trips; joint actual station domains sampled on finite q lattice (217 compared, 434 winning allocations). Q138 О: count vs binary partial direction fallback, exact direct-q counterexample, A recommended before response. R24/R28 unchanged. Full continuous solver/Blender 5.3 not verified.
+
+## R29. Раунд 30 — partial direction fallback (26.11.2026)
+138 A (П), direct author response. D06 joint ranking hard compatible -> minimal count of active snapped sides violating requested Previous/Next -> applicable symmetry -> R24 preserved Manual -> Distance/ties -> R28 allocation. Nearest direction tier=0; inactive/fixed sides excluded. Count replaces experimental binary fallback from audits09/10. No UI change; preserve 38В/131. Audit10 fixture winner (.6,.1) despite larger Distance because one rather than two violated directions.

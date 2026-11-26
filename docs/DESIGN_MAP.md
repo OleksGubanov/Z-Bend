@@ -134,3 +134,6 @@ Q137 A: selected feasible q/stations → feasible allocation domain at q → min
 
 ## 21. Audit 10 — D06 fixed-q allocation kernel candidate
 After compatible rank selector, solve affine anchor on allowed width/share/floor domain by scalar interval clipping, projection or degenerate anchor branch. R28 Width first then Bias, one MappingSolution with exact inverse/1:1 validation. Q138 O: direction rank when only part of pair can meet Previous/Next; alternatives not yet adopted. [MATH_AUDIT_10](MATH_AUDIT_10.md).
+
+## 22. R29 — D06 direction tier
+Q138 A: hard feasibility -> minimize number of violated active snapped directions -> symmetry -> R24 -> Distance/ties -> R28. Per-side active status from R22; Nearest=0. No second Snap or independently computed station table.

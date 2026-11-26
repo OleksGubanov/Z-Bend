@@ -68,3 +68,6 @@ The separate zero-total-proportion category remains engineering fixture research
 
 ## 5. Engineering remainder
 R28 exact allocation model tested for all feasible class-presence cases, zero/physical saturation/anchor ranks; full arbitrary continuous domain solver + global ranking and representable float32 feasibility, target GN expressive/cost validation remain. Q138 O. M07 provenance and R26 Merge, M08 native mirror matching and R27, M09–M11. Local Blender 4.3.2 only. No generator implementation, no release.
+
+## 6. Закрытие Q138 — R29
+138 A (П), прямой ответ. Adopt count direction tier §4, not binary. Keep exact hard constraints, symmetry/R24/Distance and R28 priorities. Q138 exact reachable winner (.6,.1). Prior binary research retained only as evidence; no new socket.

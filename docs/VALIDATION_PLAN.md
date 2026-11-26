@@ -77,3 +77,6 @@ Q137 A: anchor fixture audit09 (q=0, requested Width=-20%, Bias=.5, F0=F1=.5) mu
 
 ## Audit 10 additions V06/V07/V08/V14
 R28 verify scalar projection vs independent polygon, all seven active-class masks (incl. zero Bend with both shoulders); fixed-q anchor equation full/degenerate/protected/exterior, ordinary saturation vs extra correction, actual knot inverse and 1:1 end/tail slopes. 4000+700 exact mathematical cases, 40500 round-trips; 217 joint lattice cases out of 240, 2619 pair checks. Q138 direct exterior q=.1 fixture with station grid [0,.7,3.55,4,4.5], Previous req .5/.5; test adopted partial-direction behavior once answered. No full continuum or native pass. Separate actual float32 and scale conditions.
+
+## R29 — V07/V08 partial direction
+Q138 A: direct reachable Previous fixture produces (.6,.1) rather than (.6,.55), preserving End direction even though Distance is worse. Mirror fixture for Next, one inactive side, both inactive, two fully compatible directions, all opposite candidates, correctable/preserved and symmetry tiers. Same global choice before R24; do not count fixed sides. No full runtime pass claimed.

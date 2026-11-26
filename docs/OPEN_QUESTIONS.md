@@ -197,3 +197,6 @@ R25 accepted. Exact ±180 range and radius candidate derived; true undefined ope
 
 ## O21 — раунд 30 (138, О)
 [MATH_AUDIT_10](MATH_AUDIT_10.md): exact reachable exterior-origin fixture различает binary vs count direction fallback. A рекомендован: минимизировать количество нарушенных активных snapped направлений, затем прежние R22/R24 tiers; B binary fallback, C собственный, D отложить. Не применять до ответа. R28 fixed-q allocation exact model verified; full continuous domain/native precision remain. R26/R27 unchanged.
+
+## Раунд 30 закрыт R29
+138 A (П): partial direction tier is count of violated active snapped sides; Nearest=0. No new open product question from this round. Continuous M04/M05 domain, numeric precision and native target verification remain. Next M07 cutter FACE provenance and native partition feasibility; R26 weld simplified and unchanged.

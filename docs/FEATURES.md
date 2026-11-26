@@ -200,3 +200,6 @@ F25 Bend Width и Allocation Bias, Snap без новых controls или изм
 
 ## Audit 10 — F25/F26, F34 (статус)
 R28 Width-first fixed-q allocation tested in exact math model; F34 Q138 О (partial direction fallback), no elected new tie behavior. Input and all previously approved controls unchanged. [MATH_AUDIT_10](MATH_AUDIT_10.md).
+
+## R29 — F31/F33/F34
+138 A (П): Previous/Next — direction tier number of violated active snapped sides (0/1/2), Nearest=0. Then existing applicable symmetry/Manual preservation/Distance/ties. Inactive side never activated. No added input, fallback or priority menu.

@@ -105,3 +105,6 @@ M05 exact finite event candidate selection on feasible domains (4000 tests incl.
 
 ## 21. После инженерного аудита №10
 M04 R28 fixed-q scalar interval clipping/Width then Bias matched independent rational bounded polygon in 4000 cases +700 zero-free-Bend scale cases; 40500 exact round-trips; 217/240 constructed joint cases on finite q lattice, 2619 station/q checks, 434 winner comparisons, no mismatch. Not full continuum/native. Q138 О: partial direction fallback count vs binary, exact reachable fixture; A recommended not adopted. M04/M05 continuous domain/representability/actual GN, M07–M11. [MATH_AUDIT_10](MATH_AUDIT_10.md).
+
+## 22. После раунда 30 — R29
+138 A (П), direction tier semantics closed. M04/M05 fixed-q allocation exact model, finite lattice ranking and partial direction fixture verified; complete continuous-domain solver/target precision still open. Next M07 Triangle Slicer: FACE provenance and partition acceptance, target FLOAT behavior, no seam-key weld. M08–M11 continue.

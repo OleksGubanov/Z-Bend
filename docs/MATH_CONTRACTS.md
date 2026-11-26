@@ -98,3 +98,6 @@ After cutter FACE cleanup and Join inside each cut iteration and original select
 
 ## Audit 10 — R28 exact fixed-q projection and reachable direction fallback
 [MATH_AUDIT_10](MATH_AUDIT_10.md): for selected q, affine anchor a*x+b*w=c in convex allowed width/share/floor polygon. If a≠0 substitute x and clip scalar width interval; project saturated requested width. If a=0,b≠0 width fixed, project physically requested x onto fixed-width slice. If both zero, redundant or impossible constraint. Handles inactive classes, protected/tail anchors; research floor not production constant. 4700 cases vs independent rational polygon, 40500 round-trips; joint finite q lattice checks 217 cases/2619 pairs. Q138 О: exact feasible direct exterior placement demonstrates partial direction conflict; A count of violated active sides vs B binary. Full continuous solver/precision pending. R28 no rerank/no new control.
+
+## R29 — count direction violations
+138 A (П). Compare count of active snapped sides contradicting requested Previous/Next after reserve clamp (0,1,2) prior to applicable symmetry, R24, Distance/ties. Nearest=0 and inactive/fixed sides excluded. Q138 exact fixture must select (.6,.1) over (.6,.55). No binary direction tier in final contract; earlier binary tests historical. R28 allocation unchanged.

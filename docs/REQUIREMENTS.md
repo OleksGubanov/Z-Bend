@@ -2,7 +2,7 @@
 
 Статус: проектирование, не готовое ТЗ для реализации. 25.11.2026. Этот документ — сводка действующих решений автора, а не новая версия алгоритма. История решений: [ARCHITECTURE.md](ARCHITECTURE.md); идентификаторы функций: [FEATURES.md](FEATURES.md); нерешенные вопросы: [OPEN_QUESTIONS.md](OPEN_QUESTIONS.md). При конфликте с историческими разделами учитывать последнее утвержденное решение; протокол согласования — [AGENTS.md](../AGENTS.md), включая принятие рекомендации по пропуску.
 
-**Актуализация:** R28 — необходимая Manual correction Width прежде Bias; R27 — Symmetric Alternate при невозможной четности; R26 — простой локальный Merge by Distance; R25/R24/R23/R22 действуют в остальном. В частности, F43/F62 Extra Cuts/Snap to Extra Cuts исключены, Invert независим от знака Angle, 41 socket. Противоречащие ранние формулировки сохранены для истории и не применяются; актуальные параметры см. [SOCKET_MANIFEST](SOCKET_MANIFEST.md).
+**Актуализация:** R29 — partial direction fallback count; R28 — необходимая Manual correction Width прежде Bias; R27 — Symmetric Alternate при невозможной четности; R26 — простой локальный Merge by Distance; R25/R24/R23/R22 действуют в остальном. В частности, F43/F62 Extra Cuts/Snap to Extra Cuts исключены, Invert независим от знака Angle, 41 socket. Противоречащие ранние формулировки сохранены для истории и не применяются; актуальные параметры см. [SOCKET_MANIFEST](SOCKET_MANIFEST.md).
 
 ## R01. Назначение и границы
 - Неразрушающий Geometry Nodes modifier для прямых low-poly модулей. Python только создает и организует GN-граф. Исходный mesh не изменяется.
@@ -225,3 +225,6 @@ R27 и R26 сохраняются. R24 по-прежнему запрещает 
 
 ## Инженерный статус после аудита №10 (не новый принятый контракт)
 R28 действует, проверено exact mathematical fixed-q allocation. Q138 О: при частичной несовместимости Previous/Next требуется определить direction tier (число нарушений либо binary). До ответа не применять новую трактовку; R22/R24/R28, hard constraints и согласованный unsnapped fallback unchanged. [MATH_AUDIT_10](MATH_AUDIT_10.md).
+
+## R29. Раунд 30 — частичное нарушение направления Snap (26.11.2026)
+138 A (П). Среди hard-compatible snapped решений direction tier = количество активных snapped сторон, нарушающих Previous/Next (0,1,2); Previous: F_actual<=F_requested, Next: F_actual>=F_requested, для Nearest tier=0. Сравнивать с ограниченным физически допустимым запросом после предусмотренного clamp, не с raw до него. Inactive/fixed sides не добавляют нарушения. При невозможности удовлетворить обе стороны предпочитать решение, нарушающее одну сторону, перед нарушением обеих, независимо от последующей Distance. Затем прежние applicable symmetry, сохранение Manual R24, Distance и tie-break R22. R28 необходимая коррекция после выбора решения. Не добавлять UI/новый fallback, сохранять Snap в противоположном направлении согласно 38В, unsnapped только при отсутствии совместимых snapped candidates (131). [MATH_AUDIT_10](MATH_AUDIT_10.md).
