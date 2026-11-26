@@ -468,3 +468,6 @@ M04/M05 [MATH_AUDIT_12](MATH_AUDIT_12.md): replace general fixed-q halfplane int
 
 ## Инженерный аудит №14 (26.11.2026)
 Автор подтверждает R25 no clamp to 179; exact ±180 allowed. [MATH_AUDIT_14](MATH_AUDIT_14.md): 2200 chord precision comparisons, 450 exact antiparallel profiles/10800 illustrative paths, critical distinct station identity at coincident XYZ, no new special correction. [GUARD_CONTRACTS](GUARD_CONTRACTS.md): consolidated M09 per-artifact preconditions and diagnostic/blocked semantics, no extra public inputs. Target verification and actual lazy/diagnostic API pending. No separate GN script or product generator authorized.
+
+## Инженерный аудит №15 (26.11.2026)
+M04/M05 [Audit15](MATH_AUDIT_15.md): interval Bernstein numeric root-cover candidate on same 800 continuous model problems, 6605 polynomial/cell pairs, 1744 root occurrences covered, 1468 certified simple, 276 uncertified boxes; 42 multiple/close/rootless stress polynomials. Early uncertainty stop, preserve uncertain domain rather than silent infeasibility. [D06 solver plan](MAPPING_SOLVER_PLAN.md) wires reference compatibility/rank/projection into one final MappingSolution, fixed-q fast paths and represented-output gate. Actual coefficient generation, global combined rank, node feasibility and 5.3 still pending. No change to R22–R29; no generator.

@@ -212,3 +212,6 @@ No new product question. M02/M03 concrete reference candidates and old native Be
 
 ## После инженерного аудита №14
 R25 directly reconfirmed: [-180,180] inclusive, no new question or clamp. Exact endpoint/chord/station examples and M09 precondition draft recorded. Target-specific numeric tolerances, lazy branching, diagnostics representation, actual Bevel/FLOAT/API unverified. No separate GN probe authorization; no generator. [Audit14](MATH_AUDIT_14.md), [Guard contracts](GUARD_CONTRACTS.md).
+
+## После инженерного аудита №15
+No new product question. M04/M05 numerical event coverage/certification candidate tested, complete event identity/order, represented coefficient bounds and rank/knots pending; unresolved search does not imply no Snap. D06 stage handoff plan; R22–R29 unchanged. Target M07/M08/M09–M11 and 5.3 remain. [Audit15](MATH_AUDIT_15.md), [D06 plan](MAPPING_SOLVER_PLAN.md).

@@ -120,3 +120,6 @@ M02/M03: 3888 old native BMesh paths (4.3.2), zero-edge/arc profile/mandatory sh
 
 ## 26. После инженерного аудита №14
 R25 reconfirmed, no clamp to 179. Endpoint chord precision 2200 cases (110 exact); collinear profile 450 cases/10800 illustrative paths; repeated geometric coordinates ≠ same station. M09 consolidated per-artifact guard table; exact math branches separate from finite poor output. Continue preimplementation M04/M05 numeric rank, M08 implementation feasibility, M10/M11 API/schema and G1/G2 closure, actual target testing pending. No diagnostic GN script or generator authorized. [Audit14](MATH_AUDIT_14.md), [Guard contracts](GUARD_CONTRACTS.md).
+
+## 27. После инженерного аудита №15
+M04/M05 numerical root-cover candidate: 6605 polynomial/cell pairs from same 800 exact model problems, 1744 occurrences covered, 1468 certified simple/276 uncertified; stress 42 polynomials/42 roots incl. 21 repeated, 3 rootless retained boxes at depth20. Interval bounds from exact coefficients, not complete target numeric solver. [Audit15](MATH_AUDIT_15.md), [D06 preimplementation plan](MAPPING_SOLVER_PLAN.md). Next critical path actual combined multi-pair rank, target coefficient bounds/representability, M08 implementation feasibility, M10/M11 interface/layout/API closeout and M07 actual native target acceptance. No new product question or authorization.

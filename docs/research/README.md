@@ -20,3 +20,9 @@ First script reproduces the legacy Blender 4.3.2 BMesh baseline; no graph or use
 python docs/research/angle_endpoint_oracle.py
 ```
 NumPy 2.3.5, mpmath 1.3.0 used; no product dependency or Blender execution. Reference 65 decimal digits and represented binary32 scalar arithmetic; uniform-u path examples are not the final equal-chord discretization. [Audit14](../MATH_AUDIT_14.md).
+
+## Audit 15 — numeric root enclosure research
+```sh
+python docs/research/mapping_root_oracle.py 800
+```
+Python 3.12.14, NumPy 2.3.5 and SymPy 1.14.0. Imports Audit12 mapping_domain_oracle (same seeds). Exact coefficient/reference construction, outward binary32 intervals with double intermediate; optional input count, default 800. Separate 42-case stress; not Blender/native GN. [Audit15](../MATH_AUDIT_15.md).

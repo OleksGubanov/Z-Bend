@@ -149,3 +149,6 @@ Five-point Mesh Bevel first; normalized profile weights → forward requested sh
 
 ## 26. Audit 14 — D04/D05/D09 endpoint/guard contract
 Exact +/-180° input remains allowed. Canonical antiparallel direction; separate exact angle/zero chord/section validity, do not merge nonconsecutive spatially coincident stations. Diagnostic per required artifact/precondition follows 102/103; finite poor stays visible, no hidden angle correction. [MATH_AUDIT_14](MATH_AUDIT_14.md), [GUARD_CONTRACTS](GUARD_CONTRACTS.md).
+
+## 27. Audit 15 — D06 numerical resolver handoff
+One immutable station assignment → geometry cells → local predicate/residual coefficient and sign rows → certified/uncertain event ranges → complete preserved/correctable domain union → global R29/R24/Distance tiers → R28 fixed-q allocation → validate final paired knots. Fixed-q paths bypass root search. Do not discard unresolved competitors or treat timeout as unsnapped eligibility, keep original signs and event identity. [Audit15](MATH_AUDIT_15.md), [D06 implementation plan](MAPPING_SOLVER_PLAN.md). No new public schema/control, native proof pending.

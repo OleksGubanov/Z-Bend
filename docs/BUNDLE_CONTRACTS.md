@@ -29,3 +29,6 @@ Do not implement audit07 iteration-local VERTEX/EDGE seam key, expected-pair mem
 
 ## M09 — validity per artifact (audit 14 design)
 Diagnostics carries actual stage/valid-artifact state separately from count=0 and finite poor-result severity. GuidePair retains ordered semantic IDs and cumulative station metric even for repeated nonadjacent XYZ, exact input angle preserved in UserParams; do not conflate with spatial merge. Consumer requires its necessary artifact fields valid, not global angle reject. [GUARD_CONTRACTS](GUARD_CONTRACTS.md). Concrete 5.3 Bundle/diagnostic representation pending; no new public socket.
+
+## Audit 15 — D06 transient candidate table (logical design only)
+Per immutable assignment: station IDs/active masks, q geometry cell bounds and boundary points, conditional predicate/residual coefficients and original signs, root enclosure/status, domain flags preserved/correctable/unresolved, rank-filter state. Temporary internal rows, not another public Bundle or geometry grid; select one q and allocation before Final GuidePair/MappingSolution validation. An unresolved competitor can prevent a certified winner; not true infeasibility. Actual physical types/cardinality/storage/Repeat capability pending. [D06 plan](MAPPING_SOLVER_PLAN.md).
