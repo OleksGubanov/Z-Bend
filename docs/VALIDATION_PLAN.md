@@ -49,3 +49,5 @@ R23: V03/V04 additionally verify asymmetric negative sharp results per each gene
 
 ## Audit 05 additions for V07/V08
 Compare sorted span range rejection to exhaustive both-snapped Manual OFF roots/winners (4400 tested); require enumeration-order invariance, symmetric anchor fixtures, explicit direction fallback. Compare corrected two-snapped width-region projection with independent fixed-q feasibility (6000 cases /198000 samples), verify anchor, positive widths, reserve, 1:1 Freeze. Test neutral proportional floor at class disappearance, zero F singleton, H at boundary/protected/exterior, all assignment modes and full corrected ranking. Q135 priority example pending. These are independent numeric results only, not Blender fixture passes.
+
+R24: V07/V08 add Q135 example, assert no unnecessary additional Manual correction when preserved snapped candidates exist inside best direction/symmetry tier, honor higher tiers, verify diagnostics and unchanged inputs for necessary correction. 135 closed.

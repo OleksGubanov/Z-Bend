@@ -176,3 +176,6 @@ Finalized Flat Guide — единственный источник коорди�
 
 ## Уточнение R23
 F14/F20: 134 A, при асимметричном отраженном остром Profile=-1 Offset и Uniform могут отличаться. Не создавать отдельную ветку точно при -1. Симметричный sharp example сохраняется. П, [R23](REQUIREMENTS.md), [MATH_AUDIT_04](MATH_AUDIT_04.md).
+
+## Уточнение R24
+F23/F29–F36: 135 A, preserve Manual within best direction/applicable symmetry tier before Distance; only additional toward-neutral correction if no compatible preserved candidate in that tier. Existing controls unchanged, no new socket. П, [R24](REQUIREMENTS.md).

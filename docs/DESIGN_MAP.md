@@ -104,3 +104,6 @@ D04: decoded effective setbacks/|θ|/|Profile| → one ordered continuous oracle
 
 ## 11. D06 candidate pruning/feasible domain (audit 05)
 Station table immutable → sorted range filter (T-cap<=k1-k0<=T) → station assignment → exact requested roots / feasible corrected q intervals → tier ranking → one MappingSolution. Both snapped H in [k0,k1] reduces correction to 2D linear halfplane region per affine width branch; no cyclic links, no second cut set. Q135 O before final priority adoption. Other assignment domains pending. [MATH_AUDIT_05](MATH_AUDIT_05.md).
+
+## 12. R24 — ranking D06
+Hard compatibility → best direction tier → applicable symmetry tier → prefer preserved effective Manual (ordinary physical saturation allowed) → Distance + existing tie-breaks. Corrected domain only if no preserved member in best tier, minimize required correction for chosen candidate + diagnostic. No additional public branch/socket; immutable stations and one MappingSolution. 135 closed.

@@ -71,3 +71,6 @@ No reserve or anchor violation in either. Changing Bias is not required to keep 
  
 ## 7. Remaining
 General one/both fixed variable-q clamp intervals and degeneracies; Q135 choice, priority if multiple corrected allocations, actual final all-tier ranking across station assignments and unsnapped diagnostic, independent full mapping fixtures, float32 tolerance. M06–M11 remain. R23 no special sharp mode branch. No full Blender fixtures or generator implementation.
+
+## 8. Q135 closure — R24
+Direct answer 135 A. Within best feasible direction/applicable symmetry group, prefer original physically admissible Manual allocation before Distance. If none, use toward-neutral correction, Distance then least needed correction for chosen solution + diagnostics. No new switch. Research evidence remains unchanged.
