@@ -462,3 +462,6 @@
 
 ## Инженерный аудит №12 (26.11.2026)
 M04/M05 [MATH_AUDIT_12](MATH_AUDIT_12.md): replace general fixed-q halfplane intersection for compatibility with bounded residual envelope (<=6 values); exact algebraic sign partition of continuous q over four assignments, observed irreducible degrees <=4. 10000 exact fixed-q cases; 800 continuous cases/534 recovered witnesses/14652 sampled comparisons. R29/R28 unchanged, full numeric root selection and combined rank in GN unverified. [HISTORICAL_REGRESSIONS](HISTORICAL_REGRESSIONS.md) records recovered user observations from 3.8/3.9/4.0.4; old visual assets not directly reviewed. Research scripts only, no generator.
+
+## Инженерный аудит №13 (26.11.2026)
+[MATH_AUDIT_13](MATH_AUDIT_13.md): old native BMesh baseline (3888 wire paths, zero edges and shape/endpoint/spread discrepancies), documented target Mesh Bevel/Profile socket candidate; no actual 5.3. Forward normalized Profile weights avoid inverse skew; PCR point-table Newton stage mathematically tested, 945 double +945 mixed float32 shapes; exact affine local section determinant bound, 28080 shape-mode cases. No new product decision, no GN implementation; M02/M03 target/quality and M09–M11 pending.

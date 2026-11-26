@@ -206,3 +206,6 @@ No new product question. M07 partial engineering evidence: 8400 exact convex par
 
 ## После инженерного аудита №12
 No new product question. M04/M05 continuous per-assignment exact algebraic compatibility reference tested, <=6 residual values at fixed q, four assignments. Native numeric root handling, combined global ranking and precision remain. H01–H07 historical observations tracked as regression fixtures, not product decisions; no directly retrieved old screenshots/videos. Target 5.3/other M work unchanged. [Audit12](MATH_AUDIT_12.md), [Historical regressions](HISTORICAL_REGRESSIONS.md).
+
+## После инженерного аудита №13
+No new product question. M02/M03 concrete reference candidates and old native Bevel evidence recorded; actual 5.3 wire/profile/semantic stations and Repeat field tests remain. PCR mixed float32 near-179° exception and local determinant diagnostic not production tolerances/mandatory geometry corrections. Need separate explicit permission if preparing isolated target GN diagnostic script; generator still not authorized. [Audit13](MATH_AUDIT_13.md).

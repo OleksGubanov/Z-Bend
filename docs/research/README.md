@@ -1,8 +1,16 @@
 # Research-only independent mathematical oracles
-Not Z-Bend product code, generator, GN implementation, addon, dependency or public build. No bpy. These scripts reproduce a subset of [Audit 12](../MATH_AUDIT_12.md), for specification validation before implementation. They use a research proportional floor, not a product constant.
+Not Z-Bend product code, generator, GN implementation, addon, dependency or public build. Mapping research has no bpy; the isolated legacy Bevel experiment below uses bpy/bmesh only to run the older native operation, not to build GN. These scripts reproduce a subset of [Audit 12](../MATH_AUDIT_12.md), for specification validation before implementation. They use a research proportional floor, not a product constant.
 Run Python 3.12:
 ```sh
 python docs/research/mapping_envelope_oracle.py
 python docs/research/mapping_domain_oracle.py
 ```
 Second script needs SymPy 1.14.0 for exact algebraic factorization/isolation, optional CLI count (default 800); precision summary from first 240 cases only. No dependency is required by future Z-Bend script. Counts are numerical case coverage, not Blender execution or passed V01–V16.
+
+## Audit 13 — independent guide studies
+```sh
+blender -b -t 2 --python docs/research/legacy_bevel_oracle.py
+python docs/research/guide_chord_oracle.py
+python docs/research/guide_section_oracle.py
+```
+First script reproduces the legacy Blender 4.3.2 BMesh baseline; no graph or user mesh. Last two require NumPy, not a Z-Bend dependency. See [Audit 13](../MATH_AUDIT_13.md). No target Blender 5.3 test or product implementation.

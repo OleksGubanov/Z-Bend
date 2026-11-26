@@ -143,3 +143,6 @@ Source/cutter FACE markers initialized independently for both branch inputs; unk
 
 ## 24. Audit 12 — D06 continuous compatibility candidate
 Per immutable station assignment compute hard-feasible geometric q cells, sign partitions of requested/preserved and corrected anchor envelope; retain algebraic isolated roots and open/closed intervals. No coarse-q grid proof. Feed existing global R29/R24 selector; at selected q apply R28 fixed-q projection then finalized paired knots. No production tolerance or GN method adopted. [MATH_AUDIT_12](MATH_AUDIT_12.md).
+
+## 25. Audit 13 — D04/D05/D09 candidates
+Five-point Mesh Bevel first; normalized profile weights → forward requested shape → ordered semantic stations → equal-chord correction (PCR point-table candidate) → one cumulative Flat metric. Preserve exact roles/endpoints; no source mesh weld. D09 interpolate section vectors, J affine in edge parameter and depth, possible-collapse diagnostic from four corners. Target Profile/role/Repeat feasibility unverified; no alternate generator on failure. [MATH_AUDIT_13](MATH_AUDIT_13.md).
