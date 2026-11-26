@@ -136,6 +136,7 @@ class Graph:
         self.counts={}
 
     def interface(self,key,label,kind,direction="INPUT",default=None,panel=None,limits=(None,None),description="",field=False):
+        if key in self.io:raise BuildError(f"{self.tree.name}: duplicate logical interface key {key}")
         params=dict(name=label,in_out=direction,socket_type=BASE_TYPES[kind],description=description)
         if panel is not None:params["parent"]=panel
         s=self.tree.interface.new_socket(**params)
@@ -1372,14 +1373,14 @@ def build_straight_margins(bpy):
     Active shoulders are tangent extensions from the retained inner segment.
     Old before-margin geometry remains immutable; after-margin IDs are new.
     """
-    fields=(("bent","Before Bent Guide","GEO"),("flat","Before Flat Guide","GEO"),
-        ("valid","Before guide valid","BOOL"),("length","Guide length","DIST"),
+    fields=(("before_bent","Before Bent Guide","GEO"),("before_flat","Before Flat Guide","GEO"),
+        ("before_valid","Before guide valid","BOOL"),("before_length","Guide length","DIST"),
         ("m0","Start margin request","DIST"),("m1","End margin request","DIST"),("snap","Snap Straights","BOOL"))
     g,i,o=stage(bpy,"D06 Straight Margins candidate",fields,
         (("bent","After Bent Guide","GEO"),("flat","After Flat Guide","GEO"),
          ("length","Guide length","DIST"),("valid","After guide valid","BOOL"),("supported","Scope supported","BOOL"),
          ("m0_out","Effective start margin","DIST"),("m1_out","Effective end margin","DIST")))
-    geo=i["bent"];L=i["length"]
+    geo=i["before_bent"];L=i["before_length"]
     ss=read_point(g,"Before station S",MAP_S,"FLOAT");tags=read_point(g,"Before tags",GUIDE_TAG,"INT")
     idx=g.output(g.node("Point index","GeometryNodeInputIndex"),"Index")
     pos=g.output(g.node("Position","GeometryNodeInputPosition"),"Position")
@@ -1480,13 +1481,13 @@ def build_straight_margins(bpy):
         g.compare("Positive actual After gaps","GREATER_THAN",point_stat(g,"Min After S gap",after,ds,usable,"Min"),0.),
         g.compare("Positive actual After edges","GREATER_THAN",point_stat(g,"Min After edge length",after,dp,usable,"Min"),0.),
         g.compare("Actual metric consistent","LESS_EQUAL",point_stat(g,"Max After metric residual",after,metric,usable,"Max"),metric_bound))
-    valid=and_all(g,"Valid margin stage",i["valid"],supported,
+    valid=and_all(g,"Valid margin stage",i["before_valid"],supported,
         g.compare("Request start nonnegative","GREATER_EQUAL",i["m0"],0.),g.compare("Request end nonnegative","GREATER_EQUAL",i["m1"],0.),
         g.compare("Request start finite","LESS_EQUAL",i["m0"],3.402823e38),g.compare("Request end finite","LESS_EQUAL",i["m1"],3.402823e38),
         g.boolean("No change or represented conversion","OR",g.boolean("No effective change","NOT",changed),representation))
     flat=g.set_position("After Flat Guide",after,g.combine("After flat X",ss,0.))
-    for k,v in (("bent",g.switch("Unchanged original Bent Guide","GEOMETRY",changed,i["bent"],after)),
-                ("flat",g.switch("Unchanged original Flat Guide","GEOMETRY",changed,i["flat"],flat))):
+    for k,v in (("bent",g.switch("Unchanged original Bent Guide","GEOMETRY",changed,i["before_bent"],after)),
+                ("flat",g.switch("Unchanged original Flat Guide","GEOMETRY",changed,i["before_flat"],flat))):
         g.put(g.ins(o,k),empty_when(g,"Only valid "+k,valid,v))
     for k,v in (("valid",valid),("supported",supported),("length",L),("m0_out",m0),("m1_out",m1)):g.put(g.ins(o,k),v)
     return g
@@ -1724,7 +1725,7 @@ def generate(obj=None):
         # Single unified GuidePair supplies the D06 research pipeline.
         # Older G3-02/03 groups remain regression fixtures, not fallback.
         margins=build_straight_margins(bpy);groups.append(margins)
-        after=root.call("D06 Straight Margins",margins,bent=unified_out["bent"],flat=unified_out["flat"],valid=unified_out["valid"],length=unified_out["length"],m0=pairs["margins"][0],m1=pairs["margins"][1],snap=values["snap_margins"])
+        after=root.call("D06 Straight Margins",margins,before_bent=unified_out["bent"],before_flat=unified_out["flat"],before_valid=unified_out["valid"],before_length=unified_out["length"],m0=pairs["margins"][0],m1=pairs["margins"][1],snap=values["snap_margins"])
         affine=build_affine_map_field(bpy);groups.append(affine)
         auto=build_auto_mapping(bpy,affine);groups.append(auto)
         ax,_,_=root.xyz("Effective source minimum",prepared["eff_min"])

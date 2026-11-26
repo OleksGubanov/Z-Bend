@@ -771,7 +771,7 @@ def straight_margin_fixture():
     solver=z.build_equal_chord(bpy,p,pcr,d);general=z.build_general_guide(bpy,seed,bevel,p,solver)
     special=z.build_special_guide(bpy,seed,bevel);pair=z.build_station_pair(bpy);unified=z.build_guide_pair_candidate(bpy,general,special,pair)
     G=h.call("Real unified guide",unified,**{k:i[k] for k in ("l0","l1","s0","s1","angle","profile","segments")})
-    mg=z.build_straight_margins(bpy);M=h.call("Straight margins",mg,bent=G["bent"],flat=G["flat"],length=G["length"],valid=G["valid"],m0=i["m0"],m1=i["m1"],snap=i["snap_m"])
+    mg=z.build_straight_margins(bpy);M=h.call("Straight margins",mg,before_bent=G["bent"],before_flat=G["flat"],before_length=G["length"],before_valid=G["valid"],m0=i["m0"],m1=i["m1"],snap=i["snap_m"])
     affine=z.build_affine_map_field(bpy);auto=z.build_auto_mapping(bpy,affine)
     R=h.call("Mapping after conversion",auto,guide=M["bent"],guide_valid=M["valid"],length=M["length"],
         selected=True,a=-1.,b=3.,mode=i["mode"],custom=2.5,alignment=i["alignment"],offset=.1,
