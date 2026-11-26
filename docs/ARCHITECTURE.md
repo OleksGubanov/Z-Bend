@@ -414,3 +414,6 @@
 
 ## Инженерный аудит №3 (26.11.2026)
 [MATH_AUDIT_03](MATH_AUDIT_03.md): inverse anchor formulation and finite partition into width/bias clamp branches. At most quartic polynomial per branch, root isolation and constant-zero interval candidates; exact validation in inverse. 12,000 witness tests, 8,000 arbitrary request tests and 404 clamp recovery on fixed neutral placement. Not complete Snap/Manual solver; avoid hidden change in Width/Bias semantics, floor/tolerances engineering candidates only. Product R22 remains. Code not authorized.
+
+## Инженерный аудит №4 (26.11.2026)
+[MATH_AUDIT_04](MATH_AUDIT_04.md): one shape oracle with sign reflection, ordered joint equal-chord solve rather than unproven monotone greedy; 2205/2205 tested cases, no proof for arbitrary inputs or GN budget. Stable interior miter and endpoint section formula derived; sampled endpoint singular/reversal cases and geometric crossings support explicit diagnostics, not additional UI/hidden clamps. Candidate only; real Mesh Bevel test is blocking. Q134 milestone O, compares general algorithms vs one exact negative-sharp exception. No code authorization, no change to R22.

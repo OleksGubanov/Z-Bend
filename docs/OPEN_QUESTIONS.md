@@ -158,3 +158,6 @@
 
 ## Инженерный статус 26.11.2026 — аудит №3
 Новых продуктовых вопросов нет. 122–133 закрыты. M04/M05: finite inverse-anchor model degree<=4 tested (12k feasible witnesses, 8k arbitrary fixed-Freeze requests, 404 candidate clamp recovery). Still need joint ranking across station assignments, manual correction global feasibility, exact boundary behavior and numerical tolerance. [MATH_AUDIT_03](MATH_AUDIT_03.md). R22 unchanged, no code permission.
+
+## O17 — раунд 26 (134, О)
+[MATH_AUDIT_04](MATH_AUDIT_04.md#6-open-product-ambiguity--q134): острый отрицательный асимметричный Profile=-1 отражает corner относительно наклонной хорды; в общем случае Offset normal-distance miters и Uniform same-arc translation дают разные результаты, хотя симметричный пример 84 остается одинаковым. **134 A рекомендован**: сохранить общие правила обоих modes, разрешить различие в этом случае; B: принудить Uniform к Offset точно при -1 (discontinuity); C: свой вариант; D: отложить. О. Не применять до ответа. Другие проблемы M02/M03 инженерные; M04/M05 full ranking/Manual clamp and M06–M11 remain. 74 — до выпуска.

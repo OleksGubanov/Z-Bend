@@ -95,3 +95,6 @@ D01 decode includes independent Invert J, one Length Mode enum, independent zero
 
 ## 8. Joint solver internal dataflow (research)
 D06: canonical stations and inputs → fixed station assignment → finite q event partition → piecewise width/bias clamp branches → inverse anchor roots/intervals → feasibility validation → ranking → one MappingSolution. No feedback from downstream cuts. Infeasible manual requests require joint admissible correction with diagnostics; [MATH_AUDIT_03](MATH_AUDIT_03.md) tests only fixed-neutral-placement clamp, not complete candidate-ranking or GN graph. Same schema regardless of manual toggle.
+
+## 9. Shape/section dataflow (audit 04, research)
+D04: decoded effective setbacks/|θ|/|Profile| → one ordered continuous oracle/equal-chord candidate → sign reflection → immutable reference stations. Raw endpoints and angle guards separate. D09: section coefficients from finalized guide and active/virtual shoulder tangents → stable interior miter or common Uniform translation → automatic endpoint alignment → finite/undefined diagnostic → deformation. Do not recalculate guide/mapping from depth or section diagnostics. Q134 O, pending sharp asymmetry interpretation. [MATH_AUDIT_04](MATH_AUDIT_04.md). Actual Bevel and GN expressibility not yet verified.

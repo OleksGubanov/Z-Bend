@@ -66,3 +66,6 @@
 
 ## 8. После инженерного аудита №3
 M04/M05: exact finite piecewise polynomial candidate model for Manual, degree<=4, roots and interval solutions, 12k known feasible witnesses across 4 snapped/fixed assignments, 8k arbitrary fixed Freeze requests; 404 clamp candidates recover anchor at q_auto. Remaining global station-pair selection, closest admissible width/bias under joint Snap, class appearance/disappearance, floating-point precision, zero/near-zero intervals. [MATH_AUDIT_03](MATH_AUDIT_03.md); no change to R22, no generator. Next M02/M03 broad geometric validation then M06–M11.
+
+## 9. После инженерного аудита №4
+M02/M03 moved forward: [MATH_AUDIT_04](MATH_AUDIT_04.md), stable signed/asymmetric continuous oracle, 2205/2205 equal-chord grid solved, sampled endpoint/near-antiparallel tests. Mesh Bevel-first validation, final equal-chord endpoints, guard precision and global candidate quality/actual GN feasibility remain. 56/585 sampled arc/shoulder crossing cases need finite-poor diagnostics validation, not hidden correction. **Q134 О** only new product clarification: asym negative sharp mode equivalence versus continuous mode-specific formulas. R22 and all prior answers unchanged until response. Next M04/M05 joint ranking and clamp, M06–M11.
