@@ -797,7 +797,7 @@ def build_pcr(bpy):
     idx=g.output(g.node("Row index","GeometryNodeInputIndex"),"Index")
     left=g.math("Left row index","SUBTRACT",idx,stride)
     right=g.math("Right row index","ADD",idx,stride)
-    has_l=g.compare("Left row exists","GREATER_EQUAL",left,0.,"INT")
+    has_l=g.compare("Left row exists","GREATER_EQUAL",left,0,"INT")
     has_r=g.compare("Right row exists","LESS_THAN",right,i["count"],"INT")
     row=read_point(g,"Previous coefficient row",SOLVER_ROW,"FLOAT_VECTOR")
     rhs=read_point(g,"Previous rhs",SOLVER_RHS,"FLOAT")

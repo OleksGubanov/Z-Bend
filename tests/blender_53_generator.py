@@ -318,6 +318,7 @@ def profile_field():
                 args=dict(s0=s0,s1=s1,angle=theta,p=pm)
                 q=evaluate(o,h,"out",derivative=False,**args)["verts"]
                 d=evaluate(o,h,"out",derivative=True,**args)["verts"]
+                assert len(q)==len(V) and len(d)==len(V),(a,s0,s1,pm,q,d)
                 for (u,_,_),v,w in zip(V,q,d):
                     expected=profile_oracle(theta,pm,s0,s1,u)
                     deriv=(profile_oracle(theta,pm,s0,s1,u+1e-6)-profile_oracle(theta,pm,s0,s1,u-1e-6))/2e-6
