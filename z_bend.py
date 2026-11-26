@@ -545,12 +545,57 @@ def build_bent_guide(bpy,diagnostic=False):
 
     raw=g.output(bevel,"Mesh")
     pos=g.output(g.node("Raw bevel position","GeometryNodeInputPosition"),"Position")
-    select=g.boolean("Only duplicate boundary candidates","OR",
-        g.compare("At A","LESS_EQUAL",vdist(g,"Distance to A",pos,a),EPS_GUIDE),
-        g.compare("At B","LESS_EQUAL",vdist(g,"Distance to B",pos,b),EPS_GUIDE))
+    # Actual 5.3 Bevel output at 30 and 150 degrees moves one arc endpoint
+    # about 5e-5 BU away from the exact boundary. Do NOT enlarge EPS_GUIDE.
+    # Only the isolated five-point temporary guide is processed here.
+    # Verify the raw expected six degree-one endpoints: two outer terminals,
+    # two in each disjoint nearest-boundary class (strict comparison).
+    # Require at least one exact reference-boundary anchor in each class.
+    neighbors=g.node("Raw guide vertex degree","GeometryNodeInputMeshVertexNeighbors")
+    tip=g.compare("Degree one chain endpoint","EQUAL",g.output(neighbors,"Vertex Count"),1,"INT")
+    d0=vlength(g,"Raw distance to Guide Start",pos);d1=vdist(g,"Raw distance to Guide End",pos,end)
+    da=vdist(g,"Distance to A",pos,a);db=vdist(g,"Distance to B",pos,b)
+    outer0=and_all(g,"Start tip",tip,g.compare("At outer start","LESS_EQUAL",d0,EPS_GUIDE))
+    outer1=and_all(g,"End tip",tip,g.compare("At outer end","LESS_EQUAL",d1,EPS_GUIDE))
+    boundary=and_all(g,"Nonterminal chain tip",tip,
+        g.boolean("Not either terminal","NOT",g.boolean("Either terminal","OR",outer0,outer1)))
+    at_a=and_all(g,"A endpoint pair",boundary,g.compare("Strictly nearer A","LESS_THAN",da,db))
+    at_b=and_all(g,"B endpoint pair",boundary,g.compare("Strictly nearer B","LESS_THAN",db,da))
+    anchor_a=and_all(g,"A exact reference anchor",at_a,g.compare("At A","LESS_EQUAL",da,EPS_GUIDE))
+    anchor_b=and_all(g,"B exact reference anchor",at_b,g.compare("At B","LESS_EQUAL",db,EPS_GUIDE))
+    def selected_count(key,selection):
+        separate=g.node(key+" selection","GeometryNodeSeparateGeometry",domain="POINT")
+        g.wire(separate,Geometry=raw,Selection=selection)
+        size=g.node(key+" count","GeometryNodeAttributeDomainSize",component="MESH")
+        g.wire(size,Geometry=g.output(separate,"Selection"))
+        return g.output(size,"Point Count")
+    raw_size=g.node("Raw guide mesh size","GeometryNodeAttributeDomainSize",component="MESH")
+    g.wire(raw_size,Geometry=raw)
+    raw_expected=g.math("Raw N plus 5 points","ADD",i["segments"],5.)
+    raw_edges=g.math("Raw N plus 2 edges","ADD",i["segments"],2.)
+    raw_curve=g.node("Inspect raw chain components","GeometryNodeMeshToCurve")
+    g.wire(raw_curve,Mesh=raw)
+    raw_splines=g.node("Raw spline count","GeometryNodeAttributeDomainSize",component="CURVE")
+    g.wire(raw_splines,Geometry=g.output(raw_curve,"Curve"))
+    pair_valid=and_all(g,"Verified raw seam provenance",
+        g.compare("Raw expected points","EQUAL",g.output(raw_size,"Point Count"),raw_expected,"INT"),
+        g.compare("Raw expected edges","EQUAL",g.output(raw_size,"Edge Count"),raw_edges,"INT"),
+        g.compare("Raw no faces","EQUAL",g.output(raw_size,"Face Count"),0,"INT"),
+        g.compare("Three separate edge strings","EQUAL",g.output(raw_splines,"Spline Count"),3,"INT"),
+        g.compare("Exactly six degree one points","EQUAL",selected_count("All tips",tip),6,"INT"),
+        g.compare("Unique Start terminal","EQUAL",selected_count("Start",outer0),1,"INT"),
+        g.compare("Unique End terminal","EQUAL",selected_count("End",outer1),1,"INT"),
+        g.compare("Exactly two A endpoints","EQUAL",selected_count("A tips",at_a),2,"INT"),
+        g.compare("Exactly two B endpoints","EQUAL",selected_count("B tips",at_b),2,"INT"),
+        g.compare("A reference anchor exists","GREATER_EQUAL",selected_count("A anchor",anchor_a),1,"INT"),
+        g.compare("B reference anchor exists","GREATER_EQUAL",selected_count("B anchor",anchor_b),1,"INT"))
+    select=g.boolean("Only proven boundary endpoint pairs","OR",at_a,at_b)
+    snap=g.node("Put validated native seam endpoints on references","GeometryNodeSetPosition")
+    g.wire(snap,Geometry=empty_when(g,"Reject ambiguous seam provenance",pair_valid,raw),
+           Selection=select,Position=g.switch("Choose corresponding reference","VECTOR",at_b,a,b))
     merge=g.node("Stitch the two native bevel seams","GeometryNodeMergeByDistance")
     # Guide topology seam only; product mesh merge remains R26 EPS_MERGE.
-    g.wire(merge,Geometry=raw,Selection=select,Distance=EPS_GUIDE)
+    g.wire(merge,Geometry=g.output(snap),Selection=select,Distance=EPS_GUIDE)
     set_menu(merge,"Mode","ALL","All")
     stitched=g.output(merge)
     if diagnostic:

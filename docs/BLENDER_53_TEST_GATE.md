@@ -45,3 +45,5 @@ G3-02 first actual CI [45890834079](https://github.com/OleksGubanov/Z-Bend/actio
 G3-02 native iteration 02 [45891277772](https://github.com/OleksGubanov/Z-Bend/actions/runs/45891277772): 7/8 scoped generator checks pass in 5.3.0; G04_G05 at 120° native Bevel discretization FAIL. Candidate correction within R15/76 and stronger tests committed; native run pending; product gate and manual QA still closed.
 
 G3-02 native iteration 03 [45891590411](https://github.com/OleksGubanov/Z-Bend/actions/runs/45891590411): 7/8 scoped categories pass; expanded guide regression hits empty output. Added per-trial raw/stitch fixture telemetry, no weakened tests. Manual gate closed.
+
+G3-02 iteration 04 [45891826985](https://github.com/OleksGubanov/Z-Bend/actions/runs/45891826985): 10/14 guide fixtures PASS, 4 raw bevel terminal offsets ~5e-5 break seam connectivity. Evidence archived; candidate degree-one/strict paired reference correction, no change to tolerances. Gate closed pending verification.
