@@ -1,7 +1,7 @@
-"""Z-Bend — internal generator checkpoint 01, Blender 5.3.x ONLY.
+"""Z-Bend — internal generator checkpoint 02, Blender 5.3.x ONLY.
 
 Creates a new, disabled, visibly incomplete modifier and real GN stage groups.
-D01-D03 and D04's five-point seed are implemented candidates. D08's reusable
+D01-D05 are scoped implementation candidates. D08's reusable
 single-island axis cut is isolated; no incomplete stage is called a Result.
 Python constructs nodes; all geometry computation is in Geometry Nodes.
 Not a user test build. No external packages, no legacy generator code.
@@ -13,12 +13,12 @@ from math import pi
 import json
 import time
 
-CHECKPOINT = "G3-01"
+CHECKPOINT = "G3-02"
 EPS_MERGE = 1e-6
 EPS_GUIDE = 1e-5
 MIN_ZERO_SPAN = 1e-4
 RESERVE = .02
-INCOMPLETE = ("D04 native bevel/profile/equal-chord, D05 ordered Flat Guide, "
+INCOMPLETE = ( "D04 full profile/asymmetric/equal-chord, D05 full dedup/roles, "
               "D06 joint mapping, D07 cut plan, D08 island/plane Repeat, "
               "D09 deformation, D10 supports, D11 symmetry, D12 cleanup, "
               "D13 actual previews, M10/M11 and V01-V16 acceptance")
@@ -348,6 +348,9 @@ def build_seed(bpy):
             ("s0","Setback Before","DIST"),("s1","Setback After","DIST"),("angle","Angle","ANGLE")),(("seed","Seed","GEO"),))
     c=i["l0"]
     ct=g.math("Cos Angle","COSINE",i["angle"]);st=g.math("Sin Angle","SINE",i["angle"])
+    halfturn=g.compare("Exact halfturn","EQUAL",g.math("Absolute seed angle","ABSOLUTE",i["angle"]),pi)
+    ct=g.switch("Exact antiparallel X","FLOAT",halfturn,ct,-1.)
+    st=g.switch("Exact antiparallel Y","FLOAT",halfturn,st,0.)
     positions=[(0.,0.,0.),g.combine("Bend Start",g.math("Corner minus setback","SUBTRACT",c,i["s0"]),0.),
                g.combine("Virtual Corner",c,0.)]
     for suffix,d in (("Bend End",i["s1"]),("Guide End",i["l1"])):
@@ -361,6 +364,243 @@ def build_seed(bpy):
         pos=g.switch("Seed position "+str(j),"VECTOR",g.compare("Index "+str(j),"EQUAL",index,j,"INT"),pos,v)
     g.put(g.ins(o,"seed"),g.set_position("Set five guide positions",g.output(line,"Mesh"),pos))
     return g
+
+
+def set_menu(n,name,*allowed):
+    """Same enum value with native identifier or display spelling, no solver fallback."""
+    s=socket(n.inputs,name)
+    for value in allowed:
+        try:
+            s.default_value=value
+            if s.default_value==value:return
+        except (TypeError,ValueError):continue
+    raise BuildError(f"{n.name}: menu {name} cannot set {allowed}")
+
+
+def and_all(g,key,*conditions):
+    result=conditions[0]
+    for j,c in enumerate(conditions[1:],1):
+        result=g.boolean(key+" "+str(j),"AND",result,c)
+    return result
+
+
+def vlength(g,key,a):
+    n=g.node(key,"ShaderNodeVectorMath",operation="LENGTH")
+    g.put(n.inputs[0],a)
+    return g.output(n,"Value")
+
+
+def vdist(g,key,a,b):
+    n=g.node(key,"ShaderNodeVectorMath",operation="DISTANCE")
+    g.put(n.inputs[0],a);g.put(n.inputs[1],b)
+    return g.output(n,"Value")
+
+
+def vdot(g,key,a,b):
+    n=g.node(key,"ShaderNodeVectorMath",operation="DOT_PRODUCT")
+    g.put(n.inputs[0],a);g.put(n.inputs[1],b)
+    return g.output(n,"Value")
+
+
+def vscale(g,key,a,k):
+    n=g.node(key,"ShaderNodeVectorMath",operation="SCALE")
+    g.put(n.inputs[0],a);g.put(socket(n.inputs,"Scale"),k)
+    return g.output(n,"Vector")
+
+
+def empty_when(g,key,valid,geometry):
+    # The false geometry input is deliberately unlinked/empty. No substitute.
+    n=g.node(key,"GeometryNodeSwitch",input_type="GEOMETRY")
+    g.put(socket(n.inputs,"Switch"),valid)
+    g.put(socket(n.inputs,"True"),geometry)
+    return g.output(n,"Output")
+
+
+def build_size(bpy):
+    """D01/04 size decode with stable precompare at the radius limit (M02/Audit07)."""
+    fields=(("l0","Length Before","DIST"),("l1","Length After","DIST"),
+            ("a0","Requested Setback Before","DIST"),("a1","Requested Setback After","DIST"),
+            ("r0","Radius Before","DIST"),("r1","Radius After","DIST"),
+            ("h0","Straight Length Before","DIST"),("h1","Straight Length After","DIST"),
+            ("mode","Size Mode","INT"),("angle","Angle","ANGLE"))
+    g,i,o=stage(bpy,"D01 Effective Setbacks",fields,(("s0","Effective Before","DIST"),("s1","Effective After","DIST")))
+    absangle=g.math("Abs Angle","ABSOLUTE",i["angle"])
+    half=g.math("Half Angle","MULTIPLY",absangle,.5)
+    sin=g.math("Half Sine","SINE",half)
+    cos=g.math("Half Cosine","COSINE",half)
+    halfturn=g.compare("Exact half turn","EQUAL",absangle,pi)
+    cos=g.switch("Canonical half turn cosine","FLOAT",halfturn,g.math("Nonnegative cosine","MAXIMUM",cos,0.),0.)
+    denominator=g.switch("Safe radius denominator","FLOAT",g.compare("Positive cosine","GREATER_THAN",cos,0.),1.,cos)
+    min_length=g.math("Shorter Length","MINIMUM",i["l0"],i["l1"])
+    same_radius=g.compare("Equal radii","EQUAL",i["r0"],i["r1"])
+    same_setback=g.compare("Equal setback requests","EQUAL",i["a0"],i["a1"])
+    sharp=[g.math("Requested straight conversion "+str(j),"SUBTRACT",i["l"+str(j)],i["h"+str(j)]) for j in range(2)]
+    same_straight=g.compare("Equal converted straight requests","EQUAL",*sharp)
+    is_radius=g.compare("Radius Mode","EQUAL",i["mode"],1,"INT")
+    is_straight=g.compare("Straight Length Mode","EQUAL",i["mode"],2,"INT")
+    for j in range(2):
+        suffix=str(j)
+        L=i["l"+suffix];R=i["r"+suffix]
+        cap_a=g.switch("Setback symmetric cap "+suffix,"FLOAT",same_setback,L,min_length)
+        cap_h=g.switch("Straight symmetric cap "+suffix,"FLOAT",same_straight,L,min_length)
+        cap_r=g.switch("Radius symmetric cap "+suffix,"FLOAT",same_radius,L,min_length)
+        # Compare numerator against cap*cos before any division. At ±pi,
+        # positive radius saturates to cap; zero radius still gives zero.
+        num=g.math("Radius numerator "+suffix,"MULTIPLY",R,sin)
+        limit=g.math("Radius cap times cosine "+suffix,"MULTIPLY",cap_r,cos)
+        at_cap=g.compare("Radius exceeds cap "+suffix,"GREATER_EQUAL",num,limit)
+        s_radius=g.switch("Radius before divide clamp "+suffix,"FLOAT",at_cap,
+                          g.math("Bounded radius quotient "+suffix,"DIVIDE",num,denominator),cap_r)
+        s_radius=g.switch("Zero radius exactly zero "+suffix,"FLOAT",g.compare("Zero radius "+suffix,"EQUAL",R,0.),s_radius,0.)
+        s_setback=g.math("Setback clamp "+suffix,"MINIMUM",i["a"+suffix],cap_a)
+        s_straight=g.math("Straight clamp "+suffix,"MINIMUM",g.math("Straight nonnegative "+suffix,"MAXIMUM",sharp[j],0.),cap_h)
+        s=g.switch("Select Straight Length "+suffix,"FLOAT",is_straight,
+                   g.switch("Select Radius "+suffix,"FLOAT",is_radius,s_setback,s_radius),s_straight)
+        g.put(g.ins(o,"s"+suffix),s)
+    return g
+
+
+def build_bent_guide(bpy):
+    """D04 native Bevel candidate: symmetric setbacks; round ±.5 or flat 0.
+    One segment uses a chord. Positive shoulders and distinct stations required.
+    Not the general D04 solver. Unsupported requests return an empty diagnostic
+    artifact, never an approximate substitute or a product Result.
+    """
+    fields=(("seed","Five Point Seed","GEO"),("l0","Length Before","DIST"),("l1","Length After","DIST"),
+            ("s0","Effective Setback Before","DIST"),("s1","Effective Setback After","DIST"),
+            ("angle","Angle","ANGLE"),("profile","Profile","FLOAT"),("segments","Segments","INT"))
+    g,i,o=stage(bpy,"D04 Native Bent Guide Candidate",fields,(("curve","Ordered Poly Curve","GEO"),("valid","Topology Valid","BOOL"),("supported","Candidate Scope","BOOL")))
+    a=g.combine("Reference A",g.math("A X","SUBTRACT",i["l0"],i["s0"]),0.)
+    c=g.combine("Reference Corner",i["l0"],0.)
+    tx=g.math("Cos Angle","COSINE",i["angle"]);ty=g.math("Sin Angle","SINE",i["angle"])
+    tangent=g.combine("End direction",tx,ty)
+    b=g.vector_math("Reference B","ADD",c,vscale(g,"End setback vector",tangent,i["s1"]))
+    end=g.vector_math("Reference End","ADD",c,vscale(g,"End length vector",tangent,i["l1"]))
+    absangle=g.math("Absolute Angle","ABSOLUTE",i["angle"])
+    absprofile=g.math("Absolute Profile","ABSOLUTE",i["profile"])
+    line=g.boolean("Chord requested","OR",g.compare("Flat Profile","EQUAL",absprofile,0.),
+                   g.compare("One Segment","EQUAL",i["segments"],1,"INT"))
+    profile_ok=g.boolean("Supported profile","OR",line,g.compare("Round Profile","EQUAL",absprofile,.5))
+    shoulder0=g.math("Before shoulder","SUBTRACT",i["l0"],i["s0"])
+    shoulder1=g.math("After shoulder","SUBTRACT",i["l1"],i["s1"])
+    supported=and_all(g,"Scope",
+        g.compare("Symmetric setbacks","EQUAL",i["s0"],i["s1"]),
+        g.compare("Setback above station tolerance","GREATER_THAN",i["s0"],EPS_GUIDE),
+        g.compare("Positive distinct start shoulder","GREATER_THAN",shoulder0,EPS_GUIDE),
+        g.compare("Positive distinct end shoulder","GREATER_THAN",shoulder1,EPS_GUIDE),
+        g.compare("Nonzero angle","GREATER_THAN",absangle,0.),
+        g.compare("Distinct direction not exact halfturn","LESS_THAN",absangle,pi),
+        g.compare("Distinct bend boundaries","GREATER_THAN",vdist(g,"A B distance",a,b),2*EPS_GUIDE),
+        g.compare("Distinct guide terminals","GREATER_THAN",vlength(g,"End distance",end),2*EPS_GUIDE),
+        g.compare("Positive segment count","GREATER_EQUAL",i["segments"],1,"INT"),profile_ok)
+    safe_seed=empty_when(g,"Only supported seed",supported,i["seed"])
+
+    bevel=g.node("Native vertex Mesh Bevel","GeometryNodeMeshBevel")
+    set_menu(bevel,"Affect Kind","VERTICES","Vertices")
+    idx=g.output(g.node("Source index","GeometryNodeInputIndex"),"Index")
+    g.wire(bevel,Mesh=safe_seed,Selection=g.compare("Central corner only","EQUAL",idx,2,"INT"),
+           Offset=i["s0"],Segments=i["segments"],Shape=.5)
+    profile_line=g.node("Native linear profile","GeometryNodeCurvePrimitiveLine",mode="POINTS")
+    g.wire(profile_line,Start=(0.,1.,0.),End=(1.,0.,0.))
+    g.put(socket(bevel.inputs,"Profile"),empty_when(g,"Line profile only for chord",line,g.output(profile_line,"Curve")))
+
+    raw=g.output(bevel,"Mesh")
+    pos=g.output(g.node("Raw bevel position","GeometryNodeInputPosition"),"Position")
+    select=g.boolean("Only duplicate boundary candidates","OR",
+        g.compare("At A","LESS_EQUAL",vdist(g,"Distance to A",pos,a),EPS_GUIDE),
+        g.compare("At B","LESS_EQUAL",vdist(g,"Distance to B",pos,b),EPS_GUIDE))
+    merge=g.node("Stitch the two native bevel seams","GeometryNodeMergeByDistance")
+    # Guide topology seam only; product mesh merge remains R26 EPS_MERGE.
+    g.wire(merge,Geometry=raw,Selection=select,Distance=EPS_GUIDE)
+    set_menu(merge,"Mode","ALL","All")
+    stitched=g.output(merge)
+    convert=g.node("Follow connected edges","GeometryNodeMeshToCurve")
+    g.wire(convert,Mesh=stitched)
+    poly=g.output(convert,"Curve")
+    size=g.node("Check one poly chain","GeometryNodeAttributeDomainSize",component="CURVE")
+    g.wire(size,Geometry=poly)
+    expected=g.math("Expected N plus 3 stations","ADD",i["segments"],3.)
+    topology=and_all(g,"Chain topology",
+        g.compare("Exactly one spline","EQUAL",g.output(size,"Spline Count"),1,"INT"),
+        g.compare("Exact point count","EQUAL",g.output(size,"Point Count"),expected,"INT"))
+
+    # Mesh to Curve orders by connectivity, not by pre-Bevel point IDs.
+    def sample(key,factor):
+        n=g.node(key,"GeometryNodeSampleCurve",data_type="FLOAT",mode="FACTOR")
+        g.wire(n,Curves=poly,Factor=factor)
+        return g.output(n,"Position")
+    first=sample("Read first endpoint",0.);last=sample("Read last endpoint",1.)
+    first0=g.compare("First is Guide Start","LESS_EQUAL",vlength(g,"First distance from origin",first),EPS_GUIDE)
+    last0=g.compare("Last is Guide Start","LESS_EQUAL",vlength(g,"Last distance from origin",last),EPS_GUIDE)
+    first1=g.compare("First is Guide End","LESS_EQUAL",vdist(g,"First distance to end",first,end),EPS_GUIDE)
+    last1=g.compare("Last is Guide End","LESS_EQUAL",vdist(g,"Last distance to end",last,end),EPS_GUIDE)
+    forward=g.boolean("Forward endpoints","AND",first0,last1)
+    reverse=g.boolean("Reverse endpoints","AND",last0,first1)
+    topology=and_all(g,"Valid supported endpoints",supported,topology,g.boolean("Matched terminals","XOR",forward,reverse))
+    flip=g.node("Orient Guide Start to End","GeometryNodeReverseCurve")
+    g.wire(flip,Curve=poly,Selection=reverse)
+    ordered=g.output(flip,"Curve")
+
+    # Negative profile is a geometric reflection across A-B, not a sign of Angle.
+    # Only curvature stations are reflected; exact seam points are unchanged.
+    # The chord branch is also invariant under reflection.
+    index=g.output(g.node("Ordered station index","GeometryNodeInputIndex"),"Index")
+    k_end=g.math("Bend End index","ADD",i["segments"],1.)
+    interior=and_all(g,"Negative interior",
+        g.compare("Behind A","GREATER_THAN",index,1,"INT"),
+        g.compare("Before B","LESS_THAN",index,k_end,"INT"),
+        g.compare("Negative profile","LESS_THAN",i["profile"],0.),
+        g.boolean("Not chord","NOT",line))
+    point=g.output(g.node("Ordered point position","GeometryNodeInputPosition"),"Position")
+    ab=g.vector_math("Chord vector","SUBTRACT",b,a)
+    ap=g.vector_math("Point from A","SUBTRACT",point,a)
+    denom=vdot(g,"Chord squared",ab,ab)
+    safe=g.switch("Safe chord denominator","FLOAT",supported,1.,denom)
+    t=g.math("Chord projection factor","DIVIDE",vdot(g,"Chord projection numerator",ap,ab),safe)
+    proj=g.vector_math("Chord projection","ADD",a,vscale(g,"Projection vector",ab,t))
+    reflected=g.vector_math("Reflect over chord","SUBTRACT",vscale(g,"Twice projection",proj,2.),point)
+    out=g.node("Reflect only negative-profile interior","GeometryNodeSetPosition")
+    g.wire(out,Geometry=ordered,Selection=interior,Position=reflected)
+    curve=empty_when(g,"Reject invalid candidate topology",topology,g.output(out))
+    g.put(g.ins(o,"curve"),curve)
+    g.put(g.ins(o,"valid"),topology)
+    g.put(g.ins(o,"supported"),supported)
+    return g
+
+
+def store_point(g,key,geo,name,kind,value):
+    n=g.node(key,"GeometryNodeStoreNamedAttribute",data_type=kind,domain="POINT")
+    g.wire(n,Geometry=geo,Name=name,Value=value)
+    return g.output(n)
+
+
+def build_flat_guide(bpy):
+    """D05: keep ordered station IDs, accumulate true polygonal arc length.
+    Input contract is ONE ordered open poly curve; no resampling or new grid.
+    """
+    g,i,o=stage(bpy,"D05 Matching Flat Guide",(("curve","Ordered Bent Curve","GEO"),("segments","Bend Segments","INT")),
+        (("bent","Bent Guide","GEO"),("flat","Flat Guide","GEO"),("length","Guide Length","DIST")))
+    param=g.node("Cumulative actual edge lengths","GeometryNodeSplineParameter")
+    s=g.output(param,"Length")
+    idx=g.output(g.node("Stable ordered station ID","GeometryNodeInputIndex"),"Index")
+    bend_end=g.math("Bend End Station","ADD",i["segments"],1.)
+    last=g.math("Guide End Station","ADD",i["segments"],2.)
+    # Scoped D04 topology: two nonzero shoulders and N bevel segments.
+    role=3
+    for k,value,code in (("Guide Start",0,1),("Bend Start",1,2),("Bend End",bend_end,4),("Guide End",last,5)):
+        role=g.switch("Role "+k,"INT",g.compare("Is "+k,"EQUAL",idx,value,"INT"),role,code)
+    curve=store_point(g,"Capture ordered Station",i["curve"],"Z_Bend_Station","INT",idx)
+    curve=store_point(g,"Capture semantic Role",curve,"Z_Bend_Role","INT",role)
+    curve=store_point(g,"Capture immutable S",curve,"Z_Bend_S","FLOAT",s)
+    length=g.node("Measured polygonal guide length","GeometryNodeCurveLength");g.wire(length,Curve=curve)
+    named=g.node("Read captured S","GeometryNodeInputNamedAttribute",data_type="FLOAT");g.wire(named,Name="Z_Bend_S")
+    flat=g.set_position("Unfold to X without resampling",curve,g.combine("Flat station X",g.output(named,"Attribute"),0.))
+    for key,geometry in (("bent",curve),("flat",flat)):
+        n=g.node("Wire mesh "+key,"GeometryNodeCurveToMesh");g.wire(n,Curve=geometry)
+        g.put(g.ins(o,key),g.output(n,"Mesh"))
+    g.put(g.ins(o,"length"),g.output(length,"Length"))
+    return g
+
 
 
 def store_face(g,key,geom,name,value):
@@ -411,13 +651,7 @@ def build_axis_cut(bpy):
     # Verified via Blender 5.3.0 CI run 45887974728: Mode is a MENU INPUT.
     # Do not use node.mode and do not change the solver or EPS.
     g.wire(merge,Geometry=j,Selection=on,Distance=EPS_MERGE)
-    mode=socket(merge.inputs,"Mode")
-    for value in ("ALL","All"):
-        try:
-            mode.default_value=value
-            if mode.default_value==value:break
-        except (TypeError,ValueError):continue
-    else:raise BuildError("Merge by Distance: required Mode=All unavailable")
+    set_menu(merge,"Mode","ALL","All")
     g.put(g.ins(o,"cut"),g.output(merge))
     return g
 
@@ -435,7 +669,7 @@ def generate(obj=None):
     mod=obj.modifiers.new("Z-Bend [INTERNAL - INCOMPLETE]","NODES")
     mod.show_viewport=False;mod.show_render=False
     try:
-        root=Graph(bpy,"Z-Bend | INTERNAL G3-01","ROOT")
+        root=Graph(bpy,"Z-Bend | INTERNAL G3-02","ROOT")
         groups.append(root);mod.node_group=root.tree
         root.tree.description="INCOMPLETE; not for user testing. Reserved attributes Z_Bend_*. Preview replaces Result (Render/Apply)."
         root.interface("geo","Geometry","GEO")
@@ -457,19 +691,19 @@ def generate(obj=None):
         prep=build_prepare(bpy);groups.append(prep)
         prepared=root.call("D03 Prepare",prep,geo=split["selected"],axis=values["axis"],mx=values["mirror_x"],my=values["mirror_y"],mz=values["mirror_z"],
                            custom=root.compare("Use Custom Bounds","EQUAL",values["bounds_mode"],1,"INT"),min=values["bounds_min"],max=values["bounds_max"])
-        pair=pairs["setback"]; lengths=pairs["length"]
-        # R22. Equal request => symmetric clamp to both available lengths.
-        same=root.compare("Equal requested setbacks","EQUAL",pair[0],pair[1])
-        both=root.math("Symmetric setback","MINIMUM",pair[0],root.math("Shortest length","MINIMUM",*lengths))
-        setbacks=tuple(root.switch(f"Effective setback {j}","FLOAT",same,root.math(f"Independent setback {j}","MINIMUM",a,b),both)
-                       for j,(a,b) in enumerate(zip(pair,lengths)))
-        # D04's seed is the exact five-point construction for Setback mode;
-        # Size Mode conversion/clamping/Bevel/ordering are not yet implemented.
-        # Isolated candidate groups, deliberately not connected to Result.
+        lengths=pairs["length"]
+        size=build_size(bpy);groups.append(size)
+        decoded=root.call("D01 Effective Setbacks",size,l0=lengths[0],l1=lengths[1],
+                          a0=pairs["setback"][0],a1=pairs["setback"][1],r0=pairs["radius"][0],r1=pairs["radius"][1],
+                          h0=pairs["straight_length"][0],h1=pairs["straight_length"][1],mode=values["size_mode"],angle=values["angle"])
         seed=build_seed(bpy);groups.append(seed)
+        seed_out=root.call("D04 Seed",seed,l0=lengths[0],l1=lengths[1],s0=decoded["s0"],s1=decoded["s1"],angle=values["angle"])
+        bent=build_bent_guide(bpy);groups.append(bent)
+        bent_out=root.call("D04 Native Bent Guide candidate",bent,seed=seed_out["seed"],l0=lengths[0],l1=lengths[1],
+                           s0=decoded["s0"],s1=decoded["s1"],angle=values["angle"],profile=values["profile"],segments=values["segments"])
+        flat=build_flat_guide(bpy);groups.append(flat)
+        root.call("D05 Matching Flat Guide candidate",flat,curve=bent_out["curve"],segments=values["segments"])
         cut=build_axis_cut(bpy);groups.append(cut)
-        # Keep genuine intermediate groups attached for internal evaluation.
-        root.call("D04 Seed candidate",seed,l0=pairs["length"][0],l1=pairs["length"][1],s0=setbacks[0],s1=setbacks[1],angle=values["angle"])
         # D08 is not routed until D06/D07/island isolation exist.
         holder=root.node("D08 isolated primitive - NOT ROUTED","GeometryNodeGroup");holder.node_tree=cut.tree
         warning=root.node("INCOMPLETE - selected branch unavailable","GeometryNodeWarning")

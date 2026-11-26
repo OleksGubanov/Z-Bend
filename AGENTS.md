@@ -27,3 +27,6 @@
 
 ## Начало реализации G3 (26.11.2026)
 Прямое разрешение автора: «А хорошо, тогда пиши скрипт который соберет модифкатор зет бенд». Продуктовая семантика R01–R29 не меняется. Незакрытые M-контракты исследовать внутри изолированных стадий; не подменять отсутствующую реализацию упрощённым Result. Сборка G3-01 находится в отдельной ветке impl/first-generator на базе диагностической qa/blender-5.3-modular-meshes, не сливать в main до проверки. [Implementation checkpoint](docs/IMPLEMENTATION_01.md).
+
+## G3-02: рабочий CI
+Продолжаем в impl/first-generator; внутренний draft PR к qa/blender-5.3-modular-meshes только для наблюдаемых pull_request CI runs. Не переводить в Ready и не сливать ветки без отдельного согласования; не считать checkpoint готовым модификатором. D04/D05 scoped candidates: [IMPLEMENTATION_02](docs/IMPLEMENTATION_02.md).

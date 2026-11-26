@@ -46,7 +46,10 @@ def evaluate(obj,child,output,**values):
             return dict(verts=[tuple(v.co) for v in out.vertices],
                         faces=[tuple(f.vertices) for f in out.polygons],
                         edges=[tuple(e.vertices) for e in out.edges],
-                        area=sum(f.area for f in out.polygons))
+                        area=sum(f.area for f in out.polygons),
+                        attrs={name:[a.value for a in out.attributes[name].data]
+                               for name in ("Z_Bend_Station","Z_Bend_Role","Z_Bend_S")
+                               if name in out.attributes})
         finally:ev.to_mesh_clear()
     finally:obj.modifiers.remove(mod)
 
@@ -115,12 +118,12 @@ def prepare():
 def five_point_seed():
     o=mesh("Guide fixture",[(0,0,0)])
     g=z.build_seed(bpy)
-    for a in (math.pi/2,-math.pi/2,math.pi):
+    for a in (math.pi/2,-math.pi/2,math.pi,-math.pi):
         out=evaluate(o,g,"seed",l0=1.5,l1=2.,s0=.5,s1=.7,angle=a)
         expected=[(0,0,0),(1,0,0),(1.5,0,0),(1.5+.7*math.cos(a),.7*math.sin(a),0),(1.5+2*math.cos(a),2*math.sin(a),0)]
         assert len(out["verts"])==5 and len(out["edges"])==4,out
         assert list(map(key,out["verts"]))==list(map(key,expected)),out
-    return {"angles_degrees":[90,-90,180],"not_beveled":True}
+    return {"angles_degrees":[90,-90,180,-180],"not_beveled":True}
 
 def single_plane_cut():
     g=z.build_axis_cut(bpy)
@@ -138,12 +141,132 @@ def single_plane_cut():
             assert not(min(xs)<-1e-6 and max(xs)>1e-6),out
     return {"scale_cases":3,"scope":"one island, X plane, open quad"}
 
+def size_modes():
+    """Test native size decode by emitting the two scalar outputs as one point."""
+    stage=z.build_size(bpy)
+    inputs=[(k,s.name, next(kind for kind,typ in z.TYPES.items() if typ==s.bl_socket_idname))
+            for k,s in stage.io.items() if s.in_out=="INPUT"]
+    h,i,o=z.stage(bpy,"Size Decode Fixture",inputs,(("out","Geometry","GEO"),))
+    v=h.call("Actual size group",stage,**i)
+    line=h.node("Single value point","GeometryNodeMeshLine");h.wire(line,Count=1)
+    h.put(h.ins(o,"out"),h.set_position("Encode only for test",h.output(line,"Mesh"),h.combine("Setbacks",v["s0"],v["s1"])))
+    stage.finish()
+    ob=mesh("Size Fixture",[(0,0,0)])
+    cases=[
+        # (mode, angle, lengths, requested setbacks, radius, straight, expected)
+        (0,90,(1.5,1.5),(.5,.5),(.5,.5),(1.,1.),(.5,.5)),
+        (0,90,(.3,1.5),(.5,.5),(.5,.5),(1.,1.),(.3,.3)),
+        (0,90,(.3,1.5),(.5,.7),(.5,.5),(1.,1.),(.3,.7)),
+        (1,90,(1.5,1.5),(.5,.5),(.5,.5),(1.,1.),(.5,.5)),
+        (1,-90,(.3,1.5),(.5,.5),(.5,.5),(1.,1.),(.3,.3)),
+        (1,0,(.3,1.5),(.5,.5),(.5,.5),(1.,1.),(0.,0.)),
+        (1,180,(.3,1.5),(.5,.5),(.5,.5),(1.,1.),(.3,.3)),
+        (1,-180,(.3,1.5),(.5,.5),(0.,.5),(1.,1.),(0.,1.5)),
+        (2,90,(1.5,2.),(.5,.5),(.5,.5),(1.,1.7),(.5,.3)),
+        (2,90,(.1,2.),(.5,.5),(.5,.5),(1.,3.),(0.,0.)),
+    ]
+    for mode,angle,L,A,R,H,expected in cases:
+        out=evaluate(ob,h,"out",l0=L[0],l1=L[1],a0=A[0],a1=A[1],r0=R[0],r1=R[1],h0=H[0],h1=H[1],mode=mode,angle=math.radians(angle))
+        assert len(out["verts"])==1,out
+        assert all(abs(a-b)<2e-6 for a,b in zip(out["verts"][0][:2],expected)),(mode,angle,expected,out)
+    return {"native_cases":len(cases),"halfturn_exact":True}
+
+
+def guide_fixture():
+    fields=(("l0","Length Before","DIST"),("l1","Length After","DIST"),
+            ("s0","Setback Before","DIST"),("s1","Setback After","DIST"),
+            ("angle","Angle","ANGLE"),("profile","Profile","FLOAT"),("segments","Segments","INT"))
+    h,i,o=z.stage(bpy,"Guide Pair Fixture",fields,(("bent","Bent Mesh","GEO"),("flat","Flat Mesh","GEO")))
+    seed=z.build_seed(bpy);bent=z.build_bent_guide(bpy);flat=z.build_flat_guide(bpy)
+    seed_values={k:i[k] for k in ("l0","l1","s0","s1","angle")}
+    s=h.call("Actual seed",seed,**seed_values)
+    b=h.call("Actual bevel candidate",bent,seed=s["seed"],**i)
+    f=h.call("Actual Flat Guide",flat,curve=b["curve"],segments=i["segments"])
+    for key in ("bent","flat"):h.put(h.ins(o,key),f[key])
+    for child in (seed,bent,flat):child.finish()
+    return h
+
+
+def ordered(out,N):
+    assert len(out["verts"])==N+3 and len(out["edges"])==N+2,out
+    assert not out["faces"],out
+    attrs=out["attrs"]
+    assert set(attrs)=={"Z_Bend_Station","Z_Bend_Role","Z_Bend_S"},attrs
+    ids=attrs["Z_Bend_Station"]
+    assert sorted(ids)==list(range(N+3)),ids
+    order=sorted(range(len(ids)),key=ids.__getitem__)
+    assert {tuple(sorted((ids[a],ids[b]))) for a,b in out["edges"]}=={(j,j+1) for j in range(N+2)},out
+    assert [attrs["Z_Bend_Role"][j] for j in order]==[1,2]+[3]*(N-1)+[4,5],attrs
+    return [out["verts"][j] for j in order],[attrs["Z_Bend_S"][j] for j in order]
+
+
+def arc_oracle(angle,p,N,L0,L1,S):
+    """Independent mathematical oracle; never called by the generator."""
+    A=(L0-S,0.,0.);B=(L0+S*math.cos(angle),S*math.sin(angle),0.)
+    R=S/math.tan(abs(angle)/2);sign=1 if angle>0 else -1
+    center=(A[0],sign*R,0.)
+    result=[(0.,0.,0.)]
+    for j in range(N+1):
+        t=j/N
+        if p==0. or N==1:v=tuple(a+(b-a)*t for a,b in zip(A,B))
+        else:
+            v=(center[0]+sign*R*math.sin(angle*t),center[1]-sign*R*math.cos(angle*t),0.)
+            if p<0:
+                delta=tuple(b-a for a,b in zip(A,B))
+                u=sum((q-a)*d for q,a,d in zip(v,A,delta))/sum(d*d for d in delta)
+                v=tuple(2*(a+u*d)-q for a,d,q in zip(A,delta,v))
+        result.append(v)
+    result.append((L0+L1*math.cos(angle),L1*math.sin(angle),0.))
+    return result
+
+
+def guides():
+    o=mesh("Guide fixture object",[(0,0,0)])
+    h=guide_fixture()
+    trials=[(90,.5,8,1.5,1.5,.5),(-90,.5,8,1.5,2.,.5),
+            (90,-.5,8,1.5,2.,.5),(-90,-.5,4,1.5,2.,.5),
+            (60,0.,6,1.5,1.5,.5),(120,.5,5,2.,2.5,.75),
+            (90,-.75,1,1.5,1.5,.5)]
+    max_error=0.;length_default=None
+    for a,p,N,L0,L1,S in trials:
+        angle=math.radians(a)
+        options=dict(l0=L0,l1=L1,s0=S,s1=S,angle=angle,profile=p,segments=N)
+        bp,bs=ordered(evaluate(o,h,"bent",**options),N)
+        fp,fs=ordered(evaluate(o,h,"flat",**options),N)
+        expected=arc_oracle(angle,p,N,L0,L1,S)
+        cumulative=[0.]
+        for k in range(1,len(expected)):cumulative.append(cumulative[-1]+math.dist(expected[k-1],expected[k]))
+        max_error=max(max_error,max(math.dist(x,y) for x,y in zip(bp,expected)))
+        assert max(math.dist(x,y) for x,y in zip(bp,expected))<2e-5,(a,p,N,bp,expected)
+        assert max(abs(x-y) for x,y in zip(bs,cumulative))<2e-5,(a,p,N,bs,cumulative)
+        assert max(math.dist(x,(y,0.,0.)) for x,y in zip(fp,cumulative))<2e-5,(fp,cumulative)
+        assert max(abs(x-y) for x,y in zip(fs,bs))<2e-5,(fs,bs)
+        lengths=[math.dist(bp[k],bp[k+1]) for k in range(1,N+1)]
+        assert max(lengths)-min(lengths)<2e-5,lengths
+        if (a,p,N)==(90,.5,8):length_default=bs[-1]
+    assert abs(length_default-2.78413712)<2e-5,length_default
+    return {"native_cases":len(trials),"max_oracle_position_error":max_error,"default_measured_length":length_default}
+
+
+def guide_scope():
+    """Not a pass of general D04; confirms the candidate never substitutes its curve."""
+    o=mesh("Scope guard fixture",[(0,0,0)])
+    h=guide_fixture()
+    base=dict(l0=1.5,l1=1.5,s0=.5,s1=.5,angle=math.pi/2,profile=.5,segments=8)
+    for patch in (dict(s1=.3),dict(profile=.3),dict(angle=math.pi),dict(angle=-math.pi),dict(s0=1.5,s1=1.5),dict(angle=0.)):
+        v=dict(base,**patch)
+        assert not evaluate(o,h,"bent",**v)["verts"],patch
+        assert not evaluate(o,h,"flat",**v)["verts"],patch
+    return {"rejected_candidate_requests":6,"full_D04_remains_open":True}
+
+
 for case,fn in [("G01_public_build",public_build),("G02_selective",selective),("G03_axis_mirror",prepare),
-                ("G04_five_point_seed",five_point_seed),("G08_single_plane_cut",single_plane_cut)]:
+                ("G04_five_point_seed",five_point_seed),("G01_size_modes",size_modes),("G04_G05_guide_pair",guides),("G04_scope_guard",guide_scope),("G08_single_plane_cut",single_plane_cut)]:
     run(case,fn)
-report=dict(schema=1,suite="ZB_GENERATOR_CHECKPOINT_01",version=list(bpy.app.version),
+report=dict(schema=1,suite="ZB_GENERATOR_CHECKPOINT_02",version=list(bpy.app.version),
             build_hash=bpy.app.build_hash.decode() if isinstance(bpy.app.build_hash,bytes) else bpy.app.build_hash,
             source_sha256=sha256((ROOT/"z_bend.py").read_bytes()).hexdigest(),
+            fixtures_sha256=sha256(Path(__file__).read_bytes()).hexdigest(),
             cases=CASES,manual_qa_ready=False)
 print("ZB_GENERATOR_REPORT "+json.dumps(report,allow_nan=False),flush=True)
 if any(c["status"]!="PASS" for c in CASES):raise RuntimeError("Generator checkpoint tests failed")

@@ -2,6 +2,8 @@ name: Z-Bend Blender 5.3 native gate
 on:
   workflow_dispatch:
   push:
+    branches-ignore:
+      - 'impl/**'
     paths:
       - '.github/workflows/blender-5_3-native.yml'
       - 'docs/diagnostics/z_bend_native_probes.py'
@@ -9,6 +11,16 @@ on:
       - 'tests/**'
       - 'z_bend.py'
       - 'tools/run_generator_checks.py'
+  pull_request:
+    branches:
+      - main
+      - 'qa/blender-5.3-modular-meshes'
+    paths:
+      - '.github/workflows/blender-5_3-native.yml'
+      - 'docs/diagnostics/z_bend_native_probes.py'
+      - 'tools/**'
+      - 'tests/**'
+      - 'z_bend.py'
 permissions:
   contents: read
 concurrency:

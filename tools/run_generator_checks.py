@@ -7,7 +7,7 @@ from pathlib import Path
 from run_blender_checks import version_from_output
 
 ROOT=Path(__file__).resolve().parents[1]
-CASES={"G01_public_build","G02_selective","G03_axis_mirror","G04_five_point_seed","G08_single_plane_cut"}
+CASES={"G01_public_build","G02_selective","G03_axis_mirror","G04_five_point_seed","G08_single_plane_cut","G01_size_modes","G04_G05_guide_pair","G04_scope_guard"}
 
 
 def main():
@@ -37,9 +37,10 @@ def main():
         report=json.loads(reports[0])
         (out/"generator_report.json").write_text(json.dumps(report,indent=2,allow_nan=False)+"\n",encoding="utf-8")
         if report.get("version")!=list(version):gate["errors"].append("incorrect Blender version")
-        if report.get("schema")!=1 or report.get("suite")!="ZB_GENERATOR_CHECKPOINT_01":gate["errors"].append("incorrect schema")
-        if not report.get("build_hash"):gate["errors"].append("missing Blender build hash")
+        if report.get("schema")!=1 or report.get("suite")!="ZB_GENERATOR_CHECKPOINT_02":gate["errors"].append("incorrect schema")
+        if not isinstance(report.get("build_hash"),str) or report["build_hash"].strip().lower() in ("","unknown","none"):gate["errors"].append("missing Blender build hash")
         if report.get("source_sha256")!=hashlib.sha256((ROOT/"z_bend.py").read_bytes()).hexdigest():gate["errors"].append("source hash mismatch")
+        if report.get("fixtures_sha256")!=hashlib.sha256((ROOT/"tests/blender_53_generator.py").read_bytes()).hexdigest():gate["errors"].append("fixtures hash mismatch")
         if report.get("manual_qa_ready") is not False:gate["errors"].append("manual QA must remain blocked")
         cases=report.get("cases",[])
         ids=[c["case"] for c in cases]

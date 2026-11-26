@@ -37,3 +37,6 @@ Z-Bend — неразрушающий Geometry Nodes модификатор дл
 
 ## Первый скрипт сборки (G3-01)
 [z_bend.py](z_bend.py) — реальный автономный Python generator GN, внутренний checkpoint, создаёт отключённый диагностический модификатор. D01–D03 candidates, D04 five-point seed, D08 single-island X-plane primitive; D04 full bevel/equal chords, D05/D06/D07/D09–D13 остаются. [Статус, тесты и порядок продолжения](docs/IMPLEMENTATION_01.md). CI Blender 5.3.0 на qa branch run 45887974728: 24 PASS / 3 FAIL / 3 INCOMPLETE; никакого ручного допуска.
+
+## G3-02 — направляющие
+[Checkpoint G3-02](docs/IMPLEMENTATION_02.md): GN size decode Setback/Radius/Straight Length, exact ±180° seed, native Bevel candidate for symmetric round/flat profiles, guide-only seam stitching, ordered poly curve, Flat Guide S/Station/Role. General profiles/asymmetry, full guards, Mapping/Slicer integration remain. Host 18/18; native evidence for generator pending. Internal draft PR intended exclusively for observable Blender 5.3 CI; no merge/release/manual QA.

@@ -36,3 +36,6 @@
 
 ## Актуализация: запуск CI и разрешение реализации
 GitHub Actions [run 45887974728](https://github.com/OleksGubanov/Z-Bend/actions/runs/45887974728), source c00d3a593598d65a3aade036b9d88b5b87ded4f0, actual Blender 5.3.0 build 02f0899d78e3; 24 PASS, 3 FAIL (P02 scale100 rotation), 3 INCOMPLETE (P01/P04/P06). Download verified in CI; local 403 earlier is historical. [Actual JSON](diagnostics/results/blender_5_3_0_qa_c00d3a5.json). The correction to Merge by Distance Mode input is effective; no product acceptance. Автор отдельно разрешил generator development; [G3-01](IMPLEMENTATION_01.md) supersedes earlier request to obtain permission. 18/18 host tests, including manifest; generator native checkpoints pending this commit's CI, V01–V16 still open and manual_qa_ready=false.
+
+## G3-02 (26.11.2026)
+[Implementation 02](IMPLEMENTATION_02.md): D01 size modes, exact halfturn seed, native Bevel scoped to round/flat symmetric with two positive shoulders, local guide seam stitch, single-chain orientation, negative chord reflection, matching Flat Guide station IDs/S/Role. Profile/degenerate/asymmetric general solver and D06 onward remain open. 18/18 host tests, 8 required native checkpoint categories pending actual results. Workflow pull_request instrumentation only, manual gate remains false. No R-contract change or merge.
