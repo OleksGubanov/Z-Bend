@@ -57,8 +57,8 @@ Realize Instances default OFF; ON до FACE selection и bounds, OFF пропу�
 | D08 Triangle Slicer | Prepared mesh + cut plan + envelope → sliced mesh | D03, D07, island separation | R10 | R17/98–99: provenance FACE; только доказанные seam-vertices, per-island/current-plane; GN механизм и fixtures открыты |
 | D09 Deform Mesh | Sliced mesh + finalized guide correspondence → bent mesh | D06, D08 | R04, R05 | 43 A: offset line intersections; 79/81: острый угол одинаков, арка веерная vs вдоль биссектрисы, нормали/компенсация толщины; 84: визуальный эталон утвержден; generalized M03 открыт |
 | D10 Planar Supports | Deformed mesh + reference guide → final support planes | D09, D08 reusable | R09, R10 | 59/61 A: gap к плечу, plane перпендикулярна плечу; 97 B: clamp gap к допустимому диапазону, без дубликатов; точная позиция M06 |
-| D11 Triangulate | Selected result → optionally triangulated faces | D10 | R11 | 100–101: симметрия реально зеркальных faces, прочие Beauty; центральный face/matching 105–106, GN algorithm M08 |
-| D12 Finish | Selected result → cleanup, coordinate restore, Join False | D02, D03, D11 | R02, R11 | 67 C: cleanup в самом конце; Group Output/Join/Preview уточнить, False неизменна |
+| D11 Triangulate | Selected result → optionally triangulated faces | D10 | R11 | 100–101: симметрия реально зеркальных faces, прочие Beauty; 105–106 A: зеркальная source/prepared и конечная correspondence, центральный без новой вершины; GN algorithm M08 |
+| D12 Finish | Selected result → coordinate restore, cleanup, Join False | D02, D03, D11 | R02, R11 | 107 A: cleanup после обработки/restore на выбранной Result/Preview ветке до финального Join, False неизменна |
 | D13 Preview / UI | Intermediate outputs + menu + point size → diagnostic geometry | D03–D12 | R11.1 | 68–70 A: Result default, выход Preview в Render/Apply с предупреждением; manifest/layout открыты |
 
 ## 3. Ключевые зависимости и инварианты
@@ -85,4 +85,4 @@ Realize Instances default OFF; ON до FACE selection и bounds, OFF пропу�
 Все этапы после G2 — будущие, код еще не начат. Точная методика тестирования, число fixtures и релизный процесс согласуются отдельно.
 
 ## 5. Точка продолжения
-[Pit Stop №1](PIT_STOP_01.md) — исторический снимок. Раунды 18–19 завершены. R15: 48 закрыт по выбору основы; 79/81 и 82 требуют уточнения 84–85, M02/M03 остаются. Раунд 21 завершен, R17; 96 открыт, новые 104–106 (Snap и симметрия), 107–110 (cleanup/layout/генератор) в раунде 22, [REMAINING_POOL](REMAINING_POOL.md); далее полный socket manifest, приемка и формализация M01–M12. Поставка только Python script, возможный отдельный оркестратор addon/repo, решение о зависимости открыто. Код не начат. Новые вопросы заранее записывать по AGENTS.md.
+[Pit Stop №1](PIT_STOP_01.md) — исторический снимок. Раунды 18–19 завершены. R15: 48 закрыт по выбору основы; 79/81 и 82 требуют уточнения 84–85, M02/M03 остаются. Раунды 21–22 завершены по полученным ответам, R18: 104/96 явно открыт, 105–110 согласованы с авторскими уточнениями. [GN_LAYOUT](GN_LAYOUT.md) — проект архитектуры/layout, [REMAINING_POOL](REMAINING_POOL.md); далее полный socket manifest, приемка и формализация M01–M12. Самостоятельный Python с внутренним mini-orchestrator, внешней зависимости нет. Код не начат. Новые вопросы заранее записывать по AGENTS.md.

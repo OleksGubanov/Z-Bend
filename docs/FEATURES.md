@@ -153,3 +153,9 @@ Finalized Flat Guide — единственный источник коорди�
 - F50 и Slicer: 98–99 A, provenance FACE, соединение только доказанных соответствующих seam-vertices на текущей плоскости per island; историческая маркировка подтверждается архивным описанием, но текущий solver не проверен.
 - F45–F47: 100 A / 101 B с уточнением — симметрично триангулировать реально зеркальные пары faces (включая n-gons при допустимой схеме), прочие Beauty; центральный self-symmetric face и matching уточнить 105–106/M08. Не добавлять вершины по 100 A.
 - Guards: 102–103 A, явно диагностированное последнее валидное промежуточное состояние (или пустая selected ветка); не raw fallback; реальные лимиты после fixtures. 
+
+## Уточнения раунда 22 (R18)
+- F45–F47: 105/106 A: зеркальные pairs по source/prepared plane + конечное соответствие, центральный face без новых вершин, Beauty если зеркальная диагональ невозможна. M08.
+- Finish: 107 A, cleanup выбранного Result/Preview перед Join/Group Output, bypass неизменен.
+- Snap 96/104 О, автор запросил схему. 92 опциональность сохраняется, default не утвержден.
+- 108–110 A с авторскими уточнениями: typed canonical Bundles, semantic group/frame, именованные/цветовые nodes, per-output routing registry, локальные Group Input, collapse + repack, встроенный mini-orchestrator, Info report и сохранение диагностического modifier при ошибке. [GN_LAYOUT](GN_LAYOUT.md).
