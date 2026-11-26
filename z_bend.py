@@ -1212,11 +1212,11 @@ def build_station_pair(bpy):
     a=g.compare("Original A","EQUAL",idx,1,"INT")
     b=g.compare("Original B","EQUAL",idx,B,"INT")
     end=g.compare("Original End","EQUAL",idx,last,"INT")
-    b_rep=g.switch("B representative","BOOL",i["collapse"],b,a)
-    tag_start=g.switch("Start representative","BOOL",i["drop_start"],start,a)
-    tag_end=g.switch("End representative","BOOL",i["drop_end"],end,b_rep)
+    b_rep=g.switch("B representative","BOOLEAN",i["collapse"],b,a)
+    tag_start=g.switch("Start representative","BOOLEAN",i["drop_start"],start,a)
+    tag_end=g.switch("End representative","BOOLEAN",i["drop_end"],end,b_rep)
     tag_corner=g.compare("Corner station","EQUAL",idx,i["corner_idx"],"INT")
-    tag_corner=g.switch("Corner follows collapsed bend","BOOL",i["collapse"],tag_corner,
+    tag_corner=g.switch("Corner follows collapsed bend","BOOLEAN",i["collapse"],tag_corner,
                          g.boolean("Represent actual collapsed corner","AND",a,g.compare("Corner exists","GREATER_EQUAL",i["corner_idx"],0,"INT")))
     tags=0
     for flag,cond in ((TAG_START,tag_start),(TAG_A,a),(TAG_B,b_rep),(TAG_END,tag_end),(TAG_CORNER,tag_corner)):
@@ -1265,13 +1265,13 @@ def build_guide_pair_candidate(bpy,general,special,pair):
     # Dispatch on requested mathematics, not a failure of the other solver.
     e=exact["supported"]
     raw=g.switch("Choose by exact case", "GEOMETRY",e,regular["curve"],exact["curve"])
-    collapse=g.switch("Collapse declared", "BOOL",e,False,exact["collapse"])
+    collapse=g.switch("Collapse declared", "BOOLEAN",e,False,exact["collapse"])
     corner=g.switch("Corner declared","INT",e,-1,exact["corner_idx"])
     zero=g.compare("Angle zero","EQUAL",i["angle"],0.)
-    z0=g.switch("Zero start shoulder","BOOL",zero,g.compare("Start exhausted","EQUAL",i["l0"],i["s0"]),g.compare("Zero incoming length","EQUAL",i["l0"],0.))
-    z1=g.switch("Zero end shoulder","BOOL",zero,g.compare("End exhausted","EQUAL",i["l1"],i["s1"]),g.compare("Zero outgoing length","EQUAL",i["l1"],0.))
+    z0=g.switch("Zero start shoulder","BOOLEAN",zero,g.compare("Start exhausted","EQUAL",i["l0"],i["s0"]),g.compare("Zero incoming length","EQUAL",i["l0"],0.))
+    z1=g.switch("Zero end shoulder","BOOLEAN",zero,g.compare("End exhausted","EQUAL",i["l1"],i["s1"]),g.compare("Zero outgoing length","EQUAL",i["l1"],0.))
     r=g.call("Reduce semantic stations and unfold",pair,curve=raw,segments=i["segments"],collapse=collapse,corner_idx=corner,drop_start=z0,drop_end=z1)
-    valid=g.boolean("Guide stages both valid","AND",g.switch("Selected stage valid","BOOL",e,regular["valid"],exact["valid"]),r["valid"])
+    valid=g.boolean("Guide stages both valid","AND",g.switch("Selected stage valid","BOOLEAN",e,regular["valid"],exact["valid"]),r["valid"])
     for k,v in (("bent",r["bent"]),("flat",r["flat"]),("curve",r["curve_out"]),("length",r["length"]),("valid",valid)):
         g.put(g.ins(o,k),v)
     return g
