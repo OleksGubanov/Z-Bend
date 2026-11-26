@@ -203,3 +203,6 @@ R25 accepted. Exact ±180 range and radius candidate derived; true undefined ope
 
 ## После инженерного аудита №11
 No new product question. M07 partial engineering evidence: 8400 exact convex partition scenarios; two 144-pair isolated Blender 4.3.2 FAST experiments. Nonmanifold misses at scale100 and plane-distance errors beyond R26 EPS 1e-6 remain. Target 5.3 unavailable here; actual 5.3 FLOAT/Join/Merge acceptance blocking. Do not change R26 from these older-runtime results. M08–M11 and continuous M04/M05 still pending. [MATH_AUDIT_11](MATH_AUDIT_11.md).
+
+## После инженерного аудита №12
+No new product question. M04/M05 continuous per-assignment exact algebraic compatibility reference tested, <=6 residual values at fixed q, four assignments. Native numeric root handling, combined global ranking and precision remain. H01–H07 historical observations tracked as regression fixtures, not product decisions; no directly retrieved old screenshots/videos. Target 5.3/other M work unchanged. [Audit12](MATH_AUDIT_12.md), [Historical regressions](HISTORICAL_REGRESSIONS.md).

@@ -459,3 +459,6 @@
 
 ## Инженерный аудит №11 (26.11.2026)
 [MATH_AUDIT_11](MATH_AUDIT_11.md): M07 exact convex partition oracle (8400 grouped cases), actual isolated Blender 4.3.2 FAST modifier (144 branch pairs in direct coordinates +144 in local frame). Explicit FACE origin and independently checked parent ID, natural UV/material transfer; area agreement alone cannot certify a split. Nonmanifold scale100: 4 direct vs 2 local variants with missed source splits; fixed EPS exceeded in both frames. No target 5.3 or native Merge verification. Local frame experiment not a selected production solution; R26 unchanged.
+
+## Инженерный аудит №12 (26.11.2026)
+M04/M05 [MATH_AUDIT_12](MATH_AUDIT_12.md): replace general fixed-q halfplane intersection for compatibility with bounded residual envelope (<=6 values); exact algebraic sign partition of continuous q over four assignments, observed irreducible degrees <=4. 10000 exact fixed-q cases; 800 continuous cases/534 recovered witnesses/14652 sampled comparisons. R29/R28 unchanged, full numeric root selection and combined rank in GN unverified. [HISTORICAL_REGRESSIONS](HISTORICAL_REGRESSIONS.md) records recovered user observations from 3.8/3.9/4.0.4; old visual assets not directly reviewed. Research scripts only, no generator.

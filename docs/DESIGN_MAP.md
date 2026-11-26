@@ -140,3 +140,6 @@ Q138 A: hard feasibility -> minimize number of violated active snapped direction
 
 ## 23. Audit 11 — D08/M07 provenance and partition proof
 Source/cutter FACE markers initialized independently for both branch inputs; unknown is not proof of cutter. Verify parent coverage, no overlap, intended side/noncrossing, authored coplanar preserved once, and native attributes. Oracle belongs to acceptance tests, not new runtime algorithm. Old FAST experiments show unresolved missed cuts and precision. Keep original R26 per-current-cut/per-island Join and local Merge. [MATH_AUDIT_11](MATH_AUDIT_11.md).
+
+## 24. Audit 12 — D06 continuous compatibility candidate
+Per immutable station assignment compute hard-feasible geometric q cells, sign partitions of requested/preserved and corrected anchor envelope; retain algebraic isolated roots and open/closed intervals. No coarse-q grid proof. Feed existing global R29/R24 selector; at selected q apply R28 fixed-q projection then finalized paired knots. No production tolerance or GN method adopted. [MATH_AUDIT_12](MATH_AUDIT_12.md).
