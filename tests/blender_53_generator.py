@@ -624,8 +624,8 @@ def automatic_mapping_fixture():
         h.switch("Choose row one","VECTOR",h.compare("State row 1","EQUAL",idx,1,"INT"),v0,v1),v2)
     h.put(h.ins(o,"state"),h.set_position("Expose scalar solution",h.output(line,"Mesh"),state))
     x,_,_=h.xyz("Source test X",h.output(h.node("Test Position","GeometryNodeInputPosition"),"Position"))
-    fx=h.call("Forward actual map",affine,x=x,a=i["a"],b=i["b"],q=r["q"],r=r["r"],f0=r["f0_out"],f1=r["f1_out"])["value"]
-    back=h.call("Inverse actual map",affine,x=fx,a=r["q"],b=r["r"],q=i["a"],r=i["b"],f0=r["f0_out"],f1=r["f1_out"])["value"]
+    fx=h.call("Forward actual map",affine,x=x,a=i["a"],b=i["b"],q=r["q"],r=r["r"],f0=r["f0_out"],f1=r["f1_out"],center=r["center"],cx=0.,cy=r["anchor"])["value"]
+    back=h.call("Inverse actual map",affine,x=fx,a=r["q"],b=r["r"],q=i["a"],r=i["b"],f0=r["f0_out"],f1=r["f1_out"],center=r["center"],cx=r["anchor"],cy=0.)["value"]
     h.put(h.ins(o,"roundtrip"),h.set_position("Expose x f(x) inverse",i["geo"],h.combine("Round trip tuple",x,fx,back)))
     for g in (seed,bevel,p,d,pcr,solver,general,special,pair,unified,affine,auto,h):g.finish()
     return h
@@ -682,7 +682,7 @@ def automatic_mapping():
         dict(manual=True),dict(snap=True,f0=.4),dict(m1=.1),dict(selected=False),
         dict(a=1.,b=1.),dict(mode=2,custom=0.),dict(angle=math.pi,profile=-.5),
     ]
-    fail=[];maxerr=0.;max_round=0.;blocked=0
+    fail=[];maxerr=0.;max_round=0.;max_round_bound=0.;blocked=0
     for num,patch in enumerate(trials):
         i=dict(base,**patch);a,b=i["a"],i["b"];span=b-a
         Xtest=[a-1.,a,a+.1*span,a+.35*span,a+.5*span,a+.8*span,b,b+1.,0.]
@@ -720,7 +720,30 @@ def automatic_mapping():
                 out=evaluate(obj,h,"roundtrip",**i)["verts"]
                 assert len(out)==len(Xtest),out
                 source_error=max(abs(v[2]-v[0]) for v in out);max_round=max(max_round,source_error)
-                assert source_error<tol,(source_error,out)
+                # The single FLOAT output f(x) itself must be rounded. Inverse
+                # amplification of at most half of its binary32 ULP is unavoidable
+                # in a compressed interval (e.g. 0.01 / 4 at S ~= 1.4).
+                # Test all rows against a point-specific bound, not a widened
+                # blanket tolerance, with the old 2e-5 retained as the floor.
+                actual_X=ks["attrs"]["Z_Bend_X"];actual_Y=ks["attrs"]["Z_Bend_S"]
+                def ulp32(v):
+                    return max(2.**-149,2.**(math.frexp(abs(v))[1]-24))
+                def inverse_lipschitz(y,rad):
+                    slopes=[1.]
+                    for left,right,start,end in zip(actual_X,actual_X[1:],actual_Y,actual_Y[1:]):
+                        if y+rad>=start and y-rad<=end:slopes.append((right-left)/(end-start))
+                    return max(slopes)
+                for xx,yy,back in out:
+                    half=.5*ulp32(yy)
+                    limit=max(tol,half*inverse_lipschitz(yy,half)+4*ulp32(xx))
+                    max_round_bound=max(max_round_bound,limit)
+                    assert abs(back-xx)<=limit,(xx,yy,back,limit,out)
+                if i["mode"]!=0 and a+f0<0<b-f1:
+                    assert out[-1][1]==state[1][2],(out[-1],state)
+                    # A real guide station at the exact represented anchor must
+                    # inverse-map to the exact reference x=0.
+                    for sx,gy in zip(st["attrs"]["Z_Bend_X"],st["attrs"]["Z_Bend_S"]):
+                        if gy==state[1][2]:assert sx==0.,(sx,gy,state)
                 assert max(abs(v[1]-forward(v[0])) for v in out)<tol,(out,Xtest,X,Y)
                 if i["mode"]==0:assert state[0][1]==0.
                 else:assert abs(out[-1][1]-anchor)<tol,(out[-1],anchor)
@@ -733,7 +756,7 @@ def automatic_mapping():
             fail.append(dict(trial=num,patch=patch,reason=str(exc),state=state,knots=ks,stations=st))
             print("ZB_MAPPING_TRIAL "+json.dumps(dict(status="FAIL",**fail[-1]),allow_nan=False),flush=True)
     assert not fail,[(f["trial"],f["patch"],f["reason"]) for f in fail]
-    return dict(native_cases=len(trials),expected_blocked=blocked,max_knot_error=maxerr,max_roundtrip_error=max_round)
+    return dict(native_cases=len(trials),expected_blocked=blocked,max_knot_error=maxerr,max_roundtrip_error=max_round,max_roundtrip_bound=max_round_bound)
 
 
 for case,fn in [("G01_public_build",public_build),("G02_selective",selective),("G03_axis_mirror",prepare),

@@ -1322,10 +1322,12 @@ def build_affine_map_field(bpy):
     """
     g=Graph(bpy,"Z-Bend | D06 Piecewise affine field","D06 Piecewise affine field")
     keys=(("x","Coordinate"),("a","Domain start"),("b","Domain end"),("q","Image start"),
-          ("r","Image end"),("f0","Protected start length"),("f1","Protected end length"))
+          ("r","Image end"),("f0","Protected start length"),("f1","Protected end length"),
+          ("cx","Free reference domain coordinate"),("cy","Free reference image coordinate"))
     for k,label in keys:g.interface(k,label,"FLOAT",field=(k=="x"))
+    g.interface("center","Use interior reference","BOOL")
     g.interface("value","Mapped coordinate","FLOAT","OUTPUT")
-    i0=g.inputs();o=g.outputs();i={k:g.outs(i0,k) for k,_ in keys}
+    i0=g.inputs();o=g.outputs();i={k:g.outs(i0,k) for k,_ in keys};i["center"]=g.outs(i0,"center")
     a,b,q,r,f0,f1=[i[k] for k in ("a","b","q","r","f0","f1")]
     u=g.math("Domain start protected boundary","ADD",a,f0)
     v=g.math("Domain end protected boundary","SUBTRACT",b,f1)
@@ -1336,6 +1338,13 @@ def build_affine_map_field(bpy):
     t=g.math("Free fraction","DIVIDE",g.math("From free start","SUBTRACT",i["x"],u),safe)
     middle=g.math("Free image","ADD",U,g.math("Scale free fraction","MULTIPLY",
         g.math("Image free span","SUBTRACT",V,U),t))
+    # Same affine class, evaluated about the known anchor instead of the
+    # distant start. This avoids catastrophic loss when inverse slope is large.
+    # Endpoint identities below still use the very same paired boundaries.
+    centered=g.math("Free image from interior reference","ADD",i["cy"],g.math("Scale relative to interior reference","MULTIPLY",
+        g.math("Free slope","DIVIDE",g.math("Centered image free span","SUBTRACT",V,U),safe),
+        g.math("From interior reference","SUBTRACT",i["x"],i["cx"])))
+    middle=g.switch("Stable free reference","FLOAT",i["center"],middle,centered)
     left=g.math("Protected and outside start","ADD",q,g.math("Signed offset from start","SUBTRACT",i["x"],a))
     right=g.math("Protected and outside end","ADD",r,g.math("Signed offset from end","SUBTRACT",i["x"],b))
     result=g.switch("End branch","FLOAT",g.compare("At or beyond end protection","GREATER_EQUAL",i["x"],v),middle,right)
@@ -1369,7 +1378,7 @@ def build_auto_mapping(bpy,field):
         (("knots","Paired mapping knots","GEO"),("stations","Immutable guide stations in source space","GEO"),
         ("valid","Mapping valid","BOOL"),("supported","Candidate scope","BOOL"),("q","Target start","FLOAT"),
         ("r","Target end","FLOAT"),("f0_out","Effective Freeze Start","DIST"),("f1_out","Effective Freeze End","DIST"),
-        ("anchor","Requested anchor","FLOAT"),("clamped","Freeze proportionally limited","BOOL")))
+        ("anchor","Requested anchor","FLOAT"),("clamped","Freeze proportionally limited","BOOL"),("center","Use interior reference","BOOL")))
     a,b=i["a"],i["b"]
     S=g.math("Source span","SUBTRACT",b,a)
     fit=g.compare("Fit Guide","EQUAL",i["mode"],0,"INT")
@@ -1436,6 +1445,12 @@ def build_auto_mapping(bpy,field):
     r=g.math("Occupied interval end","ADD",q,T)
     x0=g.math("Start protected source knot","ADD",a,f0);x1=g.math("End protected source knot","SUBTRACT",b,f1)
     t0=g.math("Start protected target knot","ADD",q,f0);t1=g.math("End protected target knot","SUBTRACT",r,f1)
+    # Center only if the known source Origin AND its requested anchor are
+    # strictly inside the represented free class. It is a numeric reference,
+    # not an extra station or cutter.
+    center=and_all(g,"Interior reference available",g.boolean("Not fit","NOT",fit),
+        g.compare("Origin after protected start","LESS_THAN",x0,0.),g.compare("Origin before protected end","GREATER_THAN",x1,0.),
+        g.compare("Anchor after protected start","GREATER_THAN",anchor,t0),g.compare("Anchor before protected end","LESS_THAN",anchor,t1))
     have0=g.compare("Start protected interval exists","GREATER_THAN",f0,0.)
     have1=g.compare("End protected interval exists","GREATER_THAN",f1,0.)
     def represented(key,active,x,y,z,w):
@@ -1462,11 +1477,11 @@ def build_auto_mapping(bpy,field):
     knots=g.set_position("Knot table in working source space",knots,g.combine("Source coordinate",read_point(g,"Stored source X",MAP_X,"FLOAT"),0.))
     # No guide resampling and no future cut pruning. Retain outside-occupied
     # guide stations too; D07 will determine which cuts affect actual source.
-    inv=g.call("Inverse mapping of immutable stations",field,x=ss,a=q,b=r,q=a,r=b,f0=f0,f1=f1)["value"]
+    inv=g.call("Inverse mapping of immutable stations",field,x=ss,a=q,b=r,q=a,r=b,f0=f0,f1=f1,center=center,cx=anchor,cy=0.)["value"]
     stations=store_point(g,"Attach inverse mapped source X",i["guide"],MAP_X,"FLOAT",inv)
     stations=g.set_position("Source positions of guide stations",stations,g.combine("Mapped station X",read_point(g,"Mapped source X",MAP_X,"FLOAT"),0.))
     for key,value in (("knots",empty_when(g,"Only valid knot table",valid,knots)),("stations",empty_when(g,"Only valid mapped stations",valid,stations)),
-        ("valid",valid),("supported",supported),("q",q),("r",r),("f0_out",f0),("f1_out",f1),("anchor",anchor),("clamped",clamped)):
+        ("valid",valid),("supported",supported),("q",q),("r",r),("f0_out",f0),("f1_out",f1),("anchor",anchor),("clamped",clamped),("center",center)):
         g.put(g.ins(o,key),value)
     return g
 
