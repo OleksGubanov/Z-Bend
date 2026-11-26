@@ -58,3 +58,6 @@ No native GN triangulation performed. Verify geometry matching after deformation
 
 ## 6. Remaining and next steps
 R25 high-angle overlap research no longer mandatory; exact endpoint guards and standard-range acceptance remain. M07 source identity/provenance and branch selection **not verified natively**; actual open triangle FLOAT solver and per-batch Merge behavior are blocking. M08 mathematical central polygon candidate now tested, general pair matching/quality/Alternate strip parity outstanding. M04/M05 global interval ranking and float numerical budget, M10/M11 5.3 capability/graph layout, M12 actual acceptance remain. No generator code or release until author explicitly authorizes. No new product question needed for this audit.
+
+## 7. R26 update — seam-key and batching research rejected
+Author explicitly chooses one standard plane-local Merge by Distance at EPS=1e-6 per original island and current cut; no additional seam identity matching, per-pair filtering/conflict graph/batches. Distinct authored points within tolerance may merge, accepted user responsibility. §3 seam reference table and §4 safe batches preserved only as historical experiments; do not implement. §3 cutter FACE provenance and partition acceptance oracle remain relevant. Exact angle and triangulation conclusions unchanged.

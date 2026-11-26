@@ -116,3 +116,6 @@ D04/D09/D10 accept Angle ±180°, no high-angle-specific correction branch or ma
 
 ## 15. Audit 07 seam/tri research
 D08 current island & plane → expected seam references with iteration-local lineage → same input two FLOAT Booleans → proven cutter cleanup → branch-qualified Join → reciprocal seam pairs → conflict-free selected Merge batches (candidate) → next cut. Actual native identity/transfer remains prerequisite. D11 symmetric face pair validation → shared admissibility DP; self-symmetric face → invariant triangle or axis diagonal recursion → approved Beauty when no invariant valid triangulation. No extra vertices or user options. [MATH_AUDIT_07](MATH_AUDIT_07.md).
+
+## 16. R26 — упрощенный D08
+Supersedes the candidate seam-key batching in §15: current island & plane → same input two FLOAT Booleans → proven cutter FACE cleanup → Join → one Merge by Distance, selected abs(signed plane distance)<=1e-6, distance 1e-6 → next cut. No seam-key table, reciprocal matching, conflict graph, batches. No merge across separate original islands or Selective bypass. Native verification pending.

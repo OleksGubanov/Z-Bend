@@ -87,3 +87,6 @@ Angle limits ±180° (inclusive), above abs 120° not recommended, result respon
 
 ## 15. После инженерного аудита №7
 [MATH_AUDIT_07](MATH_AUDIT_07.md): R25 exact ±180 endpoint/radius candidate (1344 scalar cases), existing guard for undefined reflection/miter; standard-range supports can still intersect opposite plane with long shoulders (110° example). M07 reference seam lineage + conflict-free batch candidate (2500 synthetic tests, 64083 certified pairs, 20339 unresolved deliberately not welded); actual native FACE/edge lineage, FLOAT and selected Merge behavior remain blocking. M08 self-symmetric planar center existence algorithm 1280 exhaustive comparisons, pair matching/quality/Alternate parity next. M04/M05 global all-tier interval ranking and float budget, M10/M11, actual Blender 5.3 still remain. No new product questions.
+
+## 16. R26 — сокращение M07
+Merge algorithm по смыслу закрыт: один локальный Merge by Distance на плоскости, per-island, EPS 1e-6; пользователю ответственность за отличные вершины в этом допуске. Не разрабатывать seam keys, reciprocal pairs, batching, conflict graph. Остаются native FLOAT + FACE cutter provenance, plane selection/Join/Merge behavior и attribute transfer. Следующий инженерный этап M08 (Alternate), M05 ranking, M09–M11; no generator.

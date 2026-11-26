@@ -179,3 +179,6 @@ Angle ±180°, |Angle|>120° не рекомендовано; специальн
 
 ## Инженерный статус — аудит №7
 R25 accepted. Exact ±180 range and radius candidate derived; true undefined operations guarded, no high-angle special protection. M07 numerical seam candidate and M08 planar self-symmetric triangulation tested; native provenance/merge, standard-range Supports and actual geometry/triangulation parity remain engineering tasks. [MATH_AUDIT_07](MATH_AUDIT_07.md). No new product question.
+
+## R26 — Merge selection закрыт
+Прямое уточнение автора: обычный plane-local/per-island Merge by Distance 1e-6, без дополнительных seam matching/batches и защиты различных authored vertices ближе EPS. Не возвращать вопрос 99 A. Остается native FLOAT/доказуемая маркировка cutter FACE и проверка области Selection/атрибутов. M08 Alternate, M05, M09–M11 далее.

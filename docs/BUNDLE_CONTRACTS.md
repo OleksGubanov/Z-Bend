@@ -23,3 +23,6 @@ R22: immutable base stations are canonical GuidePair instances BeforeMargins/Aft
 
 ## M07 candidate internal data (audit 07)
 Triangle Slicer iteration-local attribute/reference table, not new public Bundle: original island, current plane identity, per-iteration source face ID, reference key kind VERTEX/EDGE + source ID and position + incident face membership, output branch, validity/ambiguity. Retain only through current cut except longer-lived stage lineage needed by later validated consumers; reuse Diagnostics schema. Do not use stale vertex indices after Boolean/Merge. Concrete native representation pending proof; no duplicate alternate CutPlan/GuidePair schemas.
+
+## R26 — remove unneeded seam reference schema
+Do not implement audit07 iteration-local VERTEX/EDGE seam key, expected-pair membership, output branch matching or ambiguity/conflict bookkeeping for welding. Use current plane and island from existing CutPlan/slicer context, Distance EPS=1e-6. Retain only FACE source/cutter provenance required for cleanup/validation and Diagnostics. No new Bundle for Merge. This supersedes candidate above.
