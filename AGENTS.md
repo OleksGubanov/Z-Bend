@@ -39,3 +39,6 @@
 
 ## G3-05
 D06 automatic Mapping candidate consumes unified GuidePair. [IMPLEMENTATION_05](docs/IMPLEMENTATION_05.md). Preserve scope guard (no implicit Manual/Snap/Margins fallback), all prior tests, and disabled Result until product acceptance.
+
+## G3-06
+[IMPLEMENTATION_06](docs/IMPLEMENTATION_06.md): preserve immutable before/after station semantics and all prior fixtures. Active Snap Straights is not silently substituted. No routing to Result.

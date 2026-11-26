@@ -1,4 +1,4 @@
-"""Z-Bend — internal generator checkpoint 02, Blender 5.3.x ONLY.
+"""Z-Bend — internal generator checkpoint 06, Blender 5.3.x ONLY.
 
 Creates a new, disabled, visibly incomplete modifier and real GN stage groups.
 D01-D05 are scoped implementation candidates. D08's reusable
@@ -13,7 +13,7 @@ from math import pi
 import json
 import time
 
-CHECKPOINT = "G3-05"
+CHECKPOINT = "G3-06"
 EPS_MERGE = 1e-6
 EPS_GUIDE = 1e-5
 MIN_ZERO_SPAN = 1e-4
@@ -1364,6 +1364,135 @@ def tag_flag(g,key,bits,flag):
     return g.compare(key+" flag set","EQUAL",g.math(key+" low bit","FLOORED_MODULO",val,2.),1.)
 
 
+
+def build_straight_margins(bpy):
+    """D06 pre-Mapping geometry, unsnapped only, one ordered wire table.
+
+    The reference S is preserved, not re-measured to move retained stations.
+    Active shoulders are tangent extensions from the retained inner segment.
+    Old before-margin geometry remains immutable; after-margin IDs are new.
+    """
+    fields=(("bent","Before Bent Guide","GEO"),("flat","Before Flat Guide","GEO"),
+        ("valid","Before guide valid","BOOL"),("length","Guide length","DIST"),
+        ("m0","Start margin request","DIST"),("m1","End margin request","DIST"),("snap","Snap Straights","BOOL"))
+    g,i,o=stage(bpy,"D06 Straight Margins candidate",fields,
+        (("bent","After Bent Guide","GEO"),("flat","After Flat Guide","GEO"),
+         ("length","Guide length","DIST"),("valid","After guide valid","BOOL"),("supported","Scope supported","BOOL"),
+         ("m0_out","Effective start margin","DIST"),("m1_out","Effective end margin","DIST")))
+    geo=i["bent"];L=i["length"]
+    ss=read_point(g,"Before station S",MAP_S,"FLOAT");tags=read_point(g,"Before tags",GUIDE_TAG,"INT")
+    idx=g.output(g.node("Point index","GeometryNodeInputIndex"),"Index")
+    pos=g.output(g.node("Position","GeometryNodeInputPosition"),"Position")
+    size=g.node("Before table size","GeometryNodeAttributeDomainSize",component="MESH");g.wire(size,Geometry=geo)
+    last=g.math("Last before index","SUBTRACT",g.output(size,"Point Count"),1.)
+    sel_a=tag_flag(g,"Before A",tags,TAG_A);sel_b=tag_flag(g,"Before B",tags,TAG_B)
+    A=point_stat(g,"Before A distance",geo,ss,sel_a,"Max");B=point_stat(g,"Before B distance",geo,ss,sel_b,"Max")
+    ai=point_stat(g,"Before A index",geo,idx,sel_a,"Max");bi=point_stat(g,"Before B index",geo,idx,sel_b,"Max")
+    bend=g.math("Original bend length","SUBTRACT",B,A)
+    capacity=g.math("Available conversion length","MAXIMUM",0.,g.math("Reserve remaining profile","SUBTRACT",bend,RESERVE))
+    request=g.math("Maximum margin request","MAXIMUM",i["m0"],i["m1"])
+    active=g.compare("Positive request","GREATER_THAN",request,0.)
+    supported=g.boolean("No active Snap Straights","NOT",g.boolean("Active snapped margin request","AND",active,i["snap"]))
+    div=g.switch("Safe request normalization","FLOAT",active,1.,request)
+    ratios=[g.math("Request ratio "+k,"DIVIDE",i[k],div) for k in ("m0","m1")]
+    normsum=g.math("Normalized request sum","ADD",*ratios)
+    unit=g.math("Allowed maximum request","DIVIDE",capacity,g.switch("Safe normalized sum","FLOAT",active,1.,normsum))
+    clamp=g.compare("Requests exceed capacity","GREATER_THAN",request,unit)
+    m0,m1=[g.switch("Effective "+k,"FLOAT",clamp,i[k],g.math("Proportional "+k,"MULTIPLY",ratio,unit)) for k,ratio in zip(("m0","m1"),ratios)]
+    M0=g.compare("Effective start active","GREATER_THAN",m0,0.);M1=g.compare("Effective end active","GREATER_THAN",m1,0.)
+    changed=g.boolean("Actual shape changed","OR",M0,M1)
+    U=g.math("Retained start station","ADD",A,m0);V=g.math("Retained end station","SUBTRACT",B,m1)
+    nidx=g.math("Next before point","ADD",idx,1.)
+    nxt=sample_point(g,"Next before S",geo,ss,nidx,"FLOAT")
+    edge=g.compare("Not last point","LESS_THAN",idx,last,"INT")
+    # Half-open intervals choose the retained side at exact vertices.
+    start_sel=and_all(g,"Retained start segment",edge,g.compare("Start segment left closed","LESS_EQUAL",ss,U),g.compare("Start segment right open","GREATER_THAN",nxt,U))
+    end_sel=and_all(g,"Retained end segment",edge,g.compare("End segment left open","LESS_THAN",ss,V),g.compare("End segment right closed","GREATER_EQUAL",nxt,V))
+    j0=point_stat(g,"Start inner edge index",geo,idx,start_sel,"Max")
+    j1=point_stat(g,"End inner edge index",geo,idx,end_sel,"Max")
+    def sample(key,values,j,kind):return sample_point(g,key,geo,values,j,kind)
+    def boundary(key,j,d):
+        k=g.math(key+" next index","ADD",j,1.)
+        x=sample(key+" edge start S",ss,j,"FLOAT");y=sample(key+" edge end S",ss,k,"FLOAT")
+        p=sample(key+" edge start P",pos,j,"FLOAT_VECTOR");q=sample(key+" edge end P",pos,k,"FLOAT_VECTOR")
+        delta=g.vector_math(key+" edge vector","SUBTRACT",q,p)
+        span=g.math(key+" station span","SUBTRACT",y,x)
+        safe=g.switch(key+" safe station span","FLOAT",g.compare(key+" positive span","GREATER_THAN",span,0.),1.,span)
+        fact=g.math(key+" interpolation fraction","DIVIDE",g.math(key+" station offset","SUBTRACT",d,x),safe)
+        interp=g.vector_math(key+" interpolated boundary","ADD",p,vscale(g,key+" interpolated displacement",delta,fact))
+        interp=g.switch(key+" exact left vertex","VECTOR",g.compare(key+" exact left S","EQUAL",d,x),interp,p)
+        interp=g.switch(key+" exact right vertex","VECTOR",g.compare(key+" exact right S","EQUAL",d,y),interp,q)
+        norm=g.node(key+" actual unit tangent","ShaderNodeVectorMath",operation="NORMALIZE");g.put(norm.inputs[0],delta)
+        # Check chosen segment contains d; statistics returning zero for empty
+        # selection is not a valid alternative.
+        ok=and_all(g,key+" edge covers boundary",g.compare(key+" left bound","LESS_EQUAL",x,d),g.compare(key+" right bound","GREATER_EQUAL",y,d),
+            g.compare(key+" edge positive","GREATER_THAN",vlength(g,key+" actual edge length",delta),0.),g.compare(key+" positive coordinate span","GREATER_THAN",span,0.))
+        return interp,g.output(norm,"Vector"),ok
+    P,T0,ok0=boundary("Start",j0,U);Q,T1,ok1=boundary("End",j1,V)
+    # Preserve exactly the inactive shoulder and boundary.
+    P=g.switch("Unchanged A","VECTOR",M0,sample("Old A position",pos,ai,"FLOAT_VECTOR"),P)
+    Q=g.switch("Unchanged B","VECTOR",M1,sample("Old B position",pos,bi,"FLOAT_VECTOR"),Q)
+    S=g.switch("Outer start","VECTOR",M0,sample("Old outer start",pos,0,"FLOAT_VECTOR"),
+        g.vector_math("Extend start backward","SUBTRACT",P,vscale(g,"New entire start shoulder",T0,U)))
+    tail=g.math("New end shoulder length","SUBTRACT",L,V)
+    E=g.switch("Outer end","VECTOR",M1,sample("Old outer end",pos,last,"FLOAT_VECTOR"),
+        g.vector_math("Extend end forward","ADD",Q,vscale(g,"New entire end shoulder",T1,tail)))
+    # Retain original points strictly inside U,V. j0+1 through j1 inclusive.
+    interior=g.math("Strict interior count","SUBTRACT",j1,j0)
+    sh0=g.compare("Start shoulder exists","GREATER_THAN",U,0.)
+    sh1=g.compare("End shoulder exists","GREATER_THAN",tail,0.)
+    count=g.math("After station count","ADD",g.math("Boundary plus interior count","ADD",interior,2.),g.math("Shoulder count","ADD",sh0,sh1))
+    line=g.node("Ordered After station wire","GeometryNodeMeshLine",mode="OFFSET");g.wire(line,Count=g.math("Safe after count","MAXIMUM",count,2.))
+    final=g.math("After last index","SUBTRACT",count,1.);bend_end=g.math("After B index","SUBTRACT",final,sh1)
+    is0=g.compare("After first","EQUAL",idx,0,"INT");is1=g.compare("After last","EQUAL",idx,final,"INT")
+    isA=g.compare("After A","EQUAL",idx,sh0,"INT");isB=g.compare("After B","EQUAL",idx,bend_end,"INT")
+    old_i=g.math("Original interior index","ADD",j0,g.math("After index beyond A","SUBTRACT",idx,sh0))
+    xyz=sample("Retained inner positions",pos,old_i,"FLOAT_VECTOR");s=sample("Retained inner S",ss,old_i,"FLOAT")
+    corner=tag_flag(g,"Retained sharp corner",sample("Old interior tags",tags,old_i,"INT"),TAG_CORNER)
+    ca=and_all(g,"Unchanged A corner",g.boolean("No start conversion","NOT",M0),tag_flag(g,"Old A corner",sample("Old A tags",tags,ai,"INT"),TAG_CORNER))
+    cb=and_all(g,"Unchanged B corner",g.boolean("No end conversion","NOT",M1),tag_flag(g,"Old B corner",sample("Old B tags",tags,bi,"INT"),TAG_CORNER))
+    corner=g.switch("A corner remains only if inactive","BOOLEAN",isA,corner,ca)
+    corner=g.switch("B corner remains only if inactive","BOOLEAN",isB,corner,cb)
+    outer_only=g.boolean("Pure outer point","OR",and_all(g,"Distinct start endpoint",is0,sh0),and_all(g,"Distinct end endpoint",is1,sh1))
+    corner=g.boolean("No spurious outer corner","AND",corner,g.boolean("Not pure outer point","NOT",outer_only))
+    for key,test,p,d in (("A",isA,P,U),("B",isB,Q,V),("Start",is0,S,0.),("End",is1,E,L)):
+        xyz=g.switch(key+" exact position","VECTOR",test,xyz,p);s=g.switch(key+" exact S","FLOAT",test,s,d)
+    out_tags=0.
+    for flag,test in ((TAG_START,is0),(TAG_A,isA),(TAG_B,isB),(TAG_END,is1),(TAG_CORNER,corner)):
+        out_tags=g.math("After tag sum "+str(flag),"ADD",out_tags,g.switch("After tag "+str(flag),"INT",test,0,flag))
+    after=store_point(g,"Store after distance",g.output(line,"Mesh"),MAP_S,"FLOAT",s)
+    after=store_point(g,"Store after station ID",after,"Z_Bend_Station","INT",idx)
+    after=store_point(g,"Store after semantic tags",after,GUIDE_TAG,"INT",out_tags)
+    after=g.set_position("Set After Bent Guide positions",after,xyz)
+    # Validate represented row spacing AND metric consistency rather than
+    # re-measuring S and perturbing the preserved profile.
+    ds=g.math("After actual S difference","SUBTRACT",sample_point(g,"After next S",after,ss,nidx,"FLOAT"),ss)
+    dp=vdist(g,"After actual edge length",pos,sample_point(g,"After next P",after,pos,nidx,"FLOAT_VECTOR"))
+    usable=g.compare("After has next","LESS_THAN",idx,final,"INT")
+    metric=g.math("After metric residual","ABSOLUTE",g.math("Actual minus arc distance","SUBTRACT",dp,ds))
+    # 16 binary32 eps of total path length is a research arithmetic bound,
+    # not a merge/cut tolerance or a new user-facing setting.
+    metric_bound=g.math("Arithmetic residual budget","MULTIPLY",L,16.*2.**-23)
+    representation=and_all(g,"Represented conversion valid",ok0,ok1,g.compare("Retained interval positive","GREATER_THAN",V,U),
+        g.compare("Interior count nonnegative","GREATER_EQUAL",interior,0.),
+        g.boolean("Start request represented","OR",g.boolean("Start inactive","NOT",M0),g.compare("Start advances","GREATER_THAN",U,A)),
+        g.boolean("End request represented","OR",g.boolean("End inactive","NOT",M1),g.compare("End retreats","LESS_THAN",V,B)),
+        g.compare("Positive actual After gaps","GREATER_THAN",point_stat(g,"Min After S gap",after,ds,usable,"Min"),0.),
+        g.compare("Positive actual After edges","GREATER_THAN",point_stat(g,"Min After edge length",after,dp,usable,"Min"),0.),
+        g.compare("Actual metric consistent","LESS_EQUAL",point_stat(g,"Max After metric residual",after,metric,usable,"Max"),metric_bound))
+    valid=and_all(g,"Valid margin stage",i["valid"],supported,
+        g.compare("Request start nonnegative","GREATER_EQUAL",i["m0"],0.),g.compare("Request end nonnegative","GREATER_EQUAL",i["m1"],0.),
+        g.compare("Request start finite","LESS_EQUAL",i["m0"],3.402823e38),g.compare("Request end finite","LESS_EQUAL",i["m1"],3.402823e38),
+        g.boolean("No change or represented conversion","OR",g.boolean("No effective change","NOT",changed),representation))
+    flat=g.set_position("After Flat Guide",after,g.combine("After flat X",ss,0.))
+    for k,v in (("bent",g.switch("Unchanged original Bent Guide","GEOMETRY",changed,i["bent"],after)),
+                ("flat",g.switch("Unchanged original Flat Guide","GEOMETRY",changed,i["flat"],flat))):
+        g.put(g.ins(o,k),empty_when(g,"Only valid "+k,valid,v))
+    for k,v in (("valid",valid),("supported",supported),("length",L),("m0_out",m0),("m1_out",m1)):g.put(g.ins(o,k),v)
+    return g
+
+
+
 def build_auto_mapping(bpy,field):
     """D06 automatic candidate, all three Length Modes, unsnapped Freeze.
     No Manual Mapping, active Straight Margins or active Snap Freeze.
@@ -1553,7 +1682,7 @@ def generate(obj=None):
     mod=obj.modifiers.new("Z-Bend [INTERNAL - INCOMPLETE]","NODES")
     mod.show_viewport=False;mod.show_render=False
     try:
-        root=Graph(bpy,"Z-Bend | INTERNAL G3-05","ROOT")
+        root=Graph(bpy,"Z-Bend | INTERNAL G3-06","ROOT")
         groups.append(root);mod.node_group=root.tree
         root.tree.description="INCOMPLETE; not for user testing. Reserved attributes Z_Bend_*. Preview replaces Result (Render/Apply)."
         root.interface("geo","Geometry","GEO")
@@ -1594,15 +1723,17 @@ def generate(obj=None):
                     s0=decoded["s0"],s1=decoded["s1"],angle=values["angle"],profile=values["profile"],segments=values["segments"])
         # Single unified GuidePair supplies the D06 research pipeline.
         # Older G3-02/03 groups remain regression fixtures, not fallback.
+        margins=build_straight_margins(bpy);groups.append(margins)
+        after=root.call("D06 Straight Margins",margins,bent=unified_out["bent"],flat=unified_out["flat"],valid=unified_out["valid"],length=unified_out["length"],m0=pairs["margins"][0],m1=pairs["margins"][1],snap=values["snap_margins"])
         affine=build_affine_map_field(bpy);groups.append(affine)
         auto=build_auto_mapping(bpy,affine);groups.append(auto)
         ax,_,_=root.xyz("Effective source minimum",prepared["eff_min"])
         bx,_,_=root.xyz("Effective source maximum",prepared["eff_max"])
         root.call("D06 Automatic mapping - NOT ROUTED TO RESULT",auto,
-                  guide=unified_out["bent"],guide_valid=unified_out["valid"],length=unified_out["length"],
+                  guide=after["bent"],guide_valid=after["valid"],length=after["length"],
                   selected=split["has_faces"],a=ax,b=bx,mode=values["length_mode"],custom=values["custom_length"],
                   alignment=values["alignment"],offset=values["placement"],f0=pairs["freeze"][0],f1=pairs["freeze"][1],
-                  manual=values["manual"],snap=values["snap_freeze"],m0=pairs["margins"][0],m1=pairs["margins"][1])
+                  manual=values["manual"],snap=values["snap_freeze"],m0=0.,m1=0.)
         cut=build_axis_cut(bpy);groups.append(cut)
         # D08 is not routed until D06/D07/island isolation exist.
         holder=root.node("D08 isolated primitive - NOT ROUTED","GeometryNodeGroup");holder.node_tree=cut.tree

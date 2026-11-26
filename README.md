@@ -54,3 +54,6 @@ Initial run [45902619139](https://github.com/OleksGubanov/Z-Bend/actions/runs/45
 
 ## G3-05 native evidence — iteration 02
 [Run 45902983406](https://github.com/OleksGubanov/Z-Bend/actions/runs/45902983406), tested code [df383ea](https://github.com/OleksGubanov/Z-Bend/commit/df383eac64bd1c21236247de52ca0c756f56db23), Blender 5.3.0 build 02f0899d78e3: **18/18 host, 14/14 scoped native checkpoint categories, 30/30 Mapping fixture outcomes** (23 defined maps + 7 expected blocked; scope guards are not completed Manual/Snap/Margins). Max tested paired knot error 2.21724e-7 BU; max tested FLOAT roundtrip error 2.37823e-5 BU within its 2.47956e-5 bound; independent forward/station/knot tolerances unchanged, actual represented interior anchor exact. Reports and per-trial data in diagnostics/results with suffix df383ea, verified source + fixture SHA-256. No change in R01–R29. Overall gate still FAIL: three scale100 rotated P02 failures, P01/P04/P06 incomplete; manual_qa_ready=false. Remaining D06: active Straight Margins, Manual Width/Bias and joint Snap ranking with represented precision guards; D07–D13 and guide stress/corner cases pending. No release, no manual testing.
+
+## G3-06 — Straight Margins
+[Implementation 06](docs/IMPLEMENTATION_06.md): unsnapped Before→After GuidePair and Mapping integration; 15 scoped native categories pending. Overall gate closed.

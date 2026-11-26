@@ -759,10 +759,157 @@ def automatic_mapping():
     return dict(native_cases=len(trials),expected_blocked=blocked,max_knot_error=maxerr,max_roundtrip_error=max_round,max_roundtrip_bound=max_round_bound)
 
 
+
+def straight_margin_fixture():
+    fields=(("m0","Start margin","DIST"),("m1","End margin","DIST"),("snap_m","Snap Straight","BOOL"),
+        ("l0","Length before","DIST"),("l1","Length after","DIST"),("s0","Before setback","DIST"),("s1","After setback","DIST"),
+        ("angle","Angle","ANGLE"),("profile","Profile","FLOAT"),("segments","Segments","INT"),("mode","Length mode","INT"),
+        ("alignment","Alignment","INT"),("f0","Freeze start","DIST"),("f1","Freeze end","DIST"))
+    h,i,o=z.stage(bpy,"Straight margins fixture",fields,(( "before","Before bent","GEO"),("after","After bent","GEO"),
+        ("flat","After flat","GEO"),("state","State","GEO"),("mapping","Map knots","GEO"),("mapped","Mapped stations","GEO")))
+    seed=z.build_seed(bpy);bevel=z.build_bent_guide(bpy);p=z.build_profile_field(bpy);d=z.build_profile_delta(bpy);pcr=z.build_pcr(bpy)
+    solver=z.build_equal_chord(bpy,p,pcr,d);general=z.build_general_guide(bpy,seed,bevel,p,solver)
+    special=z.build_special_guide(bpy,seed,bevel);pair=z.build_station_pair(bpy);unified=z.build_guide_pair_candidate(bpy,general,special,pair)
+    G=h.call("Real unified guide",unified,**{k:i[k] for k in ("l0","l1","s0","s1","angle","profile","segments")})
+    mg=z.build_straight_margins(bpy);M=h.call("Straight margins",mg,bent=G["bent"],flat=G["flat"],length=G["length"],valid=G["valid"],m0=i["m0"],m1=i["m1"],snap=i["snap_m"])
+    affine=z.build_affine_map_field(bpy);auto=z.build_auto_mapping(bpy,affine)
+    R=h.call("Mapping after conversion",auto,guide=M["bent"],guide_valid=M["valid"],length=M["length"],
+        selected=True,a=-1.,b=3.,mode=i["mode"],custom=2.5,alignment=i["alignment"],offset=.1,
+        f0=i["f0"],f1=i["f1"],manual=False,snap=False,m0=0.,m1=0.)
+    for key,val in (("before",G["bent"]),("after",M["bent"]),("flat",M["flat"]),("mapping",R["knots"]),("mapped",R["stations"])):
+        h.put(h.ins(o,key),val)
+    line=h.node("Three state rows","GeometryNodeMeshLine",mode="OFFSET");h.wire(line,Count=3)
+    idx=h.output(h.node("State row","GeometryNodeInputIndex"),"Index")
+    r0=h.combine("Valid supported original",M["valid"],M["supported"],G["valid"])
+    r1=h.combine("Margins and total length",M["m0_out"],M["m1_out"],M["length"])
+    r2=h.combine("Mapping validity and placement",R["valid"],R["q"],R["r"])
+    v=h.switch("Third row","VECTOR",h.compare("Third index","EQUAL",idx,2,"INT"),
+        h.switch("Second row","VECTOR",h.compare("Second index","EQUAL",idx,1,"INT"),r0,r1),r2)
+    h.put(h.ins(o,"state"),h.set_position("Expose scalar state",h.output(line,"Mesh"),v))
+    for g in (seed,bevel,p,d,pcr,solver,general,special,pair,unified,mg,affine,auto,h):g.finish()
+    return h
+
+
+def margin_oracle(before,m0,m1):
+    """Independent retained-polyline clipping with double arithmetic.
+    before is the actual immutable native table; upstream shape is tested separately.
+    """
+    points=[complex(p[0],p[1]) for p in before["verts"]];tags=before["attrs"]["Z_Bend_Tags"]
+    s=before["attrs"]["Z_Bend_S"]
+    ai=next(j for j,t in enumerate(tags) if t&2);bi=next(j for j,t in enumerate(tags) if t&4)
+    a,b,L=s[ai],s[bi],s[-1]
+    total=m0+m1;factor=min(1.,max(b-a-.02,0.)/total) if total else 1.
+    m0*=factor;m1*=factor
+    if not(m0 or m1):return points,s,tags,m0,m1
+    u,v=a+m0,b-m1
+    def clip(d,first):
+        candidates=[j for j,(x,y) in enumerate(zip(s,s[1:])) if x<=d<=y]
+        j=candidates[-1] if first else candidates[0]
+        vec=points[j+1]-points[j]
+        return points[j]+vec*((d-s[j])/(s[j+1]-s[j])),vec/abs(vec)
+    P,T=clip(u,True);Q,W=clip(v,False)
+    start=P-T*u if m0 else points[0];end=Q+W*(L-v) if m1 else points[-1]
+    rows=[]
+    def row(x,p,t):
+        if rows and x==rows[-1][0]:
+            old=rows.pop();assert abs(old[1]-p)<1e-9
+            rows.append((x,p,t|old[2]))
+        else:rows.append((x,p,t))
+    row(0.,start,1)
+    row(u,P,2|(tags[ai]&16 if not m0 else 0))
+    for d,p,t in zip(s,points,tags):
+        if u<d<v:row(d,p,t&16)
+    row(v,Q,4|(tags[bi]&16 if not m1 else 0));row(L,end,8)
+    return [r[1] for r in rows],[r[0] for r in rows],[r[2] for r in rows],m0,m1
+
+
+def straight_margins():
+    h=straight_margin_fixture();obj=mesh("Margin fixture",[(0.,0.,0.)])
+    base=dict(m0=0.,m1=0.,snap_m=False,l0=1.5,l1=1.5,s0=.5,s1=.5,
+        angle=math.pi/2,profile=.5,segments=8,mode=0,alignment=2,f0=0.,f1=0.)
+    trials=[{},dict(snap_m=True),dict(m0=.15),dict(m1=.15),dict(m0=.09,m1=.21),
+        dict(m0=7.,m1=3.),dict(m0=1e30,m1=3e30),
+        dict(m0=.2,m1=.1,angle=-math.pi/2,profile=-.5,s0=.3,s1=.8),
+        dict(m0=.12,m1=.15,angle=math.pi/3,profile=.3,s0=.7,s1=.2,segments=5),
+        dict(m0=.1,m1=.1,profile=0.,segments=7),
+        dict(m0=.25,m1=.25,profile=1.,segments=4),
+        dict(m0=.5,m1=.1,profile=1.,segments=4),
+        dict(m0=.1,m1=.5,profile=1.,segments=4),
+        dict(m0=.6,m1=.1,profile=1.,segments=4),
+        dict(m0=.1,m1=.6,profile=-1.,segments=4),
+        dict(m0=.1,m1=.15,l0=.5,l1=.5),
+        dict(m0=.12,l0=.5),dict(m1=.12,l1=.5),
+        dict(m0=.08,m1=.07,segments=1),
+        dict(m0=.1,m1=.1,angle=0.),
+        dict(m0=.1,m1=.1,s0=0.,s1=0.),
+        dict(m0=.1,m1=.1,s0=.001,s1=.001),
+        dict(m0=.1,m1=.1,angle=math.pi,profile=1.),
+        dict(m0=.1,m1=.15,angle=-math.pi,profile=.5,s0=.4,s1=.8),
+        dict(m0=.1,m1=.2,mode=1,alignment=1,f0=.2,f1=.1),
+        dict(m0=.15,m1=.1,mode=2,alignment=3,f0=.2,f1=.35),
+        dict(m0=.13,m1=.17,mode=2,alignment=2),
+        dict(m0=.2,snap_m=True),dict(angle=math.pi,profile=-.5,m0=.1)]
+    failures=[];blocked=0;max_pos=0.;max_s=0.;max_metric=0.;maps=0
+    for n,patch in enumerate(trials):
+        i=dict(base,**patch)
+        state=evaluate(obj,h,"state",**i)["verts"];before=evaluate(obj,h,"before",**i)
+        bent=evaluate(obj,h,"after",**i);flat=evaluate(obj,h,"flat",**i)
+        knots=evaluate(obj,h,"mapping",**i);mapped=evaluate(obj,h,"mapped",**i)
+        expected=bool(before["verts"]) and not (i["snap_m"] and (i["m0"] or i["m1"]))
+        try:
+            assert len(state)==3 and bool(state[0][0])==expected,(state,expected)
+            assert bool(state[0][1])==(not(i["snap_m"] and (i["m0"] or i["m1"]))),state
+            if not expected:
+                blocked+=1
+                assert not any(v["verts"] for v in (bent,flat,knots,mapped)) and not state[2][0]
+            else:
+                P,S,T,m0,m1=margin_oracle(before,i["m0"],i["m1"])
+                tol=2e-5
+                assert abs(state[1][0]-m0)<tol and abs(state[1][1]-m1)<tol,(state,m0,m1)
+                assert abs(state[1][2]-S[-1])<tol
+                assert len(bent["verts"])==len(P),(len(bent["verts"]),len(P),S,bent)
+                assert len(bent["edges"])==len(P)-1 and len(flat["edges"])==len(P)-1
+                assert not bent["faces"] and not flat["faces"]
+                assert bent["attrs"]["Z_Bend_Tags"]==T and flat["attrs"]==bent["attrs"],(T,bent,flat)
+                assert bent["attrs"]["Z_Bend_Station"]==list(range(len(P)))
+                ps=[complex(p[0],p[1]) for p in bent["verts"]];ss=bent["attrs"]["Z_Bend_S"]
+                ep=max(abs(x-y) for x,y in zip(ps,P));es=max(abs(x-y) for x,y in zip(ss,S))
+                metric=max(abs(abs(b-a)-(y-x)) for a,b,x,y in zip(ps,ps[1:],ss,ss[1:]))
+                assert ep<tol and es<tol and metric<tol,(ep,es,metric)
+                assert max(math.dist(p,(s,0.,0.)) for p,s in zip(flat["verts"],S))<tol
+                assert all(y>x for x,y in zip(ss,ss[1:]))
+                if not(m0 or m1):assert bent==before
+                A=next(s for s,t in zip(ss,T) if t&2);B=next(s for s,t in zip(ss,T) if t&4)
+                if m0 or m1:assert B-A>=.02-tol
+                # Mapping uses the new tags and retained S. Independent reference
+                # with actual represented stations avoids remeasuring their S.
+                assert state[2][0]==1 and knots["verts"] and mapped["verts"],state
+                target=(ss[-1],4.,2.5)[i["mode"]]
+                anchor=(0.,A,(A+B)/2,B,ss[-1])[i["alignment"]]+.1
+                kx=knots["attrs"]["Z_Bend_X"];ks=knots["attrs"]["Z_Bend_S"]
+                assert abs(ks[-1]-ks[0]-target)<tol
+                def lookup(x,X,Y):
+                    if x<=X[0]:return Y[0]+x-X[0]
+                    if x>=X[-1]:return Y[-1]+x-X[-1]
+                    j=next(j for j in range(len(X)-1) if X[j]<=x<=X[j+1])
+                    return Y[j]+(Y[j+1]-Y[j])*(x-X[j])/(X[j+1]-X[j])
+                assert (ks[0]==0. if i["mode"]==0 else abs(lookup(0.,kx,ks)-anchor)<tol)
+                assert mapped["attrs"]["Z_Bend_Tags"]==T and mapped["attrs"]["Z_Bend_S"]==ss
+                assert max(abs(x-lookup(s,ks,kx)) for x,s in zip(mapped["attrs"]["Z_Bend_X"],ss))<tol
+                max_pos=max(max_pos,ep);max_s=max(max_s,es);max_metric=max(max_metric,metric);maps+=1
+            print("ZB_MARGIN_TRIAL "+json.dumps(dict(trial=n,status="PASS",patch=patch,blocked=not expected),allow_nan=False),flush=True)
+        except (AssertionError,KeyError,ValueError) as e:
+            f=dict(trial=n,status="FAIL",patch=patch,reason=str(e),state=state,before=before,bent=bent,flat=flat)
+            print("ZB_MARGIN_TRIAL "+json.dumps(f,allow_nan=False),flush=True);failures.append(f)
+    assert not failures,[(f["trial"],f["reason"]) for f in failures]
+    return dict(native_cases=len(trials),expected_blocked=blocked,mapped_cases=maps,max_position_error=max_pos,max_station_error=max_s,max_metric_error=max_metric)
+
+
+
 for case,fn in [("G01_public_build",public_build),("G02_selective",selective),("G03_axis_mirror",prepare),
-                ("G04_five_point_seed",five_point_seed),("G01_size_modes",size_modes),("G04_G05_guide_pair",guides),("G04_scope_guard",guide_scope),("G08_single_plane_cut",single_plane_cut),("G04_profile_field",profile_field),("G04_chord_field",chord_field),("G04_PCR",pcr_fixture),("G04_general_guide",general_guides),("G04_G05_unified_guide",unified_guides),("G06_automatic_mapping",automatic_mapping)]:
+                ("G04_five_point_seed",five_point_seed),("G01_size_modes",size_modes),("G04_G05_guide_pair",guides),("G04_scope_guard",guide_scope),("G08_single_plane_cut",single_plane_cut),("G04_profile_field",profile_field),("G04_chord_field",chord_field),("G04_PCR",pcr_fixture),("G04_general_guide",general_guides),("G04_G05_unified_guide",unified_guides),("G06_automatic_mapping",automatic_mapping),("G06_straight_margins",straight_margins)]:
     run(case,fn)
-report=dict(schema=1,suite="ZB_GENERATOR_CHECKPOINT_05",version=list(bpy.app.version),
+report=dict(schema=1,suite="ZB_GENERATOR_CHECKPOINT_06",version=list(bpy.app.version),
             build_hash=bpy.app.build_hash.decode() if isinstance(bpy.app.build_hash,bytes) else bpy.app.build_hash,
             source_sha256=sha256((ROOT/"z_bend.py").read_bytes()).hexdigest(),
             fixtures_sha256=sha256(Path(__file__).read_bytes()).hexdigest(),
