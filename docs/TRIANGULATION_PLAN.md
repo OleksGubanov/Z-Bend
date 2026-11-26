@@ -27,3 +27,6 @@ Requires separate explicit author permission under AGENTS.md. Scripts would buil
 6. P06 API/schema: interface panels/menu/toggles, geometry field domain and Bundle/Repeat/diagnostic paths; compare 41 public logical sockets with SOCKET_MANIFEST, adaptive layout and no duplicate inputs.
 
 These are target feasibility probes, not release tests. V01–V16 acceptance remains separate. No new product decision or release authorization implied by this plan.
+
+## Native diagnostics 01 — scoped authorization and baseline
+Author replied “продолжай” to direct request for isolated script permission; P01–P06 probe work authorized, not production generator. [Native diagnostics 01](NATIVE_DIAGNOSTICS_01.md), [script and running instructions](diagnostics/README.md). Actual 4.3.2 P03 known-diagonal two-pass succeeded 129/129, no vertices added; P05 native CORNER source reference passed in one fixture while POINT zeroed in both Boolean branches. D11 CORNER lineage is a promising candidate, target confirmation required. P04 actual modes only, arbitrary plan not yet executable. P01 5.3-only node unavailable; P06 limited capability. No R26/R27 change.

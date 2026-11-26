@@ -35,3 +35,6 @@ Per immutable assignment: station IDs/active masks, q geometry cell bounds and b
 
 ## Audit17 — D11 transient correspondence/diagonal plan
 Use current face/corner records with temporary source reference position through native D08/D10 interpolation, final position and actual current corner order; reciprocal unique pair+shift map, common allowed diagonals/triangle plan, strip/component phase and per-face native method. Internal logical records, not public Bundle; no seam keys used for R26 welding and no UV/material restore. Native n-gon emission/API representation unresolved. [D11 plan](TRIANGULATION_PLAN.md).
+
+## Native diagnostics 01 — source lineage refinement
+Observed 4.3.2 FLOAT cut on deformed quad: POINT vector new seam values zero within separate branches, CORNER vector reference retained and accurately interpolated on source corners through both branches/Join/Merge. Candidate D10→D11 source reference is CORNER, not prematurely domain-adapted POINT. Need target and multi-cut/ambiguous cases; no production schema adoption or changes to R26. [Native diagnostics](NATIVE_DIAGNOSTICS_01.md).

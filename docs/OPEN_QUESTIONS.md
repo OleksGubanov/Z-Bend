@@ -221,3 +221,6 @@ No new product question. Joint exact-real D06 reference validated for tested act
 
 ## После инженерного аудита №17
 No new product question. M08 tolerant matching and common projected triangle DP tested; native quad method candidate, general nonplanar validity/quality/strip grouping and n-gon diagonal emission remain. Native proof requires explicit permission for isolated GN diagnostics (P01–P06 [D11 plan](TRIANGULATION_PLAN.md)); no generator authorization. No R26/R27 change. [Audit17](MATH_AUDIT_17.md).
+
+## Native diagnostics 01
+Isolated P01–P06 probe scope authorized by reply «продолжай» following Audit17; product generator still needs separate permission. Actual 4.3.2 GN baseline: P03 129 exact selected diagonals, P02 20/24 single-cut cases + repeat pass, four scale100 failures, P05 CORNER vs failing POINT. P04 arbitrary n-gon emission and actual 5.3, P01/P06 full capabilities, M04/M05 represented ranking remain. No new product question; R26 EPS unchanged. [Report](NATIVE_DIAGNOSTICS_01.md).

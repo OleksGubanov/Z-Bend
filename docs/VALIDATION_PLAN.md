@@ -101,3 +101,6 @@ Independent exact root brackets vs interval root cover (800 reused model cases, 
 
 ## Audit17 — V12 pairing, projected validity, actual quad corner parity
 1000 synthetic tolerant collections (17002 faces), exhaustive same-count candidate comparison incl duplicates, wrong cycle, broken final shape, multi-shift ambiguity; 1200 paired triangulation tests incl 800 nonplanar source boundaries with simple projections and independent warped negative controls, common DP vs exhaustive. Native method parity 5000 abstract current corner rotations. Add P03/P04/P05 from [D11 plan](TRIANGULATION_PLAN.md): target 5.3 randomization, native selected Fixed/Alternate, actual shared boundary/attribute retention, arbitrary n-gon edit feasibility and post-deform source lineage interpolation. No native V12 pass. [Audit17](MATH_AUDIT_17.md).
+
+## Native diagnostics 01 — first actual isolated GN baseline
+30 records in 4.3.2: 25 scoped passes, 4 failures (scale100 rotated cube/open/nonmanifold and axis cube duplicate seam), 1 unsupported Mesh Bevel. All 129 desired P03 native diagonals, zero new verts/boundary loss; P02 actual two-cut Repeat on quad pass; P05 CORNER lineage pass, POINT fails. P04 modes only/P06 RNA inventory only. Target 5.3 and V01–V16 not passed. [Report](NATIVE_DIAGNOSTICS_01.md), [run instructions](diagnostics/README.md).

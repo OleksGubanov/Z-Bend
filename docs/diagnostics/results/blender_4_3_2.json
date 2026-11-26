@@ -1,0 +1,1236 @@
+{
+  "blender": "4.3.2",
+  "version": [
+    4,
+    3,
+    2
+  ],
+  "target": false,
+  "cases": [
+    {
+      "case": "P03_quad_native_two_pass",
+      "status": "PASS",
+      "input_faces": 131,
+      "output_faces": 260,
+      "selected_quads": 129,
+      "fixed": 60,
+      "alternate": 69,
+      "new_vertices": 0,
+      "uv_max_error": 2.929687502728484e-05
+    },
+    {
+      "case": "P04_ngon_native_modes",
+      "status": "PASS",
+      "native_modes": {
+        "BEAUTY": {
+          "diagonals": [
+            [
+              [
+                -1.0,
+                0.0,
+                0.0
+              ],
+              [
+                0.5,
+                -0.8660254,
+                0.0
+              ]
+            ],
+            [
+              [
+                -1.0,
+                0.0,
+                0.0
+              ],
+              [
+                0.5,
+                0.8660254,
+                0.0
+              ]
+            ],
+            [
+              [
+                0.5,
+                -0.8660254,
+                0.0
+              ],
+              [
+                0.5,
+                0.8660254,
+                0.0
+              ]
+            ]
+          ],
+          "uv_max_error": 7.748603869650594e-09
+        },
+        "CLIP": {
+          "diagonals": [
+            [
+              [
+                -1.0,
+                0.0,
+                0.0
+              ],
+              [
+                0.5,
+                -0.8660254,
+                0.0
+              ]
+            ],
+            [
+              [
+                -1.0,
+                0.0,
+                0.0
+              ],
+              [
+                0.5,
+                0.8660254,
+                0.0
+              ]
+            ],
+            [
+              [
+                0.5,
+                -0.8660254,
+                0.0
+              ],
+              [
+                0.5,
+                0.8660254,
+                0.0
+              ]
+            ]
+          ],
+          "uv_max_error": 7.748603869650594e-09
+        }
+      },
+      "arbitrary_plan_status": "NOT_IMPLEMENTED_OR_PROVEN"
+    },
+    {
+      "case": "P02_cube_0.001_rotation",
+      "status": "PASS",
+      "vertices": 12,
+      "faces": 10,
+      "seam_vertices": 4,
+      "relative_area_error": 0.0,
+      "uv_max_error": 1.527148999258543e-06,
+      "branches": {
+        "DIFFERENCE": {
+          "source": 5,
+          "cutter": 1
+        },
+        "INTERSECT": {
+          "source": 5,
+          "cutter": 1
+        }
+      }
+    },
+    {
+      "case": "P02_cube_0.001_axis",
+      "status": "PASS",
+      "vertices": 12,
+      "faces": 10,
+      "seam_vertices": 4,
+      "relative_area_error": 0.0,
+      "uv_max_error": 1.5271129107929937e-06,
+      "branches": {
+        "DIFFERENCE": {
+          "source": 5,
+          "cutter": 1
+        },
+        "INTERSECT": {
+          "source": 5,
+          "cutter": 1
+        }
+      }
+    },
+    {
+      "case": "P02_cube_1_rotation",
+      "status": "PASS",
+      "vertices": 12,
+      "faces": 10,
+      "seam_vertices": 4,
+      "relative_area_error": 2.9802322387695312e-08,
+      "uv_max_error": 1.3732910133512632e-06,
+      "branches": {
+        "DIFFERENCE": {
+          "source": 5,
+          "cutter": 1
+        },
+        "INTERSECT": {
+          "source": 5,
+          "cutter": 1
+        }
+      }
+    },
+    {
+      "case": "P02_cube_1_axis",
+      "status": "PASS",
+      "vertices": 12,
+      "faces": 10,
+      "seam_vertices": 4,
+      "relative_area_error": 0.0,
+      "uv_max_error": 1.3732910133512632e-06,
+      "branches": {
+        "DIFFERENCE": {
+          "source": 5,
+          "cutter": 1
+        },
+        "INTERSECT": {
+          "source": 5,
+          "cutter": 1
+        }
+      }
+    },
+    {
+      "case": "P02_cube_100_rotation",
+      "status": "FAIL",
+      "reason": "('crossing beyond EPS', 4, 'crossing beyond relative 1e-5', 0)",
+      "trace": "Traceback (most recent call last):\n  File \"/tmp/zb18/probe.py\", line 26, in run\n    try:record(name,\"PASS\",**func())\n                             ~~~~^^\n  File \"/tmp/zb18/probe.py\", line 442, in <lambda>\n    for ex in (False,True):run(f\"P02_{kind}_{s:g}_{'axis' if ex else 'rotation'}\",lambda k=kind,s=s,ex=ex:P02_case(k,s,ex))\n                                                                                                          ~~~~~~~~^^^^^^^^\n  File \"/tmp/zb18/probe.py\", line 311, in P02_case\n    return evaluate(o,g,verify)\n  File \"/tmp/zb18/probe.py\", line 89, in evaluate\n    try:return verify(out)\n               ~~~~~~^^^^^\n  File \"/tmp/zb18/probe.py\", line 308, in verify\n    assert not cross,(\"crossing beyond EPS\",cross,\"crossing beyond relative 1e-5\",large_cross)\n           ^^^^^^^^^\nAssertionError: ('crossing beyond EPS', 4, 'crossing beyond relative 1e-5', 0)\n"
+    },
+    {
+      "case": "P02_cube_100_axis",
+      "status": "FAIL",
+      "reason": "('duplicate seam vertices', 2, [(0.0, 100.0, -100.0), (0.0, 100.0, 100.0)])",
+      "trace": "Traceback (most recent call last):\n  File \"/tmp/zb18/probe.py\", line 26, in run\n    try:record(name,\"PASS\",**func())\n                             ~~~~^^\n  File \"/tmp/zb18/probe.py\", line 442, in <lambda>\n    for ex in (False,True):run(f\"P02_{kind}_{s:g}_{'axis' if ex else 'rotation'}\",lambda k=kind,s=s,ex=ex:P02_case(k,s,ex))\n                                                                                                          ~~~~~~~~^^^^^^^^\n  File \"/tmp/zb18/probe.py\", line 311, in P02_case\n    return evaluate(o,g,verify)\n  File \"/tmp/zb18/probe.py\", line 89, in evaluate\n    try:return verify(out)\n               ~~~~~~^^^^^\n  File \"/tmp/zb18/probe.py\", line 309, in verify\n    assert len(seam)==len(set(seam)),(\"duplicate seam vertices\",len(seam)-len(set(seam)),[k for k,v in Counter(seam).items() if v>1])\n           ^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: ('duplicate seam vertices', 2, [(0.0, 100.0, -100.0), (0.0, 100.0, 100.0)])\n"
+    },
+    {
+      "case": "P02_open_0.001_rotation",
+      "status": "PASS",
+      "vertices": 6,
+      "faces": 2,
+      "seam_vertices": 2,
+      "relative_area_error": 0.0,
+      "uv_max_error": 1.1641532193535503e-11,
+      "branches": {
+        "DIFFERENCE": {
+          "source": 1,
+          "cutter": 0
+        },
+        "INTERSECT": {
+          "source": 1,
+          "cutter": 0
+        }
+      }
+    },
+    {
+      "case": "P02_open_0.001_axis",
+      "status": "PASS",
+      "vertices": 6,
+      "faces": 2,
+      "seam_vertices": 2,
+      "relative_area_error": 0.0,
+      "uv_max_error": 1.1641532193535503e-11,
+      "branches": {
+        "DIFFERENCE": {
+          "source": 1,
+          "cutter": 0
+        },
+        "INTERSECT": {
+          "source": 1,
+          "cutter": 0
+        }
+      }
+    },
+    {
+      "case": "P02_open_1_rotation",
+      "status": "PASS",
+      "vertices": 6,
+      "faces": 2,
+      "seam_vertices": 2,
+      "relative_area_error": 2.9802322387695312e-08,
+      "uv_max_error": 1.4305114759416426e-08,
+      "branches": {
+        "DIFFERENCE": {
+          "source": 1,
+          "cutter": 0
+        },
+        "INTERSECT": {
+          "source": 1,
+          "cutter": 0
+        }
+      }
+    },
+    {
+      "case": "P02_open_1_axis",
+      "status": "PASS",
+      "vertices": 6,
+      "faces": 2,
+      "seam_vertices": 2,
+      "relative_area_error": 0.0,
+      "uv_max_error": 1.4305114759416426e-08,
+      "branches": {
+        "DIFFERENCE": {
+          "source": 1,
+          "cutter": 0
+        },
+        "INTERSECT": {
+          "source": 1,
+          "cutter": 0
+        }
+      }
+    },
+    {
+      "case": "P02_open_100_rotation",
+      "status": "FAIL",
+      "reason": "('crossing beyond EPS', 1, 'crossing beyond relative 1e-5', 0)",
+      "trace": "Traceback (most recent call last):\n  File \"/tmp/zb18/probe.py\", line 26, in run\n    try:record(name,\"PASS\",**func())\n                             ~~~~^^\n  File \"/tmp/zb18/probe.py\", line 442, in <lambda>\n    for ex in (False,True):run(f\"P02_{kind}_{s:g}_{'axis' if ex else 'rotation'}\",lambda k=kind,s=s,ex=ex:P02_case(k,s,ex))\n                                                                                                          ~~~~~~~~^^^^^^^^\n  File \"/tmp/zb18/probe.py\", line 311, in P02_case\n    return evaluate(o,g,verify)\n  File \"/tmp/zb18/probe.py\", line 89, in evaluate\n    try:return verify(out)\n               ~~~~~~^^^^^\n  File \"/tmp/zb18/probe.py\", line 308, in verify\n    assert not cross,(\"crossing beyond EPS\",cross,\"crossing beyond relative 1e-5\",large_cross)\n           ^^^^^^^^^\nAssertionError: ('crossing beyond EPS', 1, 'crossing beyond relative 1e-5', 0)\n"
+    },
+    {
+      "case": "P02_open_100_axis",
+      "status": "PASS",
+      "vertices": 6,
+      "faces": 2,
+      "seam_vertices": 2,
+      "relative_area_error": 0.0,
+      "uv_max_error": 0.0,
+      "branches": {
+        "DIFFERENCE": {
+          "source": 1,
+          "cutter": 0
+        },
+        "INTERSECT": {
+          "source": 1,
+          "cutter": 0
+        }
+      }
+    },
+    {
+      "case": "P02_coplanar_0.001_rotation",
+      "status": "PASS",
+      "vertices": 4,
+      "faces": 1,
+      "seam_vertices": 4,
+      "relative_area_error": 0.0,
+      "uv_max_error": 5.820766123872806e-12,
+      "branches": {
+        "DIFFERENCE": {
+          "source": 0,
+          "cutter": 0
+        },
+        "INTERSECT": {
+          "source": 1,
+          "cutter": 0
+        }
+      }
+    },
+    {
+      "case": "P02_coplanar_0.001_axis",
+      "status": "PASS",
+      "vertices": 4,
+      "faces": 1,
+      "seam_vertices": 4,
+      "relative_area_error": 0.0,
+      "uv_max_error": 5.820766123872806e-12,
+      "branches": {
+        "DIFFERENCE": {
+          "source": 0,
+          "cutter": 1
+        },
+        "INTERSECT": {
+          "source": 1,
+          "cutter": 1
+        }
+      }
+    },
+    {
+      "case": "P02_coplanar_1_rotation",
+      "status": "PASS",
+      "vertices": 4,
+      "faces": 1,
+      "seam_vertices": 4,
+      "relative_area_error": 0.0,
+      "uv_max_error": 2.384185793236071e-08,
+      "branches": {
+        "DIFFERENCE": {
+          "source": 0,
+          "cutter": 0
+        },
+        "INTERSECT": {
+          "source": 1,
+          "cutter": 0
+        }
+      }
+    },
+    {
+      "case": "P02_coplanar_1_axis",
+      "status": "PASS",
+      "vertices": 4,
+      "faces": 1,
+      "seam_vertices": 4,
+      "relative_area_error": 0.0,
+      "uv_max_error": 2.384185793236071e-08,
+      "branches": {
+        "DIFFERENCE": {
+          "source": 0,
+          "cutter": 1
+        },
+        "INTERSECT": {
+          "source": 1,
+          "cutter": 1
+        }
+      }
+    },
+    {
+      "case": "P02_coplanar_100_rotation",
+      "status": "PASS",
+      "vertices": 4,
+      "faces": 1,
+      "seam_vertices": 4,
+      "relative_area_error": 0.0,
+      "uv_max_error": 0.0,
+      "branches": {
+        "DIFFERENCE": {
+          "source": 0,
+          "cutter": 0
+        },
+        "INTERSECT": {
+          "source": 1,
+          "cutter": 0
+        }
+      }
+    },
+    {
+      "case": "P02_coplanar_100_axis",
+      "status": "PASS",
+      "vertices": 4,
+      "faces": 1,
+      "seam_vertices": 4,
+      "relative_area_error": 0.0,
+      "uv_max_error": 0.0,
+      "branches": {
+        "DIFFERENCE": {
+          "source": 0,
+          "cutter": 1
+        },
+        "INTERSECT": {
+          "source": 1,
+          "cutter": 1
+        }
+      }
+    },
+    {
+      "case": "P02_nonmanifold_0.001_rotation",
+      "status": "PASS",
+      "vertices": 6,
+      "faces": 6,
+      "seam_vertices": 4,
+      "relative_area_error": 0.0,
+      "uv_max_error": 3.2745883871143633e-07,
+      "branches": {
+        "DIFFERENCE": {
+          "source": 3,
+          "cutter": 0
+        },
+        "INTERSECT": {
+          "source": 3,
+          "cutter": 0
+        }
+      }
+    },
+    {
+      "case": "P02_nonmanifold_0.001_axis",
+      "status": "PASS",
+      "vertices": 6,
+      "faces": 6,
+      "seam_vertices": 4,
+      "relative_area_error": 0.0,
+      "uv_max_error": 3.2745883871143633e-07,
+      "branches": {
+        "DIFFERENCE": {
+          "source": 3,
+          "cutter": 0
+        },
+        "INTERSECT": {
+          "source": 3,
+          "cutter": 0
+        }
+      }
+    },
+    {
+      "case": "P02_nonmanifold_1_rotation",
+      "status": "PASS",
+      "vertices": 6,
+      "faces": 6,
+      "seam_vertices": 4,
+      "relative_area_error": 0.0,
+      "uv_max_error": 4.196166987213701e-07,
+      "branches": {
+        "DIFFERENCE": {
+          "source": 3,
+          "cutter": 0
+        },
+        "INTERSECT": {
+          "source": 3,
+          "cutter": 0
+        }
+      }
+    },
+    {
+      "case": "P02_nonmanifold_1_axis",
+      "status": "PASS",
+      "vertices": 6,
+      "faces": 6,
+      "seam_vertices": 4,
+      "relative_area_error": 0.0,
+      "uv_max_error": 4.196166987213701e-07,
+      "branches": {
+        "DIFFERENCE": {
+          "source": 3,
+          "cutter": 0
+        },
+        "INTERSECT": {
+          "source": 3,
+          "cutter": 0
+        }
+      }
+    },
+    {
+      "case": "P02_nonmanifold_100_rotation",
+      "status": "FAIL",
+      "reason": "('crossing beyond EPS', 3, 'crossing beyond relative 1e-5', 1)",
+      "trace": "Traceback (most recent call last):\n  File \"/tmp/zb18/probe.py\", line 26, in run\n    try:record(name,\"PASS\",**func())\n                             ~~~~^^\n  File \"/tmp/zb18/probe.py\", line 442, in <lambda>\n    for ex in (False,True):run(f\"P02_{kind}_{s:g}_{'axis' if ex else 'rotation'}\",lambda k=kind,s=s,ex=ex:P02_case(k,s,ex))\n                                                                                                          ~~~~~~~~^^^^^^^^\n  File \"/tmp/zb18/probe.py\", line 311, in P02_case\n    return evaluate(o,g,verify)\n  File \"/tmp/zb18/probe.py\", line 89, in evaluate\n    try:return verify(out)\n               ~~~~~~^^^^^\n  File \"/tmp/zb18/probe.py\", line 308, in verify\n    assert not cross,(\"crossing beyond EPS\",cross,\"crossing beyond relative 1e-5\",large_cross)\n           ^^^^^^^^^\nAssertionError: ('crossing beyond EPS', 3, 'crossing beyond relative 1e-5', 1)\n"
+    },
+    {
+      "case": "P02_nonmanifold_100_axis",
+      "status": "PASS",
+      "vertices": 6,
+      "faces": 6,
+      "seam_vertices": 4,
+      "relative_area_error": 0.0,
+      "uv_max_error": 0.0,
+      "branches": {
+        "DIFFERENCE": {
+          "source": 3,
+          "cutter": 0
+        },
+        "INTERSECT": {
+          "source": 3,
+          "cutter": 0
+        }
+      }
+    },
+    {
+      "case": "P02_two_actual_repeat_cuts",
+      "status": "PASS",
+      "iterations": 2,
+      "vertices": 8,
+      "faces": 3,
+      "shared_cut_edges": 2,
+      "uv_max_error": 1.6689300497141346e-08
+    },
+    {
+      "case": "P05_source_lineage",
+      "status": "PASS",
+      "stages": {
+        "difference": {
+          "point_ok": false,
+          "corner_ok": true,
+          "seam_points": [
+            [
+              [
+                0.9999999403953552,
+                1.3333332538604736,
+                0.0
+              ],
+              [
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            [
+              [
+                1.0,
+                0.5,
+                0.0
+              ],
+              [
+                0.0,
+                0.0,
+                0.0
+              ]
+            ]
+          ],
+          "seam_source_corners": [
+            [
+              [
+                0.9999999403953552,
+                1.3333332538604736,
+                0.0
+              ],
+              [
+                0.3333333134651184,
+                1.3333332538604736,
+                0.0
+              ]
+            ],
+            [
+              [
+                1.0,
+                0.5,
+                0.0
+              ],
+              [
+                0.5,
+                0.5,
+                0.0
+              ]
+            ]
+          ]
+        },
+        "intersect": {
+          "point_ok": false,
+          "corner_ok": true,
+          "seam_points": [
+            [
+              [
+                0.9999999403953552,
+                1.3333332538604736,
+                0.0
+              ],
+              [
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            [
+              [
+                1.0,
+                0.5,
+                0.0
+              ],
+              [
+                0.0,
+                0.0,
+                0.0
+              ]
+            ]
+          ],
+          "seam_source_corners": [
+            [
+              [
+                1.0,
+                0.5,
+                0.0
+              ],
+              [
+                0.5,
+                0.5,
+                0.0
+              ]
+            ],
+            [
+              [
+                0.9999999403953552,
+                1.3333332538604736,
+                0.0
+              ],
+              [
+                0.3333333134651184,
+                1.3333332538604736,
+                0.0
+              ]
+            ]
+          ]
+        },
+        "join": {
+          "point_ok": false,
+          "corner_ok": true,
+          "seam_points": [
+            [
+              [
+                0.9999999403953552,
+                1.3333332538604736,
+                0.0
+              ],
+              [
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            [
+              [
+                1.0,
+                0.5,
+                0.0
+              ],
+              [
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            [
+              [
+                0.9999999403953552,
+                1.3333332538604736,
+                0.0
+              ],
+              [
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            [
+              [
+                1.0,
+                0.5,
+                0.0
+              ],
+              [
+                0.0,
+                0.0,
+                0.0
+              ]
+            ]
+          ],
+          "seam_source_corners": [
+            [
+              [
+                1.0,
+                0.5,
+                0.0
+              ],
+              [
+                0.5,
+                0.5,
+                0.0
+              ]
+            ],
+            [
+              [
+                0.9999999403953552,
+                1.3333332538604736,
+                0.0
+              ],
+              [
+                0.3333333134651184,
+                1.3333332538604736,
+                0.0
+              ]
+            ],
+            [
+              [
+                0.9999999403953552,
+                1.3333332538604736,
+                0.0
+              ],
+              [
+                0.3333333134651184,
+                1.3333332538604736,
+                0.0
+              ]
+            ],
+            [
+              [
+                1.0,
+                0.5,
+                0.0
+              ],
+              [
+                0.5,
+                0.5,
+                0.0
+              ]
+            ]
+          ]
+        },
+        "merge": {
+          "point_ok": false,
+          "corner_ok": true,
+          "seam_points": [
+            [
+              [
+                0.9999999403953552,
+                1.3333332538604736,
+                0.0
+              ],
+              [
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            [
+              [
+                1.0,
+                0.5,
+                0.0
+              ],
+              [
+                0.0,
+                0.0,
+                0.0
+              ]
+            ]
+          ],
+          "seam_source_corners": [
+            [
+              [
+                1.0,
+                0.5,
+                0.0
+              ],
+              [
+                0.5,
+                0.5,
+                0.0
+              ]
+            ],
+            [
+              [
+                0.9999999403953552,
+                1.3333332538604736,
+                0.0
+              ],
+              [
+                0.3333333134651184,
+                1.3333332538604736,
+                0.0
+              ]
+            ],
+            [
+              [
+                0.9999999403953552,
+                1.3333332538604736,
+                0.0
+              ],
+              [
+                0.3333333134651184,
+                1.3333332538604736,
+                0.0
+              ]
+            ],
+            [
+              [
+                1.0,
+                0.5,
+                0.0
+              ],
+              [
+                0.5,
+                0.5,
+                0.0
+              ]
+            ]
+          ]
+        }
+      },
+      "analytic_inverse_not_used": true
+    },
+    {
+      "case": "P01_bevel_capability",
+      "status": "UNSUPPORTED",
+      "reason": "GeometryNodeMeshBevel: Error: Node type GeometryNodeMeshBevel undefined\n"
+    },
+    {
+      "case": "P06_interface_capability",
+      "status": "PASS",
+      "status_detail": "INTERFACE_CAPABILITY_ONLY",
+      "sockets": {
+        "NodeSocketBool": {
+          "type": "NodeSocketBool",
+          "identifier": "Socket_3",
+          "properties": [
+            "hide_value",
+            "hide_in_modifier",
+            "force_non_field",
+            "default_value"
+          ]
+        },
+        "NodeSocketMenu": {
+          "type": "NodeSocketMenu",
+          "identifier": "Socket_4",
+          "properties": [
+            "hide_value",
+            "hide_in_modifier",
+            "force_non_field",
+            "default_value"
+          ]
+        },
+        "NodeSocketVector": {
+          "type": "NodeSocketVector",
+          "identifier": "Socket_5",
+          "properties": [
+            "hide_value",
+            "hide_in_modifier",
+            "force_non_field",
+            "subtype",
+            "default_value",
+            "min_value",
+            "max_value"
+          ]
+        },
+        "NodeSocketFloat": {
+          "type": "NodeSocketFloat",
+          "identifier": "Socket_6",
+          "properties": [
+            "hide_value",
+            "hide_in_modifier",
+            "force_non_field",
+            "subtype",
+            "default_value",
+            "min_value",
+            "max_value"
+          ]
+        },
+        "NodeSocketInt": {
+          "type": "NodeSocketInt",
+          "identifier": "Socket_7",
+          "properties": [
+            "hide_value",
+            "hide_in_modifier",
+            "force_non_field",
+            "subtype",
+            "default_value",
+            "min_value",
+            "max_value"
+          ]
+        },
+        "NodeSocketBundle": "NodeTreeInterface.new_socket(): error with keyword argument \"socket_type\" -  enum \"NodeSocketBundle\" not found in ('NodeSocketString', 'NodeSocketBool', 'NodeSocketMaterial', 'NodeSocketVector', 'NodeSocketInt', 'NodeSocketMenu', 'NodeSocketCollection', 'NodeSocketGeometry', 'NodeSocketTexture', 'NodeSocketFloat', 'NodeSocketColor', 'NodeSocketObject', 'NodeSocketRotation', 'NodeSocketMatrix', 'NodeSocketImage')"
+      },
+      "panel_properties": [
+        "rna_type",
+        "item_type",
+        "parent",
+        "position",
+        "index",
+        "name",
+        "description",
+        "default_closed",
+        "interface_items",
+        "persistent_uid"
+      ]
+    }
+  ],
+  "inventory": {
+    "GeometryNodeMeshBevel": "unavailable",
+    "GeometryNodeTriangulate": {
+      "inputs": [
+        [
+          "Mesh",
+          "Mesh",
+          "NodeSocketGeometry",
+          true
+        ],
+        [
+          "Selection",
+          "Selection",
+          "NodeSocketBool",
+          true
+        ],
+        [
+          "Minimum Vertices",
+          "Minimum Vertices",
+          "NodeSocketInt",
+          true
+        ]
+      ],
+      "outputs": [
+        [
+          "Mesh",
+          "Mesh",
+          "NodeSocketGeometry",
+          true
+        ]
+      ],
+      "enums": {
+        "quad_method": [
+          "BEAUTY",
+          "FIXED",
+          "FIXED_ALTERNATE",
+          "SHORTEST_DIAGONAL",
+          "LONGEST_DIAGONAL"
+        ],
+        "ngon_method": [
+          "BEAUTY",
+          "CLIP"
+        ]
+      }
+    },
+    "GeometryNodeMeshBoolean": {
+      "inputs": [
+        [
+          "Mesh 1",
+          "Mesh 1",
+          "NodeSocketGeometry",
+          true
+        ],
+        [
+          "Mesh 2",
+          "Mesh 2",
+          "NodeSocketGeometry",
+          true
+        ],
+        [
+          "Self Intersection",
+          "Self Intersection",
+          "NodeSocketBool",
+          true
+        ],
+        [
+          "Hole Tolerant",
+          "Hole Tolerant",
+          "NodeSocketBool",
+          true
+        ]
+      ],
+      "outputs": [
+        [
+          "Mesh",
+          "Mesh",
+          "NodeSocketGeometry",
+          true
+        ],
+        [
+          "Intersecting Edges",
+          "Intersecting Edges",
+          "NodeSocketBool",
+          false
+        ]
+      ],
+      "enums": {
+        "operation": [
+          "INTERSECT",
+          "UNION",
+          "DIFFERENCE"
+        ],
+        "solver": [
+          "EXACT",
+          "FLOAT"
+        ]
+      }
+    },
+    "GeometryNodeMeshCircle": {
+      "inputs": [
+        [
+          "Vertices",
+          "Vertices",
+          "NodeSocketInt",
+          true
+        ],
+        [
+          "Radius",
+          "Radius",
+          "NodeSocketFloatDistance",
+          true
+        ]
+      ],
+      "outputs": [
+        [
+          "Mesh",
+          "Mesh",
+          "NodeSocketGeometry",
+          true
+        ]
+      ],
+      "enums": {
+        "fill_type": [
+          "NONE",
+          "NGON",
+          "TRIANGLE_FAN"
+        ]
+      }
+    },
+    "GeometryNodeMergeByDistance": {
+      "inputs": [
+        [
+          "Geometry",
+          "Geometry",
+          "NodeSocketGeometry",
+          true
+        ],
+        [
+          "Selection",
+          "Selection",
+          "NodeSocketBool",
+          true
+        ],
+        [
+          "Distance",
+          "Distance",
+          "NodeSocketFloatDistance",
+          true
+        ]
+      ],
+      "outputs": [
+        [
+          "Geometry",
+          "Geometry",
+          "NodeSocketGeometry",
+          true
+        ]
+      ],
+      "enums": {
+        "mode": [
+          "ALL",
+          "CONNECTED"
+        ]
+      }
+    },
+    "GeometryNodeCornersOfFace": {
+      "inputs": [
+        [
+          "Face Index",
+          "Face Index",
+          "NodeSocketInt",
+          true
+        ],
+        [
+          "Weights",
+          "Weights",
+          "NodeSocketFloat",
+          true
+        ],
+        [
+          "Sort Index",
+          "Sort Index",
+          "NodeSocketInt",
+          true
+        ]
+      ],
+      "outputs": [
+        [
+          "Corner Index",
+          "Corner Index",
+          "NodeSocketInt",
+          true
+        ],
+        [
+          "Total",
+          "Total",
+          "NodeSocketInt",
+          true
+        ]
+      ],
+      "enums": {}
+    },
+    "GeometryNodeVertexOfCorner": {
+      "inputs": [
+        [
+          "Corner Index",
+          "Corner Index",
+          "NodeSocketInt",
+          true
+        ]
+      ],
+      "outputs": [
+        [
+          "Vertex Index",
+          "Vertex Index",
+          "NodeSocketInt",
+          true
+        ]
+      ],
+      "enums": {}
+    },
+    "GeometryNodeRepeatInput": {
+      "inputs": [
+        [
+          "Iterations",
+          "Iterations",
+          "NodeSocketInt",
+          true
+        ],
+        [
+          "",
+          "__extend__",
+          "NodeSocketVirtual",
+          true
+        ]
+      ],
+      "outputs": [
+        [
+          "Iteration",
+          "Iteration",
+          "NodeSocketInt",
+          true
+        ],
+        [
+          "",
+          "__extend__",
+          "NodeSocketVirtual",
+          true
+        ]
+      ],
+      "enums": {}
+    },
+    "GeometryNodeRepeatOutput": {
+      "inputs": [
+        [
+          "Geometry",
+          "Item_0",
+          "NodeSocketGeometry",
+          true
+        ],
+        [
+          "",
+          "__extend__",
+          "NodeSocketVirtual",
+          true
+        ]
+      ],
+      "outputs": [
+        [
+          "Geometry",
+          "Item_0",
+          "NodeSocketGeometry",
+          true
+        ],
+        [
+          "",
+          "__extend__",
+          "NodeSocketVirtual",
+          true
+        ]
+      ],
+      "enums": {}
+    },
+    "GeometryNodeMenuSwitch": {
+      "inputs": [
+        [
+          "Menu",
+          "Menu",
+          "NodeSocketMenu",
+          true
+        ],
+        [
+          "A",
+          "Item_0",
+          "NodeSocketGeometry",
+          true
+        ],
+        [
+          "B",
+          "Item_1",
+          "NodeSocketGeometry",
+          true
+        ],
+        [
+          "",
+          "__extend__",
+          "NodeSocketVirtual",
+          true
+        ]
+      ],
+      "outputs": [
+        [
+          "Output",
+          "Output",
+          "NodeSocketGeometry",
+          true
+        ]
+      ],
+      "enums": {}
+    },
+    "GeometryNodeBundle": "unavailable",
+    "GeometryNodeCombineBundle": "unavailable",
+    "GeometryNodeSeparateBundle": "unavailable",
+    "bundle_related_RNA_types": []
+  }
+}

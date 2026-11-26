@@ -158,3 +158,6 @@ Actual station IDs/assignments → hard geometry + rank affine events → exact 
 
 ## 29. Audit17 — D11 pairing and native handoff
 Temporary source position evidence through D08/D09/D10 → current ordered corner cycles → conservative source-mean range lookup and unique joint reflection → dual-face validity → canonical diagonal/DP plan → R27 phases → native two quad-method FACE passes + authorized Beauty cases. N-gon arbitrary plan emission not established; do not conflate mathematical DP with native mesh operation. Source reference along post-deform cut edge ≠ analytic inverse. [Audit17](MATH_AUDIT_17.md), [D11 plan](TRIANGULATION_PLAN.md).
+
+## 30. Native diagnostics 01 — target handoff
+D08 actual 4.3.2 FLOAT/Join/local Merge and two-cut Repeat proof on simple fixture; larger-scale failures remain. D11 two selected native Fixed/Alternate passes execute known plan with shared edges. D10→D11 carry source reference on CORNER candidate (native LINEAGE evidence; POINT failed), not UV or seam match. No 5.3 result, arbitrary n-gon plan and real pair/strip field execution still open. [Native diagnostics](NATIVE_DIAGNOSTICS_01.md).
