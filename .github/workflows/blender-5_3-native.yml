@@ -28,13 +28,19 @@ jobs:
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/z-bend-blender"
           cd "$RUNNER_TEMP/z-bend-blender"
-          base=https://download.blender.org/release/Blender5.3
           archive=blender-5.3.0-linux-x64.tar.xz
-          curl --fail --show-error --silent --location --retry 2 --max-time 300 "$base/$archive" -o "$archive"
-          curl --fail --show-error --silent --location --retry 2 --max-time 120 "$base/blender-5.3.0.sha256" -o official.sha256
-          awk -v archive="$archive" '$2 == archive || $2 == "*" archive {print $1 "  " archive}' official.sha256 > archive.sha256
-          test "$(wc -l < archive.sha256)" -eq 1
-          sha256sum -c archive.sha256
+          verified=false
+          for base in https://download.blender.org/release/Blender5.3 https://mirror.blender.org/release/Blender5.3; do
+            if curl --fail --show-error --silent --location --retry 2 --max-time 120 "$base/blender-5.3.0.sha256" -o official.sha256 &&
+               awk -v archive="$archive" '$2 == archive || $2 == "*" archive {print $1 "  " archive}' official.sha256 > archive.sha256 &&
+               test "$(wc -l < archive.sha256)" -eq 1 &&
+               curl --fail --show-error --silent --location --retry 2 --max-time 300 "$base/$archive" -o "$archive" &&
+               sha256sum -c archive.sha256; then
+              verified=true
+              break
+            fi
+          done
+          test "$verified" = true
           tar -xJf "$archive"
           test -x blender-5.3.0-linux-x64/blender
       - name: Native probes and fail-closed manual QA gate
