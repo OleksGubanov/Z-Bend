@@ -23,7 +23,7 @@
 
 | ID | Функция | Историческое назначение |
 |---|---|---|
-| F13 | Angle | Знаковый угол -179..179°; основной случай 90°. |
+| F13 | Angle | Знаковый угол -180..180° (R25); основной случай 90°, abs(Angle)>120° не рекомендован. |
 | F14 | Bend Mode | Оба режима утверждены, default Offset Bend. 43 A: Offset Bend через пересечение смещенных линий; 44 B: Uniform Fillet через центральную guide и перенос сечений. Точное различие открыто. |
 | F15 | Length Before / After | Утвержден ручной Vector 2D; Y=0 наследует X. Без автоматического расчета из Bounds. Length включает Setback, измеряется от Corner до внешнего конца (41А). |
 | F16 | Size Mode: Setback | Утвержден; парные отступы от виртуального угла, не превышают соответствующий Length. При включенной обработке краев, достижении конца и N>=3 крайний сегмент выровнен с плечом, переход к дуге плавный. При N<=2 выравнивание сегментов не применяется; опциональное сохранение симметрии при clamp утверждено (F64). |
@@ -179,3 +179,6 @@ F14/F20: 134 A, при асимметричном отраженном остр�
 
 ## Уточнение R24
 F23/F29–F36: 135 A, preserve Manual within best direction/applicable symmetry tier before Distance; only additional toward-neutral correction if no compatible preserved candidate in that tier. Existing controls unchanged, no new socket. П, [R24](REQUIREMENTS.md).
+
+## R25 — F13/F40
+Angle диапазон от -180° до +180° включительно; |Angle|>120° не рекомендован, не блокировать и не вводить специальную защиту/коррекцию для этой зоны. F40 Planar scope high-angle risk не требует обязательной отдельной ветви. Общие finite/undefined guards продолжают действовать. П, прямое уточнение автора.

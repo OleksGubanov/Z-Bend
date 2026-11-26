@@ -54,3 +54,5 @@ R24: V07/V08 add Q135 example, assert no unnecessary additional Manual correctio
 
 ## Audit 06 additions V07/V08/V09/V10/V14
 Verify general variable-q sign partition preserved/correctable (9600 trials, 470400 samples), Q135/R24 fixture, physical saturation, class floor/condition number, protected/free boundary and exact vs tolerant anchor. Explicitly test open interval endpoints, final global tier rank, high scale float32 and direct modes. For Planar verify corner range miss certificate, θ150° exact overlap counterexample and unrelated source interval exclusion with identical spatial coordinates; local intersection branch continuity/dedup, source provenance and artificial seam preservation in Blender. No V category full pass claimed.
+
+R25: test ±120° and just above, ±179° and exact ±180° input limits. Distinguish finite poor geometry (allowed/diagnosed, no forced repair above 120°) from undefined operations (M09). High-angle unrelated Planar intersections are not mandatory isolation success gates; inspect/report actual result. Test recommended-range standard geometry and native Slicer provenance separately.

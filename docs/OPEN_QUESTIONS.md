@@ -173,3 +173,6 @@
 
 ## Инженерный статус — аудит №6 (26.11.2026)
 Раунд 27 закрыт R24. Новых продуктовых вопросов не открыто. General variable-q domain solved as finite polynomial sign partition candidate and numerically tested; final global interval ranking/correction metric/float precision remain. M06 exact unrelated plane overlap demonstrates need for source scope (technical blocker, not a new feature). Native scope preservation/FLOAT provenance M07 pending. [MATH_AUDIT_06](MATH_AUDIT_06.md).
+
+## Уточнение R25 (П)
+Angle ±180°, |Angle|>120° не рекомендовано; специальная high-angle local-scope correction не требуется. В рекомендуемой зоне проверять реальные fixtures и обычные ранее утвержденные guards. Точный endpoint ±180°, radius/setbacks, miter/chord degeneracy инженерная проверка; M07 provenance/weld и M08 остаются. Нового продуктового вопроса от автора нет.

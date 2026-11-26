@@ -110,3 +110,6 @@ Hard compatibility → best direction tier → applicable symmetry tier → pref
 
 ## 13. Audit 06 — domain and support scope dataflow
 D06 common normalized width/anchor feasibility kernel → per-assignment preserved and correctable q domain (validated points + open spans) → R24 rank → one MappingSolution. D08/D09 preserve source interval provenance candidate → D10 Planar Support plane/block range certifier → safe scope selection candidate → reuse Triangle Slicer, preserve original adjacency/attribute data; technical proof remains. No downstream feedback. [MATH_AUDIT_06](MATH_AUDIT_06.md).
+
+## 14. R25 — high-angle scope
+D04/D09/D10 accept Angle ±180°, no high-angle-specific correction branch or mandatory local support isolation solely for |Angle|>120°. General numerical guards and diagnostics remain. D10 support overlap risk research no longer a blocking requirement for high-angle geometry. Review recommended-range fixtures and standard Slicer provenance independently.
