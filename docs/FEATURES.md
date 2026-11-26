@@ -194,3 +194,6 @@ Symmetric Alternate сохранен (132 B). Доказано наличие co
 
 ## Audit 09 — Manual Mapping / Snap (статус)
 F25 Bend Width и Allocation Bias, Snap без новых controls или изменения R24. Проверка generic event rank over compatible domains выполнена; Q137 О о выборе необходимой коррекции Width/Bias при фиксированных Anchor/Freeze/Snap/Placement. [MATH_AUDIT_09](MATH_AUDIT_09.md).
+
+## R28 — F25 / Manual Mapping
+137 A (П): в необходимой дополнительной коррекции выбранного совместимого allocation приоритет эффективной ширины Bend Width, лишь затем Allocation Bias. R24 сохраняется; нет дополнительных UI inputs, изменения исходных значений или нарушения Anchor/Freeze. Точная реализация M04/M05 пока проектируется.

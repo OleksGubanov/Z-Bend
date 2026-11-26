@@ -128,3 +128,6 @@ D10 final mesh and proven source/final provenance → D11 reciprocal joint cycle
 
 ## 19. D06 global domain selection (audit 09 candidate)
 D06 feasible station assignment domains tagged preserved/correctable → split events and representable ranges → global direction/symmetry/preservation → Distance/tie tiers via monotone global-min bands → select unique q and station assignment → reconstruct allocation on fixed-q feasible line/polygon. Do not prematurely discard other tie ranges or rerun Snap. Q137 О for final necessary Width/Bias correction metric, before adoption. [MATH_AUDIT_09](MATH_AUDIT_09.md).
+
+## 20. R28 — D06 necessary allocation correction
+Q137 A: selected feasible q/stations → feasible allocation domain at q → minimize extra Bend Width deviation → minimum extra Bias deviation at this width → validate original exact constraints and construct one MappingSolution. Do not rerank Snap or unnecessarily correct preserved Manual; diagnostics and physical saturation distinct. No UI change.

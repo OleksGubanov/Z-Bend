@@ -69,3 +69,6 @@ Q137 addresses correction only; **unnecessary** Manual corrections remain prohib
 
 ## 6. Next
 M04/M05 reduce all-tier search over already obtained domains (including tolerance filtering), but need actual combined oracle domain+ranking on shared round-trip fixtures, exact direction/zero/tie semantics on real station cases, condition-aware precision rather than arbitrary tolerances, Q137 necessary clamp metric and true GN expressibility/performance. M07 FACE cutter provenance and plane-local weld R26, M08 native valid symmetry R27, M09–M11 remain. Local Blender 4.3.2, target 5.3 not validated; no generator or release authorization.
+
+## 7. Закрытие Q137 — R28
+137 A (П), direct author answer. Adopt A in §5: minimize additional Width deviation first, then Bias at chosen width, only within selected q/station allocation and only when R24 requires correction. B not adopted. Engineering checks remain.

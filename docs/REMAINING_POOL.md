@@ -99,3 +99,6 @@ M08: совместный source/final boundary key (1000 trials, 16044 face rec
 
 ## 19. После инженерного аудита №9
 M05 exact finite event candidate selection on feasible domains (4000 tests incl. float32 q lattice, 163460 exhaustive vs 60162 candidate slots, 0 ranking mismatches) and sequential global tolerance-band filtering (1500 tests, 65274 exhaustive slots, 0 differences). No actual GN precision claim. Q137 О: necessary Manual correction Width vs Bias. A recommended lexicographic Width then Bias; not adopted. Need full combined anchor/domain/rank fixtures, tolerance/real reachable direction & zero tie cases, target API; M07/M08/M09–M11. [MATH_AUDIT_09](MATH_AUDIT_09.md).
+
+## 20. После раунда 29 — R28
+137 A (П), закрыта семантика дополнительной коррекции Manual. Следующая инженерная проверка: fixed-q projection and nearest Bias, ordinary saturation/inactive class/anchor degeneracy, combined real station ranking, float/native constraints. M07–M11 remain; generator not authorized.

@@ -71,3 +71,6 @@ Q136 A: conforming ring and incompatible forced-mask fixture must preserve symme
 
 ## Audit 09 additions V06/V07/V08/V14
 Compare all-tier interval selector against exhaustive abstract-domain enumeration and combined feasible anchor domains; ensure strict open boundaries not selected, global-min bands do not chain nontransitively or lose interior tie candidates. Preserve R24 ordering and requested direction before Manual. Test float32 power-of-two spacing, local vs restored coords, tiny reserve/guide intervals and condition-aware anchor; do not change geometric EPS. Q137 example at q=0 and F0=F1=.5: same exact anchor/length, feasible Width/Bias trade-off; selected rule once approved. 4000 exact-domain and 1500 tolerant-domain trials, not actual 5.3 fixtures.
+
+## R28 — V06/V07 necessary Manual correction
+Q137 A: anchor fixture audit09 (q=0, requested Width=-20%, Bias=.5, F0=F1=.5) must choose effective Width=-20%, Bias=.4375 when the given assignment is the winning one and correction is necessary. Verify forbidden extra correction, absent free classes, saturated width/share, exact anchor and 1:1, original input unchanged. Not a native test result.

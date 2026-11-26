@@ -447,3 +447,6 @@
 
 ## Инженерный аудит №9 (26.11.2026)
 [MATH_AUDIT_09](MATH_AUDIT_09.md). M05 piecewise monotonic rank across compatible domains; exact event representatives (4000 cases) + sequential global-min tolerance bands (1500 cases). Note representable q ≠ proven native anchor; ULP scale characterization, no EPS change. Q137 О: necessary Width/Bias correction ambiguity after choosing Snap/Placement, A recommended before response. R24 and R27 unchanged. No generator or native 5.3 test.
+
+## R28. Раунд 29 — необходимая коррекция Width/Bias (26.11.2026)
+137 A (П), прямой ответ. В D06 после global compatible Snap/Placement selector и только при требуемой коррекции Manual: min additional Width deviation after ordinary saturation → at chosen width min additional Bias deviation. Neutral bounds, exact Anchor/Freeze/occupied length/selected stations/q remain hard. Diagnostic effective values, original inputs unchanged. Fixed-q feasible width-polygon/anchor-line projection candidate audit09; representability, saturation and inactive class handling pending. No coupled normalized compromise. R24 higher ranking and R26/R27 unchanged.

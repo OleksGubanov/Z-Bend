@@ -191,3 +191,6 @@ R25 accepted. Exact ±180 range and radius candidate derived; true undefined ope
 
 ## O20 — раунд 29 (137, О)
 [MATH_AUDIT_09](MATH_AUDIT_09.md): при необходимой Manual correction выбранный q и Snap могут иметь несколько совместимых allocation. A рекомендован: сначала сохранять эффективный Bend Width насколько возможно, затем Bias; B balanced minimax normalized toward-neutral fractions; C свой, D отложить. Не применять до ответа. R24/R26/R27 действуют. M05 global ranking on given domains validated independently with exact candidates/ordered global tolerance bands; actual full domain generation, direction/zero tie cases, precision and GN remain.
+
+## Раунд 29 закрыт R28
+137 A (П): необходимая коррекция при выбранном q/stations Width прежде Bias. Из раунда 29 открытых продуктовых вопросов нет. Remaining M04/M05 joint anchor/domain/rank, fixed-q exact allocation, precision, reachable station ties; M07–M11. R24/R26/R27 действуют.
