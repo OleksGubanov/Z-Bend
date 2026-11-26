@@ -78,3 +78,6 @@ M04/M05: pair rejection range proved, 4400 cases matched exhaustive ranking, two
 
 ## 12. После раунда 27
 135 A (П), R24. Сохранение Manual включено в порядок ranking без нового параметра. Проверить general variable-q feasible domain, mixed/zero branches, ranking across station assignments и actual precision. Далее Supports/Triangle Slicer/M08–M11.
+
+## 13. После инженерного аудита №6
+General variable-q preserved/corrected domain derived and tested, 9600 trials /470400 comparisons across four assignments, degree<=6. R24 confirmed in preserved-vs-corrected pair fixture. Full global interval tier ranking, correction metric, representable precision and final GN cost remain. M06 plane corner certifier proved and sampled, 2073/4524 conservative opposite-shoulder risks; exact overlap requires source-provenance scope, branch continuity and actual native rejoin validation pending. [MATH_AUDIT_06](MATH_AUDIT_06.md). Continue M06/M07, M08–M11; no new product question.

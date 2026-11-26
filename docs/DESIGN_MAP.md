@@ -107,3 +107,6 @@ Station table immutable → sorted range filter (T-cap<=k1-k0<=T) → station as
 
 ## 12. R24 — ranking D06
 Hard compatibility → best direction tier → applicable symmetry tier → prefer preserved effective Manual (ordinary physical saturation allowed) → Distance + existing tie-breaks. Corrected domain only if no preserved member in best tier, minimize required correction for chosen candidate + diagnostic. No additional public branch/socket; immutable stations and one MappingSolution. 135 closed.
+
+## 13. Audit 06 — domain and support scope dataflow
+D06 common normalized width/anchor feasibility kernel → per-assignment preserved and correctable q domain (validated points + open spans) → R24 rank → one MappingSolution. D08/D09 preserve source interval provenance candidate → D10 Planar Support plane/block range certifier → safe scope selection candidate → reuse Triangle Slicer, preserve original adjacency/attribute data; technical proof remains. No downstream feedback. [MATH_AUDIT_06](MATH_AUDIT_06.md).

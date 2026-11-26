@@ -71,3 +71,6 @@ Three independent lengths: 1e-6 BU weld/same plane; 1e-5 BU guide duplicate; 1e-
 
 ## R24 — Manual preservation tier
 135 A: compare preserved (physical saturation only) and toward-neutral corrected solution sets; best feasible direction → applicable symmetry → prefer preserved if nonempty within that tier → agreed Distance/ties. Only if no preserved member allow corrected, choose best Snap then minimize necessary correction for chosen candidate. Exact anchor/length/1:1 hard. Same stations, no new UI.
+
+## Audit 06 — unified variable-q domain, Planar scope
+[MATH_AUDIT_06](MATH_AUDIT_06.md): normalize free W by S_f, anchor line and width/share/floor inequalities polynomial degree<=2 after positive denominators. Intersect anchor with polygon boundaries; determinants/numerators degree<=4, feasibility signs degree<=6; split q by event roots and independently test points/open intervals. R24 preserved domain with physical saturation vs correctable domain. 4800 cases each, 235200 samples each match direct numeric check, all four assignments; intermediate loose tolerance mismatch documented. Global interval ranking/actual GN precision and work still pending. M06 g=dot(t,P+d*m-P_s) bilinear per block, exact corner range certifies plane miss; 4524 sampled support cases, exact spatial overlap proves source-provenance scope needed. No new product change.

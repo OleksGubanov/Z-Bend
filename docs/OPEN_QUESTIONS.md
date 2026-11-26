@@ -170,3 +170,6 @@
 
 ## Раунд 27 — закрыт R24
 135 A (П). В лучшей direction/symmetry группе приоритет сохранения Manual перед Distance; correction только при отсутствии решения без дополнительной коррекции. Новых продуктовых вопросов из этого раунда нет. Инженерные M04/M05 и остальные M02–M11, 74 перед выпуском.
+
+## Инженерный статус — аудит №6 (26.11.2026)
+Раунд 27 закрыт R24. Новых продуктовых вопросов не открыто. General variable-q domain solved as finite polynomial sign partition candidate and numerically tested; final global interval ranking/correction metric/float precision remain. M06 exact unrelated plane overlap demonstrates need for source scope (technical blocker, not a new feature). Native scope preservation/FLOAT provenance M07 pending. [MATH_AUDIT_06](MATH_AUDIT_06.md).
