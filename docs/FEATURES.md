@@ -173,3 +173,6 @@ Finalized Flat Guide — единственный источник коорди�
 
 ## Уточнения R22 (приоритет над историей)
 122 C Invert independent (F03); 123–124 auto symmetry/end alignment (F64–65), 125 B Optimize Cuts сохранен (F63); F23/F60 единое Length Mode Fit Guide / Original Length / Custom Length, Manual toggle сохранен; Freeze/Margins independent zero distances; F31/F33–F35 единый Distance-first ranking; F43/F62 удалены (130 C), обязательные cuts сохранены; 131 joint placement solver with explicit no-snap diagnostic; F45–F47 все три triangulation modes, supports оба вида. 41 logical sockets. [R22](REQUIREMENTS.md), [MATH_AUDIT_02](MATH_AUDIT_02.md).
+
+## Уточнение R23
+F14/F20: 134 A, при асимметричном отраженном остром Profile=-1 Offset и Uniform могут отличаться. Не создавать отдельную ветку точно при -1. Симметричный sharp example сохраняется. П, [R23](REQUIREMENTS.md), [MATH_AUDIT_04](MATH_AUDIT_04.md).

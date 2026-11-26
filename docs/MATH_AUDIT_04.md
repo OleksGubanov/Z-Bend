@@ -50,3 +50,6 @@ Q134 A recommended: preserve general mode contracts, allow asym negative sharp r
  
 ## 7. Remaining engineering
 M02: actual Mesh Bevel comparison, GN feasibility/bounds, z/degenerate and global smoothness selection. M03: guards under actual precision, V04 fixture including Q134, final equal-chord ends, actual self-intersection and finite poor-result diagnostics. M04/M05: global joint ranking and closest feasible Manual correction still pending. M06–M11 pending as in REMAINING_POOL. No full V01–V16 passed, no generator started.
+
+## 8. Закрытие Q134 (R23)
+Прямой ответ 134 A. Общие формулы Offset/Uniform сохраняются; асимметричный -1 может различаться. Не добавлять special branch. Все численные ограничения аудита остаются.

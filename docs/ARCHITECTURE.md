@@ -417,3 +417,6 @@
 
 ## Инженерный аудит №4 (26.11.2026)
 [MATH_AUDIT_04](MATH_AUDIT_04.md): one shape oracle with sign reflection, ordered joint equal-chord solve rather than unproven monotone greedy; 2205/2205 tested cases, no proof for arbitrary inputs or GN budget. Stable interior miter and endpoint section formula derived; sampled endpoint singular/reversal cases and geometric crossings support explicit diagnostics, not additional UI/hidden clamps. Candidate only; real Mesh Bevel test is blocking. Q134 milestone O, compares general algorithms vs one exact negative-sharp exception. No code authorization, no change to R22.
+
+## R23. Раунд 26 — острый отрицательный асимметричный профиль (26.11.2026)
+134 A, прямой ответ (П). Сохранять общие правила Offset Bend (пересечение смещенных сегментов, miter) и Uniform Fillet (одинаковый профиль переносится по биссектрисе; утвержденная коррекция торцов). При асимметричном отраженном Profile=-1 результаты могут различаться; не вводить специальную ветку переключения Uniform→Offset в точке -1. Утвержденный симметричный острый пример R16/84 остается эталоном. Правила знака Profile, N, Align, Curve Depth, guards не меняются. [MATH_AUDIT_04](MATH_AUDIT_04.md).

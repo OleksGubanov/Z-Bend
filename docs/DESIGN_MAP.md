@@ -98,3 +98,6 @@ D06: canonical stations and inputs → fixed station assignment → finite q eve
 
 ## 9. Shape/section dataflow (audit 04, research)
 D04: decoded effective setbacks/|θ|/|Profile| → one ordered continuous oracle/equal-chord candidate → sign reflection → immutable reference stations. Raw endpoints and angle guards separate. D09: section coefficients from finalized guide and active/virtual shoulder tangents → stable interior miter or common Uniform translation → automatic endpoint alignment → finite/undefined diagnostic → deformation. Do not recalculate guide/mapping from depth or section diagnostics. Q134 O, pending sharp asymmetry interpretation. [MATH_AUDIT_04](MATH_AUDIT_04.md). Actual Bevel and GN expressibility not yet verified.
+
+## 10. R23 — единое ядро сечений
+134 A: в D09 сохранять общий Offset/Uniform algorithms на всей шкале Profile; никаких специальных переключений Uniform→Offset при -1. Симметричный эталон сохраняется. Q134 closed.

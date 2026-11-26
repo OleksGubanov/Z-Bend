@@ -69,3 +69,6 @@ M04/M05: exact finite piecewise polynomial candidate model for Manual, degree<=4
 
 ## 9. После инженерного аудита №4
 M02/M03 moved forward: [MATH_AUDIT_04](MATH_AUDIT_04.md), stable signed/asymmetric continuous oracle, 2205/2205 equal-chord grid solved, sampled endpoint/near-antiparallel tests. Mesh Bevel-first validation, final equal-chord endpoints, guard precision and global candidate quality/actual GN feasibility remain. 56/585 sampled arc/shoulder crossing cases need finite-poor diagnostics validation, not hidden correction. **Q134 О** only new product clarification: asym negative sharp mode equivalence versus continuous mode-specific formulas. R22 and all prior answers unchanged until response. Next M04/M05 joint ranking and clamp, M06–M11.
+
+## 10. После раунда 26
+134 A (П), R23. Особая ветка sharp mode не нужна; дальнейшие M02/M03 verification and target Mesh Bevel unchanged. No open product question from round 26; continue M04/M05 joint ranking/clamp, M06–M11.

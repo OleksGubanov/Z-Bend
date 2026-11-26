@@ -44,3 +44,5 @@ Record independent four assignment modes, root/interval cases, branch discontinu
 
 ## Audit 04 additions for V03/V04/V14
 Use reproducible grid defined in [MATH_AUDIT_04](MATH_AUDIT_04.md): equal-chord 2205 cases (plus signed reflection), near-sharp 165–179°, 1:100 asymmetry N64, nonmonotone distance. Compare actual Mesh Bevel-first output vs oracle, validate order, shape deviation, segment count and mandatory sharp vertices. Verify zero θ/setback/chord, signed reflected arc/shoulder crossing, Offset near-antiparallel and full-setback dot=0, negative section scale, nonzero/zero depth, Uniform boundary correction, exact and near ±1; Q134 pending. Endpoint sample 4050 was uniform parameter only, not pass of final discretization, native seams or Blender. Simulated scalar float32 miter is not GN precision result. Establish scale/precision guards without conflating weld/dedup tolerances.
+
+R23: V03/V04 additionally verify asymmetric negative sharp results per each general mode, symmetric sharp match, and nearby -0.999 without special mode switch. Q134 no longer open.
