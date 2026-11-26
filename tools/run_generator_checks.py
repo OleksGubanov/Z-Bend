@@ -1,0 +1,58 @@
+"""Run actual generator checkpoint fixtures only on an explicit Blender 5.3.x."""
+import argparse
+import hashlib
+import json
+import subprocess
+from pathlib import Path
+from run_blender_checks import version_from_output
+
+ROOT=Path(__file__).resolve().parents[1]
+CASES={"G01_public_build","G02_selective","G03_axis_mirror","G04_five_point_seed","G08_single_plane_cut"}
+
+
+def main():
+    ap=argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--blender",type=Path,required=True)
+    ap.add_argument("--out",type=Path,required=True)
+    args=ap.parse_args()
+    out=args.out.resolve();out.mkdir(parents=True,exist_ok=True)
+    for name in ("generator.log","generator_report.json","generator_gate.json"):
+        (out/name).unlink(missing_ok=True)
+    gate={"manual_qa_ready":False,"checkpoint_passed":False,"errors":[]}
+    try:
+        if not args.blender.is_file():raise ValueError("explicit executable required")
+        binary=str(args.blender.resolve())
+        v=subprocess.run([binary,"--version"],check=True,capture_output=True,text=True,timeout=30)
+        version=version_from_output(v.stdout)
+        r=subprocess.run([binary,"--background","--factory-startup","--disable-autoexec","--threads","2",
+                          "--python-exit-code","17","--python",str(ROOT/"tests/blender_53_generator.py")],
+                         stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,errors="replace",timeout=600)
+        (out/"generator.log").write_text(r.stdout,encoding="utf-8")
+        # Echo per-fixture reports in Actions job log: no artifact download required for first triage.
+        for line in r.stdout.splitlines():
+            if line.startswith("ZB_GENERATOR_CASE "):print(line,flush=True)
+        prefix="ZB_GENERATOR_REPORT "
+        reports=[line[len(prefix):] for line in r.stdout.splitlines() if line.startswith(prefix)]
+        if len(reports)!=1:raise ValueError(f"expected one generator report, received {len(reports)}; exit={r.returncode}")
+        report=json.loads(reports[0])
+        (out/"generator_report.json").write_text(json.dumps(report,indent=2,allow_nan=False)+"\n",encoding="utf-8")
+        if report.get("version")!=list(version):gate["errors"].append("incorrect Blender version")
+        if report.get("schema")!=1 or report.get("suite")!="ZB_GENERATOR_CHECKPOINT_01":gate["errors"].append("incorrect schema")
+        if not report.get("build_hash"):gate["errors"].append("missing Blender build hash")
+        if report.get("source_sha256")!=hashlib.sha256((ROOT/"z_bend.py").read_bytes()).hexdigest():gate["errors"].append("source hash mismatch")
+        if report.get("manual_qa_ready") is not False:gate["errors"].append("manual QA must remain blocked")
+        cases=report.get("cases",[])
+        ids=[c["case"] for c in cases]
+        if set(ids)!=CASES or len(ids)!=len(CASES):gate["errors"].append("missing/duplicate/unexpected case")
+        gate["errors"].extend(f'{c["case"]}: {c.get("status")}' for c in cases if c.get("status")!="PASS")
+        if r.returncode!=0:gate["errors"].append(f"Blender exit {r.returncode}")
+        gate["checkpoint_passed"]=not gate["errors"]
+    except (OSError,ValueError,TypeError,KeyError,subprocess.SubprocessError) as exc:
+        gate["errors"].append(f"{type(exc).__name__}: {exc}")
+    (out/"generator_gate.json").write_text(json.dumps(gate,indent=2)+"\n",encoding="utf-8")
+    print(json.dumps(gate,indent=2),flush=True)
+    return 0 if gate["checkpoint_passed"] else 1
+
+
+if __name__=="__main__":
+    raise SystemExit(main())

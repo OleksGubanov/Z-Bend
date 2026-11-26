@@ -33,3 +33,6 @@
 5. Лишь после фактического PASS всех обязательных automatic tests на одном зафиксированном билде в 5.3.x, без SKIP/UNSUPPORTED/INCOMPLETE/missing/cleanup errors, разрешить ручную QA. Для автора — визуальные, интерфейсные, seam/shading, practical workflows, а не поиск базовых ошибок. Если нужна другая продуктовая семантика, вопрос заранее в QUESTIONNAIRE, по существующим правилам.
 
 Список незакрытых capabilities — в runner и [remaining pool](REMAINING_POOL.md). Ни CI-конфигурация, ни факт её публикации не означают, что нативные тесты уже запущены или пройдены.
+
+## Актуализация: запуск CI и разрешение реализации
+GitHub Actions [run 45887974728](https://github.com/OleksGubanov/Z-Bend/actions/runs/45887974728), source c00d3a593598d65a3aade036b9d88b5b87ded4f0, actual Blender 5.3.0 build 02f0899d78e3; 24 PASS, 3 FAIL (P02 scale100 rotation), 3 INCOMPLETE (P01/P04/P06). Download verified in CI; local 403 earlier is historical. [Actual JSON](diagnostics/results/blender_5_3_0_qa_c00d3a5.json). The correction to Merge by Distance Mode input is effective; no product acceptance. Автор отдельно разрешил generator development; [G3-01](IMPLEMENTATION_01.md) supersedes earlier request to obtain permission. 18/18 host tests, including manifest; generator native checkpoints pending this commit's CI, V01–V16 still open and manual_qa_ready=false.

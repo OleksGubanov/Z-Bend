@@ -107,3 +107,6 @@ Independent exact root brackets vs interval root cover (800 reused model cases, 
 
 ## 26.11.2026 — строгий gate Blender 5.3.x
 Прямое указание автора: [Blender 5.3 test gate](BLENDER_53_TEST_GATE.md) обязателен, native tests только 5.3.x. 4.3.2 baseline архивный. До ручной QA все обязательные P/M и V01–V16 automatic tests PASS, каждый фактический native fixture привязан к точному target build/source, никаких FAIL/SKIP/UNSUPPORTED/INCOMPLETE/missing cases or execution/cleanup errors. Host-only tests gate 12/12 PASS, не GN. Product acceptance пока не реализована; native target execution BLOCKED (archive HTTP 403).
+
+## G3-01 (26.11.2026) — начало реализации
+Автор прямо разрешил написать generator; продуктовые R01–R29 неизменны. [G3-01](IMPLEMENTATION_01.md): root + D01–D03 candidates + D04 seed + isolated D08 single X cut; incomplete/disabled, no user test. Target QA branch 24 PASS / 3 FAIL scale100 rotation / 3 INCOMPLETE, build 02f0899d78e3; no full native acceptance. G3 fixtures now executable in CI; 18/18 host-only tests. Still open D04 full, D05–D13 integration, M10/M11, all V01–V16. This supersedes historical design-only restriction.

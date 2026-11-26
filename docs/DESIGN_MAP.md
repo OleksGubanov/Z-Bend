@@ -164,3 +164,6 @@ D08 actual 4.3.2 FLOAT/Join/local Merge and two-cut Repeat proof on simple fixtu
 
 ## 31. Target-only verification gate
 Verified Blender 5.3.x executable → version check in runner and probe → isolated D02/D03/D08/D10/D11/P06 fixtures → exact source hash and native evidence → complete P/M capability proof → authorized generator → automated V01–V16 PASS → manual QA. No older/newer Blender branch as substitute. Host-only gate tests 12/12 PASS; target execution BLOCKED. [Gate](BLENDER_53_TEST_GATE.md).
+
+## G3-01 (26.11.2026) — начало реализации
+Автор прямо разрешил написать generator; продуктовые R01–R29 неизменны. [G3-01](IMPLEMENTATION_01.md): root + D01–D03 candidates + D04 seed + isolated D08 single X cut; incomplete/disabled, no user test. Target QA branch 24 PASS / 3 FAIL scale100 rotation / 3 INCOMPLETE, build 02f0899d78e3; no full native acceptance. G3 fixtures now executable in CI; 18/18 host-only tests. Still open D04 full, D05–D13 integration, M10/M11, all V01–V16. This supersedes historical design-only restriction.

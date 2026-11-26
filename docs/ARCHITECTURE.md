@@ -483,3 +483,6 @@ After Audit17 author answered «продолжай» to permission request; isol
 
 ## 26.11.2026 — Blender 5.3 only, автоматический gate
 Direct author instruction supersedes former testing-version policy: all native checks exclusively 5.3.x and all mandatory automated checks must pass before asking author for manual QA. [Gate / evidence / handoff](BLENDER_53_TEST_GATE.md). Schema 2 probe, strict runner, 12 host-only tests passed; no target run (403 on official archive), legacy 4.3.2 archival only. Scope remains isolated diagnostics, generator not authorized; no product semantic change.
+
+## G3-01 (26.11.2026) — начало реализации
+Автор прямо разрешил написать generator; продуктовые R01–R29 неизменны. [G3-01](IMPLEMENTATION_01.md): root + D01–D03 candidates + D04 seed + isolated D08 single X cut; incomplete/disabled, no user test. Target QA branch 24 PASS / 3 FAIL scale100 rotation / 3 INCOMPLETE, build 02f0899d78e3; no full native acceptance. G3 fixtures now executable in CI; 18/18 host-only tests. Still open D04 full, D05–D13 integration, M10/M11, all V01–V16. This supersedes historical design-only restriction.

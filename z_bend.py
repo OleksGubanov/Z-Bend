@@ -1,0 +1,491 @@
+"""Z-Bend — internal generator checkpoint 01, Blender 5.3.x ONLY.
+
+Creates a new, disabled, visibly incomplete modifier and real GN stage groups.
+D01-D03 and D04's five-point seed are implemented candidates. D08's reusable
+single-island axis cut is isolated; no incomplete stage is called a Result.
+Python constructs nodes; all geometry computation is in Geometry Nodes.
+Not a user test build. No external packages, no legacy generator code.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from math import pi
+import json
+import time
+
+CHECKPOINT = "G3-01"
+EPS_MERGE = 1e-6
+EPS_GUIDE = 1e-5
+MIN_ZERO_SPAN = 1e-4
+RESERVE = .02
+INCOMPLETE = ("D04 native bevel/profile/equal-chord, D05 ordered Flat Guide, "
+              "D06 joint mapping, D07 cut plan, D08 island/plane Repeat, "
+              "D09 deformation, D10 supports, D11 symmetry, D12 cleanup, "
+              "D13 actual previews, M10/M11 and V01-V16 acceptance")
+
+
+@dataclass(frozen=True)
+class Param:
+    key: str
+    panel: str
+    label: str
+    kind: str
+    default: object
+    limits: tuple = (None, None)
+    entries: tuple = ()
+    description: str = ""
+
+
+def P(key, panel, label, kind, default, limits=(None,None), entries=(), description=""):
+    return Param(key,panel,label,kind,default,limits,entries,description)
+
+
+PANELS = (
+    ("Orientation",False), ("Shape",False), ("Bounds",False),
+    ("Mapping",False), ("Freeze",True), ("Straight Margins",True),
+    ("Supports",True), ("Topology",False), ("Advanced",True),
+)
+# Stable IDs, not labels (the two Distance sockets deliberately share a label).
+PARAMS = (
+    P("selective","","Selective","BOOL",True,description="FACE field: only selected faces are processed."),
+    P("axis","Orientation","Bend Axis","MENU","X",entries=("X","Y","Z")),
+    P("invert","Orientation","Invert Bend","BOOL",False,description="Independent reflection along incoming working Length."),
+    P("mirror_x","Orientation","Mirror X","BOOL",False),
+    P("mirror_y","Orientation","Mirror Y","BOOL",False),
+    P("mirror_z","Orientation","Mirror Z","BOOL",False),
+    P("bend_mode","Shape","Bend Mode","MENU","Offset Bend",entries=("Offset Bend","Uniform Fillet")),
+    P("angle","Shape","Angle","ANGLE",pi/2,(-pi,pi),description="Signed angle, ±180° inclusive; |Angle| > 120° not recommended."),
+    P("length","Shape","Length Before/After","PAIR",(1.5,0.),(0.,None),description="Second value 0 inherits first; measured from virtual Corner."),
+    P("size_mode","Shape","Size Mode","MENU","Setback",entries=("Setback","Radius","Straight Length")),
+    P("setback","Shape","Setback","PAIR",(.5,0.),(0.,None)),
+    P("radius","Shape","Radius","PAIR",(.5,0.),(0.,None)),
+    P("straight_length","Shape","Straight Length","PAIR",(1.,0.),(0.,None)),
+    P("profile","Shape","Profile","FLOAT",.5,(-1.,1.)),
+    P("segments","Shape","Segments","INT",8,(1,None)),
+    P("optimize","Shape","Optimize Cuts","BOOL",True),
+    P("curve_depth","Shape","Curve Depth","DIST",0.),
+    P("bounds_mode","Bounds","Bounds Mode","MENU","Auto",entries=("Auto","Custom")),
+    P("bounds_min","Bounds","Min","VECTOR",(0.,-.5,0.)),
+    P("bounds_max","Bounds","Max","VECTOR",(4.,.5,1.)),
+    P("length_mode","Mapping","Length Mode","MENU","Fit Guide",entries=("Fit Guide","Original Length","Custom Length")),
+    P("custom_length","Mapping","Custom Mesh Length","DIST",4.,(0.,None)),
+    P("alignment","Mapping","Guide Alignment","MENU","Guide Start",entries=("Guide Start","Bend Start","Bend Middle","Bend End","Guide End")),
+    P("placement","Mapping","Placement Offset","DIST",0.),
+    P("manual","Mapping","Manual Mapping","BOOL",False),
+    P("width","Mapping","Bend Width","PERCENT",0.,(-100.,None)),
+    P("bias","Mapping","Allocation Bias","FLOAT",0.,(-1.,1.)),
+    P("freeze","Freeze","Distance","PAIR",(0.,0.),(0.,None),description="Independent sides; second 0 is inactive."),
+    P("snap_freeze","Freeze","Snap Freeze","BOOL",False),
+    P("margins","Straight Margins","Distance","PAIR",(0.,0.),(0.,None),description="Independent sides; second 0 is inactive."),
+    P("snap_margins","Straight Margins","Snap Straights","BOOL",False),
+    P("support_start","Supports","Start","BOOL",False),
+    P("support_end","Supports","End","BOOL",False),
+    P("support_gap","Supports","Gap","PAIR",(.02,0.),(0.,None),description="Second value 0 inherits first; toggles independent."),
+    P("support_placement","Supports","Placement","MENU","Planar",entries=("Planar","Follow Profile")),
+    P("triangulate","Topology","Triangulate","BOOL",False),
+    P("tri_method","Topology","Method","MENU","Symmetric",entries=("Beauty","Symmetric","Symmetric Alternate")),
+    P("snap_rule","Advanced","Snap Rule","MENU","Nearest",entries=("Previous","Nearest","Next")),
+    P("preview","Advanced","Preview","MENU","Result",entries=("Result","Bounds","Bent Guide","Flat Guide","Prepared Mesh","Sliced Mesh"),description="Preview replaces Result, including Render/Apply."),
+    P("point_size","Advanced","Point Size","DIST",.025,(0.,None)),
+    P("realize","Advanced","Realize Instances","BOOL",False),
+)
+INHERITED = frozenset(("length","setback","radius","straight_length","support_gap"))
+INDEPENDENT = frozenset(("freeze","margins"))
+TYPES = dict(BOOL="NodeSocketBool", MENU="NodeSocketMenu", ANGLE="NodeSocketFloatAngle",
+             PAIR="NodeSocketVectorTranslation2D", VECTOR="NodeSocketVectorTranslation",
+             FLOAT="NodeSocketFloat", INT="NodeSocketInt", DIST="NodeSocketFloatDistance",
+             PERCENT="NodeSocketFloatPercentage", GEO="NodeSocketGeometry")
+BY_KEY = {p.key:p for p in PARAMS}
+
+
+class BuildError(RuntimeError):
+    pass
+
+
+def require_target(bpy):
+    if tuple(bpy.app.version[:2]) != (5,3):
+        raise BuildError("Z-Bend requires Blender 5.3.x; no generation performed")
+
+
+def socket(sockets, name, identifier=False, kind=None):
+    items = [s for s in sockets if s.enabled and
+             (s.identifier if identifier else s.name)==name and
+             (kind is None or s.bl_idname==kind)]
+    if len(items)!=1:
+        raise BuildError(f"socket {name!r}/{kind} not unique: "
+                         f"{[(s.name,s.identifier,s.bl_idname) for s in sockets if s.enabled]}")
+    return items[0]
+
+
+class Graph:
+    """Strict node builder, stable IDs and logical routes; estimated initial layout only."""
+    def __init__(self, bpy, name, stage):
+        self.bpy=bpy
+        self.tree=bpy.data.node_groups.new(name,"GeometryNodeTree")
+        self.tree["Z_Bend_stage"]=stage
+        self.nodes={}
+        self.routes=[]
+        self.io={}
+        self.depth={}
+        self.counts={}
+
+    def interface(self,key,label,kind,direction="INPUT",default=None,panel=None,limits=(None,None),description="",field=False):
+        params=dict(name=label,in_out=direction,socket_type=TYPES[kind],description=description)
+        if panel is not None:params["parent"]=panel
+        s=self.tree.interface.new_socket(**params)
+        if direction=="INPUT" and kind not in ("MENU","GEO"):
+            lo,hi=limits
+            if lo is not None:s.min_value=lo
+            if hi is not None:s.max_value=hi
+            if default is not None:s.default_value=default
+            # Selective remains a field; other UI inputs are uniform values.
+            if not field:s.force_non_field=True
+        self.io[key]=s
+        return s
+
+    def node(self,key,typ,**properties):
+        if key in self.nodes:raise BuildError(f"duplicate node ID {key}")
+        n=self.tree.nodes.new(typ)
+        n.name=key;n.label=key.replace("_"," ")
+        for k,v in properties.items():
+            setattr(n,k,v)
+            if getattr(n,k)!=v:raise BuildError(f"{key}: {k} not set")
+        self.nodes[key]=n;self.depth[key]=0
+        return n
+
+    def ins(self,n,key):return socket(n.inputs,self.io[key].identifier,True)
+    def outs(self,n,key):return socket(n.outputs,self.io[key].identifier,True)
+
+    def put(self,target,value):
+        if isinstance(value,self.bpy.types.NodeSocket):
+            if not value.is_output or target.is_output:raise BuildError("incorrect link directions")
+            self.tree.links.new(value,target)
+            self.routes.append((value.node.name,value.identifier,target.node.name,target.identifier))
+            self.depth[target.node.name]=max(self.depth[target.node.name],self.depth[value.node.name]+1)
+        else:target.default_value=value
+
+    def wire(self,n,**fields):
+        for k,v in fields.items():self.put(socket(n.inputs,k.replace("_"," ")),v)
+        return n
+
+    def output(self,n,name="Geometry"):return socket(n.outputs,name)
+    def inputs(self):return self.node("Group Input","NodeGroupInput")
+    def outputs(self):return self.node("Group Output","NodeGroupOutput")
+
+    def math(self,key,op,a,b=None):
+        n=self.node(key,"ShaderNodeMath",operation=op)
+        self.put(n.inputs[0],a)
+        if b is not None:self.put(n.inputs[1],b)
+        return n.outputs[0]
+
+    def boolean(self,key,op,a,b=None):
+        n=self.node(key,"FunctionNodeBooleanMath",operation=op)
+        self.put(n.inputs[0],a)
+        if b is not None:self.put(n.inputs[1],b)
+        return n.outputs[0]
+
+    def compare(self,key,op,a,b,kind="FLOAT"):
+        n=self.node(key,"FunctionNodeCompare",data_type=kind,operation=op)
+        socktype="NodeSocketInt" if kind=="INT" else "NodeSocketFloat"
+        self.put(socket(n.inputs,"A",kind=socktype),a);self.put(socket(n.inputs,"B",kind=socktype),b)
+        if op in ("EQUAL","NOT_EQUAL") and kind=="FLOAT":socket(n.inputs,"Epsilon").default_value=0.
+        return self.output(n,"Result")
+
+    def switch(self,key,kind,condition,no,yes):
+        n=self.node(key,"GeometryNodeSwitch",input_type=kind)
+        self.wire(n,**{"Switch":condition,"False":no,"True":yes})
+        return self.output(n,"Output")
+
+    def select_menu(self,key,menu,param):
+        n=self.node("Decode "+key,"GeometryNodeMenuSwitch",data_type="INT")
+        n.enum_items.clear()
+        for label in param.entries:n.enum_items.new(label)
+        self.put(socket(n.inputs,"Menu"),menu)
+        for idx,label in enumerate(param.entries):socket(n.inputs,label).default_value=idx
+        # The connected node defines the menu items. Never silently substitute an integer UI.
+        self.io[key].default_value=param.default
+        return self.output(n,"Output")
+
+    def xyz(self,key,v):
+        n=self.node(key,"ShaderNodeSeparateXYZ");self.put(n.inputs[0],v)
+        return tuple(socket(n.outputs,k) for k in ("X","Y","Z"))
+
+    def combine(self,key,x,y,z=0.):
+        n=self.node(key,"ShaderNodeCombineXYZ");self.wire(n,X=x,Y=y,Z=z)
+        return n.outputs[0]
+
+    def vector_math(self,key,op,a,b):
+        n=self.node(key,"ShaderNodeVectorMath",operation=op)
+        self.put(n.inputs[0],a);self.put(n.inputs[1],b)
+        return self.output(n,"Vector")
+
+    def set_position(self,key,mesh,pos):
+        n=self.node(key,"GeometryNodeSetPosition")
+        return self.output(self.wire(n,Geometry=mesh,Position=pos))
+
+    def join(self,key,*geometries):
+        n=self.node(key,"GeometryNodeJoinGeometry")
+        for v in geometries:self.put(socket(n.inputs,"Geometry"),v)
+        return self.output(n)
+
+    def delete(self,key,geo,domain,mode,selection):
+        n=self.node(key,"GeometryNodeDeleteGeometry",domain=domain,mode=mode)
+        return self.output(self.wire(n,Geometry=geo,Selection=selection))
+
+    def call(self,key,child,**values):
+        n=self.node(key,"GeometryNodeGroup");n.node_tree=child.tree
+        for k,v in values.items():self.put(socket(n.inputs,child.io[k].identifier,True),v)
+        return {k:socket(n.outputs,s.identifier,True) for k,s in child.io.items() if s.in_out=="OUTPUT"}
+
+    def finish(self):
+        # Topological columns; conservative initial spacing, not viewport-certified.
+        for key,n in self.nodes.items():
+            d=self.depth[key];r=self.counts.get(d,0);self.counts[d]=r+1
+            n.location=(d*250,-r*460);n.width=200
+            if n.bl_idname=="NodeGroupInput":n.hide=True
+        invalid=[(l.from_node.name,l.to_node.name) for l in self.tree.links if not l.is_valid]
+        if invalid:raise BuildError(f"{self.tree.name}: invalid logical links {invalid}")
+        if len(self.routes)!=len(self.tree.links):raise BuildError(f"{self.tree.name}: logical/physical mismatch")
+        return dict(stage=self.tree["Z_Bend_stage"],nodes=len(self.nodes),
+                    links=len(self.routes),layout="initial estimate; not viewport verified")
+
+
+def stage(bpy,name,inputs,outputs):
+    g=Graph(bpy,"Z-Bend | "+name,name)
+    for key,label,kind in inputs:g.interface(key,label,kind,field=(key=="mask"))
+    for key,label,kind in outputs:g.interface(key,label,kind,"OUTPUT")
+    i=g.inputs();o=g.outputs()
+    return g,{key:g.outs(i,key) for key,_,_ in inputs},o
+
+
+def build_selective(bpy):
+    """D02 candidate. Explicit separation of mesh from all other components."""
+    g,i,o=stage(bpy,"D02 Selective",(("geo","Geometry","GEO"),("mask","Selective","BOOL"),("realize","Realize Instances","BOOL")),
+                (("selected","Selected","GEO"),("bypass","Bypass","GEO"),("has_faces","Has selected faces","BOOL")))
+    real=g.node("Realize when requested","GeometryNodeRealizeInstances")
+    g.wire(real,Geometry=i["geo"])
+    src=g.switch("Optional Realize","GEOMETRY",i["realize"],i["geo"],g.output(real))
+    comp=g.node("Separate Components","GeometryNodeSeparateComponents");g.wire(comp,Geometry=src)
+    mesh=g.output(comp,"Mesh")
+    # Mesh with faces only: drop loose edges first (keep points), then loose points.
+    edge=g.node("Edge Face Count","GeometryNodeInputMeshEdgeNeighbors")
+    loose_edges=g.compare("Loose edges","EQUAL",g.output(edge,"Face Count"),0,"INT")
+    surface=g.delete("Remove loose edges from surface",mesh,"EDGE","EDGE_FACE",loose_edges)
+    vertex=g.node("Vertex Face Count","GeometryNodeInputMeshVertexNeighbors")
+    loose_points=g.compare("No adjacent faces","EQUAL",g.output(vertex,"Face Count"),0,"INT")
+    surface=g.delete("Remove loose vertices from surface",surface,"POINT","ALL",loose_points)
+    # Complement: native face deletion is the candidate for preserving loose geometry.
+    # Attached loose edges and isolated vertices MUST be confirmed by native fixtures.
+    loose=g.delete("Loose complement",mesh,"FACE","ALL",True)
+    split=g.node("Selective FACE","GeometryNodeSeparateGeometry",domain="FACE")
+    g.wire(split,Geometry=surface,Selection=i["mask"])
+    selected=g.output(split,"Selection")
+    size=g.node("Selected Face Count","GeometryNodeAttributeDomainSize",component="MESH")
+    g.wire(size,Geometry=selected)
+    has=g.compare("Has selected faces","GREATER_THAN",g.output(size,"Face Count"),0,"INT")
+    others=[s for s in comp.outputs if s.enabled and s.bl_idname=="NodeSocketGeometry" and s.name!="Mesh"]
+    joined=g.join("Join only bypass",g.output(split,"Inverted"),loose,*others)
+    # Exact all-False pass-through, including non-mesh and loose, without rejoining.
+    bypass=g.switch("Empty selection exact bypass","GEOMETRY",has,src,joined)
+    for key,value in (("selected",selected),("bypass",bypass),("has_faces",has)):g.put(g.ins(o,key),value)
+    return g
+
+
+def axis_coordinates(g,p,axis,inverse=False):
+    x,y,z=g.xyz("Read Position",p)
+    nx=g.math("Negative X","MULTIPLY",x,-1.)
+    ny=g.math("Negative Y","MULTIPLY",y,-1.)
+    nz=g.math("Negative Z","MULTIPLY",z,-1.)
+    v_y=g.combine("Y axis basis",ny if inverse else y,x if inverse else nx,z)
+    v_z=g.combine("Z axis basis",nz if inverse else z,y,x if inverse else nx)
+    is_y=g.compare("Axis Y","EQUAL",axis,1,"INT");is_z=g.compare("Axis Z","EQUAL",axis,2,"INT")
+    return g.switch("Axis Z choice","VECTOR",is_z,g.switch("Axis Y choice","VECTOR",is_y,p,v_y),v_z)
+
+
+def build_prepare(bpy):
+    """D03 canonical coordinate permutation, winding, actual/design/effective bounds."""
+    fields=(("geo","Selected","GEO"),("axis","Axis","INT"),("mx","Mirror X","BOOL"),("my","Mirror Y","BOOL"),("mz","Mirror Z","BOOL"),
+            ("custom","Custom Bounds","BOOL"),("min","Custom Min","VECTOR"),("max","Custom Max","VECTOR"))
+    g,i,o=stage(bpy,"D03 Prepare",fields,(("geo_out","Prepared Source","GEO"),("actual_min","Actual Min","VECTOR"),("actual_max","Actual Max","VECTOR"),
+                   ("design_min","Design Min","VECTOR"),("design_max","Design Max","VECTOR"),("eff_min","Effective Min","VECTOR"),("eff_max","Effective Max","VECTOR")))
+    p=g.output(g.node("Position","GeometryNodeInputPosition"),"Position")
+    m=[g.switch("Mirror "+k,"FLOAT",i[k],1.,-1.) for k in ("mx","my","mz")]
+    mirrored=g.vector_math("Mirror local coordinates","MULTIPLY",p,g.combine("Mirror factors",*m))
+    parity=g.boolean("Mirror parity XYZ","XOR",g.boolean("Mirror parity XY","XOR",i["mx"],i["my"]),i["mz"])
+    pos=axis_coordinates(g,mirrored,i["axis"])
+    oriented=g.set_position("To working coordinates",i["geo"],pos)
+    flip=g.node("Correct mirrored winding","GeometryNodeFlipFaces");g.wire(flip,Mesh=oriented,Selection=parity)
+    prepared=g.output(flip,"Mesh")
+    b=g.node("Actual selected bounds","GeometryNodeBoundBox");g.wire(b,Geometry=prepared)
+    amin,amax=g.output(b,"Min"),g.output(b,"Max")
+    mn=g.xyz("Custom lower input",i["min"]);mx=g.xyz("Custom upper input",i["max"])
+    ordered_min=g.combine("Order lower",*[g.math(f"Order lower {k}","MINIMUM",a,c) for k,a,c in zip("XYZ",mn,mx)])
+    ordered_max=g.combine("Order upper",*[g.math(f"Order upper {k}","MAXIMUM",a,c) for k,a,c in zip("XYZ",mn,mx)])
+    dmin=g.switch("Design lower","VECTOR",i["custom"],amin,ordered_min)
+    dmax=g.switch("Design upper","VECTOR",i["custom"],amax,ordered_max)
+    d0=g.xyz("Design lower components",dmin);d1=g.xyz("Design upper components",dmax)
+    lo=[];hi=[]
+    for k,a,c in zip("XYZ",d0,d1):
+        zero=g.compare("Zero span "+k,"EQUAL",a,c)
+        lo.append(g.switch("Effective lower "+k,"FLOAT",zero,a,g.math("Pad lower "+k,"SUBTRACT",a,MIN_ZERO_SPAN/2)))
+        hi.append(g.switch("Effective upper "+k,"FLOAT",zero,c,g.math("Pad upper "+k,"ADD",c,MIN_ZERO_SPAN/2)))
+    for k,v in dict(geo_out=prepared,actual_min=amin,actual_max=amax,design_min=dmin,design_max=dmax,
+                    eff_min=g.combine("Effective Min",*lo),eff_max=g.combine("Effective Max",*hi)).items():g.put(g.ins(o,k),v)
+    return g
+
+
+def decode_pair(g,key,value,inherit):
+    a,b,_=g.xyz("Read "+key,value)
+    a=g.math(key+" nonnegative first","MAXIMUM",a,0.)
+    b=g.math(key+" nonnegative second","MAXIMUM",b,0.)
+    if inherit:b=g.switch(key+" second inherits","FLOAT",g.compare(key+" second zero","EQUAL",b,0.),b,a)
+    return a,b
+
+
+def build_seed(bpy):
+    """D04 initial five-point guide, not the Bent Guide/bevel result."""
+    g,i,o=stage(bpy,"D04 Five Point Seed",(("l0","Length Before","DIST"),("l1","Length After","DIST"),
+            ("s0","Setback Before","DIST"),("s1","Setback After","DIST"),("angle","Angle","ANGLE")),(("seed","Seed","GEO"),))
+    c=i["l0"]
+    ct=g.math("Cos Angle","COSINE",i["angle"]);st=g.math("Sin Angle","SINE",i["angle"])
+    positions=[(0.,0.,0.),g.combine("Bend Start",g.math("Corner minus setback","SUBTRACT",c,i["s0"]),0.),
+               g.combine("Virtual Corner",c,0.)]
+    for suffix,d in (("Bend End",i["s1"]),("Guide End",i["l1"])):
+        positions.append(g.combine(suffix,g.math(suffix+" X","ADD",c,g.math(suffix+" dx","MULTIPLY",ct,d)),
+                                    g.math(suffix+" Y","MULTIPLY",st,d)))
+    line=g.node("Five ordered vertices","GeometryNodeMeshLine")
+    g.wire(line,Count=5)
+    index=g.output(g.node("Seed Index","GeometryNodeInputIndex"),"Index")
+    pos=positions[0]
+    for j,v in enumerate(positions[1:],1):
+        pos=g.switch("Seed position "+str(j),"VECTOR",g.compare("Index "+str(j),"EQUAL",index,j,"INT"),pos,v)
+    g.put(g.ins(o,"seed"),g.set_position("Set five guide positions",g.output(line,"Mesh"),pos))
+    return g
+
+
+def store_face(g,key,geom,name,value):
+    n=g.node(key,"GeometryNodeStoreNamedAttribute",data_type="INT",domain="FACE")
+    return g.output(g.wire(n,Geometry=geom,Name=name,Value=value))
+
+
+def build_axis_cut(bpy):
+    """D08 primitive: ONE original island, ONE plane X=cut; not full Slicer.
+    No rotation: coordinate permutation makes cutter X exactly equal to CutX.
+    Caller must supply island isolation and a validated cut plan.
+    """
+    g,i,o=stage(bpy,"D08 Single Island X Cut",(("geo","Island","GEO"),("x","Cut X","DIST")),(("cut","Cut mesh","GEO"),))
+    mark="Z_Bend_CutterOrigin"
+    source=store_face(g,"Mark source faces",i["geo"],mark,1)
+    b=g.node("Island bounds","GeometryNodeBoundBox");g.wire(b,Geometry=source)
+    _,y0,z0=g.xyz("Lower bound",g.output(b,"Min"));_,y1,z1=g.xyz("Upper bound",g.output(b,"Max"))
+    sy=g.math("Y span","SUBTRACT",y1,y0);sz=g.math("Z span","SUBTRACT",z1,z0)
+    cy=g.math("Y center","ADD",y0,g.math("Y halfspan","MULTIPLY",sy,.5))
+    cz=g.math("Z center","ADD",z0,g.math("Z halfspan","MULTIPLY",sz,.5))
+    # Conservative enclosing triangle: inradius R/2. Half diagonal <= (sy+sz)/2.
+    pad=g.math("Padding min 0.01","MAXIMUM",.01,g.math("Padding 2 percent","MULTIPLY",.02,g.math("Max span","MAXIMUM",sy,sz)))
+    radius=g.math("Covering triangle radius","ADD",g.math("Span sum","ADD",sy,sz),g.math("Double padding","MULTIPLY",pad,2.))
+    circ=g.node("Triangle from Mesh Circle","GeometryNodeMeshCircle",fill_type="NGON")
+    g.wire(circ,Vertices=3,Radius=radius)
+    p=g.output(g.node("Circle local position","GeometryNodeInputPosition"),"Position")
+    u,v,_=g.xyz("Circle XY",p)
+    xyz=g.combine("Exact X plane",i["x"],g.math("Center cutter Y","ADD",u,cy),g.math("Center cutter Z","ADD",v,cz))
+    cutter=store_face(g,"Mark cutter faces",g.set_position("Place triangle",g.output(circ,"Mesh"),xyz),mark,2)
+    result=[]
+    for op in ("DIFFERENCE","INTERSECT"):
+        n=g.node("FLOAT "+op,"GeometryNodeMeshBoolean",operation=op,solver="FLOAT")
+        # 5.3 Difference has Mesh 1/2; Intersect may use a single multi-input.
+        inputs=[s for s in n.inputs if s.enabled and s.bl_idname=="NodeSocketGeometry"]
+        if op=="INTERSECT" and len(inputs)==1 and inputs[0].is_multi_input:
+            g.put(inputs[0],source);g.put(inputs[0],cutter)
+        else:
+            g.wire(n,Mesh_1=source,Mesh_2=cutter)
+        a=g.node(op+" Provenance","GeometryNodeInputNamedAttribute",data_type="INT");g.wire(a,Name=mark)
+        is_cutter=g.compare(op+" Cutter marker","EQUAL",g.output(a,"Attribute"),2,"INT")
+        result.append(g.delete(op+" Remove cutter faces",g.output(n,"Mesh"),"FACE","ALL",is_cutter))
+    j=g.join("Join both FLOAT partitions",*result)
+    pos=g.output(g.node("Cut mesh position","GeometryNodeInputPosition"),"Position")
+    x,_,_=g.xyz("Cut mesh X",pos)
+    dist=g.math("Distance to current plane","ABSOLUTE",g.math("X minus CutX","SUBTRACT",x,i["x"]))
+    on=g.compare("Only current plane","LESS_EQUAL",dist,EPS_MERGE)
+    merge=g.node("R26 Plane Local Merge","GeometryNodeMergeByDistance")
+    # Verified via Blender 5.3.0 CI run 45887974728: Mode is a MENU INPUT.
+    # Do not use node.mode and do not change the solver or EPS.
+    g.wire(merge,Geometry=j,Selection=on,Distance=EPS_MERGE)
+    mode=socket(merge.inputs,"Mode")
+    for value in ("ALL","All"):
+        try:
+            mode.default_value=value
+            if mode.default_value==value:break
+        except (TypeError,ValueError):continue
+    else:raise BuildError("Merge by Distance: required Mode=All unavailable")
+    g.put(g.ins(o,"cut"),g.output(merge))
+    return g
+
+
+def generate(obj=None):
+    """Build a NEW independent disabled modifier. Returns (modifier, report).
+    No data mutation before target check. Preserves incomplete graphs for diagnosis.
+    """
+    import bpy
+    require_target(bpy)
+    if obj is None:obj=bpy.context.view_layer.objects.active
+    if obj is None or obj.type!="MESH":raise BuildError("Active mesh object required")
+    t=time.monotonic();groups=[];report={"checkpoint":CHECKPOINT,"version":list(bpy.app.version),
+        "status":"INCOMPLETE","manual_qa_ready":False,"open":INCOMPLETE,"stages":[],"errors":[]}
+    mod=obj.modifiers.new("Z-Bend [INTERNAL - INCOMPLETE]","NODES")
+    mod.show_viewport=False;mod.show_render=False
+    try:
+        root=Graph(bpy,"Z-Bend | INTERNAL G3-01","ROOT")
+        groups.append(root);mod.node_group=root.tree
+        root.tree.description="INCOMPLETE; not for user testing. Reserved attributes Z_Bend_*. Preview replaces Result (Render/Apply)."
+        root.interface("geo","Geometry","GEO")
+        for p in PARAMS:
+            # Create panels lazily so Geometry and Selective precede all panels.
+            if p.panel and p.panel not in root.counts:
+                panel=root.tree.interface.new_panel(name=p.panel,default_closed=dict(PANELS)[p.panel])
+                root.counts[p.panel]=panel
+            panel=root.counts.get(p.panel)
+            root.interface(p.key,p.label,p.kind,default=p.default,panel=panel,limits=p.limits,description=p.description,field=p.key=="selective")
+        root.counts.clear()
+        root.interface("result","Geometry","GEO","OUTPUT")
+        i=root.inputs();o=root.outputs()
+        raw={p.key:root.outs(i,p.key) for p in PARAMS}
+        values={k:(root.select_menu(k,v,BY_KEY[k]) if BY_KEY[k].kind=="MENU" else v) for k,v in raw.items()}
+        pairs={k:decode_pair(root,k,values[k],k in INHERITED) for k in sorted(INHERITED|INDEPENDENT)}
+        sel=build_selective(bpy);groups.append(sel)
+        split=root.call("D02 Selective",sel,geo=root.outs(i,"geo"),mask=values["selective"],realize=values["realize"])
+        prep=build_prepare(bpy);groups.append(prep)
+        prepared=root.call("D03 Prepare",prep,geo=split["selected"],axis=values["axis"],mx=values["mirror_x"],my=values["mirror_y"],mz=values["mirror_z"],
+                           custom=root.compare("Use Custom Bounds","EQUAL",values["bounds_mode"],1,"INT"),min=values["bounds_min"],max=values["bounds_max"])
+        pair=pairs["setback"]; lengths=pairs["length"]
+        # R22. Equal request => symmetric clamp to both available lengths.
+        same=root.compare("Equal requested setbacks","EQUAL",pair[0],pair[1])
+        both=root.math("Symmetric setback","MINIMUM",pair[0],root.math("Shortest length","MINIMUM",*lengths))
+        setbacks=tuple(root.switch(f"Effective setback {j}","FLOAT",same,root.math(f"Independent setback {j}","MINIMUM",a,b),both)
+                       for j,(a,b) in enumerate(zip(pair,lengths)))
+        # D04's seed is the exact five-point construction for Setback mode;
+        # Size Mode conversion/clamping/Bevel/ordering are not yet implemented.
+        # Isolated candidate groups, deliberately not connected to Result.
+        seed=build_seed(bpy);groups.append(seed)
+        cut=build_axis_cut(bpy);groups.append(cut)
+        # Keep genuine intermediate groups attached for internal evaluation.
+        root.call("D04 Seed candidate",seed,l0=pairs["length"][0],l1=pairs["length"][1],s0=setbacks[0],s1=setbacks[1],angle=values["angle"])
+        # D08 is not routed until D06/D07/island isolation exist.
+        holder=root.node("D08 isolated primitive - NOT ROUTED","GeometryNodeGroup");holder.node_tree=cut.tree
+        warning=root.node("INCOMPLETE - selected branch unavailable","GeometryNodeWarning")
+        root.wire(warning,Show=True,Message="Z-Bend internal checkpoint: deformation not implemented. Result contains bypass only; do not enable on production geometry.")
+        # No silent raw mesh fallback. Genuine all-False/bypass only (R02/R17).
+        root.put(root.ins(o,"result"),split["bypass"])
+        root.tree["Z_Bend_public_socket_ids"]=json.dumps({p.key:root.io[p.key].identifier for p in PARAMS},sort_keys=True)
+        for g in groups:report["stages"].append(g.finish())
+        report["build_graph"]="ASSEMBLED_UNVERIFIED"
+    except Exception as exc:
+        report["status"]="BUILD_ERROR";report["errors"].append(f"{type(exc).__name__}: {exc}")
+    report["elapsed_seconds"]=time.monotonic()-t
+    if mod.node_group is not None:mod.node_group["Z_Bend_BuildReport"]=json.dumps(report,ensure_ascii=False,allow_nan=False)
+    print("ZB_BUILD_REPORT "+json.dumps(report,ensure_ascii=False,allow_nan=False),flush=True)
+    return mod,report
+
+
+if __name__=="__main__":
+    generate()

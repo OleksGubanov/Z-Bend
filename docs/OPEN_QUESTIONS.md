@@ -227,3 +227,6 @@ Isolated P01–P06 probe scope authorized by reply «продолжай» follow
 
 ## Blender 5.3 / gate (26.11.2026)
 Process rule directly stated by author, no questionnaire question: native exclusively 5.3.x; manual QA only after all mandatory automatic checks pass. Target environment still blocked (403 download; not run), 12 host-only gate checks pass. [Gate and handoff](BLENDER_53_TEST_GATE.md). P01–P06, represented Mapping M04/M05, V01–V16 remain; no new product question, no generator authorization.
+
+## G3-01 (26.11.2026) — начало реализации
+Автор прямо разрешил написать generator; продуктовые R01–R29 неизменны. [G3-01](IMPLEMENTATION_01.md): root + D01–D03 candidates + D04 seed + isolated D08 single X cut; incomplete/disabled, no user test. Target QA branch 24 PASS / 3 FAIL scale100 rotation / 3 INCOMPLETE, build 02f0899d78e3; no full native acceptance. G3 fixtures now executable in CI; 18/18 host-only tests. Still open D04 full, D05–D13 integration, M10/M11, all V01–V16. This supersedes historical design-only restriction.
