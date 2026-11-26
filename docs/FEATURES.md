@@ -159,3 +159,7 @@ Finalized Flat Guide — единственный источник коорди�
 - Finish: 107 A, cleanup выбранного Result/Preview перед Join/Group Output, bypass неизменен.
 - Snap 96/104 О, автор запросил схему. 92 опциональность сохраняется, default не утвержден.
 - 108–110 A с авторскими уточнениями: typed canonical Bundles, semantic group/frame, именованные/цветовые nodes, per-output routing registry, локальные Group Input, collapse + repack, встроенный mini-orchestrator, Info report и сохранение диагностического modifier при ошибке. [GN_LAYOUT](GN_LAYOUT.md).
+
+## Уточнения R19
+- F31/F33–F35: 96/104 A, Snap Priority Proportions (default)/Distance; равная суммарная ошибка Distance — приоритет длинного плеча, при равенстве плеч Proportions. M05 точные допуски.
+- F57: адаптивная семантическая декомпозиция, N/L только метрики; oversized Frame → Group + внутренние смысловые Frames/Groups; GN_LAYOUT. Интерфейсный проект SOCKET_MANIFEST, раунд 23 не утвержден.
