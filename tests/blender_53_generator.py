@@ -48,7 +48,7 @@ def evaluate(obj,child,output,**values):
                         edges=[tuple(e.vertices) for e in out.edges],
                         area=sum(f.area for f in out.polygons),
                         attrs={name:[a.value for a in out.attributes[name].data]
-                               for name in ("Z_Bend_Station","Z_Bend_Role","Z_Bend_S")
+                               for name in ("Z_Bend_Station","Z_Bend_Role","Z_Bend_S","Z_Bend_Tags")
                                if name in out.attributes})
         finally:ev.to_mesh_clear()
     finally:obj.modifiers.remove(mod)
@@ -474,10 +474,134 @@ def general_guides():
     return dict(native_cases=len(trials),max_position_error=max_pos,max_relative_spread=max_spread)
 
 
+def unified_fixture():
+    fields=(("l0","Before length","DIST"),("l1","After length","DIST"),("s0","Before","DIST"),("s1","After","DIST"),
+        ("angle","Angle","ANGLE"),("profile","Profile","FLOAT"),("segments","Segments","INT"))
+    h,i,o=z.stage(bpy,"Unified guide fixture",fields,(("bent","Bent","GEO"),("flat","Flat","GEO"),("state","State","GEO")))
+    seed=z.build_seed(bpy);bevel=z.build_bent_guide(bpy);p=z.build_profile_field(bpy);d=z.build_profile_delta(bpy);pcr=z.build_pcr(bpy)
+    solver=z.build_equal_chord(bpy,p,pcr,d);general=z.build_general_guide(bpy,seed,bevel,p,solver)
+    special=z.build_special_guide(bpy,seed,bevel);pair=z.build_station_pair(bpy);unified=z.build_guide_pair_candidate(bpy,general,special,pair)
+    r=h.call("Unified candidate",unified,**i)
+    point=h.node("State point","GeometryNodeMeshLine",mode="OFFSET");h.wire(point,Count=1)
+    state=h.set_position("Expose state",h.output(point,"Mesh"),h.combine("Valid and length",r["valid"],r["length"]))
+    for k,v in (("bent",r["bent"]),("flat",r["flat"]),("state",state)):h.put(h.ins(o,k),v)
+    for g in (seed,bevel,p,d,pcr,solver,general,special,pair,unified,h):g.finish()
+    return h
+
+
+def tagged_oracle(a,p,N,L0,L1,s0,s1):
+    """Construct expected ordered path by independent complex arithmetic.
+    Exhaustive sharp split ranking, never uses generator's floor/ceil logic.
+    None = explicitly undefined or still-unresolved exact case.
+    """
+    theta=math.radians(a);C=complex(L0,0)
+    tangent=complex(-1,0) if abs(a)==180 else complex(math.cos(theta),math.sin(theta))
+    A=C-s0;B=C+s1*tangent;E=C+L1*tangent
+    if a==0:
+        A=B=C
+        qs=[C]*(N+1);corner=0
+    elif s0==s1==0:
+        qs=[C]*(N+1);corner=0
+    elif N==1 or s0==0 or s1==0:
+        qs=[A+(B-A)*j/N for j in range(N+1)];corner=(0 if s0==0 else N if s1==0 else -1)
+    elif abs(a)==180 and s0==s1 and p<0:
+        return None
+    elif abs(p)==1:
+        from fractions import Fraction
+        x,y=Fraction(str(s0)),Fraction(str(s1))
+        k=min(range(1,N),key=lambda k:(abs(x/k-y/(N-k)),k))
+        qs=[A+(C-A)*j/k for j in range(k+1)]+[C+(B-C)*j/(N-k) for j in range(1,N-k+1)]
+        if p<0:
+            ab=B-A;qs=[2*(A+ab*((q-A)*ab.conjugate()).real/abs(ab)**2)-q for q in qs]
+        corner=k
+    elif abs(a)==180:
+        if abs(p)>.5:return None
+        qs=[A+(B-A)*j/N for j in range(N+1)];corner=-1
+    else:
+        u=solve_oracle(theta,p,s0,s1,N)
+        qs=[C+profile_oracle(theta,p,s0,s1,v) for v in u];corner=-1
+    pts=[0j]+qs+[E];tags=[1]+[2]+[0]*(N-1)+[4,8]
+    if corner>=0:tags[corner+1]|=16
+    result=[]
+    for q,t in zip(pts,tags):
+        if result and abs(q-result[-1][0])<1e-12:
+            result[-1]=(result[-1][0],result[-1][1]|t)
+        else:result.append((q,t))
+    if len(result)<2:return None
+    return result
+
+
+def unified_guides():
+    h=unified_fixture();obj=mesh("Unified guide test",[(0,0,0)])
+    # sharp asymmetry, odd N and sign; full shoulder(s); zero setback(s);
+    # zero angle; exact signed 180 and overlapping non-adjacent stations.
+    trials=[
+        (90,1.,8,1.5,2.,.5,.3),(-90,-1.,8,1.5,2.,.5,.3),
+        (90,1.,5,1.5,1.5,.5,.5),(90,-1.,5,1.5,1.5,.5,.5),
+        (60,1.,2,1.5,2.,.4,.8),(60,-1.,1,1.5,2.,.4,.8),
+        (90,.5,8,.5,1.5,.5,.5),(90,-.75,8,1.5,.3,.5,.3),
+        (120,.2,5,.7,.35,.7,.35),(90,1.,8,.5,.3,.5,.3),
+        (90,.5,8,1.5,2.,0.,.5),(-90,-.9,5,1.5,2.,.5,0.),
+        (90,.5,8,1.5,2.,0.,0.),(90,-1.,5,0.,1.5,0.,.5),
+        (90,.4,6,1.5,0.,.5,0.),(90,0.,1,0.,2.,0.,0.),
+        (0,.5,8,1.5,2.,.5,.7),(0,-1.,7,0.,2.,0.,.5),
+        (0,.5,8,0.,0.,0.,0.),
+        (180,.5,8,1.5,1.5,.5,.5),(-180,.5,8,1.5,1.5,.5,.5),
+        (180,.25,5,1.5,2.,.4,.8),(-180,-.5,6,1.5,2.,.4,.8),
+        (180,1.,8,1.5,1.5,.5,.5),(-180,1.,5,1.5,2.,.4,.8),
+        (180,-1.,3,1.5,2.,.4,.8),(180,-1.,8,1.5,1.5,.5,.5),
+        (-180,-.5,8,1.5,1.5,.5,.5),(180,.75,8,1.5,2.,.5,.7),
+        (-180,-1.,1,1.5,1.5,.5,.5),(180,.5,8,.5,.5,.5,.5),
+        (180,1.,8,.5,.5,.5,.5),(-180,.5,8,1.5,2.,0.,.5)]
+    failures=[];maxerr=0.;blocked=0;overlaps=0
+    for trial in trials:
+        a,p,N,L0,L1,s0,s1=trial
+        options=dict(l0=L0,l1=L1,s0=s0,s1=s1,angle=math.radians(a),profile=p,segments=N)
+        b=evaluate(obj,h,"bent",**options);f=evaluate(obj,h,"flat",**options);state=evaluate(obj,h,"state",**options)["verts"]
+        expected=tagged_oracle(*trial)
+        try:
+            if expected is None:
+                assert len(state)==1 and state[0][0]==0. and not b["verts"] and not f["verts"],(state,b,f)
+                blocked+=1
+            else:
+                assert len(state)==1 and state[0][0]==1.,state
+                M=len(expected)
+                assert len(b["verts"])==M and len(f["verts"])==M,(M,b,f)
+                assert not b["faces"] and not f["faces"],(b,f)
+                for out in (b,f):
+                    ids=out["attrs"]["Z_Bend_Station"]
+                    assert sorted(ids)==list(range(M)),ids
+                    assert {tuple(sorted((ids[a],ids[b]))) for a,b in out["edges"]}=={(j,j+1) for j in range(M-1)},out
+                ids=b["attrs"]["Z_Bend_Station"];order=sorted(range(M),key=ids.__getitem__)
+                fids=f["attrs"]["Z_Bend_Station"];fo=sorted(range(M),key=fids.__getitem__)
+                pts=[b["verts"][j] for j in order]
+                tags=[b["attrs"]["Z_Bend_Tags"][j] for j in order]
+                ft=[f["attrs"]["Z_Bend_Tags"][j] for j in fo]
+                assert tags==[t for _,t in expected]==ft,(tags,ft,expected)
+                e=max(math.dist(v,(q.real,q.imag,0.)) for v,(q,t) in zip(pts,expected));maxerr=max(maxerr,e)
+                assert e<2e-5,(e,pts,expected)
+                if abs(a)==180:assert all(v[1]==0. and v[2]==0. for v in pts),pts
+                ss=[0.]
+                for v,w in zip(pts,pts[1:]):
+                    d=math.dist(v,w);assert d>0.,pts;ss.append(ss[-1]+d)
+                assert abs(state[0][1]-ss[-1])<2e-5,(state,ss)
+                assert max(abs(b["attrs"]["Z_Bend_S"][j]-ss[k]) for k,j in enumerate(order))<2e-5
+                assert max(abs(f["attrs"]["Z_Bend_S"][j]-ss[k]) for k,j in enumerate(fo))<2e-5
+                assert max(math.dist(f["verts"][j],(ss[k],0.,0.)) for k,j in enumerate(fo))<2e-5
+                if any(math.dist(pts[j],pts[k])<1e-7 for j in range(M) for k in range(j+2,M)):overlaps+=1
+            print("ZB_UNIFIED_TRIAL "+json.dumps(dict(trial=trial,status="PASS",blocked=expected is None,points=len(b["verts"])),allow_nan=False),flush=True)
+        except (AssertionError,KeyError) as exc:
+            failures.append(dict(trial=trial,reason=str(exc),state=state,bent=b,flat=f))
+            print("ZB_UNIFIED_TRIAL "+json.dumps(dict(status="FAIL",**failures[-1]),allow_nan=False),flush=True)
+    assert not failures,[(f["trial"],f["reason"]) for f in failures]
+    assert overlaps>=4,overlaps
+    return dict(native_cases=len(trials),expected_blocked=blocked,overlapping_paths=overlaps,max_position_error=maxerr)
+
+
 for case,fn in [("G01_public_build",public_build),("G02_selective",selective),("G03_axis_mirror",prepare),
-                ("G04_five_point_seed",five_point_seed),("G01_size_modes",size_modes),("G04_G05_guide_pair",guides),("G04_scope_guard",guide_scope),("G08_single_plane_cut",single_plane_cut),("G04_profile_field",profile_field),("G04_chord_field",chord_field),("G04_PCR",pcr_fixture),("G04_general_guide",general_guides)]:
+                ("G04_five_point_seed",five_point_seed),("G01_size_modes",size_modes),("G04_G05_guide_pair",guides),("G04_scope_guard",guide_scope),("G08_single_plane_cut",single_plane_cut),("G04_profile_field",profile_field),("G04_chord_field",chord_field),("G04_PCR",pcr_fixture),("G04_general_guide",general_guides),("G04_G05_unified_guide",unified_guides)]:
     run(case,fn)
-report=dict(schema=1,suite="ZB_GENERATOR_CHECKPOINT_03",version=list(bpy.app.version),
+report=dict(schema=1,suite="ZB_GENERATOR_CHECKPOINT_04",version=list(bpy.app.version),
             build_hash=bpy.app.build_hash.decode() if isinstance(bpy.app.build_hash,bytes) else bpy.app.build_hash,
             source_sha256=sha256((ROOT/"z_bend.py").read_bytes()).hexdigest(),
             fixtures_sha256=sha256(Path(__file__).read_bytes()).hexdigest(),

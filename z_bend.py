@@ -13,7 +13,7 @@ from math import pi
 import json
 import time
 
-CHECKPOINT = "G3-03"
+CHECKPOINT = "G3-04"
 EPS_MERGE = 1e-6
 EPS_GUIDE = 1e-5
 MIN_ZERO_SPAN = 1e-4
@@ -1006,8 +1006,8 @@ def build_general_guide(bpy,seed,bent,profile,solver):
         g.compare("Non-sharp profile","LESS_THAN",p,1.),g.compare("At least one segment","GREATER_EQUAL",N,1,"INT"),
         g.compare("Positive before setback","GREATER_THAN",i["s0"],EPS_GUIDE),
         g.compare("Positive after setback","GREATER_THAN",i["s1"],EPS_GUIDE),
-        g.compare("Positive before shoulder","GREATER_THAN",g.math("Before shoulder","SUBTRACT",i["l0"],i["s0"]),EPS_GUIDE),
-        g.compare("Positive after shoulder","GREATER_THAN",g.math("After shoulder","SUBTRACT",i["l1"],i["s1"]),EPS_GUIDE))
+        g.compare("Nonnegative before shoulder","GREATER_EQUAL",g.math("Before shoulder","SUBTRACT",i["l0"],i["s0"]),0.),
+        g.compare("Nonnegative after shoulder","GREATER_EQUAL",g.math("After shoulder","SUBTRACT",i["l1"],i["s1"]),0.))
     # One canonical Bevel input for all regular profiles; geometry retains
     # the proven five-point central vertex Bevel, connectivity and station IDs.
     s=g.call("Canonical five-point seed",seed,l0=2.,l1=2.,s0=1.,s1=1.,angle=pi/2)
@@ -1051,6 +1051,229 @@ def build_general_guide(bpy,seed,bent,profile,solver):
     g.put(g.ins(o,"candidate"),candidate)
     g.put(g.ins(o,"curve"),empty_when(g,"Only converged regular guide",valid,candidate))
     g.put(g.ins(o,"supported"),supported);g.put(g.ins(o,"valid"),valid);g.put(g.ins(o,"spread"),result["spread"])
+    return g
+
+
+# G3-04 isolated guide representation. Tags are independent bit flags, not
+# mutually exclusive roles; two boundaries may occupy the same station.
+TAG_START=1
+TAG_A=2
+TAG_B=4
+TAG_END=8
+TAG_CORNER=16
+GUIDE_TAG="Z_Bend_Tags"
+
+
+def exact_tangent(g,key,angle):
+    halfturn=g.compare(key+" exact halfturn","EQUAL",g.math(key+" abs","ABSOLUTE",angle),pi)
+    x=g.switch(key+" canonical X","FLOAT",halfturn,g.math(key+" cosine","COSINE",angle),-1.)
+    y=g.switch(key+" canonical Y","FLOAT",halfturn,g.math(key+" sine","SINE",angle),0.)
+    return g.combine(key+" tangent",x,y),halfturn
+
+
+def build_special_guide(bpy,seed,bent):
+    """Exact sharp, straight, zero setback and defined collinear halfturn.
+    Canonical native Bevel supplies the ordered topology. No solver fallback.
+    """
+    fields=(("l0","Length Before","DIST"),("l1","Length After","DIST"),("s0","Effective Before","DIST"),
+            ("s1","Effective After","DIST"),("angle","Angle","ANGLE"),("profile","Profile","FLOAT"),("segments","Segments","INT"))
+    g,i,o=stage(bpy,"D04 Exact profile cases",fields,
+        (("curve","Ordered raw guide","GEO"),("supported","Exact case","BOOL"),("valid","Defined case","BOOL"),
+         ("collapse","Collapsed bend","BOOL"),("corner_idx","Sharp corner index","INT")))
+    s0,s1,N=i["s0"],i["s1"],i["segments"]
+    theta=i["angle"];p=g.math("Magnitude","ABSOLUTE",i["profile"])
+    tangent,halfturn=exact_tangent(g,"End",theta)
+    zero=g.compare("Zero angle","EQUAL",theta,0.)
+    z0=g.compare("Zero before setback","EQUAL",s0,0.)
+    z1=g.compare("Zero after setback","EQUAL",s1,0.)
+    either_zero=g.boolean("Degenerate setback","OR",z0,z1)
+    both_zero=g.boolean("Both setbacks zero","AND",z0,z1)
+    n1=g.compare("One segment","EQUAL",N,1,"INT")
+    sharp=g.compare("Exact sharp profile","EQUAL",p,1.)
+    low=g.compare("Halfturn monotone profile","LESS_EQUAL",p,.5)
+    equal=g.compare("Same setbacks","EQUAL",s0,s1)
+    negative=g.compare("Negative requested","LESS_THAN",i["profile"],0.)
+    nonflat=g.compare("Nonflat requested","GREATER_THAN",p,0.)
+    angle_ok=g.compare("Angle inside inclusive range","LESS_EQUAL",g.math("Abs angle","ABSOLUTE",theta),pi)
+    request_valid=and_all(g,"Input domain",angle_ok,g.compare("Profile inside range","LESS_EQUAL",p,1.),
+        g.compare("Positive resolution","GREATER_EQUAL",N,1,"INT"),
+        g.compare("Before nonnegative","GREATER_EQUAL",s0,0.),g.compare("After nonnegative","GREATER_EQUAL",s1,0.),
+        g.compare("Before fits length","LESS_EQUAL",s0,i["l0"]),g.compare("After fits length","LESS_EQUAL",s1,i["l1"]))
+    special=g.boolean("Straight or zero setback","OR",zero,either_zero)
+    special=g.boolean("Or sharp","OR",special,sharp)
+    special=g.boolean("Or one chord","OR",special,n1)
+    special=g.boolean("Or exact halfturn","OR",special,halfturn)
+    supported=and_all(g,"Exact supported",request_valid,special)
+    # Only exact halfturn intermediate >.5 and <1 has unresolved retracing
+    # equal-chord discretization. Do not substitute chord or uniform u.
+    unresolved=and_all(g,"Unresolved halfturn intermediate",halfturn,
+        g.boolean("Not monotone or sharp","NOT",g.boolean("Monotone or sharp","OR",low,sharp)),
+        g.boolean("Not single chord","NOT",n1),g.boolean("Both setbacks positive","NOT",either_zero))
+    undefined=and_all(g,"Undefined negative reflection",halfturn,equal,negative,nonflat,
+        g.boolean("More than one segment","NOT",n1),g.boolean("Nondegenerate setbacks","NOT",either_zero))
+    defined=and_all(g,"Defined exact branch",supported,g.boolean("No unresolved case","NOT",unresolved),
+        g.boolean("No undefined reflection","NOT",undefined))
+    # Positive collinear monotone halfturn uses evenly spaced X between A/B
+    # because the continuous curve is monotone on that segment. A==B collapses.
+    use_sharp=and_all(g,"Use two-leg sharp",sharp,g.boolean("Not one chord","NOT",n1),
+        g.boolean("Nonzero angle","NOT",zero),g.boolean("Both setbacks positive for two-leg","NOT",either_zero))
+    collapse=g.boolean("Straight or both zero","OR",zero,both_zero)
+    half_collapse=and_all(g,"Exact collapsed halfturn chord",halfturn,equal,g.boolean("Not two-leg sharp","NOT",use_sharp))
+    collapse=g.boolean("Collapsed bend","OR",collapse,half_collapse)
+    # Candidate subdivision counts for ±1: minimize |s0/k - s1/(N-k)|.
+    # Test only adjacent integers around continuous minimizer. Exact ties
+    # choose lower k. This does not claim discrete mirror symmetry for odd N.
+    scale=g.math("Normalize sharp allocation","MAXIMUM",s0,s1)
+    safe_scale=g.switch("Safe scale","FLOAT",g.compare("Positive scale","GREATER_THAN",scale,0.),1.,scale)
+    a=g.math("Normalized before","DIVIDE",s0,safe_scale);b=g.math("Normalized after","DIVIDE",s1,safe_scale)
+    ab=g.math("Sum normalized spans","ADD",a,b)
+    safe_ab=g.switch("Safe span sum","FLOAT",g.compare("Nonzero spans","GREATER_THAN",ab,0.),1.,ab)
+    kstar=g.math("Continuous best split","MULTIPLY",N,g.math("Before share","DIVIDE",a,safe_ab))
+    maxk=g.math("Maximum positive before count","MAXIMUM",g.math("N minus one","SUBTRACT",N,1.),1.)
+    def clamp_k(key,k):return g.math(key+" high","MINIMUM",g.math(key+" low","MAXIMUM",k,1.),maxk)
+    k0=clamp_k("Floor",g.math("Floor split","FLOOR",kstar))
+    k1=clamp_k("Ceil",g.math("Ceil split","CEIL",kstar))
+    def cost(key,k):
+        m=g.math(key+" after positive divisor","MAXIMUM",g.math(key+" after segment count","SUBTRACT",N,k),1.)
+        return g.math(key+" absolute imbalance","ABSOLUTE",g.math(key+" imbalance","SUBTRACT",
+            g.math(key+" mean before","DIVIDE",a,k),g.math(key+" mean after","DIVIDE",b,m)))
+    k=g.switch("Minimum sharp chord imbalance","FLOAT",g.compare("Upper strictly better","LESS_THAN",cost("Upper",k1),cost("Lower",k0)),k0,k1)
+    # For a zero setback the unique virtual corner is A or B. For both
+    # zero / straight it coincides with the collapsed bend station.
+    corner_idx=g.switch("No interior sharp corner","INT",use_sharp,-1,g.math("Sharp corner index","ADD",k,1.))
+    corner_idx=g.switch("Before zero corner","INT",z0,corner_idx,1)
+    corner_idx=g.switch("After zero corner","INT",z1,corner_idx,g.math("B corner index","ADD",N,1.))
+    corner_idx=g.switch("Collapsed virtual corner at A","INT",g.boolean("Straight or both zero corner","OR",zero,both_zero),corner_idx,1)
+    # θ=0 has no sharp joint even if the virtual corner is a retained tag.
+    # Preserve virtual Corner for later semantic alignment; no bend length.
+    s=g.call("Canonical five point seed",seed,l0=2.,l1=2.,s0=1.,s1=1.,angle=pi/2)
+    canon=g.call("Canonical native Bevel topology",bent,seed=s["seed"],l0=2.,l1=2.,s0=1.,s1=1.,angle=pi/2,profile=.5,segments=N)
+    base=empty_when(g,"Only defined exact topology",defined,canon["curve"])
+    idx=g.output(g.node("Station index","GeometryNodeInputIndex"),"Index")
+    j=g.math("Bend station number","SUBTRACT",idx,1.)
+    eidx=g.math("B index","ADD",N,1.);last=g.math("End index","ADD",N,2.)
+    C=g.combine("Virtual corner",i["l0"],0.)
+    A=g.combine("Before relative A",g.math("Negative before","MULTIPLY",s0,-1.),0.)
+    B=vscale(g,"After relative B",tangent,s1)
+    chord=g.vector_math("AB delta","SUBTRACT",B,A)
+    t=g.math("Uniform chord parameter","DIVIDE",j,g.math("Safe N","MAXIMUM",N,1.))
+    line=g.vector_math("Chord point","ADD",A,vscale(g,"Chord displacement",chord,t))
+    tk=g.math("Before leg parameter","DIVIDE",j,k)
+    before=vscale(g,"Before leg position",A,g.math("Remainder before","SUBTRACT",1.,tk))
+    after=vscale(g,"After leg position",B,g.math("After leg parameter","DIVIDE",
+        g.math("After corner station","SUBTRACT",j,k),g.math("Safe after count","MAXIMUM",g.math("After count","SUBTRACT",N,k),1.)))
+    qsharp=g.switch("Piecewise sharp position","VECTOR",g.compare("Station before or at corner","LESS_EQUAL",j,k),after,before)
+    # Reflection after asymmetric geometry. At exact antiparallel unequal
+    # setbacks the line is the X axis, hence reflection leaves qsharp intact.
+    dd=vdot(g,"Chord length squared",chord,chord)
+    denom=g.switch("Safe reflection denominator","FLOAT",g.compare("Nonzero chord squared","GREATER_THAN",dd,0.),1.,dd)
+    proj=g.vector_math("Projection on chord","ADD",A,vscale(g,"Projection displacement",chord,
+          g.math("Projection factor","DIVIDE",vdot(g,"Projection dot",g.vector_math("From A","SUBTRACT",qsharp,A),chord),denom)))
+    reflected=g.vector_math("Reflected sharp","SUBTRACT",vscale(g,"Twice projection",proj,2.),qsharp)
+    qsharp=g.switch("Signed sharp profile","VECTOR",negative,qsharp,reflected)
+    q=g.switch("Chord or mandatory sharp","VECTOR",use_sharp,line,qsharp)
+    q=g.switch("True collapse","VECTOR",collapse,q,A)
+    q=g.switch("Zero angle virtual corner","VECTOR",zero,q,(0.,0.,0.))
+    q=g.vector_math("Actual position","ADD",C,q)
+    actual_a=g.vector_math("A with corner","ADD",C,A);actual_b=g.vector_math("B with corner","ADD",C,B)
+    actual_a=g.switch("Straight A at corner","VECTOR",zero,actual_a,C)
+    actual_b=g.switch("Straight B at corner","VECTOR",zero,actual_b,C)
+    # Explicit endpoint assignment prevents represented rounding drift.
+    for key,condition,value in (
+        ("Start",g.compare("Start index","EQUAL",idx,0,"INT"),(0.,0.,0.)),
+        ("A",g.compare("A index","EQUAL",idx,1,"INT"),actual_a),
+        ("B",g.compare("B index exact","EQUAL",idx,eidx,"INT"),actual_b),
+        ("End",g.compare("End index exact","EQUAL",idx,last,"INT"),g.vector_math("Actual guide end","ADD",C,vscale(g,"End displacement",tangent,i["l1"])))):
+        q=g.switch("Exact "+key,"VECTOR",condition,q,value)
+    raw=g.set_position("Replace canonical stations with exact profile",base,q)
+    reflection_needed=and_all(g,"Reflection required",use_sharp,negative)
+    reflection_ok=g.boolean("Reflection axis available","OR",g.boolean("Reflection not required","NOT",reflection_needed),
+        g.compare("Required reflection chord positive","GREATER_THAN",dd,0.))
+    valid=and_all(g,"Exact topology valid",defined,canon["valid"],reflection_ok)
+    for key,value in (("curve",empty_when(g,"Valid exact raw guide",valid,raw)),("supported",supported),
+                     ("valid",valid),("collapse",collapse),("corner_idx",corner_idx)):
+        g.put(g.ins(o,key),value)
+    return g
+
+
+def build_station_pair(bpy):
+    """D05 variable guide stations: remove declared adjacent zero spans only.
+    Preserve all distinct traversal stations, even at identical spatial XYZ.
+    Future-cut epsilon dedup (Q85) is a later plan operation, not a weld here.
+    """
+    fields=(("curve","Raw ordered guide","GEO"),("segments","Segments","INT"),("collapse","Collapsed bend","BOOL"),
+            ("corner_idx","Corner index","INT"),("drop_start","Zero start shoulder","BOOL"),("drop_end","Zero end shoulder","BOOL"))
+    g,i,o=stage(bpy,"D05 Ordered semantic guide pair",fields,
+        (("curve_out","Reduced curve","GEO"),("bent","Bent Guide","GEO"),("flat","Flat Guide","GEO"),
+         ("length","Guide length","DIST"),("valid","Station validity","BOOL")))
+    idx=g.output(g.node("Original station index","GeometryNodeInputIndex"),"Index")
+    N=i["segments"];B=g.math("B index","ADD",N,1.);last=g.math("End index","ADD",N,2.)
+    start=g.compare("Original Start","EQUAL",idx,0,"INT")
+    a=g.compare("Original A","EQUAL",idx,1,"INT")
+    b=g.compare("Original B","EQUAL",idx,B,"INT")
+    end=g.compare("Original End","EQUAL",idx,last,"INT")
+    b_rep=g.switch("B representative","BOOL",i["collapse"],b,a)
+    tag_start=g.switch("Start representative","BOOL",i["drop_start"],start,a)
+    tag_end=g.switch("End representative","BOOL",i["drop_end"],end,b_rep)
+    tag_corner=g.compare("Corner station","EQUAL",idx,i["corner_idx"],"INT")
+    tag_corner=g.switch("Corner follows collapsed bend","BOOL",i["collapse"],tag_corner,
+                         g.boolean("Represent actual collapsed corner","AND",a,g.compare("Corner exists","GREATER_EQUAL",i["corner_idx"],0,"INT")))
+    tags=0
+    for flag,cond in ((TAG_START,tag_start),(TAG_A,a),(TAG_B,b_rep),(TAG_END,tag_end),(TAG_CORNER,tag_corner)):
+        tags=g.math("Accumulate tag "+str(flag),"ADD",tags,g.switch("Tag "+str(flag),"INT",cond,0,flag))
+    curve=store_point(g,"Capture all semantic tags",i["curve"],GUIDE_TAG,"INT",tags)
+    collapsed_tail=and_all(g,"Remove later collapsed bend stations",i["collapse"],
+       g.compare("After A","GREATER_THAN",idx,1,"INT"),g.compare("Through B","LESS_EQUAL",idx,B,"INT"))
+    drop=and_all(g,"Remove zero start shoulder",start,i["drop_start"])
+    drop=g.boolean("Or zero end shoulder","OR",drop,and_all(g,"Remove coincident End",end,i["drop_end"]))
+    drop=g.boolean("Or collapsed bend tail","OR",drop,collapsed_tail)
+    reduced=g.delete("Remove only declared consecutive duplicate points",curve,"POINT","ALL",drop)
+    size=g.node("Reduced spline size","GeometryNodeAttributeDomainSize",component="CURVE");g.wire(size,Geometry=reduced)
+    param=g.node("Measured traversal length field","GeometryNodeSplineParameter")
+    reduced=store_point(g,"Capture immutable station distance",reduced,"Z_Bend_S","FLOAT",g.output(param,"Length"))
+    reduced=store_point(g,"Capture new ordered station ID",reduced,"Z_Bend_Station","INT",idx)
+    length=g.node("Measured polygonal length","GeometryNodeCurveLength");g.wire(length,Curve=reduced)
+    L=g.output(length,"Length")
+    # Validate actual represented station distances, not just input sizes:
+    # convert to mesh table, sample next S, require strictly positive gaps.
+    wire=g.node("Verify represented station mesh","GeometryNodeCurveToMesh");g.wire(wire,Curve=reduced)
+    mesh=g.output(wire,"Mesh");ms=g.node("Check wire table","GeometryNodeAttributeDomainSize",component="MESH");g.wire(ms,Geometry=mesh)
+    cnt=g.output(ms,"Point Count")
+    ss=read_point(g,"Stored S","Z_Bend_S","FLOAT")
+    nxt=sample_point(g,"Next S",mesh,ss,g.math("Next index","ADD",idx,1.),"FLOAT")
+    gap=g.math("Represented station gap","SUBTRACT",nxt,ss)
+    active=g.compare("Has next station","LESS_THAN",idx,g.math("Last reduced point index","SUBTRACT",cnt,1.),"INT")
+    valid=and_all(g,"Reduced valid guide",g.compare("One ordered spline","EQUAL",g.output(size,"Spline Count"),1,"INT"),
+        g.compare("At least two stations","GREATER_EQUAL",cnt,2,"INT"),g.compare("Finite positive length","GREATER_THAN",L,0.),
+        g.compare("Representable length","LESS_EQUAL",L,3.402823e38),
+        g.compare("All actual station gaps positive","GREATER_THAN",point_stat(g,"Minimum represented gap",mesh,gap,active,"Min"),0.))
+    curve_valid=empty_when(g,"Reject nonrepresentable guide",valid,reduced)
+    flat=g.set_position("Unfold actual traversal",curve_valid,g.combine("Flat X",read_point(g,"Read immutable S","Z_Bend_S","FLOAT"),0.))
+    for key,geo in (("bent",curve_valid),("flat",flat)):
+        n=g.node("Output "+key+" mesh","GeometryNodeCurveToMesh");g.wire(n,Curve=geo);g.put(g.ins(o,key),g.output(n,"Mesh"))
+    g.put(g.ins(o,"curve_out"),curve_valid);g.put(g.ins(o,"length"),L);g.put(g.ins(o,"valid"),valid)
+    return g
+
+
+def build_guide_pair_candidate(bpy,general,special,pair):
+    fields=(("l0","Length Before","DIST"),("l1","Length After","DIST"),("s0","Effective Setback Before","DIST"),
+        ("s1","Effective Setback After","DIST"),("angle","Angle","ANGLE"),("profile","Profile","FLOAT"),("segments","Segments","INT"))
+    g,i,o=stage(bpy,"D04 D05 Unified guide candidate",fields,
+        (("bent","Bent Guide","GEO"),("flat","Flat Guide","GEO"),("curve","Ordered guide curve","GEO"),("valid","Guide valid","BOOL"),("length","Length","DIST")))
+    regular=g.call("Regular numerical guide",general,**i)
+    exact=g.call("Exact mathematical cases",special,**i)
+    # Dispatch on requested mathematics, not a failure of the other solver.
+    e=exact["supported"]
+    raw=g.switch("Choose by exact case", "GEOMETRY",e,regular["curve"],exact["curve"])
+    collapse=g.switch("Collapse declared", "BOOL",e,False,exact["collapse"])
+    corner=g.switch("Corner declared","INT",e,-1,exact["corner_idx"])
+    zero=g.compare("Angle zero","EQUAL",i["angle"],0.)
+    z0=g.switch("Zero start shoulder","BOOL",zero,g.compare("Start exhausted","EQUAL",i["l0"],i["s0"]),g.compare("Zero incoming length","EQUAL",i["l0"],0.))
+    z1=g.switch("Zero end shoulder","BOOL",zero,g.compare("End exhausted","EQUAL",i["l1"],i["s1"]),g.compare("Zero outgoing length","EQUAL",i["l1"],0.))
+    r=g.call("Reduce semantic stations and unfold",pair,curve=raw,segments=i["segments"],collapse=collapse,corner_idx=corner,drop_start=z0,drop_end=z1)
+    valid=g.boolean("Guide stages both valid","AND",g.switch("Selected stage valid","BOOL",e,regular["valid"],exact["valid"]),r["valid"])
+    for k,v in (("bent",r["bent"]),("flat",r["flat"]),("curve",r["curve_out"]),("length",r["length"]),("valid",valid)):
+        g.put(g.ins(o,k),v)
     return g
 
 
@@ -1149,7 +1372,7 @@ def generate(obj=None):
     mod=obj.modifiers.new("Z-Bend [INTERNAL - INCOMPLETE]","NODES")
     mod.show_viewport=False;mod.show_render=False
     try:
-        root=Graph(bpy,"Z-Bend | INTERNAL G3-03","ROOT")
+        root=Graph(bpy,"Z-Bend | INTERNAL G3-04","ROOT")
         groups.append(root);mod.node_group=root.tree
         root.tree.description="INCOMPLETE; not for user testing. Reserved attributes Z_Bend_*. Preview replaces Result (Render/Apply)."
         root.interface("geo","Geometry","GEO")
@@ -1188,6 +1411,11 @@ def generate(obj=None):
         general=build_general_guide(bpy,seed,bent,profile,solver);groups.append(general)
         general_out=root.call("D04 Regular profile research - NOT ROUTED",general,l0=lengths[0],l1=lengths[1],
                             s0=decoded["s0"],s1=decoded["s1"],angle=values["angle"],profile=values["profile"],segments=values["segments"])
+        special=build_special_guide(bpy,seed,bent);groups.append(special)
+        station_pair=build_station_pair(bpy);groups.append(station_pair)
+        unified=build_guide_pair_candidate(bpy,general,special,station_pair);groups.append(unified)
+        unified_out=root.call("D04 D05 Unified research - NOT ROUTED",unified,l0=lengths[0],l1=lengths[1],
+                    s0=decoded["s0"],s1=decoded["s1"],angle=values["angle"],profile=values["profile"],segments=values["segments"])
         flat=build_flat_guide(bpy);groups.append(flat)
         root.call("D05 Matching Flat Guide candidate",flat,curve=bent_out["curve"],segments=values["segments"])
         cut=build_axis_cut(bpy);groups.append(cut)

@@ -238,3 +238,6 @@ Process rule directly stated by author, no questionnaire question: native exclus
 Regular D04 profile field + ordered equal-chord Newton/PCR candidate in GN; native evaluation pending. No R changes; all remaining M02/M03/M04–M11 and V01–V16 still tracked. [Implementation 03](IMPLEMENTATION_03.md).
 
 G3-03 native checkpoint 12/12 PASS, no general acceptance; regular solver still needs broader extreme cases and singular/represented precision guards, exact sharp/zero/full/halfturn and D05 semantic station dedup. Existing unresolved diagnostics and D06–D13 remain. [Evidence](IMPLEMENTATION_03.md).
+
+## G3-04
+[Implementation 04](IMPLEMENTATION_04.md): isolated exact case and ordered station candidate; native validation pending. Exact halfturn retracing intermediate nonsharp, extreme regular ratios, final guards, future-cut dedup/Optimize Cuts and D06–D13 remain open. No new R.

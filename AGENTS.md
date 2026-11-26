@@ -33,3 +33,6 @@
 
 ## G3-03: равные хорды
 Изолированный regular D04 candidate по M02/Audit04/Audit13, сохранять исходные G3-02 регрессии. [IMPLEMENTATION_03](docs/IMPLEMENTATION_03.md). Не считать численную несходимость доказательством несовместимости и не маршрутизировать незакрытый промежуточный результат как Result.
+
+## G3-04: exact cases and station semantics
+[IMPLEMENTATION_04](docs/IMPLEMENTATION_04.md). Keep all prior native cases and new exact-case regressions. Distinguish true zero span, nonadjacent XYZ overlap and future-cut dedup; do not widen R26. Unified group isolated until verified. No hidden fallback for unresolved halfturn or undefined reflection.

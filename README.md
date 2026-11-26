@@ -43,3 +43,6 @@ Z-Bend — неразрушающий Geometry Nodes модификатор дл
 
 ## G3-03 — асимметрия и профиль
 [Checkpoint G3-03](docs/IMPLEMENTATION_03.md): подтвержденный G3-02 (8/8, 14/14), новый изолированный GN-кандидат профильного поля и совместного Newton/PCR решателя равных хорд на канонической native Bevel topology. Нативный checkpoint пройден: 12/12 категорий, 12/12 новых и 14/14 прежних guide fixtures, 630+630 field checks, 7 PCR systems; [run 45899844007](https://github.com/OleksGubanov/Z-Bend/actions/runs/45899844007). Общий CI красный, manual QA закрыт; general D04 candidate пока изолирован.
+
+## G3-04 — особые формы и семантика станций
+[Implementation 04](docs/IMPLEMENTATION_04.md): unified D04/D05 research candidate, ±1 sharp, zero/full setbacks, straight and defined exact ±180 cases, ordered semantic tags and removal of declared zero spans. Native verification pending; no manual QA.
