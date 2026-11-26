@@ -42,3 +42,6 @@ C — свой вариант; D — отложить. В обоих A/B unmatch
 
 ## 6. Остаток
 M08: перенос source/final correspondence через native slicing, tolerance, реальный planar/nonplanar validity, geometric canonical diagonal quality, n-gon quality and alternate eligibility, 5.3 expressibility; Q136 открытый. M07: cutter FACE provenance, FLOAT, native plane-local Merge R26; не возобновлять seam matching. M04/M05: all-tier global ranking/float; M09–M11 target API. Полный V12 или другие V01–V16 ещё не пройдены. Генератор и релиз не начаты.
+
+## 7. Закрытие Q136 — R27
+136 A (П), прямой ответ автора. Утверждено именно A §5: strict alternating phase на согласуемом компоненте, обычный Symmetric + диагностика на несовместимом; не применять частичное Alternate в нем. Исторические альтернативы сохранены, M08 engineering proof остается открытым.

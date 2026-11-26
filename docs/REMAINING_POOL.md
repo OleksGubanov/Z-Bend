@@ -93,3 +93,6 @@ Merge algorithm по смыслу закрыт: один локальный Merg
 
 ## 17. После инженерного аудита №8
 M08: совместный source/final boundary key (1000 trials, 16044 face records, 0 mismatches), connected strip parity + forced diagonal phases (3000 trials, 7061 components, 306840 exhaustive checks, 0 mismatches), regular-chain 600 cases. Точный conforming 9-quad counterexample: strict alternating parity невозможна. Q136 О, A рекомендован до ответа не применяется. [MATH_AUDIT_08](MATH_AUDIT_08.md). Остаются tolerance, correspondence через slicing/Planar, quality, arbitrary strips/n-gons, target GN feasibility. R26 без изменений. Следующее: ответ Q136 и независимый M05 global ranking/precision, M07 FACE provenance, M09–M11; генератор не начинать.
+
+## 18. После раунда 28 — R27
+136 A (П), семантика конфликтной чётности закрыта. M08: strict Alternate на согласуемых компонентах, обычный Symmetric + диагностическое сообщение на конфликтующем. Native verification/tolerance/quality/eligibility pending. Следующий независимый аудит M05 global ranking and float domain. Генератор не начинать.

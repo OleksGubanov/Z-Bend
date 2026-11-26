@@ -441,3 +441,6 @@
 
 ## Инженерный аудит №8 (26.11.2026)
 [MATH_AUDIT_08](MATH_AUDIT_08.md). M08 joint source/final cyclic vertex correspondence (1000 trials), strip parity with allowed mask and BFS (3000 graphs vs exhaustive and 600 regular chains). Concrete conforming quad ring gives paths of incompatible parity. Q136 О (round 28), recommend preserving Symmetric on infeasible component rather than partial Alternate; alternatives recorded before sending, no implementation/adoption. R26 remains authoritative (no seam matching). Future native provenance, tolerances, quality, M05/M09–M11 pending.
+
+## R27. Раунд 28 — чётность Symmetric Alternate (26.11.2026)
+136 A (П), прямой ответ. В D11 strict alternating phase на согласуемых компонентах. Если constraint graph либо common valid diagonal masks несовместимы, для этого компонента обычный Symmetric с диагностикой, другие остаются Alternate. Не принуждать недопустимые диагонали/не нарушать зеркало, без topology changes и новых controls. M08 research criterion (audit08) выбран по смыслу, native correspondence/tolerance/quality остаются инженерными проверками. R26 не изменен.

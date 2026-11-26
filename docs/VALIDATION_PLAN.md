@@ -65,3 +65,6 @@ V10/V11/V14: verify one Merge by Distance after Join per original island/current
 
 ## Audit 08 additions — V12
 Assert one common source/final cycle correspondence (also test unchanged coordinate sets with mismatched vertex mapping), reciprocal unique match, duplicate and asymmetry → Beauty, reindexed faces/cycles. For strip parity check regular mirrored chains, nonuniform spacing, connected and disconnected strips; use actual conforming 9-quad ring with paths of length 2 and 3, bipartite graph with inconsistent forced phases, preserve valid diagonals. Q136 outcome pending; no alternative selected yet. 1000 pair cases, 3000 abstract graphs, 600 chains are oracle samples, not Blender pass. Verify actual 5.3 geometry/attribute transfer and rule once agreed.
+
+## R27 — V12 incompatible strict parity
+Q136 A: conforming ring and incompatible forced-mask fixture must preserve symmetric valid diagonals with ordinary Symmetric on the conflicting component only and a diagnostic; independent feasible chains still Alternate. Verify no topology/vertex addition or effect on unmatched/central behavior. Not a native test result.

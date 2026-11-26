@@ -185,3 +185,6 @@ R25 accepted. Exact ±180 range and radius candidate derived; true undefined ope
 
 ## O19 — раунд 28 (136, О)
 [MATH_AUDIT_08](MATH_AUDIT_08.md): Q136 о невозможности полного Symmetric Alternate при конфликте чётности. A рекомендован: обычный Symmetric только внутри конфликтующего связного компонента, остальные Alternate; диагностика, валидные диагонали и зеркальность сохраняются. B частичный Alternate с детерминированным нарушением отдельных соседств; C свой вариант, D отложить. Не применять до ответа. M08 joint source/final cycle test и parity solver проверены на exact/abstract oracle, native correspondence/3D/quality ещё открыты. M07 provenance и R26, M04/M05, M09–M11 остаются независимыми.
+
+## Раунд 28 закрыт R27
+136 A (П). Независимые согласуемые компоненты Alternate, конфликтующие обычный Symmetric с диагностикой; зеркальность/валидность и topology неизменны. Из раунда 28 новых открытых продуктовых вопросов нет. M08 native correspondence, точность, диагональное качество и общий strip grouping остаются техническими задачами, M05 global ranking/float precision далее.

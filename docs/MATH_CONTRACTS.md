@@ -86,3 +86,6 @@ After cutter FACE cleanup and Join inside each cut iteration and original select
 
 ## Audit 08 — joint boundary cycle and strip parity candidate
 [MATH_AUDIT_08](MATH_AUDIT_08.md). Validate mirror correspondence using a single common cyclic shift/reversal for joint source/final coordinate records, reciprocal uniqueness; separate coordinate matching is insufficient. Exact oracle 1000 cases/16044 faces. Alternating quad strips may model c_i XOR c_j=1 plus masks of common valid diagonal phases; BFS each connected component and test its two phases, O(V+E); 3000 synthetic graphs, 306840 exhaustive alternatives and 600 regular chain cases agree. Actual 9-quad ring yields non-bipartite strip adjacency. **Q136 О** proposed behavior only: A ordinary Symmetric within infeasible component, B partial Alternate preserving mirror. M08 exact definitions/tolerances/quality/native mapping still open. No change to M07 R26.
+
+## R27 — Symmetric Alternate
+136 A: component constraints from audit08. Strict parity with valid common diagonals if feasible; otherwise ordinary Symmetric in that component only and diagnose. Valid mirror pairs stay mirrored, no added vertices, no partial inconsistent alternation. Other components continue Alternate. Exact strip geometry, correspondence and numerical/GN implementation still require proof. R26 unaffected.
