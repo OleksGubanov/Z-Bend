@@ -96,3 +96,6 @@ M08: совместный source/final boundary key (1000 trials, 16044 face rec
 
 ## 18. После раунда 28 — R27
 136 A (П), семантика конфликтной чётности закрыта. M08: strict Alternate на согласуемых компонентах, обычный Symmetric + диагностическое сообщение на конфликтующем. Native verification/tolerance/quality/eligibility pending. Следующий независимый аудит M05 global ranking and float domain. Генератор не начинать.
+
+## 19. После инженерного аудита №9
+M05 exact finite event candidate selection on feasible domains (4000 tests incl. float32 q lattice, 163460 exhaustive vs 60162 candidate slots, 0 ranking mismatches) and sequential global tolerance-band filtering (1500 tests, 65274 exhaustive slots, 0 differences). No actual GN precision claim. Q137 О: necessary Manual correction Width vs Bias. A recommended lexicographic Width then Bias; not adopted. Need full combined anchor/domain/rank fixtures, tolerance/real reachable direction & zero tie cases, target API; M07/M08/M09–M11. [MATH_AUDIT_09](MATH_AUDIT_09.md).

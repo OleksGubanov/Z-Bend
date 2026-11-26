@@ -191,3 +191,6 @@ Symmetric Alternate сохранен (132 B). Доказано наличие co
 
 ## R27 — F46
 136 A (П). Symmetric Alternate: строгая общая фаза на согласуемых компонентах; обычный Symmetric + диагностика только для несогласуемого компонента. Независимые компоненты, Beauty, self-pair, тумблер, меню и default Symmetric сохраняются. Реальный алгоритм M08 еще не завершен.
+
+## Audit 09 — Manual Mapping / Snap (статус)
+F25 Bend Width и Allocation Bias, Snap без новых controls или изменения R24. Проверка generic event rank over compatible domains выполнена; Q137 О о выборе необходимой коррекции Width/Bias при фиксированных Anchor/Freeze/Snap/Placement. [MATH_AUDIT_09](MATH_AUDIT_09.md).

@@ -125,3 +125,6 @@ D10 final mesh and proven source/final provenance → D11 reciprocal joint cycle
 
 ## 18. R27 — D11 Alternate parity
 136 A (П): совместимый connected strip component → полноценный Alternate from center; несовместимый → обычный Symmetric + диагностическое сообщение именно о компоненте. Независимые компоненты не затрагивать; unmatched/central behavior прежний. Q136 закрыт. Реальные strip grouping и общая валидность остаются M08.
+
+## 19. D06 global domain selection (audit 09 candidate)
+D06 feasible station assignment domains tagged preserved/correctable → split events and representable ranges → global direction/symmetry/preservation → Distance/tie tiers via monotone global-min bands → select unique q and station assignment → reconstruct allocation on fixed-q feasible line/polygon. Do not prematurely discard other tie ranges or rerun Snap. Q137 О for final necessary Width/Bias correction metric, before adoption. [MATH_AUDIT_09](MATH_AUDIT_09.md).

@@ -188,3 +188,6 @@ R25 accepted. Exact ±180 range and radius candidate derived; true undefined ope
 
 ## Раунд 28 закрыт R27
 136 A (П). Независимые согласуемые компоненты Alternate, конфликтующие обычный Symmetric с диагностикой; зеркальность/валидность и topology неизменны. Из раунда 28 новых открытых продуктовых вопросов нет. M08 native correspondence, точность, диагональное качество и общий strip grouping остаются техническими задачами, M05 global ranking/float precision далее.
+
+## O20 — раунд 29 (137, О)
+[MATH_AUDIT_09](MATH_AUDIT_09.md): при необходимой Manual correction выбранный q и Snap могут иметь несколько совместимых allocation. A рекомендован: сначала сохранять эффективный Bend Width насколько возможно, затем Bias; B balanced minimax normalized toward-neutral fractions; C свой, D отложить. Не применять до ответа. R24/R26/R27 действуют. M05 global ranking on given domains validated independently with exact candidates/ordered global tolerance bands; actual full domain generation, direction/zero tie cases, precision and GN remain.

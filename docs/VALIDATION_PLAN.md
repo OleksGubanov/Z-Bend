@@ -68,3 +68,6 @@ Assert one common source/final cycle correspondence (also test unchanged coordin
 
 ## R27 — V12 incompatible strict parity
 Q136 A: conforming ring and incompatible forced-mask fixture must preserve symmetric valid diagonals with ordinary Symmetric on the conflicting component only and a diagnostic; independent feasible chains still Alternate. Verify no topology/vertex addition or effect on unmatched/central behavior. Not a native test result.
+
+## Audit 09 additions V06/V07/V08/V14
+Compare all-tier interval selector against exhaustive abstract-domain enumeration and combined feasible anchor domains; ensure strict open boundaries not selected, global-min bands do not chain nontransitively or lose interior tie candidates. Preserve R24 ordering and requested direction before Manual. Test float32 power-of-two spacing, local vs restored coords, tiny reserve/guide intervals and condition-aware anchor; do not change geometric EPS. Q137 example at q=0 and F0=F1=.5: same exact anchor/length, feasible Width/Bias trade-off; selected rule once approved. 4000 exact-domain and 1500 tolerant-domain trials, not actual 5.3 fixtures.

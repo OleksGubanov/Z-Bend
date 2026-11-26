@@ -444,3 +444,6 @@
 
 ## R27. Раунд 28 — чётность Symmetric Alternate (26.11.2026)
 136 A (П), прямой ответ. В D11 strict alternating phase на согласуемых компонентах. Если constraint graph либо common valid diagonal masks несовместимы, для этого компонента обычный Symmetric с диагностикой, другие остаются Alternate. Не принуждать недопустимые диагонали/не нарушать зеркало, без topology changes и новых controls. M08 research criterion (audit08) выбран по смыслу, native correspondence/tolerance/quality остаются инженерными проверками. R26 не изменен.
+
+## Инженерный аудит №9 (26.11.2026)
+[MATH_AUDIT_09](MATH_AUDIT_09.md). M05 piecewise monotonic rank across compatible domains; exact event representatives (4000 cases) + sequential global-min tolerance bands (1500 cases). Note representable q ≠ proven native anchor; ULP scale characterization, no EPS change. Q137 О: necessary Width/Bias correction ambiguity after choosing Snap/Placement, A recommended before response. R24 and R27 unchanged. No generator or native 5.3 test.
