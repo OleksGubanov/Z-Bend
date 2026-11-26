@@ -578,18 +578,56 @@ def build_bent_guide(bpy):
     g.wire(flip,Curve=poly,Selection=reverse)
     ordered=g.output(flip,"Curve")
 
+    # R15/76 explicitly allows correcting native bevel discretization.
+    # In 5.3 at 120 degrees the native round Bevel did not sample equal
+    # circular chords. Preserve its verified connected topology, but compute
+    # the scoped symmetric round/chord station positions in GN by index.
+    # Exact A/B and shoulders are kept; no replacement topology or resampling.
+    index=g.output(g.node("Ordered station index","GeometryNodeInputIndex"),"Index")
+    k_end=g.math("Bend End index","ADD",i["segments"],1.)
+    k=g.math("Bend station number","SUBTRACT",index,1.)
+    n_safe=g.math("Safe positive segment divisor","MAXIMUM",i["segments"],1.)
+    t=g.math("Equal chord parameter","DIVIDE",k,n_safe)
+    phi=g.math("Station unsigned sweep","MULTIPLY",absangle,t)
+    half=g.math("Unsigned half angle","MULTIPLY",absangle,.5)
+    sh=g.math("Half angle sine","SINE",half)
+    ch=g.math("Half angle cosine","COSINE",half)
+    sin_ok=g.compare("Representable half angle sine","GREATER_THAN",sh,0.)
+    topology=g.boolean("Nonzero representable half angle","AND",topology,sin_ok)
+    sh_safe=g.switch("Safe half angle sine","FLOAT",sin_ok,1.,sh)
+    sc=g.math("Setback times half angle cosine","MULTIPLY",i["s0"],ch)
+    # R*sin(phi) expressed as bounded trigonometric ratios; y uses
+    # 1-cos(phi)=2*sin(phi/2)^2, avoiding cancellation for small angles.
+    dx=g.math("Circular station delta X","MULTIPLY",sc,
+        g.math("Sine ratio X","DIVIDE",g.math("Station sine","SINE",phi),sh_safe))
+    sph=g.math("Station half sine","SINE",g.math("Station half sweep","MULTIPLY",phi,.5))
+    dy=g.math("Circular station unsigned delta Y","MULTIPLY",
+        g.math("Twice setback projected","MULTIPLY",sc,2.),
+        g.math("Stable one minus cosine ratio","MULTIPLY",sph,
+            g.math("Half sine ratio","DIVIDE",sph,sh_safe)))
+    signed_y=g.math("Signed circle delta Y","MULTIPLY",dy,g.math("Angle sign","SIGN",i["angle"]))
+    circular=g.vector_math("Circular station","ADD",a,g.combine("Circle delta",dx,signed_y))
+    ab=g.vector_math("Chord vector","SUBTRACT",b,a)
+    chord=g.vector_math("Chord station","ADD",a,vscale(g,"Chord station delta",ab,t))
+    corrected=g.switch("Choose exact scoped station","VECTOR",line,circular,chord)
+    corrected=g.switch("Exact A at boundary","VECTOR",g.compare("At Bend Start index","EQUAL",index,1,"INT"),corrected,a)
+    corrected=g.switch("Exact B at boundary","VECTOR",g.compare("At Bend End index","EQUAL",index,k_end,"INT"),corrected,b)
+    bend_only=and_all(g,"Bend station selection",
+        g.compare("At or after A","GREATER_EQUAL",index,1,"INT"),
+        g.compare("At or before B","LESS_EQUAL",index,k_end,"INT"))
+    correct=g.node("Correct native bevel discretization","GeometryNodeSetPosition")
+    g.wire(correct,Geometry=ordered,Selection=bend_only,Position=corrected)
+    ordered=g.output(correct)
+
     # Negative profile is a geometric reflection across A-B, not a sign of Angle.
     # Only curvature stations are reflected; exact seam points are unchanged.
     # The chord branch is also invariant under reflection.
-    index=g.output(g.node("Ordered station index","GeometryNodeInputIndex"),"Index")
-    k_end=g.math("Bend End index","ADD",i["segments"],1.)
     interior=and_all(g,"Negative interior",
         g.compare("Behind A","GREATER_THAN",index,1,"INT"),
         g.compare("Before B","LESS_THAN",index,k_end,"INT"),
         g.compare("Negative profile","LESS_THAN",i["profile"],0.),
         g.boolean("Not chord","NOT",line))
     point=g.output(g.node("Ordered point position","GeometryNodeInputPosition"),"Position")
-    ab=g.vector_math("Chord vector","SUBTRACT",b,a)
     ap=g.vector_math("Point from A","SUBTRACT",point,a)
     denom=vdot(g,"Chord squared",ab,ab)
     safe=g.switch("Safe chord denominator","FLOAT",supported,1.,denom)
