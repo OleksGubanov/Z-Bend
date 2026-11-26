@@ -790,7 +790,7 @@ def straight_margin_fixture():
     return h
 
 
-def margin_oracle(before,m0,m1):
+def margin_oracle(before,m0,m1,represented):
     """Independent retained-polyline clipping with double arithmetic.
     before is the actual immutable native table; upstream shape is tested separately.
     """
@@ -801,7 +801,12 @@ def margin_oracle(before,m0,m1):
     total=m0+m1;factor=min(1.,max(b-a-.02,0.)/total) if total else 1.
     m0*=factor;m1*=factor
     if not(m0 or m1):return points,s,tags,m0,m1
-    u,v=a+m0,b-m1
+    # Separately verify the effective request against the double clamp in the
+    # caller. Topology must be judged at the actual FLOAT request and boundary
+    # representation: a double-only sub-ULP interval is not a real station.
+    from struct import pack,unpack
+    def f32(x):return unpack("f",pack("f",x))[0]
+    u,v=f32(a+represented[0]),f32(b-represented[1])
     def clip(d,first):
         candidates=[j for j,(x,y) in enumerate(zip(s,s[1:])) if x<=d<=y]
         j=candidates[-1] if first else candidates[0]
@@ -863,7 +868,7 @@ def straight_margins():
                 blocked+=1
                 assert not any(v["verts"] for v in (bent,flat,knots,mapped)) and not state[2][0]
             else:
-                P,S,T,m0,m1=margin_oracle(before,i["m0"],i["m1"])
+                P,S,T,m0,m1=margin_oracle(before,i["m0"],i["m1"],state[1][:2])
                 tol=2e-5
                 assert abs(state[1][0]-m0)<tol and abs(state[1][1]-m1)<tol,(state,m0,m1)
                 assert abs(state[1][2]-S[-1])<tol
@@ -878,6 +883,16 @@ def straight_margins():
                 assert ep<tol and es<tol and metric<tol,(ep,es,metric)
                 assert max(math.dist(p,(s,0.,0.)) for p,s in zip(flat["verts"],S))<tol
                 assert all(y>x for x,y in zip(ss,ss[1:]))
+                # Every retained strictly interior station stays bit-identical.
+                sa=next(s for s,t in zip(ss,T) if t&2);sb=next(s for s,t in zip(ss,T) if t&4)
+                old_s=before["attrs"]["Z_Bend_S"]
+                for old_p,old_d in zip(before["verts"],old_s):
+                    if sa<old_d<sb:
+                        assert old_d in ss and bent["verts"][ss.index(old_d)]==old_p,(old_d,old_p,bent)
+                if n==23:
+                    # Asymmetric exact -180 regression: start lands exactly on
+                    # represented station 3; end retains its distinct neighbor.
+                    assert len(ss)==7 and ss[1]==old_s[3] and ss[-3]==old_s[6],(ss,old_s)
                 if not(m0 or m1):assert bent==before
                 A=next(s for s,t in zip(ss,T) if t&2);B=next(s for s,t in zip(ss,T) if t&4)
                 if m0 or m1:assert B-A>=.02-tol
