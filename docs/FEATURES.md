@@ -8,7 +8,7 @@
 |---|---|---|
 | F01 | Bend Axis X/Y/Z | Продольная ось исходного меша, перевод в каноническое пространство. |
 | F02 | Bend Plane / Depth Vector | Отдельный пользовательский параметр поворота плоскости отклонен автором. Ориентация через Bend Axis, Angle, Invert Bend; 40Б: X=(+X,+Y,+Z), Y=(+Y,-X,+Z), Z=(+Z,+Y,-X), положительный Angle от Length к Depth. |
-| F03 | Invert Bend | Перевернуть сторону изгиба, не отражая сам входной меш. |
+| F03 | Invert Bend | R22/122 C: независимое отражение bent result вдоль local Length, не смена знака Angle; 4 квадранта на ось, 12 всего. |
 | F04 | Mirror Input | Утверждены три независимых Boolean X/Y/Z; отражение выбранного mesh относительно Object Origin до bounds, после отражения Flip Faces только при нечетном числе активных осей (1 или 3). |
 | F05 | Mirror Output | Окончательно исключен (32Г). |
 | F06 | Auto/Custom Bounds, Min/Max | Единая design-коробка для разных модулей; не обрезает меш. Custom Min/Max в рабочем локальном пространстве после Mirror/оси; Auto fit по Actual, Custom fit по Design; хвосты не обрезать (51–52 A). |
@@ -31,7 +31,7 @@
 | F18 | Size Mode: Straight Length | Утвержден; парные длины прямых плеч. Straight Length = Length - Setback. Не путать с Straight Margins. |
 | F19 | Symmetric | Отдельный toggle заменен общим правилом Vector 2D: Y=0 наследует X, иначе независимое значение. |
 | F20 | Profile | Утверждена собственная шкала -1..1: 0 плоская фаска, ±.5 круговая дуга при симметричных отступах, ±1 острый профиль. Знак — направление выпуклости; 42А: отражать положительный профиль относительно хорды после асимметрии. 42А.1: приоритет стыковки над строгим отражением, минимизировать искажение симметрии. |
-| F21 | Segments | Минимум 1 (плоская фаска). N=2 допускает острый угол; N>=3 — равные длины кроме Profile ±1, опциональное выравнивание крайних сегментов при полном скруглении (F65). Не повышать N автоматически. Optimize Cuts опционально упрощает 0 и ±1 (F63); при несовместимых ограничениях допускаются неравные длины (41В.4). |
+| F21 | Segments | N>=1; N=1 flat, N=2 sharp допустим, N>=3 равные chords кроме ±1 и согласованных исключений. Optimize Cuts опционален; no Align Segments after R22. |
 | F22 | Offset Clearance | Исторический запас от коллапса внутреннего слоя. Не наследовать автоматическую коррекцию. 47 A: не ограничивать скрыто, фактический результат и предупреждение при определимой операции; guards отложены. |
 
 ## 3. Соответствие исходной геометрии направляющей
@@ -63,8 +63,8 @@
 | F40 | Support Placement | Оба режима утверждены. Follow Profile — cut до deform; Planar (default) — плоское сечение после deform тем же Triangle Slicer. 61 A: Planar перпендикулярна направлению соответствующего плеча. |
 | F41 | Support Gap | Парный Vector 2D; Y=0 наследует X, side switches определяют активность. 59 A: gap от актуальной границы изгиба к плечу; 60 D — невозможный/нулевой gap. |
 | F42 | Support Gap Origin | Только Reference Guide. Mesh Boundary и отдельное меню исключены. |
-| F43 | Extra Cuts | Равномерные cuts после Straight Margins на окончательных сегментах только внутри guide и там, где происходит деформация; вне guide исключены. 39А: изгиб и растянутые/сжатые плечи; прямые без деформации исключены. 39А.1: критерий фактического продольного масштаба, включая OFF + Manual Mapping; прямые с масштабом 1 и постоянным сечением/направлением не подразделять. |
-| F44 | Geometry Tolerance | Исторический адаптивный критерий не нужен для утвержденного равномерного Extra Cuts. |
+| F43 | Extra Cuts | Исключено полностью R22/130 C; исторический ID сохранен. |
+| F44 | Geometry Tolerance | Исторический адаптивный критерий не нужен; Extra Cuts исключены R22. |
 | F45 | Triangulate | Опционально; default OFF (интерпретация 25Б из сообщения автора). После Planar Supports. |
 | F46 | Triangulation Method | Утверждены Beauty / Symmetric / Symmetric Alternate; default Symmetric (интерпретация 25Б). 65 A: OFF/Symmetric явно подтверждено. |
 | F47 | Triangulation Scope | Утверждено All Faces, без меню выбора области. |
@@ -100,10 +100,10 @@
 | F60 | Custom Mesh Length | Утверждена опциональная ручная целевая длина при Stretching ON; Alignment/Placement Offset активны. При выходе за guide продолжать прямые плечи без обрезки. UI и формула открыты. |
 
 | F61 | Selective | Первый Boolean field после Geometry, FACE mask default True. Только True участвует во всех расчетах и обработке. False неизменна, Join без автоматического Merge; вся маска False — возврат исходного входа без вычислений. Loose geometry неизменна и исключена из bounds. |
-| F62 | Snap to Extra Cuts (рабочее название) | Advanced Boolean, управляет включением дополнительных точек в кандидаты Snap Freeze (38Б); default OFF утвержден. |
-| F63 | Optimize Cuts | 42Б.3/5: Optimize Cuts — Boolean непосредственно под Segments, default ON. Упрощает уже выбранную форму, не меняя ее: при Profile=0 без ушек 1 сегмент, с одним необходимым ушком 2, с двумя 3; при ±1 сохранять необходимые угловые/краевые точки. OFF сохраняет заданное разрешение; не повышать N. Не удалять authored topology или необходимые cuts Mapping/Freeze/Supports/Extra Cuts. Одно ушко возникает при Align Segments только на одной достигнутой стороне, другая Natural или Align Faces; это прямая центральная фаска плюс короткий сегмент вдоль плеча. Для N<=2 исходной фаски алгоритм выравнивания сегментов не включается. |
-| F64 | Preserve Symmetry | 41В.6: Preserve Symmetry — Boolean default ON, возле Size Mode/размеров фаски. ON сохраняет равные Setback при симметричном запросе (включая наследование второго значения); OFF ограничивает независимо. Асимметричные запросы ограничиваются независимо в обоих режимах. Принято по пропуску по новому правилу автора. |
-| F65 | End Alignment | 41В.7–8: три режима Natural / Align Faces / Align Segments утверждены. Два независимых Menu Input для Start и End, каждый default Natural. Natural сохраняет базовую форму и естественный торец; Align Faces ориентирует торец по исходному плечу без коррекции guide; Align Segments выравнивает крайний сегмент вдоль плеча и торец, при N<=2 работает как Align Faces без добавления сегментов. Применять на соответствующей стороне при Setback=Length (сохраненная часть рекомендации; независимость явно утверждена). Для кривой распределять изменение направлений плавно; автор отверг схему с резким изломом, особенно у последнего сегмента. При симметричных размерах и одинаковых режимах сохранять симметрию. Математика построения остается открытой. |
+| F62 | Snap to Extra Cuts | Исключено вместе с Extra Cuts (R22/130 C). |
+| F63 | Optimize Cuts | R22/125 B: ON/OFF сохранен, default ON. Удалять строго redundant base stations без обязательных ролей/изменения функции, при OFF сохранять разрешение. Dedup обязательна. |
+| F64 | Preserve Symmetry | R22/123 A: auto symmetric clamp для равных effective setback; отдельного toggle нет. |
+| F65 | End Alignment | R22/124 A: automatic Natural / Align Faces; no menus, no Align Segments/ears. |
 
 ## 6.2. Подтвержденный архитектурный принцип
 
@@ -170,3 +170,6 @@ Finalized Flat Guide — единственный источник коорди�
 
 ## Уточнения R21
 116 A — defaults трех Size Modes дают одну стартовую геометрию (F13–F21, SOCKET_MANIFEST). 117 A — приоритет anchor/длины/Freeze 1:1 над Manual Width/Bias (F23–F36). 118 A — Uniform Fillet: общий miter-перенос арки, линейный переход к нормальному сечению на прямых плечах; полный setback/Align по R21 (F14). 119 A — прочие Geometry компоненты passthrough, Realize до обработки mesh. 120 A — четырехуровневая приемка (VALIDATION_PLAN). 121 A — прямой внешний хвост 1:1 от точки выхода по касательной, не продолжать арку за custom bounds (Mapping). Все П; вычислительные реализации не проверены. [MATH_AUDIT_01](MATH_AUDIT_01.md).
+
+## Уточнения R22 (приоритет над историей)
+122 C Invert independent (F03); 123–124 auto symmetry/end alignment (F64–65), 125 B Optimize Cuts сохранен (F63); F23/F60 единое Length Mode Fit Guide / Original Length / Custom Length, Manual toggle сохранен; Freeze/Margins independent zero distances; F31/F33–F35 единый Distance-first ranking; F43/F62 удалены (130 C), обязательные cuts сохранены; 131 joint placement solver with explicit no-snap diagnostic; F45–F47 все три triangulation modes, supports оба вида. 41 logical sockets. [R22](REQUIREMENTS.md), [MATH_AUDIT_02](MATH_AUDIT_02.md).

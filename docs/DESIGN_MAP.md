@@ -35,13 +35,13 @@ flowchart TD
     BG --> DF
     DF --> PS[Planar Supports]
     PS --> T[Triangulate]
-    T --> O[Restore / final cleanup position TBD]
+    T --> O[Restore and Invert result / final cleanup]
     O --> J[Join without weld]
     U --> J
     J --> R[Result]
 ```
 
-Realize Instances default OFF; ON до FACE selection и bounds, OFF пропускает instances. Loose vertices/edges без faces неизменны и исключены из bounds. При полностью False расчет выбранной ветки не требуется, Result возвращает исходный вход. Preview выбирает согласованные промежуточные представления в Advanced; default Result; выбранный Preview — выход (Render/Apply warning), координаты и исключение ненужных вычислений еще согласовать. Straight Margins, Freeze, Snap, Extra Cuts, Alignment и Custom Length входят в совместный блок Resolve shape and mapping — порядок внутри утвержден в 38А: Bent/Flat Guide → Straight Margins + Snap → Length/Placement/предварительный Mapping → Extra Cuts Candidates (при включенном Snap to Extra Cuts) → Freeze + Snap и окончательный Mapping → Finalization → Cut Plan. Follow Profile входит в Cut Plan, Planar использует тот же Slicer после deformation. Не строить второй независимый базовый Cut Plan.
+Realize Instances default OFF; ON до FACE selection и bounds, OFF пропускает instances. Loose vertices/edges без faces неизменны и исключены из bounds. При полностью False расчет выбранной ветки не требуется, Result возвращает исходный вход. Preview выбирает согласованные промежуточные представления в Advanced; default Result; выбранный Preview — выход (Render/Apply warning), координаты и исключение ненужных вычислений еще согласовать. Straight Margins, Freeze, Snap, Alignment и Custom Length входят в совместный блок Resolve shape and mapping — порядок внутри утвержден в 38А: Bent/Flat Guide → Straight Margins + Snap → fixed basic stations → joint Length/Placement/Freeze/Snap/Manual Mapping → Finalization → mandatory Cut Plan + optional Optimize Cuts pruning (R22). Follow Profile входит в Cut Plan, Planar использует тот же Slicer после deformation. Не строить второй независимый базовый Cut Plan.
 
 ## 2. Карта блоков
 
@@ -53,7 +53,7 @@ Realize Instances default OFF; ON до FACE selection и bounds, OFF пропу�
 | D04 Bent Guide | Angle, length pair, size, profile, segments, depth → ordered mesh guide | D01, D03 | R04 | Size Mode/Radius, отражение Profile, нулевые плечи, равные сегменты N>=3 кроме ±1, опциональные Preserve Symmetry / End Alignment / Optimize Cuts утверждены по принципам; 41В.4 допускает неравные сегменты при несовместимости; UI/взаимодействие опций согласованы; 76–78: Bevel — первый кандидат, математический эталон Profile и точные равные ребра согласованы; точный GN алгоритм и плавное распределение открыты |
 | D05 Flat Guide | Bent Guide → cumulative arc lengths and segment correspondence | D04 | R05 | 82: устранять нулевые ребра, близкие будущие cut points в 1e-5; 85: приоритеты и перенос semantic tags утверждены, tie-break/correspondence M05 |
 | D06 Resolve shape & mapping | guides + source metrics + Straights/Freeze/Snap/Length/Placement → finalized pair + prepared mesh | D03–D05 | R05–R08 | R16: Auto fit и Origin anchor, 1:1 tails, относительный Bend Width, пропорциональный Bias и опция Snap Priority согласованы по смыслу; 94–95 приняты (R17), 96/104 A с поправкой R19; M04/M05 открыты |
-| D07 Cut Plan | Finalized Flat Guide + Extra Cuts + Follow Profile → unique cut positions | D06 | R07–R10 | Единый источник и правило обязательного cut утверждены; точный алгоритм открыт |
+| D07 Cut Plan | Finalized Flat Guide + Follow Profile → unique cut positions | D06 | R07–R10 | Единый источник и правило обязательного cut утверждены; точный алгоритм открыт |
 | D08 Triangle Slicer | Prepared mesh + cut plan + envelope → sliced mesh | D03, D07, island separation | R10 | R17/98–99: provenance FACE; только доказанные seam-vertices, per-island/current-plane; GN механизм и fixtures открыты |
 | D09 Deform Mesh | Sliced mesh + finalized guide correspondence → bent mesh | D06, D08 | R04, R05 | 43 A: offset line intersections; 79/81: острый угол одинаков, арка веерная vs вдоль биссектрисы, нормали/компенсация толщины; 84: визуальный эталон утвержден; generalized M03 открыт |
 | D10 Planar Supports | Deformed mesh + reference guide → final support planes | D09, D08 reusable | R09, R10 | 59/61 A: gap к плечу, plane перпендикулярна плечу; 97 B: clamp gap к допустимому диапазону, без дубликатов; точная позиция M06 |
@@ -89,3 +89,6 @@ Realize Instances default OFF; ON до FACE selection и bounds, OFF пропу�
 
 ## 6. Проект более простого DAG (раунд 25, еще не принят)
 [OPTIONALITY_AUDIT_01](OPTIONALITY_AUDIT_01.md): Decode → guide/immutable stations → ограниченное совместное решение placement/Freeze/Snap/mapping → finalized pair → mandatory cuts + Extra Cuts → reusable Slicer → deformation → supports/triangulation/finish. Никаких cyclic GN links; математическая задача решается внутри D06, ее входы зафиксированы. Extra Cuts → Snap feedback исключается в 130 A (пока О). 131 A — новый proposed приоритет совместимости anchor+Snap, не менять действующую схему без ответа. UI simplifications 122–133 открыты. Dimensions/Shape/Curve Depth, selection, actual/design/envelope и core bend modes — независимые intentional degrees of freedom. Ветвление входных scalars/section coefficients вместо дублирования downstream groups. [MATH_AUDIT_01](MATH_AUDIT_01.md) результаты сохраняются.
+
+## 7. Утвержденный DAG R22
+D01 decode includes independent Invert J, one Length Mode enum, independent zero-active Freeze/Margins; D04 auto symmetric clamp + end alignment, Optimize Cuts toggle retained for final base plan. D05/D06: pre-Margins Snap Straights → fixed post-Margins stations → joint solver no replay → finalized guide pair/MappingSolution. D07 mandatory cuts plus retained base resolution when Optimize OFF; no Extra Cuts. D08 reusable slicer pre/post supports, D09 deform, D10 Planar, D11 three triangulations, D12 J / restore / winding / cleanup selected only, D13 actual preview. No Snap to final cut plan feedback. [MATH_AUDIT_02](MATH_AUDIT_02.md). Earlier design options are historical.
