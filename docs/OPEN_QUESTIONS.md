@@ -155,3 +155,6 @@
 Все 12 прямые, правило пропусков не потребовалось. Раунд закрыт. [REQUIREMENTS R22](REQUIREMENTS.md#r22-раунд-25--сокращение-опциональности-и-исправление-invert-bend-26112026), [MATH_AUDIT_02](MATH_AUDIT_02.md).
 
 Остались технические M02–M11 (M12 структура приемки принята): совместный Manual solver, symmetry alternate, Bevel, cutter provenance и Blender 5.3 API. Новые продуктовые вопросы в данном раунде не открыты, 74 на этап выпуска.
+
+## Инженерный статус 26.11.2026 — аудит №3
+Новых продуктовых вопросов нет. 122–133 закрыты. M04/M05: finite inverse-anchor model degree<=4 tested (12k feasible witnesses, 8k arbitrary fixed-Freeze requests, 404 candidate clamp recovery). Still need joint ranking across station assignments, manual correction global feasibility, exact boundary behavior and numerical tolerance. [MATH_AUDIT_03](MATH_AUDIT_03.md). R22 unchanged, no code permission.

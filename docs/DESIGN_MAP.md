@@ -92,3 +92,6 @@ Realize Instances default OFF; ON до FACE selection и bounds, OFF пропу�
 
 ## 7. Утвержденный DAG R22
 D01 decode includes independent Invert J, one Length Mode enum, independent zero-active Freeze/Margins; D04 auto symmetric clamp + end alignment, Optimize Cuts toggle retained for final base plan. D05/D06: pre-Margins Snap Straights → fixed post-Margins stations → joint solver no replay → finalized guide pair/MappingSolution. D07 mandatory cuts plus retained base resolution when Optimize OFF; no Extra Cuts. D08 reusable slicer pre/post supports, D09 deform, D10 Planar, D11 three triangulations, D12 J / restore / winding / cleanup selected only, D13 actual preview. No Snap to final cut plan feedback. [MATH_AUDIT_02](MATH_AUDIT_02.md). Earlier design options are historical.
+
+## 8. Joint solver internal dataflow (research)
+D06: canonical stations and inputs → fixed station assignment → finite q event partition → piecewise width/bias clamp branches → inverse anchor roots/intervals → feasibility validation → ranking → one MappingSolution. No feedback from downstream cuts. Infeasible manual requests require joint admissible correction with diagnostics; [MATH_AUDIT_03](MATH_AUDIT_03.md) tests only fixed-neutral-placement clamp, not complete candidate-ranking or GN graph. Same schema regardless of manual toggle.

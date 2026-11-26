@@ -411,3 +411,6 @@
 - 132 B: Beauty / Symmetric / Symmetric Alternate остаются, включая действующие требования к реальной симметрии, central face и parity/strip research.
 - 133 A: Planar и Follow Profile остаются, общая reusable Triangle Slicer implementation с двумя call sites; объединять вычисления только при доказанной эквивалентности, не на основе одной прямолинейности.
 Итог 52→41 логических публичных sockets (без Geometry input/output; векторная пара один socket), сокращение 11. Точные node counts и производительность еще не измерены. [SOCKET_MANIFEST](SOCKET_MANIFEST.md), [MATH_AUDIT_02](MATH_AUDIT_02.md).
+
+## Инженерный аудит №3 (26.11.2026)
+[MATH_AUDIT_03](MATH_AUDIT_03.md): inverse anchor formulation and finite partition into width/bias clamp branches. At most quartic polynomial per branch, root isolation and constant-zero interval candidates; exact validation in inverse. 12,000 witness tests, 8,000 arbitrary request tests and 404 clamp recovery on fixed neutral placement. Not complete Snap/Manual solver; avoid hidden change in Width/Bias semantics, floor/tolerances engineering candidates only. Product R22 remains. Code not authorized.

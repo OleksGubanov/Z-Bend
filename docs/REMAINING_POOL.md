@@ -63,3 +63,6 @@
 - M04/M05: analytic roots for both snapped and one snapped/fixed opposite in automatic allocation, 40k witness tests; Manual coupling, direction/rank and feasible clamp need remaining evaluation. Extra Cuts removed, Optimize Cuts retained, no snap feedback.
 - M06/M07/M08: both Supports, three triangulation methods retained; actual cutter provenance, global planar cut scope, alternate strip parity remain.
 - M10/M11: 41 sockets, canonical schemas; actual 5.3 API pending. M12 structure agreed, no actual GN tests. [MATH_AUDIT_02](MATH_AUDIT_02.md). No new product questions; version/license before release.
+
+## 8. После инженерного аудита №3
+M04/M05: exact finite piecewise polynomial candidate model for Manual, degree<=4, roots and interval solutions, 12k known feasible witnesses across 4 snapped/fixed assignments, 8k arbitrary fixed Freeze requests; 404 clamp candidates recover anchor at q_auto. Remaining global station-pair selection, closest admissible width/bias under joint Snap, class appearance/disappearance, floating-point precision, zero/near-zero intervals. [MATH_AUDIT_03](MATH_AUDIT_03.md); no change to R22, no generator. Next M02/M03 broad geometric validation then M06–M11.

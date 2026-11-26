@@ -38,3 +38,6 @@
 [MATH_AUDIT_01](MATH_AUDIT_01.md): N01–N09, 21317 скалярных сравнений, 15 equal-chord examples. Это проверки отдельных формул в double precision, ни один полный V01–V16 fixture не объявлен пройденным. Target Blender 5.3 отсутствует в текущем окружении (обнаружена 4.3.2). Структурный, runtime и визуальный уровни еще не выполнены.
 
 R22 additions: verify no Extra Cuts sockets, preliminary candidates or final subdivision grid; independent Freeze/Margins pair zero semantics, preserved Manual toggle, exact anchor across both snapped sides/one side/un-snapped diagnostic, direction ranking and no disallowed feedback, 12 orientation fixtures incl determinant (Mirror plus J). See [MATH_AUDIT_02](MATH_AUDIT_02.md); not full Blender tests.
+
+## M04/M05 audit 03 additions
+Record independent four assignment modes, root/interval cases, branch discontinuity without true root, width/bias saturation and positive free class widths, exact anchor/Freeze/total length, closest-feasible projection tests and complete Snap ranking separately. [MATH_AUDIT_03](MATH_AUDIT_03.md): 12000 constructed-feasible witnesses and 8000 arbitrary both-fixed requests in double, 404 candidate clamp recovery. Test corrected floor at vanishing class and single-precision against oracle. Not full V06/V07/V08 pass or Blender validation.
