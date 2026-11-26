@@ -84,3 +84,6 @@ General variable-q preserved/corrected domain derived and tested, 9600 trials /4
 
 ## 14. R25 — high-angle clarification
 Angle limits ±180° (inclusive), above abs 120° not recommended, result responsibility user; no mandatory special overlap correction or source-scope algorithm solely for this range. General guards M09 remain; exact antiparallel mathematical cases need explicit handling, no hidden clamp. M06 high-angle overlap research nonblocking, recommended-range fixtures remain. Next prioritize M07 native provenance/weld and M08.
+
+## 15. После инженерного аудита №7
+[MATH_AUDIT_07](MATH_AUDIT_07.md): R25 exact ±180 endpoint/radius candidate (1344 scalar cases), existing guard for undefined reflection/miter; standard-range supports can still intersect opposite plane with long shoulders (110° example). M07 reference seam lineage + conflict-free batch candidate (2500 synthetic tests, 64083 certified pairs, 20339 unresolved deliberately not welded); actual native FACE/edge lineage, FLOAT and selected Merge behavior remain blocking. M08 self-symmetric planar center existence algorithm 1280 exhaustive comparisons, pair matching/quality/Alternate parity next. M04/M05 global all-tier interval ranking and float budget, M10/M11, actual Blender 5.3 still remain. No new product questions.

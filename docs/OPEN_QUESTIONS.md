@@ -176,3 +176,6 @@
 
 ## Уточнение R25 (П)
 Angle ±180°, |Angle|>120° не рекомендовано; специальная high-angle local-scope correction не требуется. В рекомендуемой зоне проверять реальные fixtures и обычные ранее утвержденные guards. Точный endpoint ±180°, radius/setbacks, miter/chord degeneracy инженерная проверка; M07 provenance/weld и M08 остаются. Нового продуктового вопроса от автора нет.
+
+## Инженерный статус — аудит №7
+R25 accepted. Exact ±180 range and radius candidate derived; true undefined operations guarded, no high-angle special protection. M07 numerical seam candidate and M08 planar self-symmetric triangulation tested; native provenance/merge, standard-range Supports and actual geometry/triangulation parity remain engineering tasks. [MATH_AUDIT_07](MATH_AUDIT_07.md). No new product question.

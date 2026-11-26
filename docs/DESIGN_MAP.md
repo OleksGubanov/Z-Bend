@@ -113,3 +113,6 @@ D06 common normalized width/anchor feasibility kernel → per-assignment preserv
 
 ## 14. R25 — high-angle scope
 D04/D09/D10 accept Angle ±180°, no high-angle-specific correction branch or mandatory local support isolation solely for |Angle|>120°. General numerical guards and diagnostics remain. D10 support overlap risk research no longer a blocking requirement for high-angle geometry. Review recommended-range fixtures and standard Slicer provenance independently.
+
+## 15. Audit 07 seam/tri research
+D08 current island & plane → expected seam references with iteration-local lineage → same input two FLOAT Booleans → proven cutter cleanup → branch-qualified Join → reciprocal seam pairs → conflict-free selected Merge batches (candidate) → next cut. Actual native identity/transfer remains prerequisite. D11 symmetric face pair validation → shared admissibility DP; self-symmetric face → invariant triangle or axis diagonal recursion → approved Beauty when no invariant valid triangulation. No extra vertices or user options. [MATH_AUDIT_07](MATH_AUDIT_07.md).
