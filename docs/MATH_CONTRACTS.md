@@ -65,3 +65,6 @@ Three independent lengths: 1e-6 BU weld/same plane; 1e-5 BU guide duplicate; 1e-
 
 ## R23 — sharp-profile interpretation
 134 A: general Offset/Uniform formulas remain for asymmetric reflected p=-1; no switch at exact negative extreme. Symmetric sharp fixture still matches, no change to end alignment/guard. Actual Blender validation pending.
+
+## Audit 05 — pair range and exact two-snapped correction domain
+[MATH_AUDIT_05](MATH_AUDIT_05.md). Pre-filter k1-k0∈[T-cap,T] for both snapped, then q∈[k0-F,k0] and anchor-domain. Main + symmetric 4400 cases matched exhaustive range-filtered winner, main removes 51.58% of pair trials. Experimental global-min tolerance tiers avoid nontransitive pair comparator. For H in fixed free span, q=k0+dot(r,W)-l; eliminate W1 using sum. For each affine E/width-saturation branch, allowed widths (toward neutral), share and q bounds are linear halfplanes in (W0,Wb). Project convex polygon extrema onto q, union intervals. Proportional floor m_i=η*N_i exploratory (neutral feasible); 6000 cases and 198000 independent fixed-q agreement. Both snapped only, actual conversion/precision and general variable-q sign partition remain. Q135 O on unnecessary Manual correction priority; do not change R22 before response.

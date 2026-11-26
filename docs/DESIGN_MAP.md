@@ -101,3 +101,6 @@ D04: decoded effective setbacks/|θ|/|Profile| → one ordered continuous oracle
 
 ## 10. R23 — единое ядро сечений
 134 A: в D09 сохранять общий Offset/Uniform algorithms на всей шкале Profile; никаких специальных переключений Uniform→Offset при -1. Симметричный эталон сохраняется. Q134 closed.
+
+## 11. D06 candidate pruning/feasible domain (audit 05)
+Station table immutable → sorted range filter (T-cap<=k1-k0<=T) → station assignment → exact requested roots / feasible corrected q intervals → tier ranking → one MappingSolution. Both snapped H in [k0,k1] reduces correction to 2D linear halfplane region per affine width branch; no cyclic links, no second cut set. Q135 O before final priority adoption. Other assignment domains pending. [MATH_AUDIT_05](MATH_AUDIT_05.md).

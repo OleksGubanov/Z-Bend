@@ -420,3 +420,6 @@
 
 ## R23. Раунд 26 — острый отрицательный асимметричный профиль (26.11.2026)
 134 A, прямой ответ (П). Сохранять общие правила Offset Bend (пересечение смещенных сегментов, miter) и Uniform Fillet (одинаковый профиль переносится по биссектрисе; утвержденная коррекция торцов). При асимметричном отраженном Profile=-1 результаты могут различаться; не вводить специальную ветку переключения Uniform→Offset в точке -1. Утвержденный симметричный острый пример R16/84 остается эталоном. Правила знака Profile, N, Align, Curve Depth, guards не меняются. [MATH_AUDIT_04](MATH_AUDIT_04.md).
+
+## Инженерный аудит №5 (26.11.2026)
+[MATH_AUDIT_05](MATH_AUDIT_05.md): immutable station range filtering, 4400 exhaustive winner checks incl symmetric grid; two snapped fixed free interval yields affine q in free width variables and convex polygon constraints. Project finite union of intervals; rank over breakpoints rather than iterative nearest. Proportional candidate floor avoids neutral conflict (6000 trials), GN guard/threshold not adopted. Q135 O: Manual preservation vs Distance after hard direction/symmetry; no product change yet, no added socket. General one-side/fixed solver and all-tier ranking remain.

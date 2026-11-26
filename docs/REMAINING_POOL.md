@@ -72,3 +72,6 @@ M02/M03 moved forward: [MATH_AUDIT_04](MATH_AUDIT_04.md), stable signed/asymmetr
 
 ## 10. После раунда 26
 134 A (П), R23. Особая ветка sharp mode не нужна; дальнейшие M02/M03 verification and target Mesh Bevel unchanged. No open product question from round 26; continue M04/M05 joint ranking/clamp, M06–M11.
+
+## 11. После инженерного аудита №5
+M04/M05: pair rejection range proved, 4400 cases matched exhaustive ranking, two-snapped interior anchor exact polygon/interval correction domain with 6000 cases /198000 independent samples agree. Proportional positive class floor candidate; not yet actual GN. Q135 O: unadjusted Manual vs closer requested Freeze ranking, both satisfy same snapped stations/anchor. Remaining general variable-q correction, complete tier ordering and all assignment tests, numerical guards and M06–M11. [MATH_AUDIT_05](MATH_AUDIT_05.md).
