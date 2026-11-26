@@ -170,3 +170,6 @@ Verified Blender 5.3.x executable → version check in runner and probe → isol
 
 ## G3-02 (26.11.2026)
 [Implementation 02](IMPLEMENTATION_02.md): D01 size modes, exact halfturn seed, native Bevel scoped to round/flat symmetric with two positive shoulders, local guide seam stitch, single-chain orientation, negative chord reflection, matching Flat Guide station IDs/S/Role. Profile/degenerate/asymmetric general solver and D06 onward remain open. 18/18 host tests, 8 required native checkpoint categories pending actual results. Workflow pull_request instrumentation only, manual gate remains false. No R-contract change or merge.
+
+## G3-03 implementation checkpoint
+D04 regular signed/asymmetric field + equal-chord candidate actual 5.3.0 12/12 scoped categories ([evidence](IMPLEMENTATION_03.md)); separate point-table research path not yet integrated as product. D05 preexisting corresponding station outputs tested; full station dedup and sharp/degenerate representation still pending, D06–D13 unchanged. No release/manual QA.

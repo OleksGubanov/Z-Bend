@@ -489,3 +489,6 @@ Direct author instruction supersedes former testing-version policy: all native c
 
 ## G3-02 (26.11.2026)
 [Implementation 02](IMPLEMENTATION_02.md): D01 size modes, exact halfturn seed, native Bevel scoped to round/flat symmetric with two positive shoulders, local guide seam stitch, single-chain orientation, negative chord reflection, matching Flat Guide station IDs/S/Role. Profile/degenerate/asymmetric general solver and D06 onward remain open. 18/18 host tests, 8 required native checkpoint categories pending actual results. Workflow pull_request instrumentation only, manual gate remains false. No R-contract change or merge.
+
+## G3-03 research checkpoint
+[Implementation 03](IMPLEMENTATION_03.md): isolated GN field and stable chord deltas from Audit04/13; canonical 90° native Bevel topology, normalized corner-relative skew weights, per-point Newton/PCR nested Repeat/backtracking, exact signed reflection after transform. Actual 5.3.0 12/12 scoped generator categories and 12/12 regular guide fixtures pass. No replacement of old verified path yet, exact sharp/degenerate/stress/guard work open; manual QA gate locked.

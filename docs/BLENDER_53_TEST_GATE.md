@@ -53,3 +53,5 @@ G3-02 iteration 05 [45892095235](https://github.com/OleksGubanov/Z-Bend/actions/
 G3-03: 11 required generator categories (previous 8 + profile field, PCR and regular guide). 18 host pass, exact native run pending; no manual permission. [Implementation 03](IMPLEMENTATION_03.md).
 
 G3-03 run 45899586533: 10/11 categories, 11/12 regular guides pass; N16 asymmetric residual above threshold. Stable analytic chord field and regression added; 12 mandatory categories next. Gate closed.
+
+G3-03 iteration 03 [45899844007](https://github.com/OleksGubanov/Z-Bend/actions/runs/45899844007), code a9cf720, 5.3.0/02f0899d78e3: 18/18 host, 12/12 generator categories, 14/14 prior and 12/12 regular guide cases, 630+630 field checks, 7 PCR systems. Exact evidence archived; overall workflow FAIL and manual_qa_ready=false, no product acceptance. See IMPLEMENTATION_03.
