@@ -1,0 +1,35 @@
+# Z-Bend — план проверки и приемки M12 (проект)
+26.11.2026. 75 A: независимые численные эталоны + реальное GN + визуальная проверка. Раунд 24 Q120 предлагает структуру gate. Ниже proposed fixtures, не результаты tests.
+
+## Уровни
+1. Независимая математика без bpy: oracle formulas and deterministic cases, seed and inputs recorded, expected values independent of generated GN. Tests exercise axes/bounds, guides, mapping, snap, triangle containment, geometry/triangulation. Compare with specified invariants, not same implementation twice. No Python runtime mesh deformation in product.
+2. Статическая проверка generated graph: correct sockets/types, menu entries, schema IDs, dependency order, link endpoints, Repeat pairing, no disconnected mandatory ports, two FLOAT booleans same input, no hidden fallback, layout after collapse. Validate type/field API for Blender 5.3. Headless static cannot prove viewport layout or solver.
+3. Реальные Blender fixtures: target build/version, object and modifier inputs, actual evaluated geometry and stage previews, numerical comparisons, logs and warning classification. Inspect attribute/corner transfer, authored topology, seam/duplicate vertices, normals, UV/material preservation via native operations. Report actual solver failures; do not claim safety from native crashes. 
+4. Ручной visual QA: modular pieces, tile/normal-map bake, end seams, symmetric/asymmetric bevels, viewport/Render/Apply behavior, interface, node graph readability, routes and collapse after actual layout, metadata notes. 
+## Proposed baseline fixtures
+| ID | Mesh / parameters | Required oracle / outcome |
+|---|---|---|
+| V01 | rectangular strip, default shape 90°, N8, S=.5, L=1.5 | 8 equal arc chords, reference length 2.78413712 BU, exact anchors |
+| V02 | same asymmetric signed X/Y/Z offsets; X/Y/Z axis × mirror parity × ±Angle/Invert | round-trip T^T T, preserve intentional mirror, correct winding and bend sign |
+| V03 | signed Profile -1,-.5,0,.5,1, intermediate values; N=1,2,3,8; symmetric/asymmetric S; full rounding | chord/endpoints, mirror after transform, equal chords except explicit exceptions, no extra segments/length |
+| V04 | Offset vs Uniform Fillet, depth layers y=-.25,0,.25; ±Angle, Curve Depth, Align Faces/Segments | fan vs translated identical arcs, sharp corner match, known plane miter, end seam; warning on finite collapse |
+| V05 | Auto/Custom bounds, flipped Min/Max, plane zero span, outside Design along X/Y/Z | effective min 1e-4, actual unchanged, bounds fit/extension, envelope containment |
+| V06 | Stretch ON auto/custom and OFF with origin inside/outside, all anchors, signed placement | occupied length, anchor exact where applicable, no recenter, tails 1:1 |
+| V07 | Manual width ±30/40% and high/low requests, Bias -1/0/+1, one/zero shoulders, Freeze overlaps arc | positive interval mapping, preserve total length, Freeze 1:1, feasible clamp and diagnostics |
+| V08 | asymmetric/symmetric margins and snaps; pair Previous/Nearest/Next, Proportions/Distance, equal error and longer arm, equal arms | exact candidate choice, reserve 0.02, tie-break, missing candidate fallback |
+| V09 | supports gaps zero, inside, beyond shoulder, short/no shoulder; Planar vs Follow | clamp, correct cut plane and no duplicate, no cuts outside specified guide |
+| V10 | two islands, thin open surface, solid, face coplanar with cutter, close authored vertices | triangle containment, FLOAT provenance and selective seam weld; no cross-island/global weld; actual failures explicitly recorded |
+| V11 | mixed selection boundary, fully False, loose edges, instances ON/OFF, mixed geometry | unchanged bypass, false excluded from bounds and all operations, cleanup only selected |
+| V12 | symmetric pairs, asymmetric topology, central self-symmetric quad/n-gon, reindexed mesh | reflected diagonal correspondence, Alternate parity, Beauty for unmatched; no added vertices |
+| V13 | UV seams/materials + low-poly modular bake fixtures | native attribute transfer, no custom restoration, manual seam/bake check |
+| V14 | near-coincident cuts 1e-5, singular miter, large segments/extra cuts/mesh | dedup and protected mandatory boundary diagnostics; defined/undefined cases distinct; workload timings/limits |
+| V15 | generated graph layouts: narrow/wide editor, compact dense Repeat, local Group Inputs, bundle route collisions | logical graph invariant before/after extraction/collapse/repack; viewport footprint measured readable; no overlaps/route-body collisions or explicit diagnostic |
+| V16 | build errors deliberately injected at link/schema/layout stages | modifier remains diagnostic, Info report, no false success; separate API refusal |
+ 
+## Metrics and gates
+- Hard contract metrics: guide correspondence and endpoints, equal segment lengths when feasible, fold/miter finite conditions, mapping length and derivative/freeze 1:1, snap/cut positions and dedup, seam selection, unchanged bypass, no temporary attributes outside intended branch, no new unauthorized vertices, determinant/winding.
+- Numerical tolerance: retain 1e-6 weld, 1e-5 guide duplicate and 1e-4 min bounds as distinct constants; oracle comparison tolerance and scale-relative error defined per fixture after float precision characterization; never conflate with geometry correction. 0.02 min reserve separately. 
+- Geometry failure: deterministic explicit diagnostics, no unexplained lost source faces, ambiguous provenance preserved and diagnosed; actual FLOAT compatibility a blocking acceptance gate for intended valid fixtures. If not feasible, report and seek explicit alternative before changing cutter. 
+- Performance: record mesh vertex/face/island sizes, cut count and iteration count, timings (cold/warm), memory if available, node and logical/physical link counts; baseline measured on real Blender target, stress separately; no invented thresholds/benchmarks. 
+- Acceptance: all agreed mandatory fixtures and independent invariants pass, errors classified, no critical unexplained data loss, no hidden fallback, UI native behavior/preview/Info checked. Author manual approval before public release, version/license separate. No percentage claiming readiness before executed checks. 
+- Code only after explicit authorization and preimplementation closure of mathematical contracts. 

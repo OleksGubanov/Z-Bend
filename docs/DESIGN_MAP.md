@@ -85,4 +85,4 @@ Realize Instances default OFF; ON до FACE selection и bounds, OFF пропу�
 Все этапы после G2 — будущие, код еще не начат. Точная методика тестирования, число fixtures и релизный процесс согласуются отдельно.
 
 ## 5. Точка продолжения
-[Pit Stop №1](PIT_STOP_01.md) — исторический снимок. Раунд 22 закрыт по смыслу: 96/104 A с поправкой (R19, Distance tie-break), 105–110 приняты с уточнениями. [GN_LAYOUT](GN_LAYOUT.md) — адаптивная семантическая декомпозиция; [SOCKET_MANIFEST](SOCKET_MANIFEST.md) — UI draft, раунд 23 (111–115), [REMAINING_POOL](REMAINING_POOL.md). Далее M01–M12 и приемка. Самостоятельный Python с mini-orchestrator, код не начат.
+[Pit Stop №1](PIT_STOP_01.md) — исторический снимок. Раунд 23 завершен, R20, [SOCKET_MANIFEST](SOCKET_MANIFEST.md) — согласованный UI draft, API pending. [MATH_CONTRACTS](MATH_CONTRACTS.md) M01–M09, [BUNDLE_CONTRACTS](BUNDLE_CONTRACTS.md) M11, [VALIDATION_PLAN](VALIDATION_PLAN.md) M12 — проекты. Раунд 24 (116–121) открыт. [GN_LAYOUT](GN_LAYOUT.md), [REMAINING_POOL](REMAINING_POOL.md). Код не начат; завершить математические решения, разрешимость, API, acceptance и получить явное разрешение.

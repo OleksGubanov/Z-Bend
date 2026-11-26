@@ -163,3 +163,7 @@ Finalized Flat Guide — единственный источник коорди�
 ## Уточнения R19
 - F31/F33–F35: 96/104 A, Snap Priority Proportions (default)/Distance; равная суммарная ошибка Distance — приоритет длинного плеча, при равенстве плеч Proportions. M05 точные допуски.
 - F57: адаптивная семантическая декомпозиция, N/L только метрики; oversized Frame → Group + внутренние смысловые Frames/Groups; GN_LAYOUT. Интерфейсный проект SOCKET_MANIFEST, раунд 23 не утвержден.
+
+## Уточнения R20
+- F13–F21: начальная форма 90°, 8 segments, Length(1.5,0), Setback(.5,0), Offset Bend; Profile +.5 по непротиворечащей рекомендации. Radius/straight defaults согласовать 116.
+- F06/F23/F60: пробный Auto/Custom menus; при неудобстве вернуться к Boolean toggles. F31–F43/F55: defaults 114 A, UI scope 115 A. См. SOCKET_MANIFEST. [MATH_CONTRACTS](MATH_CONTRACTS.md), [BUNDLE_CONTRACTS](BUNDLE_CONTRACTS.md), [VALIDATION_PLAN](VALIDATION_PLAN.md) — проекты, не проверенные реализации.

@@ -360,3 +360,26 @@
 - 108 дополнение: не применять N/L как жесткие thresholds для формирования Groups/Frames. Семантическая цельность и связность вычислений важнее числа нод (48 nodes в едином frame допустимы). Оценивать занимаемую область после реального collapse/repack и соотношение с читаемым viewport; при избыточной площади/габаритах оборачивать блок в Group и разбивать внутри на смысловые Frames/при необходимости подгруппы. Повторяемые операции — reusable Groups. Иерархическое разбиение должно минимизировать межблочные связи и сохранять зоны/инварианты; детали и QA [GN_LAYOUT](GN_LAYOUT.md), M11 открыты. Исходные численные пороги 12/32 и 24/64 больше не являются обязательными.
 
 Подготовлен [SOCKET_MANIFEST.md](SOCKET_MANIFEST.md), раунд 23 (111–115), варианты не приняты до ответа.
+
+## Раунд 23 (26.11.2026)
+
+### Ответы автора, раунд 23 (26.11.2026)
+| ID | Ответ | Статус |
+|---|---|---|
+| 111 | A. | П |
+| 112 | C: 90°, 8 сегментов, Length Before/After 1.5 BU, bevel 0.5 BU, веерный Offset Bend. Остальные непротиворечащие defaults A сохраняются как рекомендация, принятая вместе с уточнением; Profile +0.5, Size Mode Setback, Length pair (1.5,0), Setback pair (0.5,0). Для Radius и Straight Length предложены согласованные стартовые значения (0.5,0) и (1.0,0); это вывод при Angle 90°, а не прямой ответ о каждом socket. | П (авторские значения), Р (согласованные defaults альтернативных размеров) |
+| 113 | C: попробовать A (Auto/Custom Menu), если не понравится — вернуться к B (Boolean Custom Bounds/Custom Length). Остальные defaults A. Пробный интерфейс, проверка Blender обязательна. | П (пробный A) |
+| 114 | A. | П |
+| 115 | A. | П |
+
+Все пять ответов явные. Не применять правило пропуска к дополнительным еще не отправленным вариантам. M10 пользовательский scope и layout согласованы по смыслу, API и конкретные details еще требуют верификации.
+
+## R20. Раунд 23 — согласованный проект интерфейса (26.11.2026)
+- 111 A: Geometry → Selective (вне панелей) → Orientation → Shape → Bounds → Mapping → Freeze → Straight Margins → Supports → Topology → Advanced. Inactive controls скрывать/отключать без потери значений; Freeze/Margins/Supports/Advanced по умолчанию свернуты.
+- 112 C: стартовые Angle=90°, Segments=8, Length Before/After=(1.5,0), Setback=(0.5,0), Bend Mode=Offset Bend (веерный). Profile +0.5 и остальные непротиворечащие настройки A сохраняются; X, Invert/Mirror OFF, Size Mode Setback. Предложенные производные defaults Radius=(0.5,0), Straight Length=(1,0) обеспечивают одинаковую стартовую геометрию при 90°; записаны как инженерное предложение, подтвердить 116. Значение 0 второй компоненты наследует первую. Angle range -179..179°; guards сохраняются.
+- 113 C: попробовать A (меню Bounds Mode и Length Mode Auto/Custom, default Auto; прочие defaults A); при неудачном UX автор хочет вернуться к Boolean toggles B. Не скрывать ограничений API Blender 5.3.
+- 114 A: side switches OFF; Freeze/Margins Distance (0,0); Support Gap(.02,0); Snap Freeze/Straights OFF; Extra Cuts 0; Snap Rule Nearest; Point Size .025 BU radius, technical minimum 1e-5; preview object-local stage coordinates, Actual/Design/envelope; остальные утвержденные defaults неизменны.
+- 115 A: не добавлять публичные Origin Anchor, Mesh Offset, extra Source Anchors и отдельный developer debug checkbox. Guide Alignment/Placement, Preview, Info report и runtime warnings достаточны.
+- [SOCKET_MANIFEST](SOCKET_MANIFEST.md) — актуальный UI контракт с отмеченными допущениями. M10 не закрывать как реализацию, пока не подтверждены возможности native GN интерфейса. Код не начат.
+
+Раунд 24 вопросы 116–121 записаны заранее. Проекты [MATH_CONTRACTS](MATH_CONTRACTS.md), [BUNDLE_CONTRACTS](BUNDLE_CONTRACTS.md), [VALIDATION_PLAN](VALIDATION_PLAN.md).
