@@ -215,3 +215,6 @@ R25 directly reconfirmed: [-180,180] inclusive, no new question or clamp. Exact 
 
 ## После инженерного аудита №15
 No new product question. M04/M05 numerical event coverage/certification candidate tested, complete event identity/order, represented coefficient bounds and rank/knots pending; unresolved search does not imply no Snap. D06 stage handoff plan; R22–R29 unchanged. Target M07/M08/M09–M11 and 5.3 remain. [Audit15](MATH_AUDIT_15.md), [D06 plan](MAPPING_SOLVER_PLAN.md).
+
+## После инженерного аудита №16
+No new product question. Joint exact-real D06 reference validated for tested actual station sets and interior/exterior anchors; 81/334 winners irrational illustrate representation risk. Actual Fit/upstream q_auto, zero-total/ties/tolerance, coefficient/event ordering and represented knots remain engineering. M08/M10–M11, native M02/M03/M07 proof and explicit implementation permission remain. [Audit16](MATH_AUDIT_16.md).

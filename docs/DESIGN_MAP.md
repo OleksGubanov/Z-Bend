@@ -152,3 +152,6 @@ Exact +/-180° input remains allowed. Canonical antiparallel direction; separate
 
 ## 27. Audit 15 — D06 numerical resolver handoff
 One immutable station assignment → geometry cells → local predicate/residual coefficient and sign rows → certified/uncertain event ranges → complete preserved/correctable domain union → global R29/R24/Distance tiers → R28 fixed-q allocation → validate final paired knots. Fixed-q paths bypass root search. Do not discard unresolved competitors or treat timeout as unsnapped eligibility, keep original signs and event identity. [Audit15](MATH_AUDIT_15.md), [D06 implementation plan](MAPPING_SOLVER_PLAN.md). No new public schema/control, native proof pending.
+
+## 28. Audit 16 — integrated D06 exact reference
+Actual station IDs/assignments → hard geometry + rank affine events → exact continuous algebraic predicate/residual roots → compare feasible point ranks and one-sided open limits → single attained winner → R28 projection → verify original inverse anchor and paired knots. Mark an unresolved limiting candidate rather than emit an excluded endpoint. 360 test problems, 334 winners, 81 irrational; no new production algorithm/tolerance. [Audit16](MATH_AUDIT_16.md).

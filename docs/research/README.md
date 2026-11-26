@@ -26,3 +26,9 @@ NumPy 2.3.5, mpmath 1.3.0 used; no product dependency or Blender execution. Refe
 python docs/research/mapping_root_oracle.py 800
 ```
 Python 3.12.14, NumPy 2.3.5 and SymPy 1.14.0. Imports Audit12 mapping_domain_oracle (same seeds). Exact coefficient/reference construction, outward binary32 intervals with double intermediate; optional input count, default 800. Separate 42-case stress; not Blender/native GN. [Audit15](../MATH_AUDIT_15.md).
+
+## Audit 16 — joint continuous Mapping/Snap research
+```sh
+python docs/research/mapping_joint_oracle.py 360
+```
+Python 3.12.14, SymPy 1.14.0. Imports Audit12 oracles; exact algebraic root evaluation, global rank and R28/independent knot checks. Default 360; count 0 runs targeted fixtures only. Executed 360-case stream and targeted fixture suite separately. Research floor and zero-ratio handling not adopted; no product dependency, no bpy. [Audit16](../MATH_AUDIT_16.md).
