@@ -1,0 +1,244 @@
+{
+  "schema": 1,
+  "suite": "ZB_GENERATOR_CHECKPOINT_05",
+  "version": [
+    5,
+    3,
+    0
+  ],
+  "build_hash": "02f0899d78e3",
+  "source_sha256": "e782aafebe23a0dcd94419f2b439e0121767b4412e923b626ce6299d6ec568a3",
+  "fixtures_sha256": "8f409eb9ed6d6a40cd4b4e2930b2621651b8bb0b9993f07643940ed5a535c3f1",
+  "cases": [
+    {
+      "case": "G01_public_build",
+      "status": "PASS",
+      "details": {
+        "inputs": 41,
+        "groups": [
+          {
+            "stage": "ROOT",
+            "nodes": 53,
+            "links": 99,
+            "layout": "initial estimate; not viewport verified"
+          },
+          {
+            "stage": "D02 Selective",
+            "nodes": 27,
+            "links": 45,
+            "layout": "initial estimate; not viewport verified"
+          },
+          {
+            "stage": "D03 Prepare",
+            "nodes": 54,
+            "links": 106,
+            "layout": "initial estimate; not viewport verified"
+          },
+          {
+            "stage": "D01 Effective Setbacks",
+            "nodes": 49,
+            "links": 95,
+            "layout": "initial estimate; not viewport verified"
+          },
+          {
+            "stage": "D04 Five Point Seed",
+            "nodes": 30,
+            "links": 46,
+            "layout": "initial estimate; not viewport verified"
+          },
+          {
+            "stage": "D04 Native Bent Guide Candidate",
+            "nodes": 193,
+            "links": 306,
+            "layout": "initial estimate; not viewport verified"
+          },
+          {
+            "stage": "D04 Profile field",
+            "nodes": 82,
+            "links": 133,
+            "layout": "initial estimate; not viewport verified"
+          },
+          {
+            "stage": "D04 PCR tridiagonal",
+            "nodes": 76,
+            "links": 117,
+            "layout": "initial estimate; not viewport verified"
+          },
+          {
+            "stage": "D04 Profile chord field",
+            "nodes": 59,
+            "links": 94,
+            "layout": "initial estimate; not viewport verified"
+          },
+          {
+            "stage": "D04 Equal chord candidate",
+            "nodes": 187,
+            "links": 390,
+            "layout": "initial estimate; not viewport verified"
+          },
+          {
+            "stage": "D04 General profile candidate",
+            "nodes": 80,
+            "links": 141,
+            "layout": "initial estimate; not viewport verified"
+          },
+          {
+            "stage": "D04 Exact profile cases",
+            "nodes": 171,
+            "links": 291,
+            "layout": "initial estimate; not viewport verified"
+          },
+          {
+            "stage": "D05 Ordered semantic guide pair",
+            "nodes": 65,
+            "links": 103,
+            "layout": "initial estimate; not viewport verified"
+          },
+          {
+            "stage": "D04 D05 Unified guide candidate",
+            "nodes": 17,
+            "links": 50,
+            "layout": "initial estimate; not viewport verified"
+          },
+          {
+            "stage": "D06 Piecewise affine field",
+            "nodes": 36,
+            "links": 75,
+            "layout": "initial estimate; not viewport verified"
+          },
+          {
+            "stage": "D06 Automatic mapping candidate",
+            "nodes": 215,
+            "links": 367,
+            "layout": "initial estimate; not viewport verified"
+          },
+          {
+            "stage": "D08 Single Island X Cut",
+            "nodes": 41,
+            "links": 55,
+            "layout": "initial estimate; not viewport verified"
+          }
+        ],
+        "manual_qa_ready": false
+      }
+    },
+    {
+      "case": "G02_selective",
+      "status": "PASS",
+      "details": {
+        "selected_faces": 1,
+        "bypass_faces": 1,
+        "bypass_edges": 7
+      }
+    },
+    {
+      "case": "G03_axis_mirror",
+      "status": "PASS",
+      "details": {
+        "axis_mirror_cases": 24
+      }
+    },
+    {
+      "case": "G04_five_point_seed",
+      "status": "PASS",
+      "details": {
+        "angles_degrees": [
+          90,
+          -90,
+          180,
+          -180
+        ],
+        "not_beveled": true
+      }
+    },
+    {
+      "case": "G01_size_modes",
+      "status": "PASS",
+      "details": {
+        "native_cases": 10,
+        "halfturn_exact": true
+      }
+    },
+    {
+      "case": "G04_G05_guide_pair",
+      "status": "PASS",
+      "details": {
+        "native_cases": 14,
+        "max_oracle_position_error": 1.844924156652125e-07,
+        "default_measured_length": 2.78413724899292
+      }
+    },
+    {
+      "case": "G04_scope_guard",
+      "status": "PASS",
+      "details": {
+        "rejected_candidate_requests": 6,
+        "full_D04_remains_open": true
+      }
+    },
+    {
+      "case": "G08_single_plane_cut",
+      "status": "PASS",
+      "details": {
+        "scale_cases": 3,
+        "scope": "one island, X plane, open quad"
+      }
+    },
+    {
+      "case": "G04_profile_field",
+      "status": "PASS",
+      "details": {
+        "points": 630,
+        "max_position_error": 2.0084010136896002e-07,
+        "max_derivative_error": 2.9804795789315034e-07
+      }
+    },
+    {
+      "case": "G04_chord_field",
+      "status": "PASS",
+      "details": {
+        "chords": 630,
+        "max_relative_error": 3.770690669428331e-07
+      }
+    },
+    {
+      "case": "G04_PCR",
+      "status": "PASS",
+      "details": {
+        "systems": 7,
+        "max_step_error": 2.966067000897965e-07
+      }
+    },
+    {
+      "case": "G04_general_guide",
+      "status": "PASS",
+      "details": {
+        "native_cases": 12,
+        "max_position_error": 2.1677251452427593e-07,
+        "max_relative_spread": 5.216206780931798e-06
+      }
+    },
+    {
+      "case": "G04_G05_unified_guide",
+      "status": "PASS",
+      "details": {
+        "native_cases": 33,
+        "expected_blocked": 5,
+        "overlapping_paths": 6,
+        "max_position_error": 1.1920928977282585e-07
+      }
+    },
+    {
+      "case": "G06_automatic_mapping",
+      "status": "PASS",
+      "details": {
+        "native_cases": 30,
+        "expected_blocked": 7,
+        "max_knot_error": 2.2172386682228762e-07,
+        "max_roundtrip_error": 2.378225326538086e-05,
+        "max_roundtrip_bound": 2.479555496395173e-05
+      }
+    }
+  ],
+  "manual_qa_ready": false
+}
