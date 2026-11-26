@@ -30,3 +30,6 @@
 
 ## G3-02: рабочий CI
 Продолжаем в impl/first-generator; внутренний draft PR к qa/blender-5.3-modular-meshes только для наблюдаемых pull_request CI runs. Не переводить в Ready и не сливать ветки без отдельного согласования; не считать checkpoint готовым модификатором. D04/D05 scoped candidates: [IMPLEMENTATION_02](docs/IMPLEMENTATION_02.md).
+
+## G3-03: равные хорды
+Изолированный regular D04 candidate по M02/Audit04/Audit13, сохранять исходные G3-02 регрессии. [IMPLEMENTATION_03](docs/IMPLEMENTATION_03.md). Не считать численную несходимость доказательством несовместимости и не маршрутизировать незакрытый промежуточный результат как Result.

@@ -40,3 +40,6 @@ Z-Bend — неразрушающий Geometry Nodes модификатор дл
 
 ## G3-02 — направляющие
 [Checkpoint G3-02](docs/IMPLEMENTATION_02.md): GN size decode Setback/Radius/Straight Length, exact ±180° seed, native Bevel candidate for symmetric round/flat profiles, guide-only seam stitching, ordered poly curve, Flat Guide S/Station/Role. General profiles/asymmetry, full guards, Mapping/Slicer integration remain. Host 18/18; native evidence for generator pending. Internal draft PR intended exclusively for observable Blender 5.3 CI; no merge/release/manual QA.
+
+## G3-03 — асимметрия и профиль
+[Checkpoint G3-03](docs/IMPLEMENTATION_03.md): подтвержденный G3-02 (8/8, 14/14), новый изолированный GN-кандидат профильного поля и совместного Newton/PCR решателя равных хорд на канонической native Bevel topology. Нативная проверка 11 категорий ожидается, не manual QA.

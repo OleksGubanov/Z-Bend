@@ -49,3 +49,5 @@ G3-02 native iteration 03 [45891590411](https://github.com/OleksGubanov/Z-Bend/a
 G3-02 iteration 04 [45891826985](https://github.com/OleksGubanov/Z-Bend/actions/runs/45891826985): 10/14 guide fixtures PASS, 4 raw bevel terminal offsets ~5e-5 break seam connectivity. Evidence archived; candidate degree-one/strict paired reference correction, no change to tolerances. Gate closed pending verification.
 
 G3-02 iteration 05 [45892095235](https://github.com/OleksGubanov/Z-Bend/actions/runs/45892095235), code d835fb1, Blender 5.3.0/02f0899d78e3, 18/18 host and 8/8 scoped generator categories PASS (14/14 guide trials); archived exact reports in diagnostics/results. Overall workflow FAIL (three P02 failures, three INCOMPLETE P01/P04/P06), full implementation and product V01–V16 pending, manual_qa_ready=false. No user test or release.
+
+G3-03: 11 required generator categories (previous 8 + profile field, PCR and regular guide). 18 host pass, exact native run pending; no manual permission. [Implementation 03](IMPLEMENTATION_03.md).

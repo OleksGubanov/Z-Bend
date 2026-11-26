@@ -13,7 +13,7 @@ from math import pi
 import json
 import time
 
-CHECKPOINT = "G3-02"
+CHECKPOINT = "G3-03"
 EPS_MERGE = 1e-6
 EPS_GUIDE = 1e-5
 MIN_ZERO_SPAN = 1e-4
@@ -699,6 +699,315 @@ def store_point(g,key,geo,name,kind,value):
     return g.output(n)
 
 
+# G3-03 mathematical field and point-table solver. All data is evaluated
+# in GN on temporary guide geometry, never on the user's mesh.
+def build_profile_field(bpy):
+    """Audit04/Audit13 forward skew weights in a corner-relative basis.
+
+    Positive magnitude only. Negative reflection is applied AFTER solving.
+    s0,s1 are normalized by the caller to improve float32 conditioning.
+    """
+    g=Graph(bpy,"Z-Bend | D04 Profile field","D04 Profile field")
+    for k,label,kind,field in (("u","Parameter","FLOAT",True),("s0","Before","FLOAT",False),
+            ("s1","After","FLOAT",False),("angle","Angle","ANGLE",False),("p","Magnitude","FLOAT",False)):
+        g.interface(k,label,kind,field=field)
+    for k,label in (("point","Position"),("derivative","Derivative")):g.interface(k,label,"VECTOR","OUTPUT")
+    i0=g.inputs();o=g.outputs();i={k:g.outs(i0,k) for k in ("u","s0","s1","angle","p")}
+    u=i["u"];v=g.math("One minus u","SUBTRACT",1.,u)
+    h=g.math("Half angle","MULTIPLY",g.math("Unsigned angle","ABSOLUTE",i["angle"]),.5)
+    sh=g.math("Sine half angle","SINE",h)
+    safe=g.switch("Defined nonzero sine","FLOAT",g.compare("Sine nonzero","NOT_EQUAL",sh,0.),1.,sh)
+    h_over_sin=g.math("Half angle over sine","DIVIDE",h,safe)
+    lo=g.compare("Chord to arc","LESS_EQUAL",i["p"],.5)
+    double_p=g.math("Double profile","MULTIPLY",i["p"],2.)
+    t=g.switch("Subrange blend","FLOAT",lo,g.math("Upper blend","SUBTRACT",double_p,1.),double_p)
+    first=g.compare("Before sharp corner","LESS_THAN",u,.5)
+    after=g.compare("After sharp corner","GREATER_EQUAL",u,.5)
+    def mix(key,a,b):
+        return g.math(key+" sum","ADD",a,g.math(key+" fraction","MULTIPLY",
+                      g.math(key+" difference","SUBTRACT",b,a),t))
+    def weight(key,q,chord_d,sharp_active):
+        angle=g.math(key+" half sweep","MULTIPLY",q,h)
+        ratio=g.math(key+" sine ratio","DIVIDE",g.math(key+" sine","SINE",angle),safe)
+        arc=g.math(key+" square","MULTIPLY",ratio,ratio)
+        # d( sin(q h)^2 / sin(h)^2 )/du = +/- 2 (h/sin h)
+        # * sin(q h)/sin h * cos(q h).
+        factor=g.math(key+" signed derivative","MULTIPLY",h_over_sin,2.*chord_d)
+        arc_d=g.math(key+" derivative","MULTIPLY",factor,g.math(key+" ratio cosine","MULTIPLY",ratio,g.math(key+" cosine","COSINE",angle)))
+        sharp=g.math(key+" sharp weight","MAXIMUM",g.math(key+" sharp scale","SUBTRACT",g.math(key+" twice q","MULTIPLY",q,2.),1.),0.)
+        # At u=.5 right derivative is used; exact sharp is handled separately.
+        sharp_d=g.switch(key+" sharp derivative","FLOAT",sharp_active,0.,2.*chord_d)
+        return (g.switch(key+" blended weight","FLOAT",lo,mix(key+" upper",arc,sharp),mix(key+" lower",q,arc)),
+                g.switch(key+" blended derivative","FLOAT",lo,mix(key+" upper derivative",arc_d,sharp_d),mix(key+" lower derivative",chord_d,arc_d)))
+    a,da=weight("A",v,-1.,first)
+    b,db=weight("B",u,1.,after)
+    t1=g.combine("Outgoing tangent",g.math("Cos theta","COSINE",i["angle"]),g.math("Sin theta","SINE",i["angle"]))
+    def position(key,x,y):
+        v0=g.math(key+" incoming","MULTIPLY",g.math(key+" negative before","MULTIPLY",i["s0"],-1.),x)
+        v1=vscale(g,key+" outgoing",t1,g.math(key+" after scale","MULTIPLY",i["s1"],y))
+        return g.vector_math(key,"ADD",g.combine(key+" incoming vector",v0,0.),v1)
+    g.put(g.ins(o,"point"),position("Profile position",a,b))
+    g.put(g.ins(o,"derivative"),position("Profile derivative",da,db))
+    return g
+
+
+def read_point(g,key,name,kind):
+    n=g.node(key,"GeometryNodeInputNamedAttribute",data_type=kind)
+    g.wire(n,Name=name)
+    return g.output(n,"Attribute")
+
+
+def sample_point(g,key,geo,value,index,kind):
+    n=g.node(key,"GeometryNodeSampleIndex",data_type=kind,domain="POINT",clamp=True)
+    g.wire(n,Geometry=geo,Value=value,Index=index)
+    return g.output(n,"Value")
+
+
+def point_stat(g,key,geo,value,selection=True,output="Max"):
+    n=g.node(key,"GeometryNodeAttributeStatistic",data_type="FLOAT",domain="POINT")
+    g.wire(n,Geometry=geo,Selection=selection,Attribute=value)
+    return g.output(n,output)
+
+
+def repeat_geo(g,key,iterations,geo):
+    ri=g.node(key+" input","GeometryNodeRepeatInput")
+    ro=g.node(key+" output","GeometryNodeRepeatOutput")
+    ri.pair_with_output(ro)
+    g.wire(ri,Iterations=iterations,Geometry=geo)
+    return ri,ro,g.output(ri,"Geometry")
+
+
+SOLVER_U="Z_Bend_Internal_u"
+SOLVER_ROW="Z_Bend_Internal_row"
+SOLVER_RHS="Z_Bend_Internal_rhs"
+SOLVER_STEP="Z_Bend_Internal_step"
+SOLVER_VALID="Z_Bend_Internal_pivot_valid"
+
+
+def build_pcr(bpy):
+    """Parallel cyclic reduction; one previous/current geometry state per level."""
+    g,i,o=stage(bpy,"D04 PCR tridiagonal",(("geo","Point table","GEO"),("count","Point count","INT")),
+                (("geo_out","Solved table","GEO"),("valid","Pivot valid","BOOL")))
+    # Include identity rows at fixed endpoints and shoulders; ceil(log2(M)).
+    count=g.math("Safe point count","MAXIMUM",i["count"],1.)
+    levels=g.math("PCR levels","CEIL",g.math("Log2 point count","LOGARITHM",count,2.))
+    initial=store_point(g,"Initialize pivot flag",i["geo"],SOLVER_VALID,"BOOLEAN",True)
+    ri,ro,geo=repeat_geo(g,"PCR reduction",levels,initial)
+    stride=g.math("Double stride each level","POWER",2.,g.output(ri,"Iteration"))
+    idx=g.output(g.node("Row index","GeometryNodeInputIndex"),"Index")
+    left=g.math("Left row index","SUBTRACT",idx,stride)
+    right=g.math("Right row index","ADD",idx,stride)
+    has_l=g.compare("Left row exists","GREATER_EQUAL",left,0.,"INT")
+    has_r=g.compare("Right row exists","LESS_THAN",right,i["count"],"INT")
+    row=read_point(g,"Previous coefficient row",SOLVER_ROW,"FLOAT_VECTOR")
+    rhs=read_point(g,"Previous rhs",SOLVER_RHS,"FLOAT")
+    prev_valid=read_point(g,"Previous valid flag",SOLVER_VALID,"BOOLEAN")
+    a,b,c=g.xyz("Current abc",row)
+    la,lb,lc=g.xyz("Left abc",sample_point(g,"Read left row",geo,row,left,"FLOAT_VECTOR"))
+    ra,rb,rc=g.xyz("Right abc",sample_point(g,"Read right row",geo,row,right,"FLOAT_VECTOR"))
+    ly=sample_point(g,"Read left rhs",geo,rhs,left,"FLOAT");ry=sample_point(g,"Read right rhs",geo,rhs,right,"FLOAT")
+    def factor(key,coeff,pivot,exists):
+        needed=g.boolean(key+" coefficient needed","AND",exists,g.compare(key+" nonzero coeff","NOT_EQUAL",coeff,0.))
+        ok=g.compare(key+" pivot nonzero","NOT_EQUAL",pivot,0.)
+        ok=g.boolean(key+" relevant valid","OR",g.boolean(key+" not needed","NOT",needed),ok)
+        safe=g.switch(key+" safe pivot","FLOAT",g.compare(key+" safe nonzero","NOT_EQUAL",pivot,0.),1.,pivot)
+        value=g.math(key+" negate quotient","MULTIPLY",g.math(key+" quotient","DIVIDE",coeff,safe),-1.)
+        return g.switch(key+" omit absent row","FLOAT",needed,0.,value),ok
+    alpha,alok=factor("Alpha",a,lb,has_l);gamma,gok=factor("Gamma",c,rb,has_r)
+    def mul(key,x,y):return g.math(key,"MULTIPLY",x,y)
+    def add3(key,x,y,z):return g.math(key,"ADD",g.math(key+" first sum","ADD",x,y),z)
+    na=mul("New a",alpha,la);nc=mul("New c",gamma,rc)
+    nb=add3("New b",b,mul("Alpha left c",alpha,lc),mul("Gamma right a",gamma,ra))
+    ny=add3("New y",rhs,mul("Alpha left y",alpha,ly),mul("Gamma right y",gamma,ry))
+    # Separate current-state fields from stores. Sample explicitly from previous
+    # table at Index, including the row's own input. Store coefficients and rhs
+    # together in one immutable Capture evaluation via temporary outputs.
+    validity=and_all(g,"Valid row",prev_valid,alok,gok)
+    # Store rhs first; coefficients only depend on old coefficient and validity.
+    # All previous rhs/row accesses above are evaluated on the pre-update table.
+    # Freeze self row and inputs with Sample Index to avoid attribute shadowing.
+    # (The self values read at each use must refer to the repeat input geometry.)
+    # Use Capture Attribute to compute all outputs on the same old geometry.
+    cap=g.node("Capture next PCR state","GeometryNodeCaptureAttribute",domain="POINT")
+    cap.capture_items.clear()
+    for kind,label in (("VECTOR","Coefficients"),("FLOAT","RHS"),("BOOLEAN","Valid")):cap.capture_items.new(kind,label)
+    g.wire(cap,Geometry=geo,Coefficients=g.combine("New abc",na,nb,nc),RHS=ny,Valid=validity)
+    update=store_point(g,"Write rhs",g.output(cap),SOLVER_RHS,"FLOAT",g.output(cap,"RHS"))
+    update=store_point(g,"Write coefficients",update,SOLVER_ROW,"FLOAT_VECTOR",g.output(cap,"Coefficients"))
+    update=store_point(g,"Write pivot flag",update,SOLVER_VALID,"BOOLEAN",g.output(cap,"Valid"))
+    g.wire(ro,Geometry=update)
+    solved=g.output(ro,"Geometry")
+    _,diag,_=g.xyz("Reduced diagonal",read_point(g,"Reduced row",SOLVER_ROW,"FLOAT_VECTOR"))
+    y=read_point(g,"Reduced rhs",SOLVER_RHS,"FLOAT")
+    nz=g.compare("Reduced diagonal nonzero","NOT_EQUAL",diag,0.)
+    divisor=g.switch("Safe reduced diagonal","FLOAT",nz,1.,diag)
+    dx=g.math("Solve diagonal system","DIVIDE",y,divisor)
+    finite=g.compare("Representable step","LESS_EQUAL",g.math("Absolute step","ABSOLUTE",dx),3.402823e38)
+    good=and_all(g,"Final pivot valid",read_point(g,"Reduced pivot flag",SOLVER_VALID,"BOOLEAN"),nz,finite)
+    flag=g.switch("Invalid pivot indicator","FLOAT",good,1.,0.)
+    valid=g.compare("All pivots valid","EQUAL",point_stat(g,"Any invalid row",solved,flag),0.)
+    solved=store_point(g,"Store Newton step",solved,SOLVER_STEP,"FLOAT",dx)
+    g.put(g.ins(o,"geo_out"),solved);g.put(g.ins(o,"valid"),valid)
+    return g
+
+
+def build_equal_chord(bpy,profile,pcr):
+    """Candidate single-seed damped Newton/PCR numerical kernel.
+    Explicit residual/order acceptance, no implied proof of global feasibility.
+    """
+    fields=(("geo","Ordered mesh table","GEO"),("s0","Normalized before","FLOAT"),("s1","Normalized after","FLOAT"),
+            ("angle","Angle","ANGLE"),("p","Magnitude","FLOAT"),("segments","Segments","INT"))
+    g,i,o=stage(bpy,"D04 Equal chord candidate",fields,(("geo_out","Last numerical table","GEO"),
+             ("valid","Converged and ordered","BOOL"),("spread","Relative chord spread","FLOAT")))
+    N=i["segments"];M=g.math("Total table points","ADD",N,3.)
+    idx=g.output(g.node("Table index","GeometryNodeInputIndex"),"Index")
+    at_end=g.math("B index","ADD",N,1.)
+    internal=and_all(g,"Unknown row",g.compare("After A","GREATER_THAN",idx,1,"INT"),
+                     g.compare("Before B","LESS_THAN",idx,at_end,"INT"))
+    chord_row=and_all(g,"Measured bend edge",g.compare("After or at A","GREATER_EQUAL",idx,1,"INT"),
+                      g.compare("Before B edge","LESS_THAN",idx,at_end,"INT"))
+    left_idx=g.math("Previous point","SUBTRACT",idx,1.);right_idx=g.math("Next point","ADD",idx,1.)
+    u0=g.math("Initial normalized parameter","DIVIDE",g.math("Index minus A","SUBTRACT",idx,1.),g.math("Safe N","MAXIMUM",N,1.))
+    u0=g.math("Clamp upper one","MINIMUM",g.math("Clamp lower zero","MAXIMUM",u0,0.),1.)
+    table=store_point(g,"Initial ordered parameter",i["geo"],SOLVER_U,"FLOAT",u0)
+    sym=g.compare("Symmetric setbacks","EQUAL",i["s0"],i["s1"])
+    def evaluate(key,geo):
+        u=read_point(g,key+" read u",SOLVER_U,"FLOAT")
+        result=g.call(key+" analytic profile",profile,u=u,s0=i["s0"],s1=i["s1"],angle=i["angle"],p=i["p"])
+        x=result["point"];d=result["derivative"]
+        xl=sample_point(g,key+" left position",geo,x,left_idx,"FLOAT_VECTOR")
+        xr=sample_point(g,key+" right position",geo,x,right_idx,"FLOAT_VECTOR")
+        e0=g.vector_math(key+" incoming edge","SUBTRACT",x,xl)
+        e1=g.vector_math(key+" outgoing edge","SUBTRACT",xr,x)
+        r=g.math(key+" squared chord residual","SUBTRACT",vdot(g,key+" left squared",e0,e0),vdot(g,key+" right squared",e1,e1))
+        cost=point_stat(g,key+" residual cost",geo,g.math(key+" residual square","MULTIPLY",r,r),internal,"Sum")
+        length=vlength(g,key+" outgoing length",e1)
+        maximum=point_stat(g,key+" max chord",geo,length,chord_row,"Max")
+        minimum=point_stat(g,key+" min chord",geo,length,chord_row,"Min")
+        mean=point_stat(g,key+" mean chord",geo,length,chord_row,"Mean")
+        gap=g.math(key+" parameter gap","SUBTRACT",sample_point(g,key+" next u",geo,u,right_idx,"FLOAT"),u)
+        order=g.compare(key+" strict order","GREATER_THAN",point_stat(g,key+" smallest gap",geo,gap,chord_row,"Min"),0.)
+        positive=g.compare(key+" positive mean","GREATER_THAN",mean,0.)
+        denom=g.switch(key+" safe mean","FLOAT",positive,1.,mean)
+        spread=g.math(key+" spread","DIVIDE",g.math(key+" max minus min","SUBTRACT",maximum,minimum),denom)
+        valid=and_all(g,key+" finite ordered",order,positive,
+            g.compare(key+" positive chords","GREATER_THAN",minimum,0.),
+            g.compare(key+" representable cost","LESS_EQUAL",cost,3.402823e38))
+        converged=and_all(g,key+" converged",valid,g.compare(key+" research spread threshold","LESS_EQUAL",spread,2e-6))
+        return u,x,d,e0,e1,r,cost,spread,valid,converged
+    # Research budget, not established product resource limit. A nonconvergent
+    # single seed supplies an explicitly named diagnostic table only.
+    ri,ro,geo=repeat_geo(g,"Newton iteration",24,table)
+    u,x,d,e0,e1,r,cost,spread,valid,converged=evaluate("Current",geo)
+    dl=sample_point(g,"Previous derivative",geo,d,left_idx,"FLOAT_VECTOR")
+    dr=sample_point(g,"Next derivative",geo,d,right_idx,"FLOAT_VECTOR")
+    a=g.math("Jacobian lower","MULTIPLY",vdot(g,"Lower dot",e0,dl),-2.)
+    b=g.math("Jacobian diagonal","MULTIPLY",vdot(g,"Diagonal dot",g.vector_math("Adjacent edge sum","ADD",e0,e1),d),2.)
+    c=g.math("Jacobian upper","MULTIPLY",vdot(g,"Upper dot",e1,dr),-2.)
+    # Fixed rows are identity; fixed parameter steps = 0.
+    row=g.switch("Identity fixed rows","VECTOR",internal,(0.,1.,0.),g.combine("Jacobian row",a,b,c))
+    rhs=g.switch("Zero fixed rhs","FLOAT",internal,0.,g.math("Negative residual","MULTIPLY",r,-1.))
+    coeff=store_point(g,"Record row",geo,SOLVER_ROW,"FLOAT_VECTOR",row)
+    coeff=store_point(g,"Record rhs",coeff,SOLVER_RHS,"FLOAT",rhs)
+    reduced=g.call("Linear PCR solve",pcr,geo=coeff,count=M)
+    solved=reduced["geo_out"]
+    # Backtracking always compares to this iteration's immutable table.
+    li,lo,accepted=repeat_geo(g,"Backtracking search",12,geo)
+    step=sample_point(g,"Read immutable Newton step",solved,read_point(g,"Step attribute",SOLVER_STEP,"FLOAT"),idx,"FLOAT")
+    orig=sample_point(g,"Read immutable original u",geo,read_point(g,"Original parameter attribute",SOLVER_U,"FLOAT"),idx,"FLOAT")
+    factor=g.math("Backtracking factor","POWER",.5,g.output(li,"Iteration"))
+    trial_u=g.math("Proposed u","ADD",orig,g.math("Scaled Newton step","MULTIPLY",factor,step))
+    # Enforce reflection symmetry on parameters for symmetric setbacks.
+    mirror_idx=g.math("Reflected station index","SUBTRACT",g.math("Last station index","ADD",N,2.),idx)
+    mirror_u=sample_point(g,"Reflected original u",geo,read_point(g,"Mirror original attribute",SOLVER_U,"FLOAT"),mirror_idx,"FLOAT")
+    mirror_step=sample_point(g,"Reflected Newton step",solved,read_point(g,"Mirror step attribute",SOLVER_STEP,"FLOAT"),mirror_idx,"FLOAT")
+    mirror_trial=g.math("Reflected proposed u","ADD",mirror_u,g.math("Reflected scaled step","MULTIPLY",factor,mirror_step))
+    symmetric_u=g.math("Symmetric projection","MULTIPLY",g.math("Symmetric numerator","ADD",trial_u,g.math("One minus reflected","SUBTRACT",1.,mirror_trial)),.5)
+    trial_u=g.switch("Preserve symmetry where applicable","FLOAT",sym,trial_u,symmetric_u)
+    trial_u=g.switch("Only free parameters","FLOAT",internal,orig,trial_u)
+    candidate=store_point(g,"Trial parameter table",geo,SOLVER_U,"FLOAT",trial_u)
+    _,_,_,_,_,_,new_cost,_,new_valid,new_converged=evaluate("Trial",candidate)
+    # Only strictly better valid candidates can replace accepted. Because
+    # factors decrease, choose the best residual, not an unchecked update.
+    _,_,_,_,_,_,best_cost,_,_,best_converged=evaluate("Accepted",accepted)
+    improve=and_all(g,"Accept valid improvement",reduced["valid"],new_valid,
+                g.boolean("Not already converged","NOT",best_converged),
+                g.boolean("Improvement or target","OR",new_converged,g.compare("Lower cost","LESS_THAN",new_cost,best_cost)))
+    chosen=g.switch("Accept or retain best valid table","GEOMETRY",improve,accepted,candidate)
+    g.wire(lo,Geometry=chosen)
+    active=and_all(g,"Continue solving",valid,g.boolean("Not yet converged","NOT",converged))
+    g.wire(ro,Geometry=g.switch("Retain converged or invalid state","GEOMETRY",active,geo,g.output(lo,"Geometry")))
+    final=g.output(ro,"Geometry")
+    _,_,_,_,_,_,_,spread,_,converged=evaluate("Final",final)
+    g.put(g.ins(o,"geo_out"),final);g.put(g.ins(o,"valid"),converged);g.put(g.ins(o,"spread"),spread)
+    return g
+
+
+def build_general_guide(bpy,seed,bent,profile,solver):
+    """Regular nondegenerate D04 candidate, canonical native Bevel topology.
+    No sharp/zero/full-setback/half-turn claim. Failed solver output is diagnostic,
+    never a hidden alternate curve. Existing scoped solver remains a regression.
+    """
+    fields=(("l0","Length Before","DIST"),("l1","Length After","DIST"),("s0","Effective Setback Before","DIST"),
+            ("s1","Effective Setback After","DIST"),("angle","Angle","ANGLE"),("profile","Profile","FLOAT"),("segments","Segments","INT"))
+    g,i,o=stage(bpy,"D04 General profile candidate",fields,(("curve","Converged guide","GEO"),("candidate","Last numerical guide","GEO"),
+             ("supported","Candidate scope","BOOL"),("valid","Numerical valid","BOOL"),("spread","Relative chord spread","FLOAT")))
+    N=i["segments"];p=g.math("Profile magnitude","ABSOLUTE",i["profile"]);theta=g.math("Unsigned angle","ABSOLUTE",i["angle"])
+    # Regular sharp and degenerate contracts will be separate representations,
+    # not forced through a topology containing zero-length edges.
+    supported=and_all(g,"Regular scope",
+        g.compare("Positive angle","GREATER_THAN",theta,0.),g.compare("Before exact halfturn","LESS_THAN",theta,pi),
+        g.compare("Non-sharp profile","LESS_THAN",p,1.),g.compare("At least one segment","GREATER_EQUAL",N,1,"INT"),
+        g.compare("Positive before setback","GREATER_THAN",i["s0"],EPS_GUIDE),
+        g.compare("Positive after setback","GREATER_THAN",i["s1"],EPS_GUIDE),
+        g.compare("Positive before shoulder","GREATER_THAN",g.math("Before shoulder","SUBTRACT",i["l0"],i["s0"]),EPS_GUIDE),
+        g.compare("Positive after shoulder","GREATER_THAN",g.math("After shoulder","SUBTRACT",i["l1"],i["s1"]),EPS_GUIDE))
+    # One canonical Bevel input for all regular profiles; geometry retains
+    # the proven five-point central vertex Bevel, connectivity and station IDs.
+    s=g.call("Canonical five-point seed",seed,l0=2.,l1=2.,s0=1.,s1=1.,angle=pi/2)
+    canon=g.call("Canonical native Bevel topology",bent,seed=s["seed"],l0=2.,l1=2.,s0=1.,s1=1.,angle=pi/2,profile=.5,segments=N)
+    base=empty_when(g,"Supported canonical topology",supported,canon["curve"])
+    to_mesh=g.node("Canonical point table","GeometryNodeCurveToMesh");g.wire(to_mesh,Curve=base)
+    table=g.output(to_mesh,"Mesh")
+    scale=g.math("Setback normalization scale","MAXIMUM",i["s0"],i["s1"])
+    safe=g.switch("Safe normalized scale","FLOAT",g.compare("Scale positive","GREATER_THAN",scale,0.),1.,scale)
+    a=g.math("Normalized before setback","DIVIDE",i["s0"],safe);b=g.math("Normalized after setback","DIVIDE",i["s1"],safe)
+    n1=g.compare("One segment flat","EQUAL",N,1,"INT")
+    magnitude=g.switch("One segment uses chord","FLOAT",n1,p,0.)
+    result=g.call("Solve actual world chord lengths",solver,geo=table,s0=a,s1=b,angle=i["angle"],p=magnitude,segments=N)
+    idx=g.output(g.node("Ordered station ID","GeometryNodeInputIndex"),"Index")
+    u=sample_point(g,"Read solved u by station",result["geo_out"],read_point(g,"Read parameter",SOLVER_U,"FLOAT"),idx,"FLOAT")
+    q=g.call("Evaluate converged profile",profile,u=u,s0=a,s1=b,angle=i["angle"],p=magnitude)["point"]
+    # Reflect in normalized space, then reapply absolute scale/Corner.
+    A=g.combine("Normalized A",g.math("Negative A","MULTIPLY",a,-1.),0.)
+    tangent=g.combine("End direction",g.math("Cos Angle","COSINE",i["angle"]),g.math("Sin Angle","SINE",i["angle"]))
+    B=vscale(g,"Normalized B",tangent,b)
+    AB=g.vector_math("Normalized chord","SUBTRACT",B,A)
+    dd=vdot(g,"Chord squared",AB,AB)
+    chord_ok=g.compare("Distinct normalized bend endpoints","GREATER_THAN",dd,0.)
+    div=g.switch("Safe chord squared","FLOAT",chord_ok,1.,dd)
+    f=g.math("Projection factor","DIVIDE",vdot(g,"Projection numerator",g.vector_math("Point from A","SUBTRACT",q,A),AB),div)
+    pro=g.vector_math("Projection onto chord","ADD",A,vscale(g,"Projection delta",AB,f))
+    neg=g.vector_math("Reflect profile","SUBTRACT",vscale(g,"Twice projection",pro,2.),q)
+    q=g.switch("Signed profile","VECTOR",g.compare("Negative profile","LESS_THAN",i["profile"],0.),q,neg)
+    corner=g.combine("Actual virtual corner",i["l0"],0.)
+    q=g.vector_math("Restore actual guide position","ADD",corner,vscale(g,"Denormalize profile",q,scale))
+    # Fix exact endpoints and shoulders; these are not optimization variables.
+    eidx=g.math("B index","ADD",N,1.);last=g.math("Guide End index","ADD",N,2.)
+    for k,test,value in (
+        ("Start",g.compare("Guide Start index","EQUAL",idx,0,"INT"),(0.,0.,0.)),
+        ("A",g.compare("Bend Start index","EQUAL",idx,1,"INT"),g.combine("Actual A",g.math("Actual A X","SUBTRACT",i["l0"],i["s0"]),0.)),
+        ("B",g.compare("Bend End index","EQUAL",idx,eidx,"INT"),g.vector_math("Actual B","ADD",corner,vscale(g,"Actual after setback",tangent,i["s1"]))),
+        ("End",g.compare("Guide End index exact","EQUAL",idx,last,"INT"),g.vector_math("Actual End","ADD",corner,vscale(g,"Actual after length",tangent,i["l1"])))):
+        q=g.switch("Exact "+k,"VECTOR",test,q,value)
+    candidate=g.set_position("Restore ordered Bevel station positions",base,q)
+    valid=and_all(g,"Candidate accepted",supported,canon["valid"],chord_ok,result["valid"])
+    g.put(g.ins(o,"candidate"),candidate)
+    g.put(g.ins(o,"curve"),empty_when(g,"Only converged regular guide",valid,candidate))
+    g.put(g.ins(o,"supported"),supported);g.put(g.ins(o,"valid"),valid);g.put(g.ins(o,"spread"),result["spread"])
+    return g
+
+
 def build_flat_guide(bpy):
     """D05: keep ordered station IDs, accumulate true polygonal arc length.
     Input contract is ONE ordered open poly curve; no resampling or new grid.
@@ -794,7 +1103,7 @@ def generate(obj=None):
     mod=obj.modifiers.new("Z-Bend [INTERNAL - INCOMPLETE]","NODES")
     mod.show_viewport=False;mod.show_render=False
     try:
-        root=Graph(bpy,"Z-Bend | INTERNAL G3-02","ROOT")
+        root=Graph(bpy,"Z-Bend | INTERNAL G3-03","ROOT")
         groups.append(root);mod.node_group=root.tree
         root.tree.description="INCOMPLETE; not for user testing. Reserved attributes Z_Bend_*. Preview replaces Result (Render/Apply)."
         root.interface("geo","Geometry","GEO")
@@ -826,6 +1135,12 @@ def generate(obj=None):
         bent=build_bent_guide(bpy);groups.append(bent)
         bent_out=root.call("D04 Native Bent Guide candidate",bent,seed=seed_out["seed"],l0=lengths[0],l1=lengths[1],
                            s0=decoded["s0"],s1=decoded["s1"],angle=values["angle"],profile=values["profile"],segments=values["segments"])
+        profile=build_profile_field(bpy);groups.append(profile)
+        pcr=build_pcr(bpy);groups.append(pcr)
+        solver=build_equal_chord(bpy,profile,pcr);groups.append(solver)
+        general=build_general_guide(bpy,seed,bent,profile,solver);groups.append(general)
+        general_out=root.call("D04 Regular profile research - NOT ROUTED",general,l0=lengths[0],l1=lengths[1],
+                            s0=decoded["s0"],s1=decoded["s1"],angle=values["angle"],profile=values["profile"],segments=values["segments"])
         flat=build_flat_guide(bpy);groups.append(flat)
         root.call("D05 Matching Flat Guide candidate",flat,curve=bent_out["curve"],segments=values["segments"])
         cut=build_axis_cut(bpy);groups.append(cut)

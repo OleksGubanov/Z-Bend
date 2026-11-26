@@ -233,3 +233,6 @@ Process rule directly stated by author, no questionnaire question: native exclus
 
 ## G3-02 (26.11.2026)
 [Implementation 02](IMPLEMENTATION_02.md): D01 size modes, exact halfturn seed, native Bevel scoped to round/flat symmetric with two positive shoulders, local guide seam stitch, single-chain orientation, negative chord reflection, matching Flat Guide station IDs/S/Role. Profile/degenerate/asymmetric general solver and D06 onward remain open. 18/18 host tests, 8 required native checkpoint categories pending actual results. Workflow pull_request instrumentation only, manual gate remains false. No R-contract change or merge.
+
+## G3-03 (26.11.2026)
+Regular D04 profile field + ordered equal-chord Newton/PCR candidate in GN; native evaluation pending. No R changes; all remaining M02/M03/M04–M11 and V01–V16 still tracked. [Implementation 03](IMPLEMENTATION_03.md).

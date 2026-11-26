@@ -278,10 +278,178 @@ def guide_scope():
     return {"rejected_candidate_requests":6,"full_D04_remains_open":True}
 
 
+def profile_oracle(angle,p,s0,s1,u):
+    """Independent Cartesian unit-circle -> skew basis, then blend and reflect.
+    Restricted to 0<|angle|<pi; no generator formulas reused.
+    """
+    pabs=abs(p);t=complex(math.cos(angle),math.sin(angle))
+    A=-s0+0j;B=s1*t;chord=A+(B-A)*u
+    R=1/math.tan(abs(angle)/2);sign=1 if angle>0 else -1
+    arc0=complex(-1+sign*R*math.sin(u*angle),sign*R*(1-math.cos(u*angle)))
+    b=arc0.imag/t.imag;a=-(arc0.real-b*t.real)
+    arc=-s0*a+s1*b*t
+    sharp=A*(1-2*u) if u<=.5 else B*(2*u-1)
+    q=chord+(arc-chord)*2*pabs if pabs<=.5 else arc+(sharp-arc)*(2*pabs-1)
+    if p<0:
+        ab=B-A;f=((q-A)*ab.conjugate()).real/abs(ab)**2
+        q=2*(A+ab*f)-q
+    return q
+
+
+def profile_field():
+    # Real field input u varies over a mesh point domain; compare derivative
+    # against a Cartesian finite difference, not GN analytic derivatives.
+    V=[(u,0,0) for u in (.03,.12,.27,.43,.57,.81,.97)]
+    o=mesh("Profile parameter fixture",V)
+    p=z.build_profile_field(bpy)
+    h,i,out=z.stage(bpy,"Profile field fixture",(("geo","Geometry","GEO"),("s0","Before","FLOAT"),
+        ("s1","After","FLOAT"),("angle","Angle","ANGLE"),("p","Profile","FLOAT"),
+        ("derivative","Derivative","BOOL")),(("out","Geometry","GEO"),))
+    u,_,_=h.xyz("Input U",h.output(h.node("Input points","GeometryNodeInputPosition"),"Position"))
+    r=h.call("Profile and derivative",p,u=u,s0=i["s0"],s1=i["s1"],angle=i["angle"],p=i["p"])
+    q=h.switch("Check requested field","VECTOR",i["derivative"],r["point"],r["derivative"])
+    h.put(h.ins(out,"out"),h.set_position("Evaluate field as positions",i["geo"],q))
+    p.finish();h.finish()
+    err=0.;derr=0.;count=0
+    for a in (15,90,-60,120,-150):
+        theta=math.radians(a)
+        for s0,s1 in ((1.,1.),(.4,1.),(1.,.15)):
+            for pm in (0.,.2,.5,.75,.95,1.):
+                args=dict(s0=s0,s1=s1,angle=theta,p=pm)
+                q=evaluate(o,h,"out",derivative=False,**args)["verts"]
+                d=evaluate(o,h,"out",derivative=True,**args)["verts"]
+                for (u,_,_),v,w in zip(V,q,d):
+                    expected=profile_oracle(theta,pm,s0,s1,u)
+                    deriv=(profile_oracle(theta,pm,s0,s1,u+1e-6)-profile_oracle(theta,pm,s0,s1,u-1e-6))/2e-6
+                    e=abs(complex(*v[:2])-expected);de=abs(complex(*w[:2])-deriv)
+                    err=max(err,e);derr=max(derr,de)
+                    assert e<3e-6 and de<8e-6,(a,s0,s1,pm,u,v,w,expected,deriv,e,de)
+                    count+=1
+    return dict(points=count,max_position_error=err,max_derivative_error=derr)
+
+
+def pcr_fixture():
+    # Independently manufactured diagonally dominant systems with known solution.
+    p=z.build_pcr(bpy);h,i,out=z.stage(bpy,"PCR fixture",(("geo","Geometry","GEO"),("count","Rows","INT")),(("out","Geometry","GEO"),))
+    r=h.call("Native PCR",p,geo=i["geo"],count=i["count"])
+    step=z.read_point(h,"Read solved attribute",z.SOLVER_STEP,"FLOAT")
+    position=h.combine("Solved step and validity",step,h.switch("Valid flag","FLOAT",r["valid"],0.,1.))
+    h.put(h.ins(out,"out"),h.set_position("Expose step",r["geo_out"],position))
+    p.finish();h.finish();max_err=0.
+    for N in (1,2,3,4,7,16,31):
+        o=mesh("Tridiagonal rows",[(0,0,0)]*N)
+        expected=[math.sin(j+.3) for j in range(N)]
+        row=o.data.attributes.new(z.SOLVER_ROW,"FLOAT_VECTOR","POINT")
+        rhs=o.data.attributes.new(z.SOLVER_RHS,"FLOAT","POINT")
+        for j in range(N):
+            a=-.8 if j else 0.;b=3.1+.1*j;c=.7 if j+1<N else 0.
+            row.data[j].vector=(a,b,c)
+            rhs.data[j].value=b*expected[j]+(a*expected[j-1] if j else 0.)+(c*expected[j+1] if j+1<N else 0.)
+        r=evaluate(o,h,"out",count=N)["verts"]
+        assert len(r)==N and all(v[1]==1. for v in r),r
+        e=max(abs(v[0]-x) for v,x in zip(r,expected));max_err=max(max_err,e)
+        assert e<2e-6,(N,r,expected,e)
+    return dict(systems=7,max_step_error=max_err)
+
+
+def solve_oracle(theta,p,s0,s1,N):
+    """Independent double Newton with numerical derivatives and dense Gaussian
+    elimination; modest fixtures, not the candidate GN PCR implementation.
+    """
+    if N==1:return [0.,1.]
+    u=[j/N for j in range(N+1)]
+    def residual(t):
+        q=[profile_oracle(theta,p,s0,s1,v) for v in t]
+        d=[abs(b-a)**2 for a,b in zip(q,q[1:])]
+        return [a-b for a,b in zip(d,d[1:])]
+    def cost(r):return sum(x*x for x in r)
+    for it in range(50):
+        r=residual(u);err=cost(r)
+        if err<1e-25:return u
+        n=N-1;J=[[0.]*n for _ in range(n)]
+        for j in range(n):
+            plus=u.copy();minus=u.copy();plus[j+1]+=1e-6;minus[j+1]-=1e-6
+            v,w=residual(plus),residual(minus)
+            for k in range(n):J[k][j]=(v[k]-w[k])/2e-6
+        rhs=[-x for x in r]
+        for j in range(n):
+            k=max(range(j,n),key=lambda k:abs(J[k][j]))
+            J[j],J[k]=J[k],J[j];rhs[j],rhs[k]=rhs[k],rhs[j]
+            assert abs(J[j][j])>1e-18,("oracle singular",theta,p,s0,s1,N)
+            for k in range(j+1,n):
+                f=J[k][j]/J[j][j]
+                for l in range(j,n):J[k][l]-=f*J[j][l]
+                rhs[k]-=f*rhs[j]
+        dx=[0.]*n
+        for j in range(n-1,-1,-1):dx[j]=(rhs[j]-sum(J[j][k]*dx[k] for k in range(j+1,n)))/J[j][j]
+        for j in range(24):
+            cand=[0.]+[u[k+1]+dx[k]*2**(-j) for k in range(n)]+[1.]
+            if all(a<b for a,b in zip(cand,cand[1:])) and cost(residual(cand))<err:
+                u=cand;break
+        else:break
+    assert cost(residual(u))<1e-22,("oracle convergence",theta,p,s0,s1,N,u)
+    return u
+
+
+def general_fixture():
+    fields=(("l0","Length Before","DIST"),("l1","Length After","DIST"),("s0","Before","DIST"),("s1","After","DIST"),
+        ("angle","Angle","ANGLE"),("profile","Profile","FLOAT"),("segments","Segments","INT"))
+    h,i,o=z.stage(bpy,"Regular guide test fixture",fields,(("bent","Bent","GEO"),("flat","Flat","GEO"),
+        ("candidate","Numerical guide","GEO"),("state","Solver state","GEO")))
+    seed=z.build_seed(bpy);bevel=z.build_bent_guide(bpy);p=z.build_profile_field(bpy);pcr=z.build_pcr(bpy)
+    solver=z.build_equal_chord(bpy,p,pcr);general=z.build_general_guide(bpy,seed,bevel,p,solver);flat=z.build_flat_guide(bpy)
+    r=h.call("Regular candidate",general,**i)
+    f=h.call("Matching Flat Guide",flat,curve=r["curve"],segments=i["segments"])
+    diagnostic=h.call("Last actual numerical guide",flat,curve=r["candidate"],segments=i["segments"])
+    # Scalar results exposed as a separate point mesh solely for the fixtures.
+    line=h.node("State point","GeometryNodeMeshLine",mode="OFFSET");h.wire(line,Count=1)
+    state=h.set_position("Solver state",h.output(line,"Mesh"),h.combine("Valid and spread",r["valid"],r["spread"]))
+    for key,value in (("bent",f["bent"]),("flat",f["flat"]),("candidate",diagnostic["bent"]),("state",state)):
+        h.put(h.ins(o,key),value)
+    for g in (seed,bevel,p,pcr,solver,general,flat,h):g.finish()
+    return h
+
+
+def general_guides():
+    h=general_fixture();o=mesh("Regular asymmetric guide",[(0,0,0)])
+    trials=[(90,.5,8,.5,.5),(120,.5,5,.75,.75),(120,-.5,5,.75,.75),
+        (45,0.,5,.5,.25),(90,.2,8,.5,.3),(90,.75,8,.5,.3),
+        (-90,-.75,8,.5,.3),(60,.5,7,.4,.7),(120,-.25,5,.7,.35),
+        (30,.9,8,.4,.4),(90,.5,16,.3,.6),(90,-.9,1,.4,.6)]
+    max_pos=0.;max_spread=0.;fail=[]
+    for a,p,N,s0,s1 in trials:
+        theta=math.radians(a);L0=1.5;L1=2.
+        options=dict(l0=L0,l1=L1,s0=s0,s1=s1,angle=theta,profile=p,segments=N)
+        state=evaluate(o,h,"state",**options)["verts"]
+        try:
+            assert len(state)==1 and state[0][0]==1.,state
+            bp,bs=ordered(evaluate(o,h,"bent",**options),N)
+            fp,fs=ordered(evaluate(o,h,"flat",**options),N)
+            p_eff=p if N>1 else 0.
+            u=solve_oracle(theta,p_eff,s0,s1,N)
+            expected=[(0.,0.,0.)]+[(L0+q.real,q.imag,0.) for q in (profile_oracle(theta,p_eff,s0,s1,v) for v in u)]+[(L0+L1*math.cos(theta),L1*math.sin(theta),0.)]
+            err=max(math.dist(x,y) for x,y in zip(bp,expected));max_pos=max(max_pos,err)
+            d=[math.dist(bp[j],bp[j+1]) for j in range(1,N+1)]
+            spread=(max(d)-min(d))/(sum(d)/len(d));max_spread=max(max_spread,spread)
+            assert err<2e-5 and spread<1e-5,(err,spread,bp,expected)
+            cumulative=[0.]
+            for k in range(1,len(bp)):cumulative.append(cumulative[-1]+math.dist(bp[k-1],bp[k]))
+            assert max(abs(x-y) for x,y in zip(bs,cumulative))<2e-5
+            assert max(math.dist(x,(y,0.,0.)) for x,y in zip(fp,cumulative))<2e-5
+            assert max(abs(x-y) for x,y in zip(fs,bs))<2e-5
+            print("ZB_GENERAL_TRIAL "+json.dumps(dict(trial=(a,p,N,s0,s1),status="PASS",spread=spread,error=err)),flush=True)
+        except AssertionError as exc:
+            diagnostic=evaluate(o,h,"candidate",**options)
+            fail.append({"trial":(a,p,N,s0,s1),"state":state,"error":str(exc),"diagnostic":diagnostic})
+            print("ZB_GENERAL_TRIAL "+json.dumps(dict(status="FAIL",**fail[-1])),flush=True)
+    assert not fail,[(f["trial"],f["state"],f["error"]) for f in fail]
+    return dict(native_cases=len(trials),max_position_error=max_pos,max_relative_spread=max_spread)
+
+
 for case,fn in [("G01_public_build",public_build),("G02_selective",selective),("G03_axis_mirror",prepare),
-                ("G04_five_point_seed",five_point_seed),("G01_size_modes",size_modes),("G04_G05_guide_pair",guides),("G04_scope_guard",guide_scope),("G08_single_plane_cut",single_plane_cut)]:
+                ("G04_five_point_seed",five_point_seed),("G01_size_modes",size_modes),("G04_G05_guide_pair",guides),("G04_scope_guard",guide_scope),("G08_single_plane_cut",single_plane_cut),("G04_profile_field",profile_field),("G04_PCR",pcr_fixture),("G04_general_guide",general_guides)]:
     run(case,fn)
-report=dict(schema=1,suite="ZB_GENERATOR_CHECKPOINT_02",version=list(bpy.app.version),
+report=dict(schema=1,suite="ZB_GENERATOR_CHECKPOINT_03",version=list(bpy.app.version),
             build_hash=bpy.app.build_hash.decode() if isinstance(bpy.app.build_hash,bytes) else bpy.app.build_hash,
             source_sha256=sha256((ROOT/"z_bend.py").read_bytes()).hexdigest(),
             fixtures_sha256=sha256(Path(__file__).read_bytes()).hexdigest(),
