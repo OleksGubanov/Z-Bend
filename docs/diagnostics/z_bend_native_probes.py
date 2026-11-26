@@ -273,7 +273,9 @@ def slicer(g,x,scale,cut,merge=True,branch=None,exact_plane=False):
     dist=scalar(g,"ABSOLUTE",scalar(g,"SUBTRACT",se.outputs["X"],cut))
     cmpn=node(g,"FunctionNodeCompare");cmpn.data_type="FLOAT";cmpn.operation="LESS_EQUAL"
     link(g,dist,sock(cmpn.inputs,"A","NodeSocketFloat"));sock(cmpn.inputs,"B","NodeSocketFloat").default_value=1e-6
-    m=node(g,"GeometryNodeMergeByDistance");m.mode="ALL";link(g,j.outputs["Geometry"],m.inputs["Geometry"])
+    m=node(g,"GeometryNodeMergeByDistance")
+    set_mode(m,"mode","Mode","ALL")
+    link(g,j.outputs["Geometry"],m.inputs["Geometry"])
     link(g,cmpn.outputs["Result"],m.inputs["Selection"]);m.inputs["Distance"].default_value=1e-6
     return m.outputs["Geometry"]
 def P02_case(kind,scale,exact_plane):
