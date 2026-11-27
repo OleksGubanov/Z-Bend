@@ -91,3 +91,6 @@ Initial run [45902619139](https://github.com/OleksGubanov/Z-Bend/actions/runs/45
 
 ## G3-15 — current checkpoint (27.11.2026)
 [Fit joint Snap to actual cut/deform pipeline](docs/IMPLEMENTATION_15.md): native Blender 5.3.0 13/13 new outcomes (11 actual meshes, 2 expected blocks), 25/26 generator categories, 18/18 host. Shared internal D06→D09 group, closed trim watertight (28 vertices/26 faces/52 edges), two near-coincident original islands independent, native UV/material transfer, max tested positional error 1.758e-7 BU. Original/Custom coupled solver and physical saturation open; G08 scale100 FAIL persists, Result bypass-only and manual QA gate closed.
+
+## G3-16 — current checkpoint (27.11.2026)
+[Fixed exterior Origin joint Snap Freeze](docs/IMPLEMENTATION_16.md): original/custom with Origin outside/on source boundaries, exact occupied length/anchor and original immutable guide station rank. Native 5.3.0 17/17 outcomes (13 actual meshes, 4 scope/representation blocks), 26/27 generator categories, 18/18 host. Initial root node-name regression fixed and rerun. Neutral interior and proven-empty fallback next; general Manual continuous placement, saturation, scale100 and product gate open. Result remains disabled.
