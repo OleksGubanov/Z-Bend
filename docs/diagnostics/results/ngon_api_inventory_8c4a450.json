@@ -1,0 +1,1677 @@
+[
+  {
+    "GeometryNodeClusterByConnected": {
+      "label": "Cluster by Connected",
+      "inputs": [
+        [
+          "Selection",
+          "NodeSocketBool",
+          true
+        ],
+        [
+          "Position",
+          "NodeSocketVector",
+          true
+        ],
+        [
+          "Distance",
+          "NodeSocketFloatDistance",
+          true
+        ]
+      ],
+      "outputs": [
+        [
+          "Cluster ID",
+          "NodeSocketInt",
+          true
+        ]
+      ]
+    },
+    "GeometryNodeCornersOfEdge": {
+      "label": "Corners of Edge",
+      "inputs": [
+        [
+          "Edge Index",
+          "NodeSocketInt",
+          true
+        ],
+        [
+          "Weights",
+          "NodeSocketFloat",
+          true
+        ],
+        [
+          "Sort Index",
+          "NodeSocketInt",
+          true
+        ]
+      ],
+      "outputs": [
+        [
+          "Corner Index",
+          "NodeSocketInt",
+          true
+        ],
+        [
+          "Total",
+          "NodeSocketInt",
+          true
+        ]
+      ]
+    },
+    "GeometryNodeCornersOfFace": {
+      "label": "Corners of Face",
+      "inputs": [
+        [
+          "Face Index",
+          "NodeSocketInt",
+          true
+        ],
+        [
+          "Weights",
+          "NodeSocketFloat",
+          true
+        ],
+        [
+          "Sort Index",
+          "NodeSocketInt",
+          true
+        ]
+      ],
+      "outputs": [
+        [
+          "Corner Index",
+          "NodeSocketInt",
+          true
+        ],
+        [
+          "Total",
+          "NodeSocketInt",
+          true
+        ]
+      ]
+    },
+    "GeometryNodeCornersOfVertex": {
+      "label": "Corners of Vertex",
+      "inputs": [
+        [
+          "Vertex Index",
+          "NodeSocketInt",
+          true
+        ],
+        [
+          "Weights",
+          "NodeSocketFloat",
+          true
+        ],
+        [
+          "Sort Index",
+          "NodeSocketInt",
+          true
+        ]
+      ],
+      "outputs": [
+        [
+          "Corner Index",
+          "NodeSocketInt",
+          true
+        ],
+        [
+          "Total",
+          "NodeSocketInt",
+          true
+        ]
+      ]
+    },
+    "GeometryNodeCurveToMesh": {
+      "label": "Curve to Mesh",
+      "inputs": [
+        [
+          "Curve",
+          "NodeSocketGeometry",
+          true
+        ],
+        [
+          "Profile Curve",
+          "NodeSocketGeometry",
+          true
+        ],
+        [
+          "Scale",
+          "NodeSocketFloat",
+          true
+        ],
+        [
+          "Fill Caps",
+          "NodeSocketBool",
+          true
+        ],
+        [
+          "Miter Scale",
+          "NodeSocketBool",
+          true
+        ],
+        [
+          "Miter Scale Limit",
+          "NodeSocketFloatAngle",
+          true
+        ]
+      ],
+      "outputs": [
+        [
+          "Mesh",
+          "NodeSocketGeometry",
+          true
+        ]
+      ]
+    },
+    "GeometryNodeDeformCurvesOnSurface": {
+      "label": "Deform Curves on Surface",
+      "inputs": [
+        [
+          "Curves",
+          "NodeSocketGeometry",
+          true
+        ]
+      ],
+      "outputs": [
+        [
+          "Curves",
+          "NodeSocketGeometry",
+          true
+        ]
+      ]
+    },
+    "GeometryNodeDistributePointsOnFaces": {
+      "label": "Distribute Points on Faces",
+      "inputs": [
+        [
+          "Mesh",
+          "NodeSocketGeometry",
+          true
+        ],
+        [
+          "Selection",
+          "NodeSocketBool",
+          true
+        ],
+        [
+          "Distance Min",
+          "NodeSocketFloatDistance",
+          false
+        ],
+        [
+          "Density Max",
+          "NodeSocketFloat",
+          false
+        ],
+        [
+          "Density",
+          "NodeSocketFloat",
+          true
+        ],
+        [
+          "Density Factor",
+          "NodeSocketFloatFactor",
+          false
+        ],
+        [
+          "Seed",
+          "NodeSocketInt",
+          true
+        ]
+      ],
+      "outputs": [
+        [
+          "Points",
+          "NodeSocketGeometry",
+          true
+        ],
+        [
+          "Normal",
+          "NodeSocketVector",
+          true
+        ],
+        [
+          "Rotation",
+          "NodeSocketRotation",
+          true
+        ]
+      ]
+    },
+    "GeometryNodeDualMesh": {
+      "label": "Dual Mesh",
+      "inputs": [
+        [
+          "Mesh",
+          "NodeSocketGeometry",
+          true
+        ],
+        [
+          "Keep Boundaries",
+          "NodeSocketBool",
+          true
+        ]
+      ],
+      "outputs": [
+        [
+          "Dual Mesh",
+          "NodeSocketGeometry",
+          true
+        ]
+      ]
+    },
+    "GeometryNodeEdgePathsToCurves": {
+      "label": "Edge Paths to Curves",
+      "inputs": [
+        [
+          "Mesh",
+          "NodeSocketGeometry",
+          true
+        ],
+        [
+          "Start Vertices",
+          "NodeSocketBool",
+          true
+        ],
+        [
+          "Next Vertex Index",
+          "NodeSocketInt",
+          true
+        ]
+      ],
+      "outputs": [
+        [
+          "Curves",
+          "NodeSocketGeometry",
+          true
+        ]
+      ]
+    },
+    "GeometryNodeEdgePathsToSelection": {
+      "label": "Edge Paths to Selection",
+      "inputs": [
+        [
+          "Start Vertices",
+          "NodeSocketBool",
+          true
+        ],
+        [
+          "Next Vertex Index",
+          "NodeSocketInt",
+          true
+        ]
+      ],
+      "outputs": [
+        [
+          "Selection",
+          "NodeSocketBool",
+          true
+        ]
+      ]
+    },
+    "GeometryNodeEdgesOfCorner": {
+      "label": "Edges of Corner",
+      "inputs": [
+        [
+          "Corner Index",
+          "NodeSocketInt",
+          true
+        ]
+      ],
+      "outputs": [
+        [
+          "Next Edge Index",
+          "NodeSocketInt",
+          true
+        ],
+        [
+          "Previous Edge Index",
+          "NodeSocketInt",
+          true
+        ]
+      ]
+    },
+    "GeometryNodeEdgesOfVertex": {
+      "label": "Edges of Vertex",
+      "inputs": [
+        [
+          "Vertex Index",
+          "NodeSocketInt",
+          true
+        ],
+        [
+          "Weights",
+          "NodeSocketFloat",
+          true
+        ],
+        [
+          "Sort Index",
+          "NodeSocketInt",
+          true
+        ]
+      ],
+      "outputs": [
+        [
+          "Edge Index",
+          "NodeSocketInt",
+          true
+        ],
+        [
+          "Total",
+          "NodeSocketInt",
+          true
+        ]
+      ]
+    },
+    "GeometryNodeEdgesToFaceGroups": {
+      "label": "Edges to Face Groups",
+      "inputs": [
+        [
+          "Boundary Edges",
+          "NodeSocketBool",
+          true
+        ]
+      ],
+      "outputs": [
+        [
+          "Face Group ID",
+          "NodeSocketInt",
+          true
+        ]
+      ]
+    },
+    "GeometryNodeExtrudeMesh": {
+      "label": "Extrude Mesh",
+      "inputs": [
+        [
+          "Mesh",
+          "NodeSocketGeometry",
+          true
+        ],
+        [
+          "Selection",
+          "NodeSocketBool",
+          true
+        ],
+        [
+          "Offset",
+          "NodeSocketVectorTranslation",
+          true
+        ],
+        [
+          "Offset Scale",
+          "NodeSocketFloat",
+          true
+        ],
+        [
+          "Individual",
+          "NodeSocketBool",
+          true
+        ]
+      ],
+      "outputs": [
+        [
+          "Mesh",
+          "NodeSocketGeometry",
+          true
+        ],
+        [
+          "Top",
+          "NodeSocketBool",
+          true
+        ],
+        [
+          "Side",
+          "NodeSocketBool",
+          true
+        ]
+      ]
+    },
+    "GeometryNodeFaceOfCorner": {
+      "label": "Face of Corner",
+      "inputs": [
+        [
+          "Corner Index",
+          "NodeSocketInt",
+          true
+        ]
+      ],
+      "outputs": [
+        [
+          "Face Index",
+          "NodeSocketInt",
+          true
+        ],
+        [
+          "Index in Face",
+          "NodeSocketInt",
+          true
+        ]
+      ]
+    },
+    "GeometryNodeFlipFaces": {
+      "label": "Flip Faces",
+      "inputs": [
+        [
+          "Mesh",
+          "NodeSocketGeometry",
+          true
+        ],
+        [
+          "Selection",
+          "NodeSocketBool",
+          true
+        ]
+      ],
+      "outputs": [
+        [
+          "Mesh",
+          "NodeSocketGeometry",
+          true
+        ]
+      ]
+    },
+    "GeometryNodeGridToMesh": {
+      "label": "Grid to Mesh",
+      "inputs": [
+        [
+          "Grid",
+          "NodeSocketFloat",
+          true
+        ],
+        [
+          "Threshold",
+          "NodeSocketFloat",
+          true
+        ],
+        [
+          "Adaptivity",
+          "NodeSocketFloatFactor",
+          true
+        ]
+      ],
+      "outputs": [
+        [
+          "Mesh",
+          "NodeSocketGeometry",
+          true
+        ]
+      ]
+    },
+    "GeometryNodeInputEdgeSmooth": {
+      "label": "Is Edge Smooth",
+      "inputs": [],
+      "outputs": [
+        [
+          "Smooth",
+          "NodeSocketBool",
+          true
+        ]
+      ]
+    },
+    "GeometryNodeInputMeshEdgeAngle": {
+      "label": "Edge Angle",
+      "inputs": [],
+      "outputs": [
+        [
+          "Unsigned Angle",
+          "NodeSocketFloat",
+          true
+        ],
+        [
+          "Signed Angle",
+          "NodeSocketFloat",
+          true
+        ]
+      ]
+    },
+    "GeometryNodeInputMeshEdgeNeighbors": {
+      "label": "Edge Neighbors",
+      "inputs": [],
+      "outputs": [
+        [
+          "Face Count",
+          "NodeSocketInt",
+          true
+        ]
+      ]
+    },
+    "GeometryNodeInputMeshEdgeVertices": {
+      "label": "Edge Vertices",
+      "inputs": [],
+      "outputs": [
+        [
+          "Vertex Index 1",
+          "NodeSocketInt",
+          true
+        ],
+        [
+          "Vertex Index 2",
+          "NodeSocketInt",
+          true
+        ],
+        [
+          "Position 1",
+          "NodeSocketVector",
+          true
+        ],
+        [
+          "Position 2",
+          "NodeSocketVector",
+          true
+        ]
+      ]
+    },
+    "GeometryNodeInputMeshFaceArea": {
+      "label": "Face Area",
+      "inputs": [],
+      "outputs": [
+        [
+          "Area",
+          "NodeSocketFloat",
+          true
+        ]
+      ]
+    },
+    "GeometryNodeInputMeshFaceIsPlanar": {
+      "label": "Is Face Planar",
+      "inputs": [
+        [
+          "Threshold",
+          "NodeSocketFloatDistance",
+          true
+        ]
+      ],
+      "outputs": [
+        [
+          "Planar",
+          "NodeSocketBool",
+          true
+        ]
+      ]
+    },
+    "GeometryNodeInputMeshFaceNeighbors": {
+      "label": "Face Neighbors",
+      "inputs": [],
+      "outputs": [
+        [
+          "Vertex Count",
+          "NodeSocketInt",
+          true
+        ],
+        [
+          "Face Count",
+          "NodeSocketInt",
+          true
+        ]
+      ]
+    },
+    "GeometryNodeInputMeshIsland": {
+      "label": "Mesh Island",
+      "inputs": [],
+      "outputs": [
+        [
+          "Island Index",
+          "NodeSocketInt",
+          true
+        ],
+        [
+          "Island Count",
+          "NodeSocketInt",
+          true
+        ]
+      ]
+    },
+    "GeometryNodeInputMeshVertexNeighbors": {
+      "label": "Vertex Neighbors",
+      "inputs": [],
+      "outputs": [
+        [
+          "Vertex Count",
+          "NodeSocketInt",
+          true
+        ],
+        [
+          "Face Count",
+          "NodeSocketInt",
+          true
+        ]
+      ]
+    },
+    "GeometryNodeInputShortestEdgePaths": {
+      "label": "Shortest Edge Paths",
+      "inputs": [
+        [
+          "End Vertex",
+          "NodeSocketBool",
+          true
+        ],
+        [
+          "Edge Cost",
+          "NodeSocketFloat",
+          true
+        ]
+      ],
+      "outputs": [
+        [
+          "Next Vertex Index",
+          "NodeSocketInt",
+          true
+        ],
+        [
+          "Total Cost",
+          "NodeSocketFloat",
+          true
+        ]
+      ]
+    },
+    "GeometryNodeMeshBevel": {
+      "label": "Mesh Bevel",
+      "inputs": [
+        [
+          "Mesh",
+          "NodeSocketGeometry",
+          true
+        ],
+        [
+          "Selection",
+          "NodeSocketBool",
+          true
+        ],
+        [
+          "Affect Kind",
+          "NodeSocketMenu",
+          true
+        ],
+        [
+          "Start Left Offset",
+          "NodeSocketFloatDistance",
+          true
+        ],
+        [
+          "Start Right Offset",
+          "NodeSocketFloatDistance",
+          true
+        ],
+        [
+          "End Left Offset",
+          "NodeSocketFloatDistance",
+          true
+        ],
+        [
+          "End Right Offset",
+          "NodeSocketFloatDistance",
+          true
+        ],
+        [
+          "Offset",
+          "NodeSocketFloatDistance",
+          true
+        ],
+        [
+          "Miter",
+          "NodeSocketBool",
+          true
+        ],
+        [
+          "Spread",
+          "NodeSocketFloatDistance",
+          true
+        ],
+        [
+          "Segments",
+          "NodeSocketInt",
+          true
+        ],
+        [
+          "Shape",
+          "NodeSocketFloatFactor",
+          true
+        ],
+        [
+          "Profile",
+          "NodeSocketGeometry",
+          true
+        ]
+      ],
+      "outputs": [
+        [
+          "Mesh",
+          "NodeSocketGeometry",
+          true
+        ],
+        [
+          "Vertex Face",
+          "NodeSocketBool",
+          true
+        ],
+        [
+          "Edge Face",
+          "NodeSocketBool",
+          true
+        ],
+        [
+          "Outer Edge",
+          "NodeSocketBool",
+          true
+        ],
+        [
+          "Mid Edge",
+          "NodeSocketBool",
+          true
+        ]
+      ]
+    },
+    "GeometryNodeMeshBoolean": {
+      "label": "Mesh Boolean",
+      "inputs": [
+        [
+          "Mesh 1",
+          "NodeSocketGeometry",
+          true
+        ],
+        [
+          "Mesh 2",
+          "NodeSocketGeometry",
+          true
+        ],
+        [
+          "Self Intersection",
+          "NodeSocketBool",
+          false
+        ],
+        [
+          "Hole Tolerant",
+          "NodeSocketBool",
+          false
+        ]
+      ],
+      "outputs": [
+        [
+          "Mesh",
+          "NodeSocketGeometry",
+          true
+        ],
+        [
+          "Intersecting Edges",
+          "NodeSocketBool",
+          false
+        ]
+      ]
+    },
+    "GeometryNodeMeshCircle": {
+      "label": "Mesh Circle",
+      "inputs": [
+        [
+          "Vertices",
+          "NodeSocketInt",
+          true
+        ],
+        [
+          "Radius",
+          "NodeSocketFloatDistance",
+          true
+        ]
+      ],
+      "outputs": [
+        [
+          "Mesh",
+          "NodeSocketGeometry",
+          true
+        ]
+      ]
+    },
+    "GeometryNodeMeshCone": {
+      "label": "Cone",
+      "inputs": [
+        [
+          "Vertices",
+          "NodeSocketInt",
+          true
+        ],
+        [
+          "Side Segments",
+          "NodeSocketInt",
+          true
+        ],
+        [
+          "Fill Segments",
+          "NodeSocketInt",
+          true
+        ],
+        [
+          "Radius Top",
+          "NodeSocketFloatDistance",
+          true
+        ],
+        [
+          "Radius Bottom",
+          "NodeSocketFloatDistance",
+          true
+        ],
+        [
+          "Depth",
+          "NodeSocketFloatDistance",
+          true
+        ]
+      ],
+      "outputs": [
+        [
+          "Mesh",
+          "NodeSocketGeometry",
+          true
+        ],
+        [
+          "Top",
+          "NodeSocketBool",
+          true
+        ],
+        [
+          "Bottom",
+          "NodeSocketBool",
+          true
+        ],
+        [
+          "Side",
+          "NodeSocketBool",
+          true
+        ],
+        [
+          "UV Map",
+          "NodeSocketVector",
+          true
+        ]
+      ]
+    },
+    "GeometryNodeMeshCube": {
+      "label": "Cube",
+      "inputs": [
+        [
+          "Size",
+          "NodeSocketVectorTranslation",
+          true
+        ],
+        [
+          "Vertices X",
+          "NodeSocketInt",
+          true
+        ],
+        [
+          "Vertices Y",
+          "NodeSocketInt",
+          true
+        ],
+        [
+          "Vertices Z",
+          "NodeSocketInt",
+          true
+        ]
+      ],
+      "outputs": [
+        [
+          "Mesh",
+          "NodeSocketGeometry",
+          true
+        ],
+        [
+          "UV Map",
+          "NodeSocketVector",
+          true
+        ]
+      ]
+    },
+    "GeometryNodeMeshCylinder": {
+      "label": "Cylinder",
+      "inputs": [
+        [
+          "Vertices",
+          "NodeSocketInt",
+          true
+        ],
+        [
+          "Side Segments",
+          "NodeSocketInt",
+          true
+        ],
+        [
+          "Fill Segments",
+          "NodeSocketInt",
+          true
+        ],
+        [
+          "Radius",
+          "NodeSocketFloatDistance",
+          true
+        ],
+        [
+          "Depth",
+          "NodeSocketFloatDistance",
+          true
+        ]
+      ],
+      "outputs": [
+        [
+          "Mesh",
+          "NodeSocketGeometry",
+          true
+        ],
+        [
+          "Top",
+          "NodeSocketBool",
+          true
+        ],
+        [
+          "Side",
+          "NodeSocketBool",
+          true
+        ],
+        [
+          "Bottom",
+          "NodeSocketBool",
+          true
+        ],
+        [
+          "UV Map",
+          "NodeSocketVector",
+          true
+        ]
+      ]
+    },
+    "GeometryNodeMeshFaceSetBoundaries": {
+      "label": "Face Group Boundaries",
+      "inputs": [
+        [
+          "Face Group ID",
+          "NodeSocketInt",
+          true
+        ]
+      ],
+      "outputs": [
+        [
+          "Boundary Edges",
+          "NodeSocketBool",
+          true
+        ]
+      ]
+    },
+    "GeometryNodeMeshGrid": {
+      "label": "Grid",
+      "inputs": [
+        [
+          "Size X",
+          "NodeSocketFloatDistance",
+          true
+        ],
+        [
+          "Size Y",
+          "NodeSocketFloatDistance",
+          true
+        ],
+        [
+          "Vertices X",
+          "NodeSocketInt",
+          true
+        ],
+        [
+          "Vertices Y",
+          "NodeSocketInt",
+          true
+        ]
+      ],
+      "outputs": [
+        [
+          "Mesh",
+          "NodeSocketGeometry",
+          true
+        ],
+        [
+          "UV Map",
+          "NodeSocketVector",
+          true
+        ]
+      ]
+    },
+    "GeometryNodeMeshIcoSphere": {
+      "label": "Ico Sphere",
+      "inputs": [
+        [
+          "Radius",
+          "NodeSocketFloatDistance",
+          true
+        ],
+        [
+          "Subdivisions",
+          "NodeSocketInt",
+          true
+        ]
+      ],
+      "outputs": [
+        [
+          "Mesh",
+          "NodeSocketGeometry",
+          true
+        ],
+        [
+          "UV Map",
+          "NodeSocketVector",
+          true
+        ]
+      ]
+    },
+    "GeometryNodeMeshLine": {
+      "label": "Mesh Line",
+      "inputs": [
+        [
+          "Count",
+          "NodeSocketInt",
+          true
+        ],
+        [
+          "Resolution",
+          "NodeSocketFloatDistance",
+          false
+        ],
+        [
+          "Start Location",
+          "NodeSocketVectorTranslation",
+          true
+        ],
+        [
+          "Offset",
+          "NodeSocketVectorTranslation",
+          true
+        ]
+      ],
+      "outputs": [
+        [
+          "Mesh",
+          "NodeSocketGeometry",
+          true
+        ]
+      ]
+    },
+    "GeometryNodeMeshToCurve": {
+      "label": "Mesh to Curve",
+      "inputs": [
+        [
+          "Mesh",
+          "NodeSocketGeometry",
+          true
+        ],
+        [
+          "Selection",
+          "NodeSocketBool",
+          true
+        ]
+      ],
+      "outputs": [
+        [
+          "Curve",
+          "NodeSocketGeometry",
+          true
+        ]
+      ]
+    },
+    "GeometryNodeMeshToDensityGrid": {
+      "label": "Mesh to Density Grid",
+      "inputs": [
+        [
+          "Mesh",
+          "NodeSocketGeometry",
+          true
+        ],
+        [
+          "Density",
+          "NodeSocketFloat",
+          true
+        ],
+        [
+          "Voxel Size",
+          "NodeSocketFloatDistance",
+          true
+        ],
+        [
+          "Gradient Width",
+          "NodeSocketFloatDistance",
+          true
+        ]
+      ],
+      "outputs": [
+        [
+          "Density Grid",
+          "NodeSocketFloat",
+          true
+        ]
+      ]
+    },
+    "GeometryNodeMeshToPoints": {
+      "label": "Mesh to Points",
+      "inputs": [
+        [
+          "Mesh",
+          "NodeSocketGeometry",
+          true
+        ],
+        [
+          "Selection",
+          "NodeSocketBool",
+          true
+        ],
+        [
+          "Position",
+          "NodeSocketVector",
+          true
+        ],
+        [
+          "Radius",
+          "NodeSocketFloatDistance",
+          true
+        ]
+      ],
+      "outputs": [
+        [
+          "Points",
+          "NodeSocketGeometry",
+          true
+        ]
+      ]
+    },
+    "GeometryNodeMeshToSDFGrid": {
+      "label": "Mesh to SDF Grid",
+      "inputs": [
+        [
+          "Mesh",
+          "NodeSocketGeometry",
+          true
+        ],
+        [
+          "Voxel Size",
+          "NodeSocketFloatDistance",
+          true
+        ],
+        [
+          "Band Width",
+          "NodeSocketInt",
+          true
+        ]
+      ],
+      "outputs": [
+        [
+          "SDF Grid",
+          "NodeSocketFloat",
+          true
+        ]
+      ]
+    },
+    "GeometryNodeMeshToVolume": {
+      "label": "Mesh to Volume",
+      "inputs": [
+        [
+          "Mesh",
+          "NodeSocketGeometry",
+          true
+        ],
+        [
+          "Density",
+          "NodeSocketFloat",
+          true
+        ],
+        [
+          "Resolution Mode",
+          "NodeSocketMenu",
+          true
+        ],
+        [
+          "Voxel Size",
+          "NodeSocketFloatDistance",
+          true
+        ],
+        [
+          "Voxel Amount",
+          "NodeSocketFloat",
+          true
+        ],
+        [
+          "Interior Band Width",
+          "NodeSocketFloatDistance",
+          true
+        ]
+      ],
+      "outputs": [
+        [
+          "Volume",
+          "NodeSocketGeometry",
+          true
+        ]
+      ]
+    },
+    "GeometryNodeMeshUVSphere": {
+      "label": "UV Sphere",
+      "inputs": [
+        [
+          "Segments",
+          "NodeSocketInt",
+          true
+        ],
+        [
+          "Rings",
+          "NodeSocketInt",
+          true
+        ],
+        [
+          "Radius",
+          "NodeSocketFloatDistance",
+          true
+        ]
+      ],
+      "outputs": [
+        [
+          "Mesh",
+          "NodeSocketGeometry",
+          true
+        ],
+        [
+          "UV Map",
+          "NodeSocketVector",
+          true
+        ]
+      ]
+    },
+    "GeometryNodeOffsetCornerInFace": {
+      "label": "Offset Corner in Face",
+      "inputs": [
+        [
+          "Corner Index",
+          "NodeSocketInt",
+          true
+        ],
+        [
+          "Offset",
+          "NodeSocketInt",
+          true
+        ]
+      ],
+      "outputs": [
+        [
+          "Corner Index",
+          "NodeSocketInt",
+          true
+        ]
+      ]
+    },
+    "GeometryNodeSampleNearestSurface": {
+      "label": "Sample Nearest Surface",
+      "inputs": [
+        [
+          "Mesh",
+          "NodeSocketGeometry",
+          true
+        ],
+        [
+          "Value",
+          "NodeSocketFloat",
+          true
+        ],
+        [
+          "Group ID",
+          "NodeSocketInt",
+          true
+        ],
+        [
+          "Sample Position",
+          "NodeSocketVector",
+          true
+        ],
+        [
+          "Sample Group ID",
+          "NodeSocketInt",
+          true
+        ]
+      ],
+      "outputs": [
+        [
+          "Value",
+          "NodeSocketFloat",
+          true
+        ],
+        [
+          "Is Valid",
+          "NodeSocketBool",
+          true
+        ]
+      ]
+    },
+    "GeometryNodeSampleUVSurface": {
+      "label": "Sample UV Surface",
+      "inputs": [
+        [
+          "Mesh",
+          "NodeSocketGeometry",
+          true
+        ],
+        [
+          "Value",
+          "NodeSocketFloat",
+          true
+        ],
+        [
+          "UV Map",
+          "NodeSocketVector",
+          true
+        ],
+        [
+          "Sample UV",
+          "NodeSocketVector",
+          true
+        ]
+      ],
+      "outputs": [
+        [
+          "Value",
+          "NodeSocketFloat",
+          true
+        ],
+        [
+          "Is Valid",
+          "NodeSocketBool",
+          true
+        ]
+      ]
+    },
+    "GeometryNodeSetMeshNormal": {
+      "label": "Set Mesh Normal",
+      "inputs": [
+        [
+          "Mesh",
+          "NodeSocketGeometry",
+          true
+        ],
+        [
+          "Remove Custom",
+          "NodeSocketBool",
+          true
+        ],
+        [
+          "Edge Sharpness",
+          "NodeSocketBool",
+          true
+        ],
+        [
+          "Face Sharpness",
+          "NodeSocketBool",
+          true
+        ]
+      ],
+      "outputs": [
+        [
+          "Mesh",
+          "NodeSocketGeometry",
+          true
+        ]
+      ]
+    },
+    "GeometryNodeSplitEdges": {
+      "label": "Split Edges",
+      "inputs": [
+        [
+          "Mesh",
+          "NodeSocketGeometry",
+          true
+        ],
+        [
+          "Selection",
+          "NodeSocketBool",
+          true
+        ]
+      ],
+      "outputs": [
+        [
+          "Mesh",
+          "NodeSocketGeometry",
+          true
+        ]
+      ]
+    },
+    "GeometryNodeSplitToInstances": {
+      "label": "Split to Instances",
+      "inputs": [
+        [
+          "Geometry",
+          "NodeSocketGeometry",
+          true
+        ],
+        [
+          "Selection",
+          "NodeSocketBool",
+          true
+        ],
+        [
+          "Group ID",
+          "NodeSocketInt",
+          true
+        ]
+      ],
+      "outputs": [
+        [
+          "Instances",
+          "NodeSocketGeometry",
+          true
+        ],
+        [
+          "Group ID",
+          "NodeSocketInt",
+          true
+        ]
+      ]
+    },
+    "GeometryNodeSubdivideMesh": {
+      "label": "Subdivide Mesh",
+      "inputs": [
+        [
+          "Mesh",
+          "NodeSocketGeometry",
+          true
+        ],
+        [
+          "Level",
+          "NodeSocketInt",
+          true
+        ]
+      ],
+      "outputs": [
+        [
+          "Mesh",
+          "NodeSocketGeometry",
+          true
+        ]
+      ]
+    },
+    "GeometryNodeSubdivisionSurface": {
+      "label": "Subdivision Surface",
+      "inputs": [
+        [
+          "Mesh",
+          "NodeSocketGeometry",
+          true
+        ],
+        [
+          "Level",
+          "NodeSocketInt",
+          true
+        ],
+        [
+          "Edge Crease",
+          "NodeSocketFloatFactor",
+          true
+        ],
+        [
+          "Vertex Crease",
+          "NodeSocketFloatFactor",
+          true
+        ],
+        [
+          "Limit Surface",
+          "NodeSocketBool",
+          true
+        ],
+        [
+          "Quality",
+          "NodeSocketInt",
+          true
+        ],
+        [
+          "UV Smooth",
+          "NodeSocketMenu",
+          true
+        ],
+        [
+          "Boundary Smooth",
+          "NodeSocketMenu",
+          true
+        ]
+      ],
+      "outputs": [
+        [
+          "Mesh",
+          "NodeSocketGeometry",
+          true
+        ]
+      ]
+    },
+    "GeometryNodeToolFaceSet": {
+      "label": "Face Set",
+      "inputs": [],
+      "outputs": [
+        [
+          "Face Set",
+          "NodeSocketInt",
+          true
+        ],
+        [
+          "Exists",
+          "NodeSocketBool",
+          true
+        ]
+      ]
+    },
+    "GeometryNodeToolSetFaceSet": {
+      "label": "Set Face Set",
+      "inputs": [
+        [
+          "Mesh",
+          "NodeSocketGeometry",
+          true
+        ],
+        [
+          "Selection",
+          "NodeSocketBool",
+          true
+        ],
+        [
+          "Face Set",
+          "NodeSocketInt",
+          true
+        ]
+      ],
+      "outputs": [
+        [
+          "Mesh",
+          "NodeSocketGeometry",
+          true
+        ]
+      ]
+    },
+    "GeometryNodeTriangulate": {
+      "label": "Triangulate",
+      "inputs": [
+        [
+          "Mesh",
+          "NodeSocketGeometry",
+          true
+        ],
+        [
+          "Selection",
+          "NodeSocketBool",
+          true
+        ],
+        [
+          "Quad Method",
+          "NodeSocketMenu",
+          true
+        ],
+        [
+          "N-gon Method",
+          "NodeSocketMenu",
+          true
+        ]
+      ],
+      "outputs": [
+        [
+          "Mesh",
+          "NodeSocketGeometry",
+          true
+        ]
+      ]
+    },
+    "GeometryNodeVertexOfCorner": {
+      "label": "Vertex of Corner",
+      "inputs": [
+        [
+          "Corner Index",
+          "NodeSocketInt",
+          true
+        ]
+      ],
+      "outputs": [
+        [
+          "Vertex Index",
+          "NodeSocketInt",
+          true
+        ]
+      ]
+    },
+    "GeometryNodeVolumeToMesh": {
+      "label": "Volume to Mesh",
+      "inputs": [
+        [
+          "Volume",
+          "NodeSocketGeometry",
+          true
+        ],
+        [
+          "Resolution Mode",
+          "NodeSocketMenu",
+          true
+        ],
+        [
+          "Voxel Size",
+          "NodeSocketFloatDistance",
+          true
+        ],
+        [
+          "Voxel Amount",
+          "NodeSocketFloat",
+          true
+        ],
+        [
+          "Threshold",
+          "NodeSocketFloat",
+          true
+        ],
+        [
+          "Adaptivity",
+          "NodeSocketFloatFactor",
+          true
+        ]
+      ],
+      "outputs": [
+        [
+          "Mesh",
+          "NodeSocketGeometry",
+          true
+        ]
+      ]
+    }
+  }
+]

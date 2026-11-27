@@ -1,0 +1,170 @@
+[
+  {
+    "trial": 0,
+    "expected_status": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "actual_status": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "expected_mesh": true,
+    "faces": 28,
+    "status": "PASS"
+  },
+  {
+    "trial": 1,
+    "expected_status": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      0,
+      1,
+      1,
+      0,
+      1,
+      1,
+      1
+    ],
+    "actual_status": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      0,
+      1,
+      1,
+      0,
+      1,
+      1,
+      1
+    ],
+    "expected_mesh": true,
+    "faces": 40,
+    "status": "PASS"
+  },
+  {
+    "trial": 2,
+    "expected_status": [
+      2,
+      2,
+      2,
+      0,
+      0,
+      2
+    ],
+    "actual_status": [
+      2,
+      2,
+      2,
+      0,
+      0,
+      2
+    ],
+    "expected_mesh": true,
+    "faces": 12,
+    "status": "PASS"
+  },
+  {
+    "trial": 3,
+    "expected_status": [
+      -2,
+      -2,
+      -2,
+      -2,
+      -2,
+      -2,
+      -2,
+      -2,
+      -2,
+      -2
+    ],
+    "actual_status": [
+      -2,
+      -2,
+      -2,
+      -2,
+      -2,
+      -2,
+      -2,
+      -2,
+      -2,
+      -2
+    ],
+    "expected_mesh": false,
+    "faces": 0,
+    "status": "PASS"
+  },
+  {
+    "trial": 4,
+    "expected_status": [
+      -2,
+      -2
+    ],
+    "actual_status": [
+      -2,
+      -2
+    ],
+    "expected_mesh": false,
+    "faces": 0,
+    "status": "PASS"
+  },
+  {
+    "trial": 5,
+    "expected_status": [
+      -2,
+      -2
+    ],
+    "actual_status": [
+      -2,
+      -2
+    ],
+    "expected_mesh": false,
+    "faces": 0,
+    "status": "PASS"
+  }
+]

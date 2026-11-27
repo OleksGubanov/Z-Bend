@@ -49,7 +49,7 @@ def evaluate(obj,child,output,**values):
                         edges=[tuple(e.vertices) for e in out.edges],
                         area=sum(f.area for f in out.polygons),
                         attrs={name:[tuple(a.vector) if out.attributes[name].data_type=="FLOAT_VECTOR" else a.value for a in out.attributes[name].data]
-                               for name in ("Z_Bend_Station","Z_Bend_Role","Z_Bend_S","Z_Bend_Tags","Z_Bend_X","Z_Bend_MapRole","Z_Bend_SupportRole","Z_Bend_SupportP","Z_Bend_SupportN",z.TRI_MATCH_COUNT,z.TRI_MATCH_FACE,z.TRI_MATCH_SHIFT,z.TRI_MATCH_RECIPROCAL,z.TRI_DIAG_SCOPE,z.TRI_DIAG_MASK,z.TRI_COMMON_MASK,z.TRI_SELF_MASK,z.TRI_BEAUTY_PARENT,z.TRI_BEAUTY_CORNER,z.TRI_BEAUTY_CODE,z.TRI_REFLECTION_ERROR,z.TRI_REFLECTION_ORIGIN,z.TRI_REFLECTION_NORMAL,z.TRI_PLAN,z.TRI_CHOICE_STATUS,z.ALT_PHASE,z.ALT_CONFLICT,z.ALT_ELIGIBLE,z.ALT_LO,z.ALT_HI,z.ALT_CODE0,z.ALT_ADJ_TYPE,z.ALT_ADJ_A,z.ALT_ADJ_B,z.ALT_ADJ_COUNT,z.ALT_STRIP_ID,z.ALT_GRAPH_LABEL,z.ALT_GRAPH_LO,z.ALT_GRAPH_HI,z.ALT_ALLOWED,z.ALT_ROOT,z.ALT_TRANSFER_STATUS)
+                               for name in ("Z_Bend_Station","Z_Bend_Role","Z_Bend_S","Z_Bend_Tags","Z_Bend_X","Z_Bend_MapRole","Z_Bend_SupportRole","Z_Bend_SupportP","Z_Bend_SupportN",z.TRI_MATCH_COUNT,z.TRI_MATCH_FACE,z.TRI_MATCH_SHIFT,z.TRI_MATCH_RECIPROCAL,z.TRI_DIAG_SCOPE,z.TRI_DIAG_MASK,z.TRI_COMMON_MASK,z.TRI_SELF_MASK,z.TRI_BEAUTY_PARENT,z.TRI_BEAUTY_CORNER,z.TRI_BEAUTY_CODE,z.TRI_REFLECTION_ERROR,z.TRI_REFLECTION_ORIGIN,z.TRI_REFLECTION_NORMAL,z.TRI_PLAN,z.TRI_CHOICE_STATUS,z.ALT_PHASE,z.ALT_CONFLICT,z.ALT_ELIGIBLE,z.ALT_LO,z.ALT_HI,z.ALT_CODE0,z.ALT_ADJ_TYPE,z.ALT_ADJ_A,z.ALT_ADJ_B,z.ALT_ADJ_COUNT,z.ALT_STRIP_ID,z.ALT_GRAPH_LABEL,z.ALT_GRAPH_LO,z.ALT_GRAPH_HI,z.ALT_ALLOWED,z.ALT_ROOT,z.ALT_TRANSFER_STATUS,z.TRI_GENERAL_SCOPE)
                                if name in out.attributes})
         finally:ev.to_mesh_clear()
     finally:obj.modifiers.remove(mod)
@@ -3960,10 +3960,98 @@ def native_ngon_api_inventory():
         float_intersecting_edges_enabled=any(x[0]=="Intersecting Edges" and x[2] for x in rows["GeometryNodeMeshBoolean"]["outputs"]))
 
 
+def general_polygon_cycle_witness():
+    """Native arbitrary cyclic boundary length, independently enumerated matches."""
+    child=z.build_general_cycle_witness(bpy);child.finish()
+    fail=[];stats=Counter();lengths=set()
+    for trial in range(6):
+        rng=random.Random(105333+trial);V=[];S=[];F=[]
+        def transform(p):return (p[1]+8.,p[0]+16.,p[2]+2.)
+        def R(p):return (-p[0],p[1],p[2])
+        def add(source,final=None,reverse=False):
+            final=list(map(transform,source)) if final is None else final
+            order=list(range(len(source)))
+            if reverse:order.reverse()
+            k=rng.randrange(len(order));order=order[k:]+order[:k]
+            start=len(V);V.extend(final);S.extend(source);F.append(tuple(start+j for j in order))
+        def poly(n,tag):
+            return [(float(2+j),float(j*j+tag*128),0.) for j in range(n)]
+        def pair(n,tag,duplicates=False,delta=0.,source_delta=0.,wrong_winding=False):
+            p=poly(n,tag);q=list(map(R,p));add(p)
+            final=list(map(transform,q))
+            # Perturb one actual final corner without changing source cycle.
+            final[0]=(final[0][0]+delta,final[0][1],final[0][2])
+            q[0]=(q[0][0],q[0][1]+source_delta,q[0][2])
+            add(q,final,reverse=not wrong_winding)
+            if duplicates:add(q,final,reverse=True)
+        tol=0.;normal=(0.,1.,0.);has_ref=True
+        if trial==0:
+            for n in range(3,13):pair(n,n)
+            add([(-3.,0.,0.),(-2.,-2.,0.),(0.,-3.,0.),(2.,-2.,0.),(3.,0.,0.),(2.,2.,0.),(0.,3.,0.),(-2.,2.,0.)])
+            add([(-2.,-10.,0.),(2.,-10.,0.),(3.,-8.,0.),(0.,-6.,0.),(-3.,-8.,0.)])
+        elif trial==1:
+            pair(5,0,duplicates=True);add(poly(6,1));pair(7,2,delta=.5);pair(8,3,source_delta=.5)
+            pair(9,4,wrong_winding=True)
+        elif trial==2:
+            tol=2.**-8
+            pair(5,0,delta=2.**-10);pair(8,1,delta=2.**-6);pair(7,2,source_delta=2.**-10);pair(12,3,source_delta=2.**-6)
+        elif trial==3:
+            pair(4,0);pair(9,1);has_ref=False
+        elif trial==4:
+            pair(4,0);pair(7,1);normal=(0.,0.,0.)
+        else:
+            pair(4,0);pair(5,1);tol=-1.
+        order=list(range(len(V)));rng.shuffle(order);remap={j:k for k,j in enumerate(order)}
+        fo=list(range(len(F)));rng.shuffle(fo)
+        obj=mesh("General polygon cycles "+str(trial),[V[j] for j in order],[tuple(remap[k] for k in F[j]) for j in fo]);m=obj.data
+        ref=m.attributes.new(z.TRI_SOURCE,"FLOAT_VECTOR","CORNER") if has_ref else None
+        if ref:
+            for f in m.polygons:
+                for k in f.loop_indices:ref.data[k].vector=S[order[m.loops[k].vertex_index]]
+        out=evaluate(obj,child,"mesh",source_sum=0.,origin=(8.,16.,2.),normal=normal,tol=tol);A=out["attrs"]
+        valid=has_ref and tol>=0. and normal!=(0.,0.,0.)
+        source=[[tuple(ref.data[k].vector) for k in f.loop_indices] if ref else [] for f in m.polygons]
+        final=[[tuple(m.vertices[v].co) for v in f.vertices] for f in m.polygons]
+        hits=[]
+        for j,boundary in enumerate(final):
+            H=[]
+            if valid:
+                for k,Q in enumerate(final):
+                    n=len(boundary)
+                    if len(Q)!=n:continue
+                    for shift in range(n):
+                        if all(math.dist(R(source[j][a]),source[k][(shift-a)%n])<=tol and
+                            math.dist((boundary[a][0],32.-boundary[a][1],boundary[a][2]),Q[(shift-a)%n])<=tol for a in range(n)):
+                            H.append((k,shift))
+            hits.append(H)
+        reciprocal=[len(H)==1 and hits[H[0][0]]==[(j,H[0][1])] for j,H in enumerate(hits)]
+        row=dict(trial=trial,faces=len(m.polygons),expected_n=[len(x) for x in hits],
+            actual_n=A.get(z.TRI_MATCH_COUNT,[]),expected_reciprocal=reciprocal,
+            actual_reciprocal=A.get(z.TRI_MATCH_RECIPROCAL,[]))
+        try:
+            assert out["verts"]==[tuple(v.co) for v in m.vertices] and out["faces"]==[tuple(f.vertices) for f in m.polygons]
+            assert out["edges"]==[tuple(e.vertices) for e in m.edges]
+            assert A[z.TRI_GENERAL_SCOPE]==[int(valid)]*len(F)
+            assert row["actual_n"]==row["expected_n"] and row["actual_reciprocal"]==reciprocal,row
+            for j,H in enumerate(hits):
+                if len(H)==1:
+                    assert (A[z.TRI_MATCH_FACE][j],A[z.TRI_MATCH_SHIFT][j])==H[0],(j,H,A)
+                if reciprocal[j]:lengths.add(len(final[j]))
+                stats["reciprocal" if reciprocal[j] else ("ambiguous" if len(H)>1 else ("unmatched" if valid else "uncertified"))]+=1
+            row.update(status="PASS",boundary_counts=sorted({len(f) for f in final}))
+        except (AssertionError,KeyError,IndexError,ValueError) as exc:
+            row.update(status="FAIL",reason=str(exc)[:3000],trace=traceback.format_exc(limit=4));fail.append(row)
+        print("ZB_GENERAL_CYCLE_TRIAL "+json.dumps(row,allow_nan=False),flush=True)
+    assert not fail,[(r["trial"],r["reason"]) for r in fail]
+    assert lengths==set(range(3,13)) and all(stats[k]>0 for k in ("reciprocal","ambiguous","unmatched","uncertified")),stats
+    return dict(native_cases=6,polygon_sizes=sorted(lengths),face_results=dict(stats),triangulation_emitted=False)
+
+
+
 for case,fn in [("G01_public_build",public_build),("G02_selective",selective),("G03_axis_mirror",prepare),
-                ("G04_five_point_seed",five_point_seed),("G01_size_modes",size_modes),("G04_G05_guide_pair",guides),("G04_scope_guard",guide_scope),("G08_single_plane_cut",single_plane_cut),("G04_profile_field",profile_field),("G04_chord_field",chord_field),("G04_PCR",pcr_fixture),("G04_general_guide",general_guides),("G04_G05_unified_guide",unified_guides),("G06_automatic_mapping",automatic_mapping),("G06_straight_margins",straight_margins),("G08_axis_repeat",repeated_axis_cuts),("G08_axis_frame_experiment",axis_frame_experiment),("G09_deformed_meshes",deformed_meshes),("G07_cut_plan_contract",cut_plan_contract),("G07_G08_G09_pipeline",cut_plan_pipeline),("G08_G12_island_pipeline",island_pipeline),("G06_manual_fixed",manual_fixed),("G06_G09_manual_pipeline",manual_cut_pipeline),("G06_snap_straights",snapped_margins),("G06_fit_snap_manual",fit_snap_manual),("G06_G09_fit_snap_pipeline",fit_snap_cut_pipeline),("G06_G09_exterior_snap",exterior_snap_manual),("G06_G09_fixed_snap_extended",fixed_snap_extended),("G06_G09_exact_request_witness",exact_request_witness),("G07_follow_cut_union",follow_union_contract),("G07_G09_follow_profile",follow_profile_pipeline),("G08_planar_triangle",planar_triangle_cut),("G10_planar_support",planar_support_pipeline),("G11_native_emitter",native_triangle_emitter),("G11_source_lineage",triangle_source_lineage),("G11_quad_cycle_witness",quad_cycle_witness),("G11_quad_diagonal_witness",quad_diagonal_witness),("G11_forced_quad_symmetry",forced_quad_symmetry),("G11_native_beauty_witness",native_beauty_witness),("G11_actual_mapped_reflection",actual_mapped_reflection),("G11_native_quad_plan",native_quad_symmetry_plan),("G11_alternate_parity",alternate_parity_witness),("G11_regular_strip",regular_strip_witness),("G11_strip_components",lambda:regular_strip_witness(True)),("G11_strip_graph",lambda:regular_strip_witness(True,True)),("G11_alternate_emission",actual_alternate_emission),("G11_ngon_api_inventory",native_ngon_api_inventory)]:
+                ("G04_five_point_seed",five_point_seed),("G01_size_modes",size_modes),("G04_G05_guide_pair",guides),("G04_scope_guard",guide_scope),("G08_single_plane_cut",single_plane_cut),("G04_profile_field",profile_field),("G04_chord_field",chord_field),("G04_PCR",pcr_fixture),("G04_general_guide",general_guides),("G04_G05_unified_guide",unified_guides),("G06_automatic_mapping",automatic_mapping),("G06_straight_margins",straight_margins),("G08_axis_repeat",repeated_axis_cuts),("G08_axis_frame_experiment",axis_frame_experiment),("G09_deformed_meshes",deformed_meshes),("G07_cut_plan_contract",cut_plan_contract),("G07_G08_G09_pipeline",cut_plan_pipeline),("G08_G12_island_pipeline",island_pipeline),("G06_manual_fixed",manual_fixed),("G06_G09_manual_pipeline",manual_cut_pipeline),("G06_snap_straights",snapped_margins),("G06_fit_snap_manual",fit_snap_manual),("G06_G09_fit_snap_pipeline",fit_snap_cut_pipeline),("G06_G09_exterior_snap",exterior_snap_manual),("G06_G09_fixed_snap_extended",fixed_snap_extended),("G06_G09_exact_request_witness",exact_request_witness),("G07_follow_cut_union",follow_union_contract),("G07_G09_follow_profile",follow_profile_pipeline),("G08_planar_triangle",planar_triangle_cut),("G10_planar_support",planar_support_pipeline),("G11_native_emitter",native_triangle_emitter),("G11_source_lineage",triangle_source_lineage),("G11_quad_cycle_witness",quad_cycle_witness),("G11_quad_diagonal_witness",quad_diagonal_witness),("G11_forced_quad_symmetry",forced_quad_symmetry),("G11_native_beauty_witness",native_beauty_witness),("G11_actual_mapped_reflection",actual_mapped_reflection),("G11_native_quad_plan",native_quad_symmetry_plan),("G11_alternate_parity",alternate_parity_witness),("G11_regular_strip",regular_strip_witness),("G11_strip_components",lambda:regular_strip_witness(True)),("G11_strip_graph",lambda:regular_strip_witness(True,True)),("G11_alternate_emission",actual_alternate_emission),("G11_ngon_api_inventory",native_ngon_api_inventory),("G11_general_polygon_cycles",general_polygon_cycle_witness)]:
     run(case,fn)
-report=dict(schema=1,suite="ZB_GENERATOR_CHECKPOINT_32",version=list(bpy.app.version),
+report=dict(schema=1,suite="ZB_GENERATOR_CHECKPOINT_33",version=list(bpy.app.version),
             build_hash=bpy.app.build_hash.decode() if isinstance(bpy.app.build_hash,bytes) else bpy.app.build_hash,
             source_sha256=sha256((ROOT/"z_bend.py").read_bytes()).hexdigest(),
             fixtures_sha256=sha256(Path(__file__).read_bytes()).hexdigest(),

@@ -3016,6 +3016,107 @@ def build_quad_cycle_witness(bpy):
     return g
 
 
+TRI_GENERAL_SCOPE = "Z_Bend_GeneralCycleScope"
+
+
+def build_general_cycle_witness(bpy):
+    """Exhaustive actual native polygon cycles, variable boundary length.
+
+    Read actual CORNER-domain positions and source reference, match complete
+    reverse cyclic sequences in both spaces, then require unique reciprocal
+    face AND shift. Nested native repeats, no per-vertex Python computation.
+    This test-only witness does not solve or emit arbitrary triangulations.
+    """
+    g,i,o=stage(bpy,"D11 General actual polygon cycle witness",
+        (("geo","Actual post-support mesh","GEO"),("source_sum","Source interval a+b","FLOAT"),
+         ("origin","Actual final reflection origin","VECTOR"),("normal","Actual final reflection normal","VECTOR"),
+         ("tol","Diagnostic correspondence distance","FLOAT")),
+        (("mesh","Actual variable-length cycle evidence","GEO"),))
+    src=i["geo"];ix=g.output(g.node("Actual domain index","GeometryNodeInputIndex"),"Index")
+    size=g.node("Actual mesh domain sizes","GeometryNodeAttributeDomainSize",component="MESH");g.wire(size,Geometry=src)
+    F=g.output(size,"Face Count");C=g.output(size,"Face Corner Count")
+    count=g.output(g.node("Actual polygon corner count","GeometryNodeInputMeshFaceNeighbors"),"Vertex Count")
+    ref=g.node("Actual preserved source CORNER reference","GeometryNodeInputNamedAttribute",data_type="FLOAT_VECTOR")
+    g.wire(ref,Name=TRI_SOURCE);source=g.output(ref,"Attribute")
+    final=g.output(g.node("Actual post-support corner positions","GeometryNodeInputPosition"),"Position")
+    fc=g.node("Actual face of each boundary corner","GeometryNodeFaceOfCorner");g.wire(fc,Corner_Index=ix)
+    face=g.output(fc,"Face Index")
+    def first(key,index):
+        n=g.node(key,"GeometryNodeCornersOfFace");g.wire(n,Face_Index=index,Weights=ix,Sort_Index=0)
+        return g.output(n,"Corner Index")
+    def sample(key,geo,domain,kind,value,index):
+        n=g.node(key,"GeometryNodeSampleIndex",domain=domain,data_type=kind,clamp=False)
+        g.wire(n,Geometry=geo,Value=value,Index=index);return g.output(n,"Value")
+    def src_sample(key,domain,kind,value,index):return sample(key,src,domain,kind,value,index)
+    # Exact address arithmetic in the scoped binary32 range (including
+    # shift + candidate count and count accumulation). Not a public limit.
+    range_ok=g.compare("Private address math range supported","LESS_EQUAL",C,8388608,"INT")
+    nlen=vlength(g,"Actual final normal length",i["normal"])
+    N=g.node("Normalize actual reflection normal","ShaderNodeVectorMath",operation="NORMALIZE");g.put(N.inputs[0],i["normal"]);unit=g.output(N,"Vector")
+    context=and_all(g,"Certified witness context",range_ok,g.compare("Nonzero normal","GREATER_THAN",nlen,0.),
+        g.compare("Nonnegative diagnostic match tolerance","GREATER_EQUAL",i["tol"],0.))
+    face_scope=and_all(g,"Complete actual polygon reference context",context,g.output(ref,"Exists"),
+        g.compare("At least three actual boundary corners","GREATER_EQUAL",count,3,"INT"))
+    # Current CORNER-domain ordinal: actual loops are contiguous per FACE.
+    start=first("Actual first corner of current FACE",face)
+    ordinal=g.math("Actual local cyclic ordinal","SUBTRACT",ix,start)
+    a_count=src_sample("Actual current corner FACE count","FACE","INT",count,face)
+    sx,sy,sz=g.xyz("Current source corner",source)
+    rsource=g.combine("Actual source reflection",g.math("Mirror actual source X","SUBTRACT",i["source_sum"],sx),sy,sz)
+    rel=g.vector_math("Actual final corner relative to plane","SUBTRACT",final,i["origin"])
+    d=vdot(g,"Actual signed plane distance",rel,unit)
+    rfinal=g.vector_math("Actual final corner reflection","SUBTRACT",final,
+        vscale(g,"Actual twice normal displacement",unit,g.math("Twice actual signed distance","MULTIPLY",d,2.)))
+    initial=src
+    for attr,v in ((TRI_MATCH_COUNT,0),(TRI_MATCH_FACE,-1),(TRI_MATCH_SHIFT,-1)):
+        initial=store_face(g,"Initialize "+attr,initial,attr,v)
+    initial=store_face(g,"Distinguish scoped unmatched from unresolved",initial,TRI_GENERAL_SCOPE,face_scope)
+    ri,ro,p=repeat_geo(g,"Every actual candidate polygon",g.switch("Candidate repeat only in supported range","INT",context,0,F),initial)
+    B=g.output(ri,"Iteration")
+    b_count=src_sample("Candidate actual boundary size","FACE","INT",count,B)
+    # Sample first corner address from candidate FACE field, so index
+    # evaluation remains in the correct actual FACE/CORNER domains.
+    b_first=src_sample("Candidate actual first corner address","FACE","INT",first("First corner address field",ix),B)
+    si,so,previous=repeat_geo(g,"Every actual cyclic reversal shift",b_count,p)
+    shift=g.output(si,"Iteration")
+    # For matching lengths, shift+n-ordinal is nonnegative and the exact
+    # residue lies in [0,n). Mismatched length comparisons are rejected.
+    off=g.math("Positive reversed corner offset","SUBTRACT",g.math("Shift plus actual candidate count","ADD",shift,b_count),ordinal)
+    rev=g.math("Actual reversed cyclic ordinal","MODULO",off,g.math("Safe actual candidate count","MAXIMUM",b_count,1.))
+    index=g.math("Candidate actual corner address","ADD",b_first,rev)
+    S=src_sample("Candidate actual source reference","CORNER","FLOAT_VECTOR",source,index)
+    P=src_sample("Candidate actual final position","CORNER","FLOAT_VECTOR",final,index)
+    match=and_all(g,"Every local corner correspondence required",g.compare("Equal actual polygon sizes","EQUAL",a_count,b_count,"INT"),
+        g.compare("Current shift actual source match","LESS_EQUAL",vdist(g,"Actual source corner mismatch",rsource,S),i["tol"]),
+        g.compare("Current shift actual final match","LESS_EQUAL",vdist(g,"Actual final corner mismatch",rfinal,P),i["tol"]))
+    acc=g.node("Count mismatched corners for each actual FACE","GeometryNodeAccumulateField",data_type="INT",domain="CORNER")
+    g.wire(acc,Value=g.boolean("Corner mismatch","NOT",match),Group_ID=face)
+    # CORNER statistic has the same total on every corner of a FACE;
+    # explicitly sample the first actual corner to read it on FACE.
+    bad=src_sample("Read actual FACE mismatch count","CORNER","INT",g.output(acc,"Total"),first("Current FACE first actual corner",ix))
+    hit=and_all(g,"Entire actual source and final cycles agree",face_scope,
+        g.compare("Corresponding actual boundary length","EQUAL",count,b_count,"INT"),g.compare("No mismatched corners","EQUAL",bad,0,"INT"))
+    old_n=read_point(g,"Prior candidate shift count",TRI_MATCH_COUNT,"INT")
+    old_face=read_point(g,"Prior candidate actual face",TRI_MATCH_FACE,"INT")
+    old_shift=read_point(g,"Prior candidate cyclic shift",TRI_MATCH_SHIFT,"INT")
+    out=store_face(g,"Accumulate every joint matching shift",previous,TRI_MATCH_COUNT,g.math("Add actual shift match","ADD",old_n,hit))
+    out=store_face(g,"Record matching candidate FACE",out,TRI_MATCH_FACE,g.switch("Current shift hit FACE","INT",hit,old_face,B))
+    out=store_face(g,"Record matching cyclic shift",out,TRI_MATCH_SHIFT,g.switch("Current shift hit ordinal","INT",hit,old_shift,shift))
+    g.wire(so,Geometry=out);g.wire(ro,Geometry=g.output(so,"Geometry"))
+    all_hits=g.output(ro,"Geometry")
+    n=read_point(g,"Actual completed match count",TRI_MATCH_COUNT,"INT")
+    mate=read_point(g,"Actual completed mate address",TRI_MATCH_FACE,"INT")
+    q=read_point(g,"Actual completed reversal shift",TRI_MATCH_SHIFT,"INT")
+    def other(key,val):return sample(key,all_hits,"FACE","INT",val,mate)
+    reciprocal=and_all(g,"Actual unique reciprocal general cycles",g.compare("Own exactly one match","EQUAL",n,1,"INT"),
+        g.compare("Mate exactly one match","EQUAL",other("Mate unique shift count",n),1,"INT"),
+        g.compare("Mate maps to current FACE","EQUAL",other("Mate reciprocal FACE address",mate),ix,"INT"),
+        g.compare("Mate inverse cyclic reversal","EQUAL",other("Mate reciprocal shift",q),q,"INT"))
+    all_hits=store_face(g,"Store actual reciprocal general cycles",all_hits,TRI_MATCH_RECIPROCAL,reciprocal)
+    g.put(g.ins(o,"mesh"),all_hits)
+    return g
+
+
 TRI_DIAG_SCOPE = "Z_Bend_DiagonalScope"
 TRI_DIAG_MASK = "Z_Bend_DiagonalMask"
 TRI_COMMON_MASK = "Z_Bend_CommonMask"

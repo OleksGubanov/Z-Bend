@@ -141,7 +141,10 @@ Initial run [45902619139](https://github.com/OleksGubanov/Z-Bend/actions/runs/45
 [Native longitudinal strip membership](docs/IMPLEMENTATION_30.md): synchronous exact integer label propagation across certified actual longitudinal edges; independent DFS fixture oracle. Native 5.3.0: 4/4 trials, 12 actual strips, 43/44 generator categories and 18/18 host. No root/quality tie chosen or public behavior change.
 
 ## G3-31 — initial native evidence (27.11.2026)
-[Actual quotient graph and component phase witness](docs/IMPLEMENTATION_31.md): private graph construction from certified strip labels and transverse edge incidences, mask intersection, geometric-root witness, native parity solver. Native 5.3.0: 6/7 graph fixture trials; one failure in exact private graph position after merge, fixed candidate in G3-32; 43/45 generator categories. No product routing.
+[Actual quotient graph and component phase witness](docs/IMPLEMENTATION_31.md): private graph construction from certified strip labels and transverse edge incidences, mask intersection, geometric-root witness, native parity solver. Native 5.3.0: 6/7 graph fixture trials; one failure in exact private graph position after merge, corrected and verified 7/7 in G3-32; initial 43/45 generator categories. No product routing.
 
-## G3-32 — candidate (27.11.2026)
-[Actual Alternate emission witness](docs/IMPLEMENTATION_32.md): exact strip graph lookup, mirrored diagonal transfer, witnessed R27 ordinary fallback, active native emitter and guard fixtures. Native evidence pending. No full product triangulation or Result.
+## G3-32 — confirmed checkpoint (27.11.2026)
+[Actual Alternate emission witness](docs/IMPLEMENTATION_32.md): exact strip graph lookup, mirrored diagonal transfer, witnessed R27 ordinary fallback, active native emitter and guard fixtures. Native 5.3.0: 6/6 actual Alternate emission trials, 3 accepted meshes with 80 triangles, 7/7 corrected graph trials, 46/47 generator categories and 18/18 host. No full product triangulation or Result.
+
+## G3-33 — candidate (27.11.2026)
+[General polygon cycle witness](docs/IMPLEMENTATION_33.md): exact native variable boundary count and actual reciprocal cyclic correspondence, independent exhaustive mixed-polygon fixture oracles. Still does not emit arbitrary n-gon plans.
