@@ -1,4 +1,4 @@
-"""Z-Bend — internal generator checkpoint 13, Blender 5.3.x ONLY.
+"""Z-Bend — internal generator checkpoint 20, Blender 5.3.x ONLY.
 
 Creates a new, disabled, visibly incomplete modifier and real GN stage groups.
 D01-D05 are scoped implementation candidates. D08 per-original-island axis cut and D12 Finish are isolated; no incomplete stage is called a Result.
@@ -12,7 +12,7 @@ from math import pi
 import json
 import time
 
-CHECKPOINT = "G3-19"
+CHECKPOINT = "G3-20"
 EPS_MERGE = 1e-6
 EPS_GUIDE = 1e-5
 MIN_ZERO_SPAN = 1e-4
@@ -2089,17 +2089,19 @@ def store_face(g,key,geom,name,value):
     return g.output(g.wire(n,Geometry=geom,Name=name,Value=value))
 
 
-def build_axis_cut(bpy, *, diagnostic_local_x=False, diagnostic_right_triangle=False):
+def build_axis_cut(bpy, *, diagnostic_local_x=False, diagnostic_right_triangle=False, planar=False):
     """D08 primitive: ONE original island, ONE plane X=cut; not full Slicer.
     No rotation: coordinate permutation makes cutter X exactly equal to CutX.
     Caller must supply island isolation and a validated cut plan.
     Diagnostic switches are private, test-only, never selected by generate().
     They are separate numerical experiments, not an automatic recovery path.
     """
-    g,i,o=stage(bpy,"D08 Single Island X Cut",(("geo","Island","GEO"),("x","Cut X","DIST")),(("cut","Cut mesh","GEO"),))
+    if planar and (diagnostic_local_x or diagnostic_right_triangle):raise ValueError("Diagnostic X variants only")
+    fields=(("geo","Island","GEO"),)+((("p","Plane origin","VECTOR"),("n","Unit plane normal","VECTOR")) if planar else (("x","Cut X","DIST"),))
+    g,i,o=stage(bpy,"D08 Single Island Planar Cut" if planar else "D08 Single Island X Cut",fields,(("cut","Cut mesh","GEO"),))
     mark="Z_Bend_CutterOrigin"
     working=i["geo"]
-    cut_x=i["x"]
+    cut_x=0. if planar else i["x"]
     if diagnostic_local_x:
         p=g.output(g.node("Experimental source position","GeometryNodeInputPosition"),"Position")
         px,py,pz=g.xyz("Experimental source coordinates",p)
@@ -2107,8 +2109,19 @@ def build_axis_cut(bpy, *, diagnostic_local_x=False, diagnostic_right_triangle=F
         working=g.set_position("Experimental cut-relative source",working,local)
         cut_x=0.
     source=store_face(g,"Mark source faces",working,mark,1)
-    b=g.node("Island bounds","GeometryNodeBoundBox");g.wire(b,Geometry=source)
-    _,y0,z0=g.xyz("Lower bound",g.output(b,"Min"));_,y1,z1=g.xyz("Upper bound",g.output(b,"Max"))
+    if planar:
+        # No mesh rotation or translation. Project the envelope only; preserve
+        # every authored coordinate through the FLOAT cut itself.
+        nx,ny,_=g.xyz("Unit normal components",i["n"])
+        uaxis=g.combine("Transverse plane unit axis",g.math("Negative normal Y","MULTIPLY",ny,-1.),nx)
+        p=g.output(g.node("Source position for envelope","GeometryNodeInputPosition"),"Position")
+        rel=g.vector_math("Relative to plane origin","SUBTRACT",p,i["p"])
+        yy=vdot(g,"Projected in-plane coordinate",rel,uaxis);_,_,zz=g.xyz("Relative source height",rel)
+        y0=point_stat(g,"Projected min U",source,yy,output="Min");y1=point_stat(g,"Projected max U",source,yy)
+        z0=point_stat(g,"Projected min Z",source,zz,output="Min");z1=point_stat(g,"Projected max Z",source,zz)
+    else:
+        b=g.node("Island bounds","GeometryNodeBoundBox");g.wire(b,Geometry=source)
+        _,y0,z0=g.xyz("Lower bound",g.output(b,"Min"));_,y1,z1=g.xyz("Upper bound",g.output(b,"Max"))
     sy=g.math("Y span","SUBTRACT",y1,y0);sz=g.math("Z span","SUBTRACT",z1,z0)
     cy=g.math("Y center","ADD",y0,g.math("Y halfspan","MULTIPLY",sy,.5))
     cz=g.math("Z center","ADD",z0,g.math("Z halfspan","MULTIPLY",sz,.5))
@@ -2134,7 +2147,11 @@ def build_axis_cut(bpy, *, diagnostic_local_x=False, diagnostic_right_triangle=F
         Z=g.switch("Experimental triangle Z","FLOAT",g.compare("Triangle third point","EQUAL",idx,2,"INT"),lo_z,far("Z",lo_z,sz))
         xyz=g.combine("Exact right triangle X plane",cut_x,Y,Z)
     else:
-        xyz=g.combine("Exact X plane",cut_x,g.math("Center cutter Y","ADD",u,cy),g.math("Center cutter Z","ADD",v,cz))
+        U=g.math("Center cutter Y","ADD",u,cy);Z=g.math("Center cutter Z","ADD",v,cz)
+        if planar:
+            planar_offset=g.vector_math("In-plane triangle offset","ADD",vscale(g,"Transverse offset",uaxis,U),g.combine("Height offset",0.,0.,Z))
+            xyz=g.vector_math("Place Planar triangle","ADD",i["p"],planar_offset)
+        else:xyz=g.combine("Exact X plane",cut_x,U,Z)
     cutter=store_face(g,"Mark cutter faces",g.set_position("Place triangle",g.output(circ,"Mesh"),xyz),mark,2)
     result=[]
     for op in ("DIFFERENCE","INTERSECT"):
@@ -2150,8 +2167,10 @@ def build_axis_cut(bpy, *, diagnostic_local_x=False, diagnostic_right_triangle=F
         result.append(g.delete(op+" Remove cutter faces",g.output(n,"Mesh"),"FACE","ALL",is_cutter))
     j=g.join("Join both FLOAT partitions",*result)
     pos=g.output(g.node("Cut mesh position","GeometryNodeInputPosition"),"Position")
-    x,_,_=g.xyz("Cut mesh X",pos)
-    dist=g.math("Distance to current plane","ABSOLUTE",g.math("X minus CutX","SUBTRACT",x,cut_x))
+    if planar:signed=vdot(g,"Signed distance to Planar cut",g.vector_math("Relative output position","SUBTRACT",pos,i["p"]),i["n"])
+    else:
+        x,_,_=g.xyz("Cut mesh X",pos);signed=g.math("X minus CutX","SUBTRACT",x,cut_x)
+    dist=g.math("Distance to current plane","ABSOLUTE",signed)
     on=g.compare("Only current plane","LESS_EQUAL",dist,EPS_MERGE)
     merge=g.node("R26 Plane Local Merge","GeometryNodeMergeByDistance")
     # Verified via Blender 5.3.0 CI run 45887974728: Mode is a MENU INPUT.
@@ -2503,6 +2522,98 @@ def build_support_stations(bpy,paired):
     return g
 
 
+SUPPORT_P="Z_Bend_SupportP"
+SUPPORT_N="Z_Bend_SupportN"
+
+
+def build_planar_support_rows(bpy):
+    """Convert the same selected support reference S to a world-space
+    (canonical bend space, pre-Invert) plane. No source mesh changes here.
+    Positive gap guarantees a corresponding nonzero reference shoulder.
+    """
+    g,i,o=stage(bpy,"D10 Planar support plane records",
+        (("guide","After-Margins guide","GEO"),("rows","Positive gap support rows","GEO"),("valid_in","Validated support input","BOOL")),
+        (("planes","Planar support records","GEO"),("valid","Plane records valid","BOOL")))
+    guide=i["guide"];rows=i["rows"]
+    tags=read_point(g,"Guide semantic roles",GUIDE_TAG,"INT")
+    S=read_point(g,"Guide reference S",MAP_S,"FLOAT")
+    idx=g.output(g.node("Guide point index","GeometryNodeInputIndex"),"Index")
+    pos=g.output(g.node("Guide point positions","GeometryNodeInputPosition"),"Position")
+    size=g.node("Guide point count","GeometryNodeAttributeDomainSize",component="MESH");g.wire(size,Geometry=guide)
+    last=g.math("Last guide index","SUBTRACT",g.output(size,"Point Count"),1.)
+    Ja=point_stat(g,"Bend start index",guide,idx,tag_flag(g,"Bend start role",tags,TAG_A))
+    Jb=point_stat(g,"Bend end index",guide,idx,tag_flag(g,"Bend end role",tags,TAG_B))
+    def smp(key,attr,j,kind):return sample_point(g,key,guide,attr,j,kind)
+    ps=smp("Reference start",pos,0,"FLOAT_VECTOR");pa=smp("Reference A",pos,Ja,"FLOAT_VECTOR")
+    pb=smp("Reference B",pos,Jb,"FLOAT_VECTOR");pe=smp("Reference end",pos,last,"FLOAT_VECTOR")
+    A=smp("Start shoulder end S",S,Ja,"FLOAT");B=smp("End shoulder begin S",S,Jb,"FLOAT");L=smp("Guide end S",S,last,"FLOAT")
+    t=read_point(g,"Support reference S",MAP_S,"FLOAT");role=read_point(g,"Support side",SUPPORT_ROLE,"INT")
+    end=g.compare("End support row","EQUAL",role,2,"INT")
+    p0=g.switch("Shoulder origin","VECTOR",end,ps,pb);p1=g.switch("Shoulder destination","VECTOR",end,pa,pe)
+    lo=g.switch("Shoulder starting metric","FLOAT",end,0.,B);hi=g.switch("Shoulder ending metric","FLOAT",end,A,L)
+    ds=g.math("Actual shoulder span","SUBTRACT",hi,lo)
+    span_ok=g.compare("Positive active shoulder metric","GREATER_THAN",ds,0.)
+    safe=g.switch("Safe nonzero shoulder metric","FLOAT",span_ok,1.,ds)
+    frac=g.math("Support shoulder fraction","DIVIDE",g.math("From shoulder start","SUBTRACT",t,lo),safe)
+    delta=g.vector_math("Actual shoulder direction","SUBTRACT",p1,p0)
+    ln=vlength(g,"Actual shoulder length",delta)
+    n=g.node("Normalize actual shoulder","ShaderNodeVectorMath",operation="NORMALIZE");g.put(n.inputs[0],delta)
+    direction=g.output(n,"Vector")
+    point=g.vector_math("Reference support plane point","ADD",p0,vscale(g,"Shoulder fraction distance",delta,frac))
+    point=g.switch("Exact support at shoulder start","VECTOR",g.compare("At lower endpoint","EQUAL",t,lo),point,p0)
+    point=g.switch("Exact support at shoulder end","VECTOR",g.compare("At upper endpoint","EQUAL",t,hi),point,p1)
+    eligible=and_all(g,"Represented actual shoulder plane",span_ok,g.compare("Actual shoulder direction nonzero","GREATER_THAN",ln,0.),
+        g.compare("Finite shoulder length","LESS_EQUAL",ln,3.402823e38),
+        g.compare("Support within shoulder start","GREATER_EQUAL",t,lo),
+        g.compare("Support within shoulder end","LESS_EQUAL",t,hi))
+    bad=point_stat(g,"Any invalid active plane",rows,g.switch("Invalid plane flag","FLOAT",eligible,1.,0.))
+    valid=and_all(g,"Valid Planar support table",i["valid_in"],g.compare("No invalid row","EQUAL",bad,0.))
+    planes=store_point(g,"Capture actual plane point",rows,SUPPORT_P,"FLOAT_VECTOR",point)
+    planes=store_point(g,"Capture actual plane normal",planes,SUPPORT_N,"FLOAT_VECTOR",direction)
+    planes=g.set_position("Reference support positions",planes,read_point(g,"Stored plane point",SUPPORT_P,"FLOAT_VECTOR"))
+    g.put(g.ins(o,"planes"),empty_when(g,"Defined planes",valid,planes));g.put(g.ins(o,"valid"),valid)
+    return g
+
+
+def build_planar_support_repeat(bpy,cut):
+    """Exactly the existing D08 partition/merge routine in Planar mode.
+    Caller preserves original island identity before pre-cutting/deformation.
+    No-op only if the physical plane does not strictly cross a single face.
+    """
+    g,i,o=stage(bpy,"D10 Planar cuts one original island",
+        (("geo","Deformed original island","GEO"),("planes","Validated reference planes","GEO"),("valid_in","Valid input","BOOL")),
+        (("mesh","Planar support mesh","GEO"),("valid","Support valid","BOOL")))
+    size=g.node("Planar support row count","GeometryNodeAttributeDomainSize",component="MESH");g.wire(size,Geometry=i["planes"])
+    count=g.output(size,"Point Count")
+    valid=and_all(g,"Validated at most two supports",i["valid_in"],g.compare("No extra support rows","LESS_EQUAL",count,2,"INT"))
+    count=g.switch("No iteration of invalid input","INT",valid,0,count)
+    ri,ro,previous=repeat_geo(g,"Apply requested shoulder planes",count,i["geo"])
+    idx=g.output(ri,"Iteration")
+    p=sample_point(g,"Plane reference point",i["planes"],read_point(g,"Stored support point",SUPPORT_P,"FLOAT_VECTOR"),idx,"FLOAT_VECTOR")
+    n=sample_point(g,"Plane unit tangent normal",i["planes"],read_point(g,"Stored support normal",SUPPORT_N,"FLOAT_VECTOR"),idx,"FLOAT_VECTOR")
+    pos=g.output(g.node("Deformed vertex position","GeometryNodeInputPosition"),"Position")
+    signed=vdot(g,"Signed distance",g.vector_math("Relative to plane","SUBTRACT",pos,p),n)
+    # Face Of Corner provides original grouping for an exact corner-side test:
+    # a nondegenerate polygon crosses iff at least one corner is on each side.
+    corner=g.output(g.node("Current corner index","GeometryNodeInputIndex"),"Index")
+    f=g.node("Face of current corner","GeometryNodeFaceOfCorner");g.wire(f,Corner_Index=corner)
+    face=g.output(f,"Face Index")
+    def count_side(key,op):
+        n=g.node(key,"GeometryNodeAccumulateField",data_type="INT",domain="CORNER")
+        g.wire(n,Value=g.compare(key+" signed side",op,signed,0.),Group_ID=face)
+        return g.compare(key+" has corners","GREATER_THAN",g.output(n,"Total"),0,"INT")
+    crosses=and_all(g,"Face contains both sides",count_side("Before plane","LESS_THAN"),count_side("After plane","GREATER_THAN"))
+    stat=g.node("Any crossed face corners","GeometryNodeAttributeStatistic",data_type="FLOAT",domain="CORNER")
+    g.wire(stat,Geometry=previous,Attribute=g.switch("Face crosses as float","FLOAT",crosses,0.,1.))
+    needed=g.compare("Actual crossing exists","GREATER_THAN",g.output(stat,"Max"),0.)
+    out=g.call("Shared FLOAT triangle partition",cut,geo=previous,p=p,n=n)["cut"]
+    nxt=g.switch("Only cut an actual crossing","GEOMETRY",needed,previous,out)
+    g.wire(ro,Geometry=nxt)
+    g.put(g.ins(o,"mesh"),empty_when(g,"Only valid support result",valid,g.output(ro,"Geometry")))
+    g.put(g.ins(o,"valid"),valid)
+    return g
+
+
 def build_follow_cut_union(bpy):
     """Merge active support rows with the already validated base cut plan.
     R85 uses ordered adjacent coordinates, EPS_GUIDE, not EPS_MERGE.
@@ -2575,7 +2686,7 @@ def build_follow_cut_plan(bpy,base,union):
     return g
 
 
-def build_island_slicing(bpy,plan,repeat, *, follow=False):
+def build_island_slicing(bpy,plan,repeat, *, follow=False, post=None):
     """D07/D08: dispatch immutable original selected mesh islands independently.
     All islands use the same global mapping and section table. No Join weld.
     A zero-span island has an empty strict-interior cut plan, not a fallback.
@@ -2584,8 +2695,11 @@ def build_island_slicing(bpy,plan,repeat, *, follow=False):
          ("knots","Mapping knots","GEO"),("sections","Section table","GEO"),
          ("valid_in","Upstream valid","BOOL"),("optimize","Optimize Cuts","BOOL"))
     if follow:fields+=(("support_rows","Support rows","GEO"),("support_valid","Supports valid","BOOL"))
-    g,i,o=stage(bpy,"D08 Island dispatch with Follow Profile" if follow else "D08 Original island dispatch",fields,
-        (("cut","All original sliced islands","GEO"),("valid","All plans valid","BOOL")))
+    outputs=(("cut","All original sliced islands","GEO"),("valid","All plans valid","BOOL"))
+    if post:
+        fields+=(("planes","Post-deform planes","GEO"),("planes_valid","Planes valid","BOOL"),("angle","Angle","ANGLE"),("depth","Curve Depth","DIST"))
+        outputs+=(("mesh","All original deformed islands","GEO"),("final_valid","Final islands valid","BOOL"))
+    g,i,o=stage(bpy,"D08 D10 Original island pipeline" if post else "D08 Island dispatch with Follow Profile" if follow else "D08 Original island dispatch",fields,outputs)
     island=g.node("Original mesh island field","GeometryNodeInputMeshIsland")
     src=i["geo"]
     count=sample_point(g,"Original island count",src,g.output(island,"Island Count"),0,"INT")
@@ -2594,7 +2708,11 @@ def build_island_slicing(bpy,plan,repeat, *, follow=False):
     ro=g.node("Original islands output","GeometryNodeRepeatOutput")
     ri.pair_with_output(ro)
     ro.repeat_items.new("BOOLEAN","AllValid")
+    if post:
+        ro.repeat_items.new("GEOMETRY","FinalMesh")
+        ro.repeat_items.new("BOOLEAN","AllFinalValid")
     g.wire(ri,Iterations=count,Geometry=empty,AllValid=i["valid_in"])
+    if post:g.wire(ri,FinalMesh=empty,AllFinalValid=i["planes_valid"])
     select=g.compare("Read index on immutable original mesh","EQUAL",g.output(island,"Island Index"),g.output(ri,"Iteration"),"INT")
     sep=g.node("Extract one original island","GeometryNodeSeparateGeometry",domain="POINT")
     g.wire(sep,Geometry=src,Selection=select)
@@ -2609,13 +2727,28 @@ def build_island_slicing(bpy,plan,repeat, *, follow=False):
     valid=g.boolean("Accumulate every island validity","AND",g.output(ri,"AllValid"),p["valid"])
     joined=g.join("Accumulate without cross-island welding",g.output(ri),result)
     g.wire(ro,Geometry=joined,AllValid=valid)
+    if post:
+        paired,deform,planar_repeat=post
+        pos=g.output(g.node("Sliced component vertex","GeometryNodeInputPosition"),"Position")
+        x,_,_=g.xyz("Sliced source coordinate",pos)
+        mapped=g.call("Forward per-original-island map",paired,knots=i["knots"],x=x,inverse=False)["value"]
+        D=g.call("Actual original island deformation",deform,geo=result,table=i["sections"],valid=p["valid"],
+            s=mapped,angle=i["angle"],depth=i["depth"])
+        post_ok=and_all(g,"All upstream island stages valid",D["deform_valid"],i["planes_valid"])
+        F=g.call("Post-deform cut original island",planar_repeat,geo=D["mesh"],planes=i["planes"],valid_in=post_ok)
+        final_valid=g.boolean("Accumulate original island final validity","AND",g.output(ri,"AllFinalValid"),F["valid"])
+        final_join=g.join("No weld between original islands",g.output(ri,"FinalMesh"),F["mesh"])
+        g.wire(ro,FinalMesh=final_join,AllFinalValid=final_valid)
+        passed=and_all(g,"No partial final result",g.output(ro,"AllValid"),g.output(ro,"AllFinalValid"))
+        g.put(g.ins(o,"mesh"),empty_when(g,"Only valid original islands",passed,g.output(ro,"FinalMesh")))
+        g.put(g.ins(o,"final_valid"),passed)
     valid=g.output(ro,"AllValid")
     g.put(g.ins(o,"cut"),empty_when(g,"Refuse partial selected result",valid,g.output(ro)))
     g.put(g.ins(o,"valid"),valid)
     return g
 
 
-def build_paired_deform_pipeline(bpy,sections,plan,islands,paired,deform, *, supports=None):
+def build_paired_deform_pipeline(bpy,sections,plan,islands,paired,deform, *, supports=None, planar=None):
     """D06/D07/D08/D09 shared candidate consuming ONE validated paired table.
 
     The source is the prepared selected mesh, not presliced or joined bypass.
@@ -2635,7 +2768,11 @@ def build_paired_deform_pipeline(bpy,sections,plan,islands,paired,deform, *, sup
         outputs+=(("support_rows","Reference support rows","GEO"),("support_valid","Support stations valid","BOOL"),
                   ("g0_out","Effective Start gap","FLOAT"),("g1_out","Effective End gap","FLOAT"),
                   ("clamp0","Start gap clamped","BOOL"),("clamp1","End gap clamped","BOOL"))
-    g,i,o=stage(bpy,"D06 D09 Follow Profile candidate" if supports else "D06 D09 Paired mapping to actual selected mesh",fields,outputs)
+    if planar:
+        if not supports:raise ValueError("Planar requires the support resolver")
+        fields+=(("placement","Support placement","INT"),)
+        outputs+=(("planes","Planar support planes","GEO"),)
+    g,i,o=stage(bpy,"D06 D10 Support candidate" if planar else "D06 D09 Follow Profile candidate" if supports else "D06 D09 Paired mapping to actual selected mesh",fields,outputs)
     sec=g.call("After guide sections",sections,guide=i["guide"],guide_valid=i["guide_valid"],mode=i["bend_mode"])
     ok=and_all(g,"Shared upstream validity",i["mapping_valid"],sec["valid"])
     bounds=g.node("Prepared whole bounds","GeometryNodeBoundBox");g.wire(bounds,Geometry=i["geo"])
@@ -2645,11 +2782,27 @@ def build_paired_deform_pipeline(bpy,sections,plan,islands,paired,deform, *, sup
     if supports:
         D=g.call("Reference support station resolver",supports,guide=i["guide"],guide_valid=i["guide_valid"],
             knots=i["knots"],mapping_valid=i["mapping_valid"],**{k:i[k] for k in ("start","end","g0","g1")})
-        common.update(support_rows=D["rows"],support_valid=D["valid"])
+        if planar:
+            is_planar=g.compare("Planar support mode","EQUAL",i["placement"],0,"INT")
+            is_follow=g.compare("Follow Profile support mode","EQUAL",i["placement"],1,"INT")
+            rows=g.switch("Only Follow Profile pre-deform rows","GEOMETRY",is_follow,g.delete("No pre-deform support rows",D["rows"],"POINT","ALL",True),D["rows"])
+            post_rows=g.switch("Only Planar post-deform rows","GEOMETRY",is_planar,g.delete("No post-deform support rows",D["rows"],"POINT","ALL",True),D["rows"])
+            mode_ok=g.boolean("Valid support placement","OR",is_planar,is_follow)
+            plane_valid=and_all(g,"Valid support stage mode",D["valid"],mode_ok)
+            plane=g.call("Actual reference planes",planar,guide=i["guide"],rows=post_rows,valid_in=plane_valid)
+            g.put(g.ins(o,"planes"),plane["planes"])
+            common.update(support_rows=rows,support_valid=plane_valid)
+        else:common.update(support_rows=D["rows"],support_valid=D["valid"])
         for key,value in (("support_rows",D["rows"]),("support_valid",D["valid"]),*( (k,D[k]) for k in ("g0_out","g1_out","clamp0","clamp1"))):
             g.put(g.ins(o,key),value)
     whole=g.call("Whole-bounds diagnostic plan",plan,min_x=lo,max_x=hi,**common)
-    sliced=g.call("Original island plans and FLOAT slicing",islands,geo=i["geo"],**common)
+    post_args=dict(planes=plane["planes"],planes_valid=plane["valid"],angle=i["angle"],depth=i["depth"]) if planar else {}
+    sliced=g.call("Original island plans and FLOAT slicing",islands,geo=i["geo"],**common,**post_args)
+    if planar:
+        for k,v in (("mesh",sliced["mesh"]),("sliced",sliced["cut"]),("plan",whole["plan"]),
+            ("mapping_sections_valid",ok),("plan_valid",sliced["valid"]),("valid",sliced["final_valid"])):
+            g.put(g.ins(o,k),v)
+        return g
     pos=g.output(g.node("Actual sliced position","GeometryNodeInputPosition"),"Position")
     x,_,_=g.xyz("Actual sliced source X",pos)
     mapped=g.call("Forward from the same paired table",paired,knots=i["knots"],x=x,inverse=False)["value"]
@@ -2698,7 +2851,7 @@ def generate(obj=None):
     mod=obj.modifiers.new("Z-Bend [INTERNAL - INCOMPLETE]","NODES")
     mod.show_viewport=False;mod.show_render=False
     try:
-        root=Graph(bpy,"Z-Bend | INTERNAL G3-19","ROOT")
+        root=Graph(bpy,"Z-Bend | INTERNAL G3-20","ROOT")
         groups.append(root);mod.node_group=root.tree
         root.tree.description="INCOMPLETE; not for user testing. Reserved attributes Z_Bend_*. Preview replaces Result (Render/Apply)."
         root.interface("geo","Geometry","GEO")
@@ -2781,11 +2934,13 @@ def generate(obj=None):
         support_stations=build_support_stations(bpy,paired_field);groups.append(support_stations)
         follow_union=build_follow_cut_union(bpy);groups.append(follow_union)
         follow_plan=build_follow_cut_plan(bpy,plan,follow_union);groups.append(follow_plan)
-        follow_islands=build_island_slicing(bpy,follow_plan,repeat,follow=True);groups.append(follow_islands)
-        paired_pipeline=build_paired_deform_pipeline(bpy,sections,follow_plan,follow_islands,paired_field,deform,supports=support_stations);groups.append(paired_pipeline)
-        follow=root.compare("Follow Profile selected","EQUAL",values["support_placement"],1,"INT")
-        support_args=dict(start=root.boolean("Active Follow Profile Start","AND",follow,values["support_start"]),
-            end=root.boolean("Active Follow Profile End","AND",follow,values["support_end"]),
+        planar_rows=build_planar_support_rows(bpy);groups.append(planar_rows)
+        planar_cut=build_axis_cut(bpy,planar=True);groups.append(planar_cut)
+        planar_repeat=build_planar_support_repeat(bpy,planar_cut);groups.append(planar_repeat)
+        follow_islands=build_island_slicing(bpy,follow_plan,repeat,follow=True,post=(paired_field,deform,planar_repeat));groups.append(follow_islands)
+        paired_pipeline=build_paired_deform_pipeline(bpy,sections,follow_plan,follow_islands,paired_field,deform,
+            supports=support_stations,planar=planar_rows);groups.append(paired_pipeline)
+        support_args=dict(start=values["support_start"],end=values["support_end"],placement=values["support_placement"],
             g0=pairs["support_gap"][0],g1=pairs["support_gap"][1])
         root.call("D06 D09 Fit snapped selected candidate - NOT ROUTED TO RESULT",paired_pipeline,
                   geo=prepared["geo_out"],guide=after["bent"],guide_valid=after["valid"],

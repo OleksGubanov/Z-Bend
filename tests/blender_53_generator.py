@@ -47,8 +47,8 @@ def evaluate(obj,child,output,**values):
                         faces=[tuple(f.vertices) for f in out.polygons],
                         edges=[tuple(e.vertices) for e in out.edges],
                         area=sum(f.area for f in out.polygons),
-                        attrs={name:[a.value for a in out.attributes[name].data]
-                               for name in ("Z_Bend_Station","Z_Bend_Role","Z_Bend_S","Z_Bend_Tags","Z_Bend_X","Z_Bend_MapRole","Z_Bend_SupportRole")
+                        attrs={name:[tuple(a.vector) if out.attributes[name].data_type=="FLOAT_VECTOR" else a.value for a in out.attributes[name].data]
+                               for name in ("Z_Bend_Station","Z_Bend_Role","Z_Bend_S","Z_Bend_Tags","Z_Bend_X","Z_Bend_MapRole","Z_Bend_SupportRole","Z_Bend_SupportP","Z_Bend_SupportN")
                                if name in out.attributes})
         finally:ev.to_mesh_clear()
     finally:obj.modifiers.remove(mod)
@@ -1943,7 +1943,7 @@ def snapped_margins():
 
 
 
-def fit_snap_fixture(*, integrated=False, exterior=False, extended=False, witness=False, follow=False):
+def fit_snap_fixture(*, integrated=False, exterior=False, extended=False, witness=False, follow=False, planar=False):
     fields=(("geo","Query geometry","GEO"),("a","Source start","FLOAT"),("b","Source end","FLOAT"),
         ("mode","Length mode","INT"),("f0","Freeze start","FLOAT"),("f1","Freeze end","FLOAT"),
         ("snap","Freeze Snap","BOOL"),("rule","Snap rule","INT"),("manual","Manual Mapping","BOOL"),
@@ -1964,6 +1964,10 @@ def fit_snap_fixture(*, integrated=False, exterior=False, extended=False, witnes
         assert integrated
         fields+=(("start","Support start","BOOL"),("end","Support end","BOOL"),("g0","Start gap","FLOAT"),("g1","End gap","FLOAT"))
         outputs+=(("support_rows","Support rows","GEO"),("support_state","Support diagnostics","GEO"))
+    if planar:
+        assert follow
+        fields+=(("placement","Support placement","INT"),)
+        outputs+=(("planes","Planar planes","GEO"),)
     h,i,o=z.stage(bpy,"Fit joint snap manual fixture",fields,outputs)
     seed=z.build_seed(bpy);bevel=z.build_bent_guide(bpy);p=z.build_profile_field(bpy);d=z.build_profile_delta(bpy);pcr=z.build_pcr(bpy)
     solver=z.build_equal_chord(bpy,p,pcr,d);general=z.build_general_guide(bpy,seed,bevel,p,solver)
@@ -2013,12 +2017,19 @@ def fit_snap_fixture(*, integrated=False, exterior=False, extended=False, witnes
             additional=[supports,union,aug];sargs={k:i[k] for k in ("start","end","g0","g1")}
             used_plan=aug
         else:used_plan=plan
-        islands=z.build_island_slicing(bpy,used_plan,repeat,follow=follow);deform=z.build_deform_sections(bpy)
-        pipeline=z.build_paired_deform_pipeline(bpy,sec,used_plan,islands,field,deform,supports=supports)
+        deform=z.build_deform_sections(bpy);post=None;plane_rows=None
+        if planar:
+            plane_rows=z.build_planar_support_rows(bpy);plane_cut=z.build_axis_cut(bpy,planar=True)
+            planar_repeat=z.build_planar_support_repeat(bpy,plane_cut)
+            additional.extend((plane_rows,plane_cut,planar_repeat))
+            post=(field,deform,planar_repeat);sargs["placement"]=i["placement"]
+        islands=z.build_island_slicing(bpy,used_plan,repeat,follow=follow,post=post)
+        pipeline=z.build_paired_deform_pipeline(bpy,sec,used_plan,islands,field,deform,supports=supports,planar=plane_rows)
         extra=[sec,plan,cut,repeat,*additional,islands,deform,pipeline]
         result=h.call("Shared production candidate",pipeline,geo=i["geo"],guide=M["bent"],guide_valid=M["valid"],
             knots=R["knots"],stations=R["stations"],mapping_valid=R["valid"],
             **{k:i[k] for k in ("bend_mode","depth","angle","optimize")},**sargs)
+        if planar:h.put(h.ins(o,"planes"),result["planes"])
         if follow:
             h.put(h.ins(o,"support_rows"),result["support_rows"])
             dr=h.node("Support diagnostics","GeometryNodeMeshLine");h.wire(dr,Count=2)
@@ -2671,10 +2682,181 @@ def follow_profile_pipeline():
     return dict(native_cases=len(trials),defined=defined,expected_blocked=blocked,added_support_count=added,max_error=maxerr)
 
 
+def planar_triangle_cut():
+    """Native arbitrary canonical XY planes and an exact face-crossing no-op."""
+    cut=z.build_axis_cut(bpy,planar=True);repeat=z.build_planar_support_repeat(bpy,cut)
+    cut.finish();repeat.finish()
+    cases=[
+        ("X plane",(1.,0.),(.25,),False,True),
+        ("Y plane",(0.,1.),(.25,),False,True),
+        ("oblique",(0.6,0.8),(0.,),False,True),
+        ("reversed oblique",(-0.8,0.6),(.25,),False,True),
+        ("two oblique cuts",(.6,.8),(-.25,.5),False,True),
+        ("outside plane",(1.,0.),(1.5,),False,False),
+        ("existing edge",(1.,0.),(0.,),True,False),
+        ("existing edge diagonal",(.6,.8),(0.,),True,False),
+    ]
+    fail=[];maxuv=0.;defined=0;noops=0
+    for j,(name,(nx,ny),positions,split,want_cut) in enumerate(cases):
+        # Source points from independently specified orthogonal coordinates, no
+        # GN coordinate transformation on authored geometry.
+        origin=(.25,-.125,0.) if nx or ny else (0.,0.,0.)
+        def point(t,u):return (origin[0]+nx*t-ny*u,origin[1]+ny*t+nx*u,0.)
+        xs=(-1.,0.,1.) if split else (-1.,1.)
+        V=[point(t,u) for t in xs for u in (-.125,.125)]
+        F=[(2*k,2*k+2,2*k+3,2*k+1) for k in range(len(xs)-1)]
+        obj=mesh("Planar triangle "+name,V,F);m=obj.data
+        marker=m.attributes.new("ZB_TestParent","INT","FACE");uv=m.uv_layers.new(name="Island UV")
+        for i,f in enumerate(m.polygons):
+            marker.data[i].value=i+1;mat=bpy.data.materials.new("Planar material "+str(j)+" "+str(i));m.materials.append(mat);f.material_index=i
+            for k in f.loop_indices:
+                x,y,_=m.vertices[m.loops[k].vertex_index].co;uv.data[k].uv=(x+i*.5,y+i*.25)
+        h,i,o=z.stage(bpy,"Explicit Planar planes fixture",(("geo","Geometry","GEO"),),(("mesh","Planar mesh","GEO"),))
+        rows=[]
+        for k,x in enumerate(positions):
+            n=h.node("Plane record "+str(k),"GeometryNodeMeshLine");h.wire(n,Count=1)
+            row=z.store_point(h,"Plane origin "+str(k),h.output(n,"Mesh"),z.SUPPORT_P,"FLOAT_VECTOR",point(x,0.))
+            row=z.store_point(h,"Plane normal "+str(k),row,z.SUPPORT_N,"FLOAT_VECTOR",(nx,ny,0.))
+            rows.append(row)
+        ret=h.call("Same production Planar Repeat",repeat,geo=i["geo"],planes=h.join("Explicit planes",*rows),valid_in=True)
+        h.put(h.ins(o,"mesh"),ret["mesh"]);h.finish()
+        out=evaluated_layers(obj,h,"mesh")
+        row=dict(trial=j,name=name,vertices=out["verts"],faces=out["faces"],expected_cut=want_cut)
+        try:
+            expect=len(F)+(len(positions) if want_cut else 0)
+            assert len(out["faces"])==expect and len(out["verts"])==2*(expect+1),(expect,out["faces"],out["verts"])
+            old=[tuple(v.co) for v in m.vertices]
+            assert all(oldp in out["verts"] for oldp in old),("Authored coordinate changed",old,out["verts"])
+            if not want_cut:
+                assert out["verts"]==old and out["faces"]==[tuple(f.vertices) for f in m.polygons],out
+                noops+=1
+            else:
+                for t in positions:
+                    ps=point(t,0.)
+                    signed=lambda p:nx*(p[0]-ps[0])+ny*(p[1]-ps[1])
+                    assert all(not(min(signed(out["verts"][k]) for k in f)<-z.EPS_MERGE and max(signed(out["verts"][k]) for k in f)>z.EPS_MERGE) for f in out["faces"])
+                    seam=[p for p in out["verts"] if abs(signed(p))<=z.EPS_MERGE]
+                    assert len(seam)==2,(t,seam,out["verts"])
+                assert len(components(out))==1
+                defined+=1
+            err=0.
+            for f,id_,us,mat in zip(out["faces"],out["parent"],out["uv"],out["materials"]):
+                assert mat==m.materials[id_-1].name
+                for k,val in zip(f,us):
+                    x,y,_=out["verts"][k];err=max(err,math.dist(val,(x+(id_-1)*.5,y+(id_-1)*.25)))
+            assert err<2e-5;maxuv=max(maxuv,err);row.update(status="PASS",max_uv_error=err)
+        except (AssertionError,KeyError,IndexError,ValueError) as exc:
+            row.update(status="FAIL",reason=str(exc),trace=traceback.format_exc(limit=4));fail.append(row)
+        print("ZB_PLANAR_TRIANGLE_TRIAL "+json.dumps(row,allow_nan=False),flush=True)
+    assert not fail,[(r["trial"],r["reason"]) for r in fail]
+    return dict(native_cases=len(cases),actual_cuts=defined,unchanged_noops=noops,max_uv_error=maxuv)
+
+
+def planar_support_pipeline():
+    """Full candidate before Finalize; original islands stay isolated across
+    BOTH cut call sites, and Planar uses final-space shoulder planes.
+    """
+    h=fit_snap_fixture(integrated=True,follow=True,planar=True)
+    base=dict(a=0.,b=3.,mode=0,f0=1.24,f1=0.,snap=True,rule=1,manual=True,width=25.,bias=.2,
+        m0=0.,m1=0.,snap_m=False,l0=1.5,l1=1.5,angle=math.pi/2,profile=1.,segments=4,bend_mode=0,depth=0.,optimize=False,
+        start=True,end=True,g0=.25,g1=.375,placement=0)
+    trials=[
+        ("both Planar",{},1,False,2,True),
+        ("only Start",dict(end=False),1,False,1,True),
+        ("negative Uniform End",dict(start=False,angle=-math.pi/2,bend_mode=1,depth=.04),1,False,1,True),
+        ("zero gap",dict(g0=0.,g1=0.),1,False,0,True),
+        ("clamped to actual ends",dict(g0=2.,g1=2.),1,False,0,True),
+        ("already sliced actual tails",dict(g0=2.,g1=2.),1,True,0,True),
+        ("After-Margins Planar",dict(m0=.125,m1=.125,f0=1.11,f1=1.11,width=15.,bend_mode=1),1,False,2,True),
+        ("two near-coincident islands",dict(f0=1.24,f1=1.24,width=-15.),2,False,2,True),
+        ("oblique End shoulder",dict(angle=.7,start=False,profile=.5,segments=6),1,False,1,True),
+        ("same Follow Profile mode",dict(placement=1),1,False,2,True),
+        ("invalid upstream",dict(width=-100.),1,False,0,False)
+    ]
+    fail=[];defined=blocked=0;maxuv=0.
+    for j,(name,patch,n_islands,tails,ncut,want_ok) in enumerate(trials):
+        v=dict(base,**patch);a,b=v["a"],v["b"];lo,hi=(a-.25,b+.25) if tails else (a,b)
+        V=[];F=[]
+        for k in range(n_islands):
+            y0=-.125+2e-7*k;y1=.125+2e-7*k;off=len(V)
+            V.extend(((lo,y0,0.),(hi,y0,0.),(hi,y1,0.),(lo,y1,0.)));F.append(tuple(off+n for n in range(4)))
+        obj=mesh("Planar support "+name,V,F);src=obj.data
+        parent=src.attributes.new("ZB_TestParent","INT","FACE");uv=src.uv_layers.new(name="Island UV")
+        for f in src.polygons:
+            parent.data[f.index].value=f.index+1
+            mat=bpy.data.materials.new("Planar support material "+str(j)+" "+str(f.index));src.materials.append(mat);f.material_index=f.index
+            for k in f.loop_indices:
+                x,y,_=src.vertices[src.loops[k].vertex_index].co;uv.data[k].uv=(x+f.index*.25,y+f.index*.5)
+        P=evaluate(obj,h,"plan",**v);D=evaluate(obj,h,"planes",**v);state=evaluate(obj,h,"pipeline_state",**v)["verts"]
+        sliced=evaluated_layers(obj,h,"sliced",**v);final=evaluated_layers(obj,h,"mesh",**v)
+        row=dict(trial=j,name=name,patch=patch,state=state,planes=D["attrs"],faces=len(final["faces"]),verts=len(final["verts"]))
+        try:
+            if not want_ok:
+                assert state==[(0.,0.,0.)] and not P["verts"] and not final["verts"] and not D["verts"],row
+                blocked+=1
+            else:
+                assert state==[(1.,1.,1.)],row
+                off=dict(v,start=False,end=False)
+                baseline=evaluated_layers(obj,h,"mesh",**off);bp=evaluate(obj,h,"plan",**off)
+                expect=len(baseline["faces"])+ncut*n_islands
+                assert len(final["faces"])==expect and len(final["verts"])==len(baseline["verts"])+2*ncut*n_islands,(expect,final["faces"],final["verts"])
+                assert len(components(final))==n_islands
+                if v["placement"]==1:
+                    assert not D["verts"] and len(P["verts"])==len(bp["verts"])+ncut and len(sliced["faces"])==len(final["faces"])
+                else:
+                    assert P["verts"]==bp["verts"],(P["verts"],bp["verts"])
+                    assert all(p in final["verts"] for p in baseline["verts"]),("Authored/intermediate vertices changed",baseline["verts"],final["verts"])
+                    G=evaluate(obj,h,"guide",**v);S=G["attrs"][z.MAP_S];tags=G["attrs"][z.GUIDE_TAG];pts=G["verts"]
+                    ia=next(k for k,t in enumerate(tags) if t&2);ib=next(k for k,t in enumerate(tags) if t&4)
+                    A=S[ia];B=S[ib];L=S[-1]
+                    want=[]
+                    for start,on,req,limit,first,last,low,high in (
+                        (True,v["start"],v["g0"],A,pts[0],pts[ia],0.,A),
+                        (False,v["end"],v["g1"],L-B,pts[ib],pts[-1],B,L)):
+                        gap=min(max(req,0.),limit) if on else 0.
+                        if not gap:continue
+                        t=A-gap if start else B+gap
+                        k=(t-low)/(high-low)
+                        delta=tuple(q-p for p,q in zip(first,last));norm=math.sqrt(sum(q*q for q in delta))
+                        want.append((tuple(p+k*d for p,d in zip(first,delta)),tuple(d/norm for d in delta),1 if start else 2))
+                    have=list(zip(D["attrs"].get(z.SUPPORT_P,[]),D["attrs"].get(z.SUPPORT_N,[]),D["attrs"].get(z.SUPPORT_ROLE,[])))
+                    assert len(have)==len(want),(have,want)
+                    for (p,n,bit),(q,m,w) in zip(have,want):
+                        assert math.dist(p,q)<4e-6 and math.dist(n,m)<2e-6 and bit==w,(p,n,bit,q,m,w)
+                        signed=lambda x:sum((u-v)*d for u,v,d in zip(x,q,m))
+                        assert all(not(min(signed(final["verts"][k]) for k in face)<-z.EPS_MERGE and max(signed(final["verts"][k]) for k in face)>z.EPS_MERGE) for face in final["faces"])
+                    # UV on every newly cut vertex must interpolate along an
+                    # actual baseline polygon edge (per original FACE parent).
+                    edges_by_parent={}
+                    for face,id_,uvs in zip(baseline["faces"],baseline["parent"],baseline["uv"]):
+                        for k,i0 in enumerate(face):
+                            i1=face[(k+1)%len(face)]
+                            edges_by_parent.setdefault(id_,[]).append((baseline["verts"][i0],baseline["verts"][i1],uvs[k],uvs[(k+1)%len(face)]))
+                    for face,id_,uvs,mat in zip(final["faces"],final["parent"],final["uv"],final["materials"]):
+                        assert src.materials[id_-1].name==mat
+                        for k,val in zip(face,uvs):
+                            p=final["verts"][k];errors=[]
+                            for q,r,u,w in edges_by_parent[id_]:
+                                d=tuple(y-x for x,y in zip(q,r));den=sum(x*x for x in d)
+                                if den==0.:continue
+                                t=sum((x-y)*z0 for x,y,z0 in zip(p,q,d))/den
+                                if -1e-5<=t<=1.+1e-5 and math.dist(p,tuple(x+t*y for x,y in zip(q,d)))<2e-6:
+                                    errors.append(math.dist(val,tuple(x+t*(y-x) for x,y in zip(u,w))))
+                            assert errors and min(errors)<2e-5,(p,val,errors,id_)
+                            maxuv=max(maxuv,min(errors))
+                defined+=1;row.update(status="PASS",baseline_faces=len(baseline["faces"]))
+            row["status"]="PASS"
+        except (AssertionError,KeyError,ValueError,IndexError,StopIteration) as exc:
+            row.update(status="FAIL",reason=str(exc)[:3000],trace=traceback.format_exc(limit=4));fail.append(row)
+        print("ZB_PLANAR_PIPELINE_TRIAL "+json.dumps(row,allow_nan=False),flush=True)
+    assert not fail,[(r["trial"],r["reason"]) for r in fail]
+    return dict(native_cases=len(trials),defined=defined,expected_blocked=blocked,max_uv_error=maxuv)
+
+
 for case,fn in [("G01_public_build",public_build),("G02_selective",selective),("G03_axis_mirror",prepare),
-                ("G04_five_point_seed",five_point_seed),("G01_size_modes",size_modes),("G04_G05_guide_pair",guides),("G04_scope_guard",guide_scope),("G08_single_plane_cut",single_plane_cut),("G04_profile_field",profile_field),("G04_chord_field",chord_field),("G04_PCR",pcr_fixture),("G04_general_guide",general_guides),("G04_G05_unified_guide",unified_guides),("G06_automatic_mapping",automatic_mapping),("G06_straight_margins",straight_margins),("G08_axis_repeat",repeated_axis_cuts),("G08_axis_frame_experiment",axis_frame_experiment),("G09_deformed_meshes",deformed_meshes),("G07_cut_plan_contract",cut_plan_contract),("G07_G08_G09_pipeline",cut_plan_pipeline),("G08_G12_island_pipeline",island_pipeline),("G06_manual_fixed",manual_fixed),("G06_G09_manual_pipeline",manual_cut_pipeline),("G06_snap_straights",snapped_margins),("G06_fit_snap_manual",fit_snap_manual),("G06_G09_fit_snap_pipeline",fit_snap_cut_pipeline),("G06_G09_exterior_snap",exterior_snap_manual),("G06_G09_fixed_snap_extended",fixed_snap_extended),("G06_G09_exact_request_witness",exact_request_witness),("G07_follow_cut_union",follow_union_contract),("G07_G09_follow_profile",follow_profile_pipeline)]:
+                ("G04_five_point_seed",five_point_seed),("G01_size_modes",size_modes),("G04_G05_guide_pair",guides),("G04_scope_guard",guide_scope),("G08_single_plane_cut",single_plane_cut),("G04_profile_field",profile_field),("G04_chord_field",chord_field),("G04_PCR",pcr_fixture),("G04_general_guide",general_guides),("G04_G05_unified_guide",unified_guides),("G06_automatic_mapping",automatic_mapping),("G06_straight_margins",straight_margins),("G08_axis_repeat",repeated_axis_cuts),("G08_axis_frame_experiment",axis_frame_experiment),("G09_deformed_meshes",deformed_meshes),("G07_cut_plan_contract",cut_plan_contract),("G07_G08_G09_pipeline",cut_plan_pipeline),("G08_G12_island_pipeline",island_pipeline),("G06_manual_fixed",manual_fixed),("G06_G09_manual_pipeline",manual_cut_pipeline),("G06_snap_straights",snapped_margins),("G06_fit_snap_manual",fit_snap_manual),("G06_G09_fit_snap_pipeline",fit_snap_cut_pipeline),("G06_G09_exterior_snap",exterior_snap_manual),("G06_G09_fixed_snap_extended",fixed_snap_extended),("G06_G09_exact_request_witness",exact_request_witness),("G07_follow_cut_union",follow_union_contract),("G07_G09_follow_profile",follow_profile_pipeline),("G08_planar_triangle",planar_triangle_cut),("G10_planar_support",planar_support_pipeline)]:
     run(case,fn)
-report=dict(schema=1,suite="ZB_GENERATOR_CHECKPOINT_19",version=list(bpy.app.version),
+report=dict(schema=1,suite="ZB_GENERATOR_CHECKPOINT_20",version=list(bpy.app.version),
             build_hash=bpy.app.build_hash.decode() if isinstance(bpy.app.build_hash,bytes) else bpy.app.build_hash,
             source_sha256=sha256((ROOT/"z_bend.py").read_bytes()).hexdigest(),
             fixtures_sha256=sha256(Path(__file__).read_bytes()).hexdigest(),
