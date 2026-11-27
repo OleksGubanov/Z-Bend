@@ -123,5 +123,9 @@ Initial run [45902619139](https://github.com/OleksGubanov/Z-Bend/actions/runs/45
 ## G3-24 — confirmed checkpoint (27.11.2026)
 [Forced native Symmetric quad candidate](docs/IMPLEMENTATION_24.md): actual joint cycle and diagonal validity -> native emission for unique feasible diagonals, explicit guards for choices outside scope. Native Blender 5.3.0 37/38 generator categories, 11/11 new trials (3 actual dynamically symmetric meshes, 1 existing triangle, 7 guards), 18/18 host. D11 unique planar pair/central diagonal candidate proven; actual plane derivation, tolerance, general quality, n-gon and Alternate remain open. No Result routing.
 
-## G3-25 — candidate (27.11.2026)
-[Native Beauty diagonal witness](docs/IMPLEMENTATION_25.md): inspect actual native diagonal choice on diagnostic branch, retaining original topology. Native evidence pending. No quality policy or Result routing change.
+## G3-25 — confirmed checkpoint (27.11.2026)
+[Native Beauty diagonal witness](docs/IMPLEMENTATION_25.md): inspect actual native diagonal choice on diagnostic branch, retaining original topology. Native Blender 5.3.0: 38/39 generator categories; 136/136 quad witnesses in 4/4 native trials, 18/18 host. No quality policy or Result routing change.
+
+
+## G3-26 — candidate (27.11.2026)
+[Actual mapped reflection witness](docs/IMPLEMENTATION_26.md): plane from actual mapped endpoints and breakpoint checks of D09 function, separate actual post-support face pairing. Native evidence pending. No product tolerance or Result routing.

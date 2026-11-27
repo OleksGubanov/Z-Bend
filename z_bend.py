@@ -1,4 +1,4 @@
-"""Z-Bend — internal generator checkpoint 25, Blender 5.3.x ONLY.
+"""Z-Bend — internal generator checkpoint 26, Blender 5.3.x ONLY.
 
 Creates a new, disabled, visibly incomplete modifier and real GN stage groups.
 D01-D05 are scoped implementation candidates. D08 per-original-island axis cut and D12 Finish are isolated; no incomplete stage is called a Result.
@@ -12,7 +12,7 @@ from math import pi
 import json
 import time
 
-CHECKPOINT = "G3-25"
+CHECKPOINT = "G3-26"
 EPS_MERGE = 1e-6
 EPS_GUIDE = 1e-5
 MIN_ZERO_SPAN = 1e-4
@@ -2834,6 +2834,88 @@ TRI_MATCH_SHIFT = "Z_Bend_MatchShift"
 TRI_MATCH_RECIPROCAL = "Z_Bend_MatchReciprocal"
 
 
+TRI_REFLECTION_ERROR = "Z_Bend_ReflectionError"
+TRI_REFLECTION_ORIGIN = "Z_Bend_ReflectionOrigin"
+TRI_REFLECTION_NORMAL = "Z_Bend_ReflectionNormal"
+
+
+def build_reflection_witness(bpy,sections,paired,deform):
+    """D11 experimental global reflection certificate on the actual map.
+
+    A plane candidate is the perpendicular bisector of the two actual
+    mapped centerline endpoints of the source interval. Check the real D09
+    function at every Mapping knot and inverse mapped guide station in that
+    interval, plus its endpoints. At fixed source Y, the function is
+    piecewise affine in X; reflecting X also reflects its breakpoints.
+    Checking Y=0 and Y=1 certifies the two affine depth coefficients in the
+    mathematical model, not arbitrary-depth float32 tolerance.
+    Uncertified global symmetry is not proof of no partial face symmetry.
+    """
+    g,i,o=stage(bpy,"D11 Actual mapped reflection witness",
+        (("guide","Actual final guide","GEO"),("knots","Actual paired knots","GEO"),
+         ("stations","Actual inverse mapped stations","GEO"),("valid_in","Trusted upstream","BOOL"),
+         ("a","Source interval start","FLOAT"),("b","Source interval end","FLOAT"),
+         ("mode","Section mode","INT"),("angle","Effective angle","ANGLE"),("depth","Curve Depth","DIST"),
+         ("tol","Diagnostic reference distance","FLOAT")),
+        (("rows","Actual sampled reference witness","GEO"),("origin","Candidate plane origin","VECTOR"),
+         ("normal","Candidate plane normal","VECTOR"),("defined","Plane candidate defined","BOOL"),
+         ("valid","Global reflection witness valid","BOOL"),("error","Maximum sampled error","FLOAT")))
+    S=g.call("Actual D09 section table",sections,guide=i["guide"],guide_valid=i["valid_in"],mode=i["mode"])
+    coherent=and_all(g,"Actual section and mapping valid",i["valid_in"],S["valid"],
+        g.compare("Nonzero source interval","GREATER_THAN",i["b"],i["a"]))
+    xfield=read_point(g,"Immutable source breakpoint X",MAP_X,"FLOAT")
+    def evaluate_at(key,geo,x,y,depth):
+        posed=g.set_position(key+" source query rows",geo,g.combine(key+" coordinates",x,y,0.))
+        pos=g.output(g.node(key+" field Position","GeometryNodeInputPosition"),"Position")
+        X,_,_=g.xyz(key+" actual query X",pos)
+        mapped=g.call(key+" actual paired map",paired,knots=i["knots"],x=X,inverse=False)
+        return g.call(key+" actual D09 function",deform,geo=posed,table=S["table"],valid=coherent,
+            s=mapped["value"],angle=i["angle"],depth=depth)
+    line=g.node("Two endpoint source queries","GeometryNodeMeshLine");g.wire(line,Count=2)
+    ix=g.output(g.node("Actual point row index","GeometryNodeInputIndex"),"Index")
+    x=g.switch("Source endpoint coordinates","FLOAT",g.compare("Second endpoint","EQUAL",ix,1,"INT"),i["a"],i["b"])
+    E=evaluate_at("Centerline endpoints",g.output(line,"Mesh"),x,0.,0.)
+    pos=g.output(g.node("Actual evaluated sample Position","GeometryNodeInputPosition"),"Position")
+    A=sample_point(g,"Read evaluated centerline start",E["mesh"],pos,0,"FLOAT_VECTOR")
+    B=sample_point(g,"Read evaluated centerline end",E["mesh"],pos,1,"FLOAT_VECTOR")
+    delta=g.vector_math("Chord between actual mapped endpoints","SUBTRACT",B,A)
+    origin=g.vector_math("Midpoint of actual mapped endpoints","ADD",A,vscale(g,"Half actual chord",delta,.5))
+    n=g.node("Unit reflection normal of endpoint chord","ShaderNodeVectorMath",operation="NORMALIZE");g.put(n.inputs[0],delta)
+    normal=g.output(n,"Vector")
+    defined=and_all(g,"Noncoincident finite actual endpoints",E["deform_valid"],
+        g.compare("Actual chord nonzero","GREATER_THAN",vlength(g,"Actual chord length",delta),0.))
+    endpoints=store_point(g,"Include exact interval endpoints",g.output(line,"Mesh"),MAP_X,"FLOAT",x)
+    merged=g.join("All actual mapping and guide breakpoints",i["knots"],i["stations"],endpoints)
+    inside=and_all(g,"Source breakpoint in relevant interval",g.compare("At or past source a","GREATER_EQUAL",xfield,i["a"]),
+        g.compare("At or before source b","LESS_EQUAL",xfield,i["b"]))
+    rows=g.delete("Exclude unrelated breakpoints",merged,"POINT","ALL",g.boolean("Outside source interval","NOT",inside))
+    rows=g.set_position("Stable source query table",rows,g.combine("Breakpoint coordinates",xfield,0.))
+    mirror=g.math("Reflected source X","SUBTRACT",g.math("Source interval sum","ADD",i["a"],i["b"]),xfield)
+    errors=[];valid=[defined]
+    for k in (0,1):
+        L=evaluate_at("Direct depth "+str(k),rows,xfield,float(k),i["depth"])
+        R=evaluate_at("Mirrored depth "+str(k),rows,mirror,float(k),i["depth"])
+        valid.extend((L["deform_valid"],R["deform_valid"]))
+        p=sample_point(g,"Direct evaluated position "+str(k),L["mesh"],pos,ix,"FLOAT_VECTOR")
+        q=sample_point(g,"Mirrored evaluated position "+str(k),R["mesh"],pos,ix,"FLOAT_VECTOR")
+        r=g.vector_math("Relative actual sample "+str(k),"SUBTRACT",p,origin)
+        d=vdot(g,"Sample signed distance "+str(k),r,normal)
+        reflected=g.vector_math("Reflect actual sample "+str(k),"SUBTRACT",p,vscale(g,"Reflection displacement "+str(k),normal,
+            g.math("Twice sample signed distance "+str(k),"MULTIPLY",d,2.)))
+        errors.append(vdist(g,"Actual reflection residual "+str(k),reflected,q))
+    residual=g.math("Maximum of both depth witnesses","MAXIMUM",*errors)
+    error=point_stat(g,"Max actual breakpoint residual",rows,residual)
+    valid=and_all(g,"Numerical reflection witness",*valid,g.compare("Diagnostic distance nonnegative","GREATER_EQUAL",i["tol"],0.),
+        g.compare("All samples satisfy diagnostic bound","LESS_EQUAL",error,i["tol"]))
+    # Retain diagnostic data on query rows (not a user mesh operation).
+    rows=store_point(g,"Store actual point residual",rows,TRI_REFLECTION_ERROR,"FLOAT",residual)
+    rows=store_point(g,"Store candidate plane normal",rows,TRI_REFLECTION_NORMAL,"FLOAT_VECTOR",normal)
+    rows=store_point(g,"Store candidate plane origin",rows,TRI_REFLECTION_ORIGIN,"FLOAT_VECTOR",origin)
+    for key,val in (("rows",rows),("origin",origin),("normal",normal),("defined",defined),("valid",valid),("error",error)):
+        g.put(g.ins(o,key),val)
+    return g
+
+
 def build_quad_cycle_witness(bpy):
     """D11 experimental exhaustive quad correspondence, no diagonal decision.
 
@@ -3235,7 +3317,7 @@ def generate(obj=None):
     mod=obj.modifiers.new("Z-Bend [INTERNAL - INCOMPLETE]","NODES")
     mod.show_viewport=False;mod.show_render=False
     try:
-        root=Graph(bpy,"Z-Bend | INTERNAL G3-25","ROOT")
+        root=Graph(bpy,"Z-Bend | INTERNAL G3-26","ROOT")
         groups.append(root);mod.node_group=root.tree
         root.tree.description="INCOMPLETE; not for user testing. Reserved attributes Z_Bend_*. Preview replaces Result (Render/Apply)."
         root.interface("geo","Geometry","GEO")

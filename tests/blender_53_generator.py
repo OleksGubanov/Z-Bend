@@ -49,7 +49,7 @@ def evaluate(obj,child,output,**values):
                         edges=[tuple(e.vertices) for e in out.edges],
                         area=sum(f.area for f in out.polygons),
                         attrs={name:[tuple(a.vector) if out.attributes[name].data_type=="FLOAT_VECTOR" else a.value for a in out.attributes[name].data]
-                               for name in ("Z_Bend_Station","Z_Bend_Role","Z_Bend_S","Z_Bend_Tags","Z_Bend_X","Z_Bend_MapRole","Z_Bend_SupportRole","Z_Bend_SupportP","Z_Bend_SupportN",z.TRI_MATCH_COUNT,z.TRI_MATCH_FACE,z.TRI_MATCH_SHIFT,z.TRI_MATCH_RECIPROCAL,z.TRI_DIAG_SCOPE,z.TRI_DIAG_MASK,z.TRI_COMMON_MASK,z.TRI_SELF_MASK,z.TRI_BEAUTY_PARENT,z.TRI_BEAUTY_CORNER,z.TRI_BEAUTY_CODE)
+                               for name in ("Z_Bend_Station","Z_Bend_Role","Z_Bend_S","Z_Bend_Tags","Z_Bend_X","Z_Bend_MapRole","Z_Bend_SupportRole","Z_Bend_SupportP","Z_Bend_SupportN",z.TRI_MATCH_COUNT,z.TRI_MATCH_FACE,z.TRI_MATCH_SHIFT,z.TRI_MATCH_RECIPROCAL,z.TRI_DIAG_SCOPE,z.TRI_DIAG_MASK,z.TRI_COMMON_MASK,z.TRI_SELF_MASK,z.TRI_BEAUTY_PARENT,z.TRI_BEAUTY_CORNER,z.TRI_BEAUTY_CODE,z.TRI_REFLECTION_ERROR,z.TRI_REFLECTION_ORIGIN,z.TRI_REFLECTION_NORMAL)
                                if name in out.attributes})
         finally:ev.to_mesh_clear()
     finally:obj.modifiers.remove(mod)
@@ -3317,10 +3317,96 @@ def native_beauty_witness():
     return dict(native_cases=4,quad_witnesses=nquad,actual_codes=dict(choices),source_topology_changed=False)
 
 
+def actual_mapped_reflection():
+    """Use the real mapped and supported mesh; no authored mirror plane."""
+    h=fit_snap_fixture(integrated=True,follow=True,planar=True)
+    sec=z.build_section_table(bpy);paired=z.build_paired_map_field(bpy);deform=z.build_deform_sections(bpy)
+    ref=z.build_reflection_witness(bpy,sec,paired,deform);cycles=z.build_quad_cycle_witness(bpy)
+    for child in (sec,paired,deform,ref,cycles):child.finish()
+    base=dict(a=0.,b=3.,mode=0,f0=1.24,f1=1.24,snap=True,rule=1,manual=True,width=0.,bias=0.,
+        m0=0.,m1=0.,snap_m=False,l0=1.5,l1=1.5,angle=math.pi/2,profile=1.,segments=4,bend_mode=0,depth=0.,optimize=False,
+        start=False,end=False,g0=.25,g1=.25,placement=0)
+    trials=[("symmetric Offset",{},True,True,True),
+        ("negative Uniform with Planar",dict(angle=-math.pi/2,bend_mode=1,depth=.04,start=True,end=True),True,True,True),
+        ("symmetric Follow Profile",dict(start=True,end=True,placement=1,width=-15.),True,True,True),
+        ("one sided Planar",dict(start=True,end=False),True,True,False),
+        ("asymmetric Mapping",dict(f1=0.,width=25.,bias=.2),True,False,False),
+        ("asymmetric shoulder",dict(l0=2.,b=4.,f0=1.55,f1=.6,width=-20.,bias=.2),True,False,False),
+        ("zero angle",dict(angle=0.,f0=.6,f1=.6,optimize=True,bend_mode=1),True,True,True),
+        ("invalid upstream",dict(width=-100.),False,False,False)]
+    fail=[];tol=1e-5
+    for j,(name,patch,upstream,global_sym,all_pairs) in enumerate(trials):
+        v=dict(base,**patch);a,b=v["a"],v["b"]
+        obj=mesh("Actual reflection "+name,[(a,-.125,0),(b,-.125,0),(b,.125,0),(a,.125,0)],[(0,1,2,3)])
+        m=obj.data;parent=m.attributes.new("ZB_TestParent","INT","FACE");parent.data[0].value=1
+        mat=bpy.data.materials.new("Actual mapped reflection "+str(j));m.materials.append(mat)
+        uv=m.uv_layers.new(name="Island UV")
+        for k,l in enumerate(m.loops):
+            x,y,_=m.vertices[l.vertex_index].co;uv.data[k].uv=(x,y)
+        w,i,o=z.stage(bpy,"Actual mapped reflection fixture",(("geo","Geometry","GEO"),),
+            (("mesh","Actual annotated post-support mesh","GEO"),("rows","Sampled reflection","GEO"),("state","Flag and residual","GEO")))
+        R=w.call("Actual upstream D06-D10",h,geo=i["geo"],**v)
+        P=w.output(w.node("Fixture state position","GeometryNodeInputPosition"),"Position")
+        st=z.sample_point(w,"Actual map status row",R["state"],P,0,"FLOAT_VECTOR")
+        valid,_,_=w.xyz("Actual mapping validity",st)
+        H=w.call("Derive plane and test actual mapping",ref,guide=R["guide"],knots=R["knots"],stations=R["stations"],
+            valid_in=valid,a=a,b=b,mode=v["bend_mode"],angle=v["angle"],depth=v["depth"],tol=tol)
+        C=w.call("Read actual paired supported faces",cycles,geo=R["mesh"],source_sum=a+b,origin=H["origin"],normal=H["normal"],tol=tol)
+        state=w.node("Reflection status mesh","GeometryNodeMeshLine");w.wire(state,Count=1)
+        w.put(w.ins(o,"state"),w.set_position("Scope and error row",w.output(state,"Mesh"),w.combine("Reflection diagnostics",H["defined"],H["valid"],H["error"])))
+        w.put(w.ins(o,"mesh"),C["mesh"]);w.put(w.ins(o,"rows"),H["rows"]);w.finish()
+        state=evaluate(obj,w,"state")["verts"][0]
+        records=evaluate(obj,w,"rows")
+        out=evaluated_layers(obj,w,"mesh");attrs=evaluate(obj,w,"mesh")["attrs"]
+        row=dict(trial=j,name=name,expected_global=global_sym,state=state,faces=len(out["faces"]),all_pairs_expected=all_pairs)
+        try:
+            assert bool(state[0])==upstream and bool(state[1])==global_sym,(name,state)
+            if not upstream:assert not out["faces"] and not out["verts"]
+            else:
+                assert records["verts"] and out["faces"]
+                A=records["attrs"];origin=A[z.TRI_REFLECTION_ORIGIN][0];normal=A[z.TRI_REFLECTION_NORMAL][0]
+                assert abs(math.sqrt(sum(x*x for x in normal))-1.)<1e-6
+                G=evaluate(obj,h,"guide",**v)["verts"]
+                want_origin=tuple((x+y)*.5 for x,y in zip(G[0],G[-1]))
+                delta=tuple(y-x for x,y in zip(G[0],G[-1]));length=math.sqrt(sum(x*x for x in delta))
+                want_normal=tuple(x/length for x in delta)
+                assert math.dist(origin,want_origin)<1e-6 and math.dist(normal,want_normal)<1e-6,(origin,normal,want_origin,want_normal)
+                assert abs(max(A[z.TRI_REFLECTION_ERROR])-state[2])<1e-6
+                def source_ref(p):return (a+b-p[0],p[1],p[2])
+                def final_ref(p):
+                    d=2*sum((x-y)*n for x,y,n in zip(p,origin,normal));return tuple(x-d*n for x,n in zip(p,normal))
+                actual=[list(zip(q,(out["verts"][k] for k in f))) for f,q in zip(out["faces"],out["source_ref"])]
+                matches=[]
+                for cycle in actual:
+                    options=[]
+                    if len(cycle)==4:
+                        for k,other in enumerate(actual):
+                            if len(other)!=4:continue
+                            for shift in range(4):
+                                if all(math.dist(source_ref(p),other[(shift-t)%4][0])<=tol and math.dist(final_ref(q),other[(shift-t)%4][1])<=tol
+                                    for t,(p,q) in enumerate(cycle)):options.append((k,shift))
+                    matches.append(options)
+                hits=0
+                for k,opt in enumerate(matches):
+                    reciprocal=len(opt)==1 and matches[opt[0][0]]==[(k,opt[0][1])]
+                    assert attrs[z.TRI_MATCH_COUNT][k]==len(opt) and bool(attrs[z.TRI_MATCH_RECIPROCAL][k])==reciprocal,(k,opt,attrs)
+                    if len(opt)==1:assert (attrs[z.TRI_MATCH_FACE][k],attrs[z.TRI_MATCH_SHIFT][k])==opt[0]
+                    hits+=reciprocal
+                if all_pairs:assert hits==len(actual) and hits>0,(hits,len(actual),matches,out)
+                elif name=="one sided Planar":assert 0<hits<len(actual),(hits,len(actual),matches)
+                row.update(matched_faces=hits,total_faces=len(actual),plane_origin=origin,plane_normal=normal,query_rows=len(records["verts"]))
+            row["status"]="PASS"
+        except (AssertionError,KeyError,ValueError,IndexError,TypeError) as exc:
+            row.update(status="FAIL",reason=str(exc)[:3000],trace=traceback.format_exc(limit=5));fail.append(row)
+        print("ZB_ACTUAL_REFLECTION_TRIAL "+json.dumps(row,allow_nan=False),flush=True)
+    assert not fail,[(r["trial"],r["reason"]) for r in fail]
+    return dict(native_cases=len(trials),actual_pipeline=True,diagnostic_tolerance_only=True)
+
+
 for case,fn in [("G01_public_build",public_build),("G02_selective",selective),("G03_axis_mirror",prepare),
-                ("G04_five_point_seed",five_point_seed),("G01_size_modes",size_modes),("G04_G05_guide_pair",guides),("G04_scope_guard",guide_scope),("G08_single_plane_cut",single_plane_cut),("G04_profile_field",profile_field),("G04_chord_field",chord_field),("G04_PCR",pcr_fixture),("G04_general_guide",general_guides),("G04_G05_unified_guide",unified_guides),("G06_automatic_mapping",automatic_mapping),("G06_straight_margins",straight_margins),("G08_axis_repeat",repeated_axis_cuts),("G08_axis_frame_experiment",axis_frame_experiment),("G09_deformed_meshes",deformed_meshes),("G07_cut_plan_contract",cut_plan_contract),("G07_G08_G09_pipeline",cut_plan_pipeline),("G08_G12_island_pipeline",island_pipeline),("G06_manual_fixed",manual_fixed),("G06_G09_manual_pipeline",manual_cut_pipeline),("G06_snap_straights",snapped_margins),("G06_fit_snap_manual",fit_snap_manual),("G06_G09_fit_snap_pipeline",fit_snap_cut_pipeline),("G06_G09_exterior_snap",exterior_snap_manual),("G06_G09_fixed_snap_extended",fixed_snap_extended),("G06_G09_exact_request_witness",exact_request_witness),("G07_follow_cut_union",follow_union_contract),("G07_G09_follow_profile",follow_profile_pipeline),("G08_planar_triangle",planar_triangle_cut),("G10_planar_support",planar_support_pipeline),("G11_native_emitter",native_triangle_emitter),("G11_source_lineage",triangle_source_lineage),("G11_quad_cycle_witness",quad_cycle_witness),("G11_quad_diagonal_witness",quad_diagonal_witness),("G11_forced_quad_symmetry",forced_quad_symmetry),("G11_native_beauty_witness",native_beauty_witness)]:
+                ("G04_five_point_seed",five_point_seed),("G01_size_modes",size_modes),("G04_G05_guide_pair",guides),("G04_scope_guard",guide_scope),("G08_single_plane_cut",single_plane_cut),("G04_profile_field",profile_field),("G04_chord_field",chord_field),("G04_PCR",pcr_fixture),("G04_general_guide",general_guides),("G04_G05_unified_guide",unified_guides),("G06_automatic_mapping",automatic_mapping),("G06_straight_margins",straight_margins),("G08_axis_repeat",repeated_axis_cuts),("G08_axis_frame_experiment",axis_frame_experiment),("G09_deformed_meshes",deformed_meshes),("G07_cut_plan_contract",cut_plan_contract),("G07_G08_G09_pipeline",cut_plan_pipeline),("G08_G12_island_pipeline",island_pipeline),("G06_manual_fixed",manual_fixed),("G06_G09_manual_pipeline",manual_cut_pipeline),("G06_snap_straights",snapped_margins),("G06_fit_snap_manual",fit_snap_manual),("G06_G09_fit_snap_pipeline",fit_snap_cut_pipeline),("G06_G09_exterior_snap",exterior_snap_manual),("G06_G09_fixed_snap_extended",fixed_snap_extended),("G06_G09_exact_request_witness",exact_request_witness),("G07_follow_cut_union",follow_union_contract),("G07_G09_follow_profile",follow_profile_pipeline),("G08_planar_triangle",planar_triangle_cut),("G10_planar_support",planar_support_pipeline),("G11_native_emitter",native_triangle_emitter),("G11_source_lineage",triangle_source_lineage),("G11_quad_cycle_witness",quad_cycle_witness),("G11_quad_diagonal_witness",quad_diagonal_witness),("G11_forced_quad_symmetry",forced_quad_symmetry),("G11_native_beauty_witness",native_beauty_witness),("G11_actual_mapped_reflection",actual_mapped_reflection)]:
     run(case,fn)
-report=dict(schema=1,suite="ZB_GENERATOR_CHECKPOINT_25",version=list(bpy.app.version),
+report=dict(schema=1,suite="ZB_GENERATOR_CHECKPOINT_26",version=list(bpy.app.version),
             build_hash=bpy.app.build_hash.decode() if isinstance(bpy.app.build_hash,bytes) else bpy.app.build_hash,
             source_sha256=sha256((ROOT/"z_bend.py").read_bytes()).hexdigest(),
             fixtures_sha256=sha256(Path(__file__).read_bytes()).hexdigest(),
