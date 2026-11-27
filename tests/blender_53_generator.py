@@ -1943,10 +1943,159 @@ def snapped_margins():
 
 
 
+def fit_snap_fixture():
+    fields=(("geo","Query geometry","GEO"),("a","Source start","FLOAT"),("b","Source end","FLOAT"),
+        ("mode","Length mode","INT"),("f0","Freeze start","FLOAT"),("f1","Freeze end","FLOAT"),
+        ("snap","Freeze Snap","BOOL"),("rule","Snap rule","INT"),("manual","Manual Mapping","BOOL"),
+        ("width","Bend width","FLOAT"),("bias","Bias","FLOAT"),("m0","Margin start","FLOAT"),("m1","Margin end","FLOAT"),
+        ("snap_m","Snap Straights","BOOL"),("l0","Before","FLOAT"),("l1","After","FLOAT"),
+        ("angle","Angle","ANGLE"),("profile","Profile","FLOAT"))
+    outputs=(("before","Before guide","GEO"),("guide","After guide","GEO"),("knots","Knots","GEO"),
+        ("stations","Stations","GEO"),("state","State","GEO"),("sample","Roundtrip","GEO"))
+    h,i,o=z.stage(bpy,"Fit joint snap manual fixture",fields,outputs)
+    seed=z.build_seed(bpy);bevel=z.build_bent_guide(bpy);p=z.build_profile_field(bpy);d=z.build_profile_delta(bpy);pcr=z.build_pcr(bpy)
+    solver=z.build_equal_chord(bpy,p,pcr,d);general=z.build_general_guide(bpy,seed,bevel,p,solver)
+    special=z.build_special_guide(bpy,seed,bevel);pair=z.build_station_pair(bpy);unified=z.build_guide_pair_candidate(bpy,general,special,pair)
+    G=h.call("Actual original guide",unified,l0=i["l0"],l1=i["l1"],s0=.5,s1=.5,angle=i["angle"],profile=i["profile"],segments=4)
+    snapm=z.build_snap_straights(bpy);mg=z.build_straight_margins(bpy,snapm)
+    M=h.call("Actual margins before Freeze",mg,before_bent=G["bent"],before_flat=G["flat"],before_length=G["length"],before_valid=G["valid"],
+        m0=i["m0"],m1=i["m1"],snap=i["snap_m"],rule=i["rule"])
+    affine=z.build_affine_map_field(bpy);auto=z.build_auto_mapping(bpy,affine)
+    field=z.build_paired_map_field(bpy);manual=z.build_manual_fixed(bpy,field)
+    rank=z.build_snap_straights(bpy,freeze_fit=True);joint=z.build_fit_snap_manual(bpy,auto,rank,manual)
+    R=h.call("Actual joint stage",joint,guide=M["bent"],guide_valid=M["valid"],length=M["length"],selected=True,
+        **{k:i[k] for k in ("a","b","mode","f0","f1","snap","rule","manual","width","bias")})
+    for k,x in (("before",G["bent"]),("guide",M["bent"]),("knots",R["knots"]),("stations",R["stations"])):
+        h.put(h.ins(o,k),x)
+    line=h.node("State rows","GeometryNodeMeshLine");h.wire(line,Count=4)
+    index=h.output(h.node("State index","GeometryNodeInputIndex"),"Index")
+    rows=[h.combine("Validity",R["valid"],R["supported"],R["found"]),
+          h.combine("Freeze distances",R["f0_out"],R["f1_out"],R["violations"]),
+          h.combine("Chosen actual boundaries",R["u"],R["v"],R["sym_grid"]),
+          h.combine("Representation and allocation",R["represented"],R["width_ok"],M["valid"])]
+    P=rows[0]
+    for j,row in enumerate(rows[1:],1):
+        P=h.switch("State row "+str(j),"VECTOR",h.compare("State index "+str(j),"EQUAL",index,j,"INT"),P,row)
+    h.put(h.ins(o,"state"),h.set_position("State positions",h.output(line,"Mesh"),P))
+    x,_,_=h.xyz("Source queries",h.output(h.node("Query positions","GeometryNodeInputPosition"),"Position"))
+    y=h.call("Forward paired field",field,knots=R["knots"],x=x,inverse=False)["value"]
+    back=h.call("Inverse same field",field,knots=R["knots"],x=y,inverse=True)["value"]
+    h.put(h.ins(o,"sample"),h.set_position("Mapping tests",i["geo"],h.combine("X S X",x,y,back)))
+    for g in (seed,bevel,p,d,pcr,solver,general,special,pair,unified,snapm,mg,affine,auto,field,manual,rank,joint,h):g.finish()
+    return h
+
+
+def fit_snap_oracle(guide,a,b,f0,f1,rule):
+    """Exhaustive reference on the actual After-Margins binary32 station grid.
+    No generator helpers, candidate state or sequential rank reductions."""
+    from struct import pack,unpack
+    from itertools import product
+    f=lambda x:unpack("f",pack("f",x))[0]
+    S=guide["attrs"]["Z_Bend_S"];tags=guide["attrs"]["Z_Bend_Tags"]
+    L=S[-1];A=next(s for s,t in zip(S,tags) if t&2);B=next(s for s,t in zip(S,tags) if t&4)
+    source=f(f(b)-f(a));cap=max(0.,f(min(source,L)-f(.02)))
+    raw=f(f0),f(f1);req=raw
+    if max(raw)>0:
+        norm=[f(x/max(raw)) for x in raw];unit=f(cap/f(sum(norm)))
+        if max(raw)>unit:req=tuple(f(n*unit) for n in norm)
+    symmetric=all(x==f(L-y) for x,y in zip(S,reversed(S)))
+    both=bool(raw[0] and raw[1]);sym=symmetric and both and req[0]==req[1]
+    end=f(L-B);out=[]
+    for U,V in product(S,S):
+        x,y=U,f(L-V);total=f(x+y)
+        if (not raw[0] and x) or (not raw[1] and y) or U>V or total>cap or (total and f(V-U)<f(.02)):continue
+        vio=sum(bool(active) and (rule==0 and d>r or rule==2 and d<r) for d,r,active in zip((x,y),req,raw))
+        ex,ey=abs(f(x-req[0])),abs(f(y-req[1]))
+        long=(ex if A>end else ey if end>A else 0.) if both else 0.
+        prop=0.
+        if both:
+            re=f(sum(req))
+            prop=2. if not total and re else abs(f((f(x/total) if total else 0.)-(f(req[0]/re) if re else 0.)))
+        key=(vio,int(sym and x!=y),f(ex+ey),long,prop,total,x)
+        out.append((key,U,V,x,y))
+    assert out
+    return min(out),symmetric,len(out),req
+
+
+def fit_snap_manual():
+    h=fit_snap_fixture()
+    base=dict(a=0.,b=3.,mode=0,f0=1.24,f1=0.,snap=True,rule=1,manual=True,width=25.,bias=.2,
+        m0=0.,m1=0.,snap_m=False,l0=1.5,l1=1.5,angle=math.pi/2,profile=1.)
+    tests=[
+        ({},True), (dict(rule=0),True), (dict(rule=2),True),
+        (dict(f0=0.,f1=1.24),True), (dict(f0=1.24,f1=1.24),True),
+        (dict(f0=1.48,f1=1.48,rule=2),True),
+        (dict(b=1.5,f0=1.25,f1=1.25,rule=2),True),
+        (dict(b=4.,f0=1.1,f1=1.2,width=-30.,bias=-.3),True),
+        (dict(m0=.22,m1=.22,snap_m=True,f0=1.1,f1=1.1,width=15.),True),
+        (dict(m0=.125,m1=.125,f0=1.11,f1=1.11,width=15.),True),
+        (dict(l0=2.,b=4.,f0=1.55,f1=.6,rule=1,width=-20.),True),
+        (dict(f0=1.24,manual=False,width=-100.,bias=1.),True),
+        (dict(a=-1.,b=2.,f0=1.24,f1=.1,width=20.),True),
+        (dict(f0=.2,f1=.2,width=-100.,bias=0.),False),
+        (dict(f0=.2,f1=.2,width=0.,bias=1.),False),
+        (dict(mode=1),False), (dict(mode=2),False),
+        (dict(snap=False),False), (dict(f0=0.,f1=0.),False), (dict(rule=3),False),
+        # Binary32 cancellation: chosen station cannot be reconstructed in
+        # source X at this magnitude; must block, not choose a different pair.
+        (dict(a=16777216.,b=16777220.,f0=1.24),False),
+    ]
+    fail=[];defined=blocked=0;maxerr=0.;after_changes=0;partial=0
+    for j,(patch,expected) in enumerate(tests):
+        v=dict(base,**patch);a,b=v["a"],v["b"]
+        obj=mesh("Fit Freeze fixture "+str(j),[(x,0.,0.) for x in sorted(set([a-1.,b+1.]+[a+(b-a)*i/16 for i in range(17)]))])
+        state=evaluate(obj,h,"state",**v)["verts"];K=evaluate(obj,h,"knots",**v);M=evaluate(obj,h,"stations",**v)
+        guide=evaluate(obj,h,"guide",**v);before=evaluate(obj,h,"before",**v)
+        row=dict(trial=j,patch=patch,state=state,expected_defined=expected)
+        try:
+            assert state[3][2]==1.,state
+            scoped=v["mode"]==0 and v["snap"] and bool(v["f0"] or v["f1"]) and 0<=v["rule"]<=2
+            assert state[0][1]==float(scoped),state
+            if scoped:
+                (rank,U,V,f0,f1),sym,count,req=fit_snap_oracle(guide,a,b,v["f0"],v["f1"],v["rule"])
+                row.update(rank=rank,chosen=[U,V],candidates=count,clamped=req)
+                assert state[0][2]==1. and state[1]==(f0,f1,float(rank[0])) and state[2]==(U,V,float(sym)),(state,rank,U,V)
+                if rank[0]==1 and v["f0"] and v["f1"]:partial+=1
+            assert bool(state[0][0])==expected,state
+            if not expected:
+                assert not K["verts"] and not M["verts"],(K,M)
+                blocked+=1
+            else:
+                assert state[3][:2]==(1.,1.),state
+                S=guide["attrs"]["Z_Bend_S"];T=guide["attrs"]["Z_Bend_Tags"]
+                A=next(s for s,t in zip(S,T) if t&2);B=next(s for s,t in zip(S,T) if t&4)
+                L=S[-1];ww=v["width"] if v["manual"] else 0.;bb=v["bias"] if v["manual"] else 0.
+                X,Y,forward,inverse=fixed_mapping_oracle(a,b,0.,L,f0,f1,A,B,ww,bb)
+                xx=K["attrs"]["Z_Bend_X"];yy=K["attrs"]["Z_Bend_S"]
+                assert len(X)==len(xx) and len(Y)==len(yy) and xx[0]==a and xx[-1]==b and yy[0]==0. and yy[-1]==L,(K,X,Y)
+                assert all(x<y for x,y in zip(xx,xx[1:])) and all(x<y for x,y in zip(yy,yy[1:]))
+                if f0:assert yy[1]==U and xx[1]-xx[0]==f0,(xx,yy)
+                if f1:assert yy[-2]==V and xx[-1]-xx[-2]==f1,(xx,yy)
+                err=max(abs(x-y) for x,y in zip(xx+yy,X+Y))
+                assert err<3e-6,(xx,yy,X,Y)
+                assert M["attrs"]["Z_Bend_S"]==S and M["attrs"]["Z_Bend_Tags"]==T
+                assert max(abs(x-inverse(s)) for x,s in zip(M["attrs"]["Z_Bend_X"],S))<4e-6
+                for x,y,back in evaluate(obj,h,"sample",**v)["verts"]:
+                    assert abs(y-forward(x))<4e-6 and abs(back-x)<4e-6,(x,y,back,forward(x))
+                    err=max(err,abs(y-forward(x)),abs(back-x))
+                if before!=guide:after_changes+=1
+                maxerr=max(maxerr,err);defined+=1;row.update(knots=len(xx),max_error=err)
+            row.update(status="PASS")
+        except (AssertionError,KeyError,IndexError,ValueError,StopIteration) as e:
+            row.update(status="FAIL",reason=str(e),guide=guide,knots=K);fail.append(row)
+        print("ZB_FIT_SNAP_TRIAL "+json.dumps(row,allow_nan=False),flush=True)
+    assert not fail,[(r["trial"],r["reason"]) for r in fail]
+    assert after_changes>=2 and partial>=1,(after_changes,partial)
+    return dict(native_cases=len(tests),defined=defined,expected_scope_blocks=blocked,
+        changed_after_margin_cases=after_changes,partial_direction_cases=partial,max_error=maxerr,
+        scope="Fit q=0; no additional Manual anchor correction; physical saturation and continuous Original/Custom unresolved")
+
+
+
 for case,fn in [("G01_public_build",public_build),("G02_selective",selective),("G03_axis_mirror",prepare),
-                ("G04_five_point_seed",five_point_seed),("G01_size_modes",size_modes),("G04_G05_guide_pair",guides),("G04_scope_guard",guide_scope),("G08_single_plane_cut",single_plane_cut),("G04_profile_field",profile_field),("G04_chord_field",chord_field),("G04_PCR",pcr_fixture),("G04_general_guide",general_guides),("G04_G05_unified_guide",unified_guides),("G06_automatic_mapping",automatic_mapping),("G06_straight_margins",straight_margins),("G08_axis_repeat",repeated_axis_cuts),("G08_axis_frame_experiment",axis_frame_experiment),("G09_deformed_meshes",deformed_meshes),("G07_cut_plan_contract",cut_plan_contract),("G07_G08_G09_pipeline",cut_plan_pipeline),("G08_G12_island_pipeline",island_pipeline),("G06_manual_fixed",manual_fixed),("G06_G09_manual_pipeline",manual_cut_pipeline),("G06_snap_straights",snapped_margins)]:
+                ("G04_five_point_seed",five_point_seed),("G01_size_modes",size_modes),("G04_G05_guide_pair",guides),("G04_scope_guard",guide_scope),("G08_single_plane_cut",single_plane_cut),("G04_profile_field",profile_field),("G04_chord_field",chord_field),("G04_PCR",pcr_fixture),("G04_general_guide",general_guides),("G04_G05_unified_guide",unified_guides),("G06_automatic_mapping",automatic_mapping),("G06_straight_margins",straight_margins),("G08_axis_repeat",repeated_axis_cuts),("G08_axis_frame_experiment",axis_frame_experiment),("G09_deformed_meshes",deformed_meshes),("G07_cut_plan_contract",cut_plan_contract),("G07_G08_G09_pipeline",cut_plan_pipeline),("G08_G12_island_pipeline",island_pipeline),("G06_manual_fixed",manual_fixed),("G06_G09_manual_pipeline",manual_cut_pipeline),("G06_snap_straights",snapped_margins),("G06_fit_snap_manual",fit_snap_manual)]:
     run(case,fn)
-report=dict(schema=1,suite="ZB_GENERATOR_CHECKPOINT_13",version=list(bpy.app.version),
+report=dict(schema=1,suite="ZB_GENERATOR_CHECKPOINT_14",version=list(bpy.app.version),
             build_hash=bpy.app.build_hash.decode() if isinstance(bpy.app.build_hash,bytes) else bpy.app.build_hash,
             source_sha256=sha256((ROOT/"z_bend.py").read_bytes()).hexdigest(),
             fixtures_sha256=sha256(Path(__file__).read_bytes()).hexdigest(),

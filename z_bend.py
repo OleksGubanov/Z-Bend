@@ -1365,17 +1365,19 @@ def tag_flag(g,key,bits,flag):
 
 
 
-def build_snap_straights(bpy):
+def build_snap_straights(bpy, *, freeze_fit=False):
     """Finite represented station rank, before any shape change.
     Linear candidate storage per row (outer Repeat over Start stations).
     All comparisons are exact in the represented fields; near-equality
     tolerance certification remains open, not a new product tolerance.
     """
-    g,i,o=stage(bpy,"D06 Before Margins pair rank",
-        (("guide","Immutable pre-margin guide","GEO"),("A","Original bend start","FLOAT"),("B","Original bend end","FLOAT"),
+    fields=(("guide","Immutable station guide","GEO"),("A","Original bend start","FLOAT"),("B","Original bend end","FLOAT"),
          ("length","Reference length","FLOAT"),("ai","Bend start index","INT"),("bi","Bend end index","INT"),
          ("m0","Clamped start request","FLOAT"),("m1","Clamped end request","FLOAT"),
-         ("active0","Original start active","BOOL"),("active1","Original end active","BOOL"),("rule","Snap rule","INT")),
+         ("active0","Original start active","BOOL"),("active1","Original end active","BOOL"),("rule","Snap rule","INT"))
+    if freeze_fit:
+        fields+=(("source_span","Source span","FLOAT"),("shoulder0","Actual start shoulder","FLOAT"),("shoulder1","Actual end shoulder","FLOAT"))
+    g,i,o=stage(bpy,"D06 Fit Freeze pair rank" if freeze_fit else "D06 Before Margins pair rank",fields,
         (("found","Compatible pair found","BOOL"),("u","Chosen start S","FLOAT"),("v","Chosen end S","FLOAT"),
          ("m0_out","Chosen start distance","FLOAT"),("m1_out","Chosen end distance","FLOAT"),
          ("violations","Direction violations","INT"),("symmetric_grid","Exact reflected grid","BOOL")))
@@ -1410,7 +1412,9 @@ def build_snap_straights(bpy):
     U,V,_=g.xyz("Read actual candidate boundaries",g.output(g.node("Pair coordinates","GeometryNodeInputPosition"),"Position"))
     d0=sub("Candidate Start conversion",U,A);d1=sub("Candidate End conversion",B,V)
     unchanged=and_all(g,"No conversion",eq("Start zero",d0,0.),eq("End zero",d1,0.))
-    cap=g.math("MAX nonnegative capacity","MAXIMUM",0.,sub("Bend less reserve",sub("Bend length",B,A),RESERVE))
+    available=sub("Bend length",B,A)
+    if freeze_fit:available=g.math("Shorter occupied interval","MINIMUM",available,i["source_span"])
+    cap=g.math("MAX nonnegative capacity","MAXIMUM",0.,sub("Bend less reserve",available,RESERVE))
     total=add("Candidate total conversion",d0,d1)
     keep=and_all(g,"Hard-compatible pair",
         g.compare("Start inside bend","GREATER_EQUAL",U,A),g.compare("End inside bend","LESS_EQUAL",V,B),
@@ -1429,10 +1433,11 @@ def build_snap_straights(bpy):
     violations=add("Count directional violations",violation("Start",d0,i["m0"],i["active0"]),violation("End",d1,i["m1"],i["active1"]))
     sym=g.switch("Symmetry priority","FLOAT",and_all(g,"Asymmetry in applicable tier",prefer_sym,g.compare("Unequal pair","NOT_EQUAL",d0,d1)),0.,1.)
     e0=abs_("Start absolute distance",sub("Start difference",d0,i["m0"]));e1=abs_("End absolute distance",sub("End difference",d1,i["m1"]))
-    short_end=sub("Actual before end shoulder",i["length"],B)
+    short_end=i["shoulder1"] if freeze_fit else sub("Actual before end shoulder",i["length"],B)
+    short_start=i["shoulder0"] if freeze_fit else A
     both=and_all(g,"Both sides active",i["active0"],i["active1"])
-    longer=g.switch("Longer side distance","FLOAT",g.compare("Start shoulder longer","GREATER_THAN",A,short_end),
-        g.switch("End shoulder longer","FLOAT",g.compare("End longer","GREATER_THAN",short_end,A),0.,e1),e0)
+    longer=g.switch("Longer side distance","FLOAT",g.compare("Start shoulder longer","GREATER_THAN",short_start,short_end),
+        g.switch("End shoulder longer","FLOAT",g.compare("End longer","GREATER_THAN",short_end,short_start),0.,e1),e0)
     longer=g.switch("No long side priority on single active","FLOAT",both,0.,longer)
     req_sum=add("Total clamped request",i["m0"],i["m1"])
     def ratio(k,x,y):
@@ -1871,6 +1876,78 @@ def build_manual_fixed(bpy,field):
                 ("valid",valid),("supported",supported),("width_ok",width_ok)):g.put(g.ins(o,k),v)
     return g
 
+
+
+def build_fit_snap_manual(bpy,auto,selector,manual):
+    """Fit Guide only: jointly select immutable After-Margins Freeze stations
+    and allocate Manual at the forced q=0, r=guide length.
+
+    Fit has no Origin constraint; in exact arithmetic every physically legal
+    pair admits the physical allocation (R24 needs no extra anchor correction).
+    Rank *all* pairs before attempting the selected allocation. Unimplemented
+    physical saturation or unrepresentable protected knots block this candidate;
+    they must not be mistaken for a reason to choose a lower-ranked pair.
+    """
+    fields=(("guide","After margins guide","GEO"),("guide_valid","Guide valid","BOOL"),
+        ("length","Guide length","DIST"),("selected","Has selected faces","BOOL"),
+        ("a","Source start","FLOAT"),("b","Source end","FLOAT"),("mode","Length mode","INT"),
+        ("f0","Freeze Start request","DIST"),("f1","Freeze End request","DIST"),
+        ("snap","Snap Freeze","BOOL"),("rule","Snap rule","INT"),("manual","Manual Mapping","BOOL"),
+        ("width","Bend Width percent","FLOAT"),("bias","Allocation Bias","FLOAT"))
+    g,i,o=stage(bpy,"D06 Fit Guide joint Snap Freeze Manual candidate",fields,
+        (("knots","Paired mapping knots","GEO"),("stations","Mapped immutable guide","GEO"),
+         ("valid","Defined Fit snapped solution","BOOL"),("supported","Fit active Snap scope","BOOL"),
+         ("found","Ranked pair found","BOOL"),("f0_out","Selected Freeze Start","FLOAT"),("f1_out","Selected Freeze End","FLOAT"),
+         ("u","Selected Start station","FLOAT"),("v","Selected End station","FLOAT"),("violations","Direction violations","INT"),
+         ("sym_grid","Exact reflected grid","BOOL"),("represented","Protected knots represented","BOOL"),("width_ok","Preserved allocation represented","BOOL")))
+    a,b,L=i["a"],i["b"],i["length"]
+    add=lambda k,x,y:g.math(k,"ADD",x,y)
+    sub=lambda k,x,y:g.math(k,"SUBTRACT",x,y)
+    eq=lambda k,x,y:g.compare(k,"EQUAL",x,y)
+    positive=lambda k,x:g.compare(k,"GREATER_THAN",x,0.)
+    act0=positive("Raw Start active",i["f0"]);act1=positive("Raw End active",i["f1"])
+    active=g.boolean("Any active raw request","OR",act0,act1)
+    fit=g.compare("Fit Guide only","EQUAL",i["mode"],0,"INT")
+    rule_ok=and_all(g,"Recognized snap rule",g.compare("Rule minimum","GREATER_EQUAL",i["rule"],0,"INT"),
+             g.compare("Rule maximum","LESS_EQUAL",i["rule"],2,"INT"))
+    supported=and_all(g,"Scoped Fit snapped request",fit,i["snap"],active,rule_ok)
+    # Use the existing safe proportional clamp. Do not feed the chosen distances
+    # back through it. Fit is evaluated only with q=0 and no placement anchor.
+    pre=g.call("Preliminary unsnapped Fit clamp",auto,guide=i["guide"],guide_valid=i["guide_valid"],
+        length=L,selected=i["selected"],a=a,b=b,mode=0,custom=L,alignment=0,offset=0.,
+        f0=i["f0"],f1=i["f1"],manual=False,snap=False,m0=0.,m1=0.)
+    ss=read_point(g,"After immutable S",MAP_S,"FLOAT")
+    tags=read_point(g,"After guide roles",GUIDE_TAG,"INT")
+    A=point_stat(g,"Actual after Start shoulder",i["guide"],ss,tag_flag(g,"After A",tags,TAG_A))
+    B=point_stat(g,"Actual after Bend end",i["guide"],ss,tag_flag(g,"After B",tags,TAG_B))
+    size=g.node("Actual after station count","GeometryNodeAttributeDomainSize",component="MESH");g.wire(size,Geometry=i["guide"])
+    last=sub("Actual last station ID",g.output(size,"Point Count"),1.)
+    span=sub("Source span",b,a)
+    choice=g.call("Rank entire After-Margins candidate table",selector,guide=i["guide"],A=0.,B=L,length=L,ai=0,bi=last,
+        m0=pre["f0_out"],m1=pre["f1_out"],active0=act0,active1=act1,rule=i["rule"],source_span=span,shoulder0=A,shoulder1=sub("Actual after End shoulder",L,B))
+    f0,f1=choice["m0_out"],choice["m1_out"]
+    U,V=choice["u"],choice["v"]
+    x0=add("Represented protected source start",a,f0);x1=sub("Represented protected source end",b,f1)
+    t1=sub("Reconstructed End knot",L,f1)
+    changed=g.boolean("Any positive chosen conversion","OR",positive("Start chosen positive",f0),positive("End chosen positive",f1))
+    retained=sub("Represented source free span",x1,x0)
+    reserve_ok=g.boolean("Identity or actual source reserve","OR",g.boolean("No positive Freeze","NOT",changed),
+        g.compare("Source reserve retained","GREATER_EQUAL",retained,RESERVE))
+    rep=and_all(g,"Exact selected coordinates and represented protected spans",eq("Start station identity",f0,U),eq("End station identity",t1,V),
+        eq("Start protected source 1:1",sub("Represented Start span",x0,a),f0),
+        eq("End protected source 1:1",sub("Represented End span",b,x1),f1),
+        positive("Free source interval positive",retained),positive("Free target interval positive",sub("Target free span",V,U)),reserve_ok)
+    verified=and_all(g,"Valid candidate prerequisites",supported,pre["valid"],choice["found"],rep)
+    # At Fit q=0 there is no continuous placement choice. Absent Manual is
+    # represented by the same allocation kernel with neutral effective values.
+    r=g.call("Allocate chosen Fit Freeze pair",manual,guide=i["guide"],auto_valid=verified,a=a,b=b,q=0.,r=L,
+        f0=f0,f1=f1,fit=True,anchor=0.,width=g.switch("Effective Manual Width","FLOAT",i["manual"],0.,i["width"]),
+        bias=g.switch("Effective Manual Bias","FLOAT",i["manual"],0.,i["bias"]))
+    for key,value in (("knots",r["knots"]),("stations",r["stations"]),("valid",r["valid"]),("supported",supported),
+        ("found",choice["found"]),("f0_out",f0),("f1_out",f1),("u",U),("v",V),("violations",choice["violations"]),
+        ("sym_grid",choice["symmetric_grid"]),("represented",rep),("width_ok",r["width_ok"])):
+        g.put(g.ins(o,key),value)
+    return g
 
 
 def store_face(g,key,geom,name,value):
@@ -2360,6 +2437,13 @@ def generate(obj=None):
         paired_field=build_paired_map_field(bpy);groups.append(paired_field)
         manual_fixed=build_manual_fixed(bpy,paired_field);groups.append(manual_fixed)
         holder=root.node("D06 fixed placement Manual - NOT ROUTED","GeometryNodeGroup");holder.node_tree=manual_fixed.tree
+        freeze_rank=build_snap_straights(bpy,freeze_fit=True);groups.append(freeze_rank)
+        fit_joint=build_fit_snap_manual(bpy,auto,freeze_rank,manual_fixed);groups.append(fit_joint)
+        root.call("D06 Fit Snap Freeze Manual - NOT ROUTED TO RESULT",fit_joint,
+                  guide=after["bent"],guide_valid=after["valid"],length=after["length"],selected=split["has_faces"],
+                  a=ax,b=bx,mode=values["length_mode"],f0=pairs["freeze"][0],f1=pairs["freeze"][1],
+                  snap=values["snap_freeze"],rule=values["snap_rule"],manual=values["manual"],width=values["width"],bias=values["bias"])
+
         cut=build_axis_cut(bpy);groups.append(cut)
         # D08 is not routed until D06/D07/island isolation exist.
         repeat=build_axis_repeat(bpy,cut);groups.append(repeat)
