@@ -85,3 +85,6 @@ Initial run [45902619139](https://github.com/OleksGubanov/Z-Bend/actions/runs/45
 
 ## G3-13 — current checkpoint (27.11.2026)
 [Snap Straights on immutable before-margin stations](docs/IMPLEMENTATION_13.md): Blender 5.3.0 native 22/22 new outcomes, 23/24 generator categories, host 18/18. Joint Previous/Nearest/Next rank, inactive sides, reserve 0.02 BU and actual After guide tested; max tested error 1.668e-7 BU. Exact represented rank only; near-symmetry/tolerance and performance stress remain. Next combined Freeze Snap / Manual placement. G08 scale100 failure persists; root disabled, overall gate FAIL, manual QA blocked.
+
+## G3-14 — current checkpoint (27.11.2026)
+[Fit Snap Freeze + Manual](docs/IMPLEMENTATION_14.md): Blender 5.3.0 native 21/21 scoped outcomes (13 maps, 8 expected blocks), 24/25 generator categories, 18/18 host. Joint rank on actual After-Margins guide, exact selected knots and protected 1:1, changed margins and partial Next conflicts tested. Max tested error 2.384e-7 BU. Fit q=0 branch only; Original/Custom joint search and physical saturation open. G08 scale100 FAIL persists, root disabled and overall manual QA gate closed.
