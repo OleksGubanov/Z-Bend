@@ -2512,11 +2512,11 @@ def build_follow_cut_union(bpy):
     Support bits are disjoint and collected on the retained row.
     """
     g,i,o=stage(bpy,"D07 Follow Profile cut union",
-        (("plan","Validated base cut plan","GEO"),("base_valid","Base valid","BOOL"),
+        (("base_plan","Validated base cut plan","GEO"),("base_valid","Base valid","BOOL"),
          ("rows","Support station rows","GEO"),("support_valid","Supports valid","BOOL"),
          ("min_x","Actual minimum X","FLOAT"),("max_x","Actual maximum X","FLOAT")),
         (("plan","Combined ordered cut plan","GEO"),("valid","Combined plan valid","BOOL")))
-    base=store_point(g,"Zero support bits on base",i["plan"],SUPPORT_ROLE,"INT",0)
+    base=store_point(g,"Zero support bits on base",i["base_plan"],SUPPORT_ROLE,"INT",0)
     rows=store_point(g,"No mapping role on support",i["rows"],MAP_ROLE,"INT",0)
     rows=store_point(g,"No guide role on support",rows,GUIDE_TAG,"INT",0)
     x=read_point(g,"Row source X",MAP_X,"FLOAT")
@@ -2569,7 +2569,7 @@ def build_follow_cut_plan(bpy,base,union):
         ("support_rows","Support rows","GEO"),("support_valid","Support valid","BOOL")),
         (("plan","Ordered cut plan","GEO"),("valid","Cut plan valid","BOOL")))
     r=g.call("Base mandatory and basic cut plan",base,**{k:i[k] for k,_,_ in fields})
-    f=g.call("Union Follow Profile cuts",union,plan=r["plan"],base_valid=r["valid"],rows=i["support_rows"],
+    f=g.call("Union Follow Profile cuts",union,base_plan=r["plan"],base_valid=r["valid"],rows=i["support_rows"],
         support_valid=i["support_valid"],min_x=i["min_x"],max_x=i["max_x"])
     for key in ("plan","valid"):g.put(g.ins(o,key),f[key])
     return g

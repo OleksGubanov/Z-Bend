@@ -2546,7 +2546,7 @@ def follow_union_contract():
                 if is_base:row=z.store_point(h,name+" mapping",row,z.MAP_ROLE,"INT",16)
                 out.append(row)
             return h.join(prefix+" rows",*out)
-        ret=h.call("Actual clustered support union",union,plan=records("Base",base,True),base_valid=True,
+        ret=h.call("Actual clustered support union",union,base_plan=records("Base",base,True),base_valid=True,
             rows=records("Support",support,False),support_valid=True,min_x=lo,max_x=hi)
         h.put(h.ins(o,"plan"),ret["plan"])
         line=h.node("Validity row","GeometryNodeMeshLine");h.wire(line,Count=1)
