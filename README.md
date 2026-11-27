@@ -103,3 +103,6 @@ Initial run [45902619139](https://github.com/OleksGubanov/Z-Bend/actions/runs/45
 
 ## G3-19 — current checkpoint (27.11.2026)
 [Follow Profile Supports](docs/IMPLEMENTATION_19.md): actual Blender 5.3.0, 30/31 generator categories, 20/20 new scoped trial outcomes (10 actual sliced/deformed meshes, 8 defined plan cases, 2 expected guards), host 18/18. Planar Supports next; continuous D06/R28/saturation, large-scale precision, symmetry, final integration and mandatory V01–V16 remain open. Root Result is disabled/bypass-only; no manual QA, release or merge.
+
+## G3-20 — current checkpoint (27.11.2026)
+[Planar Supports and shared Triangle Slicer](docs/IMPLEMENTATION_20.md): actual Blender 5.3.0, 32/33 generator categories, 19/19 new scoped trial outcomes (5 actual cutting fixtures, 3 no-ops, 10 integrated native meshes, 1 expected guard), host 18/18. Both support placement modes operate in tested scope. Continuous joint D06/R28/saturation, large-scale FLOAT precision, D11 symmetry, D12/D13 integration and mandatory V01–V16 remain open. Root Result disabled/bypass-only; no manual QA, release or merge.
