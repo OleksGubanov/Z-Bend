@@ -12,7 +12,7 @@ from math import pi
 import json
 import time
 
-CHECKPOINT = "G3-17"
+CHECKPOINT = "G3-18"
 EPS_MERGE = 1e-6
 EPS_GUIDE = 1e-5
 MIN_ZERO_SPAN = 1e-4
@@ -1956,7 +1956,7 @@ def build_fit_snap_manual(bpy,auto,selector,manual):
     return g
 
 
-def build_exterior_snap_manual(bpy,auto,selector,manual,field, *, extended=False):
+def build_exterior_snap_manual(bpy,auto,selector,manual,field, *, extended=False, witness=False):
     """Original/Custom with source Origin outside or at a source endpoint.
 
     Exterior unit tails force a unique q independent of any Manual allocation,
@@ -1978,7 +1978,9 @@ def build_exterior_snap_manual(bpy,auto,selector,manual,field, *, extended=False
          ("u","Selected Start station or inactive endpoint","FLOAT"),("v","Selected End station or inactive endpoint","FLOAT"),
          ("violations","Direction violations","INT"),("sym_grid","Exact reflected grid","BOOL"),
          ("represented","Protected knots represented","BOOL"),("width_ok","Preserved allocation represented","BOOL"))
+    if witness and not extended:raise ValueError("Witness requires extended fixed scope")
     if extended:outputs+=(("unsnapped","Proven no station: unsnapped","BOOL"),("neutral_interior","Neutral Original interior scope","BOOL"))
+    if witness:outputs+=(("witness","Exact request at preliminary q","BOOL"),)
     g,i,o=stage(bpy,"D06 Fixed placement joint Snap extended" if extended else "D06 Exterior Origin joint Snap Freeze Manual candidate",fields,outputs)
     a,b,L=i["a"],i["b"],i["length"]
     add=lambda k,x,y:g.math(k,"ADD",x,y)
@@ -1999,8 +2001,8 @@ def build_exterior_snap_manual(bpy,auto,selector,manual,field, *, extended=False
             and_all(g,"Both Manual parameters neutral",eq("Width zero",i["width"],0.),eq("Bias zero",i["bias"],0.)))
         neutral_interior=and_all(g,"Neutral Original within source",orig,neutral,g.boolean("Origin interior","NOT",outside))
         fixed_scope=or_("Unique q fixed cases",outside,neutral_interior)
-    supported=and_all(g,"Scoped exterior snapped request",or_("Non Fit length",orig,custom),fixed_scope,
-        i["snap"],or_("Any active request",act0,act1),rule_ok)
+    active_scope=and_all(g,"Valid active requested Snap",or_("Non Fit length",orig,custom),i["snap"],or_("Any active request",act0,act1),rule_ok)
+    supported=and_all(g,"Scoped fixed snapped request",active_scope,fixed_scope)
     pre=g.call("Preliminary unsnapped automatic placement",auto,guide=i["guide"],guide_valid=i["guide_valid"],length=L,
         selected=i["selected"],a=a,b=b,mode=i["mode"],custom=i["custom"],alignment=i["alignment"],offset=i["offset"],
         f0=i["f0"],f1=i["f1"],manual=False,snap=False,m0=0.,m1=0.)
@@ -2015,6 +2017,12 @@ def build_exterior_snap_manual(bpy,auto,selector,manual,field, *, extended=False
         m0=pre["f0_out"],m1=pre["f1_out"],active0=act0,active1=act1,rule=i["rule"],
         source_span=span,target_span=T,shoulder0=A,shoulder1=sub("Actual End shoulder",L,B))
     f0,f1=choice["m0_out"],choice["m1_out"];U,V=choice["u"],choice["v"]
+    exact_witness=False
+    if witness:
+        exact_witness=and_all(g,"Global lower bound attained at automatic q",active_scope,
+            g.boolean("General placement outside fixed scope","NOT",fixed_scope),pre["valid"],choice["found"],
+            eq("Start request exactly attained",f0,pre["f0_out"]),eq("End request exactly attained",f1,pre["f1_out"]),
+            g.compare("No direction violations","EQUAL",choice["violations"],0,"INT"))
     fallback=False
     if extended:
         # If the entire occupied interval is strictly separated from the
@@ -2050,6 +2058,7 @@ def build_exterior_snap_manual(bpy,auto,selector,manual,field, *, extended=False
             or_("Identity or actual target reserve",g.boolean("No protected extent","NOT",changed),
                 g.compare("Retained target reserve","GREATER_EQUAL",target,RESERVE)))
         has_pair=or_("Actual Snap or proven empty domain fallback",choice["found"],fallback)
+    if witness:supported=or_("Fixed scope or lower-bound candidate",supported,exact_witness)
     valid=and_all(g,"Verified exterior pair prerequisites",supported,pre["valid"],has_pair,rep)
     rmap=g.call("Selected exterior Manual allocation",manual,guide=i["guide"],auto_valid=valid,a=a,b=b,q=q,r=r,
         f0=f0,f1=f1,fit=False,anchor=H,width=g.switch("Effective Manual Width","FLOAT",i["manual"],0.,i["width"]),
@@ -2067,6 +2076,7 @@ def build_exterior_snap_manual(bpy,auto,selector,manual,field, *, extended=False
         stations=empty_when(g,"Final verified mapped stations",final_valid,stations)
         vio=g.switch("No snapped direction count on fallback","INT",fallback,vio,0)
         g.put(g.ins(o,"unsnapped"),fallback);g.put(g.ins(o,"neutral_interior"),neutral_interior)
+    if witness:g.put(g.ins(o,"witness"),and_all(g,"Witness validated with uncorrected allocation",exact_witness,final_valid))
     for k,v in (("knots",knots),("stations",stations),("valid",final_valid),("supported",supported),("found",choice["found"]),
         ("q",q),("r",r),("anchor",H),("f0_out",f0),("f1_out",f1),("u",U),("v",V),("violations",vio),
         ("sym_grid",choice["symmetric_grid"]),("represented",rep),("width_ok",rmap["width_ok"])):
@@ -2605,7 +2615,7 @@ def generate(obj=None):
                   snap=values["snap_freeze"],rule=values["snap_rule"],manual=values["manual"],width=values["width"],bias=values["bias"])
 
         exterior_rank=build_snap_straights(bpy,freeze_fit=True,exterior=True);groups.append(exterior_rank)
-        exterior_joint=build_exterior_snap_manual(bpy,auto,exterior_rank,manual_fixed,paired_field,extended=True);groups.append(exterior_joint)
+        exterior_joint=build_exterior_snap_manual(bpy,auto,exterior_rank,manual_fixed,paired_field,extended=True,witness=True);groups.append(exterior_joint)
         exterior_solution=root.call("D06 Exterior joint Snap - NOT ROUTED TO RESULT",exterior_joint,
             guide=after["bent"],guide_valid=after["valid"],length=after["length"],selected=split["has_faces"],
             a=ax,b=bx,mode=values["length_mode"],custom=values["custom_length"],alignment=values["alignment"],offset=values["placement"],

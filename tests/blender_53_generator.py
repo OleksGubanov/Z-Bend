@@ -1943,7 +1943,7 @@ def snapped_margins():
 
 
 
-def fit_snap_fixture(*, integrated=False, exterior=False, extended=False):
+def fit_snap_fixture(*, integrated=False, exterior=False, extended=False, witness=False):
     fields=(("geo","Query geometry","GEO"),("a","Source start","FLOAT"),("b","Source end","FLOAT"),
         ("mode","Length mode","INT"),("f0","Freeze start","FLOAT"),("f1","Freeze end","FLOAT"),
         ("snap","Freeze Snap","BOOL"),("rule","Snap rule","INT"),("manual","Manual Mapping","BOOL"),
@@ -1956,6 +1956,7 @@ def fit_snap_fixture(*, integrated=False, exterior=False, extended=False):
         fields+=(("custom","Custom length","FLOAT"),("alignment","Alignment","INT"),("offset","Offset","FLOAT"))
         outputs+=(("placement","Placement","GEO"),)
         if extended:outputs+=(("extension","Extension flags","GEO"),)
+        if witness:outputs+=(("witness","Global rank witness","GEO"),)
     if integrated:
         fields+=(("bend_mode","Bend mode","INT"),("depth","Curve Depth","FLOAT"),("optimize","Optimize Cuts","BOOL"),("segments","Segments","INT"))
         outputs+=(("mesh","Deformed selected mesh","GEO"),("sliced","Sliced","GEO"),("plan","Plan","GEO"),("pipeline_state","Pipeline validity","GEO"))
@@ -1970,7 +1971,7 @@ def fit_snap_fixture(*, integrated=False, exterior=False, extended=False):
     affine=z.build_affine_map_field(bpy);auto=z.build_auto_mapping(bpy,affine)
     field=z.build_paired_map_field(bpy);manual=z.build_manual_fixed(bpy,field)
     rank=z.build_snap_straights(bpy,freeze_fit=True,exterior=exterior)
-    joint=z.build_exterior_snap_manual(bpy,auto,rank,manual,field,extended=extended) if exterior else z.build_fit_snap_manual(bpy,auto,rank,manual)
+    joint=z.build_exterior_snap_manual(bpy,auto,rank,manual,field,extended=extended,witness=witness) if exterior else z.build_fit_snap_manual(bpy,auto,rank,manual)
     keys=("a","b","mode","f0","f1","snap","rule","manual","width","bias")+(("custom","alignment","offset") if exterior else ())
     R=h.call("Actual joint stage",joint,guide=M["bent"],guide_valid=M["valid"],length=M["length"],selected=True,
         **{k:i[k] for k in keys})
@@ -1980,6 +1981,9 @@ def fit_snap_fixture(*, integrated=False, exterior=False, extended=False):
         if extended:
             flags=h.node("Extension diagnostic row","GeometryNodeMeshLine");h.wire(flags,Count=1)
             h.put(h.ins(o,"extension"),h.set_position("Extension flags",h.output(flags,"Mesh"),h.combine("Flags",R["unsnapped"],R["neutral_interior"],R["valid"])))
+        if witness:
+            flags=h.node("Witness row","GeometryNodeMeshLine");h.wire(flags,Count=1)
+            h.put(h.ins(o,"witness"),h.set_position("Witness flag",h.output(flags,"Mesh"),h.combine("Witness",R["witness"],R["valid"],R["supported"])))
     for k,x in (("before",G["bent"]),("guide",M["bent"]),("knots",R["knots"]),("stations",R["stations"])):
         h.put(h.ins(o,k),x)
     line=h.node("State rows","GeometryNodeMeshLine");h.wire(line,Count=4)
@@ -2431,10 +2435,74 @@ def fixed_snap_extended():
 
 
 
+def exact_request_witness():
+    h=fit_snap_fixture(integrated=True,exterior=True,extended=True,witness=True)
+    base=dict(a=-2.,b=2.,mode=1,custom=4.,alignment=2,offset=0.,f0=.5,f1=.5,snap=True,rule=1,
+        manual=True,width=25.,bias=0.,m0=0.,m1=0.,snap_m=False,l0=1.5,l1=1.5,
+        angle=math.pi/2,profile=1.,segments=4,bend_mode=0,depth=0.,optimize=False)
+    # Placement q/r externally constructed (not derived from graph values);
+    # conditions around paired knot classes intentionally differ.
+    cases=[
+        ({},(-.5,3.5,1.5),True),
+        (dict(rule=0,width=-25.),(-.5,3.5,1.5),True),
+        (dict(rule=2,width=50.,bend_mode=1,angle=-math.pi/2,depth=.02),(-.5,3.5,1.5),True),
+        (dict(mode=2,a=-1.5,b=1.5,width=50.),(-.5,3.5,1.5),True),
+        (dict(mode=2,a=-.5,b=2.5,alignment=0,offset=.5,f0=1.,f1=1.,width=25.),(0.,4.,.5),True),
+        (dict(mode=2,a=-2.5,b=.5,alignment=4,offset=.5,f0=1.,f1=1.,width=-25.),(0.,4.,3.5),True),
+        (dict(a=-.125,b=2.875,alignment=0,f0=.125,f1=.875,width=25.,bias=.4),(-.125,2.875,0.),True),
+        (dict(f0=.49),(-.5,3.5,1.5),False), # a nonzero snap error may not prove global rank
+        (dict(bias=.5),(-.5,3.5,1.5),False), # initial exact stations but uncorrected Anchor fails
+        (dict(width=-100.),(-.5,3.5,1.5),False), # unresolved saturation is not a witness
+    ]
+    fail=[];defined=blocked=0;maxerr=0.
+    for j,(patch,placed,expected) in enumerate(cases):
+        v=dict(base,**patch);a,b=v["a"],v["b"];q,r,H=placed
+        obj=mesh("Witness mesh "+str(j),[(a,-.1,0.),(b,-.1,0.),(b,.1,0.),(a,.1,0.)],[(0,1,2,3)])
+        src=obj.data;uv=src.uv_layers.new(name="Island UV");src.materials.append(bpy.data.materials.new("Witness material "+str(j)))
+        parent=src.attributes.new("ZB_TestParent","INT","FACE");parent.data[0].value=1
+        for loop in src.loops:
+            x,y,_=src.vertices[loop.vertex_index].co;uv.data[loop.index].uv=(x,y)
+        state=evaluate(obj,h,"state",**v)["verts"];placement=evaluate(obj,h,"placement",**v)["verts"];witness=evaluate(obj,h,"witness",**v)["verts"]
+        PS=evaluate(obj,h,"pipeline_state",**v)["verts"];G=evaluate(obj,h,"guide",**v);K=evaluate(obj,h,"knots",**v)
+        row=dict(trial=j,patch=patch,state=state,placement=placement,witness=witness,pipeline=PS,expected=expected)
+        try:
+            assert placement==[placed],(placement,placed)
+            assert witness[0][:2]==(float(expected),float(expected)),witness
+            if not expected:
+                assert PS==[(0.,0.,0.)] and not K["verts"] and not evaluate(obj,h,"mesh",**v)["verts"]
+                blocked+=1
+            else:
+                assert PS==[(1.,1.,1.)] and state[1]==(v["f0"],v["f1"],0.),(PS,state)
+                S=G["attrs"]["Z_Bend_S"];tags=G["attrs"]["Z_Bend_Tags"];A=next(s for s,t in zip(S,tags) if t&2);B=next(s for s,t in zip(S,tags) if t&4)
+                f0,f1=v["f0"],v["f1"];assert q+f0 in S and r-f1 in S
+                assert state[2][:2]==(q+f0,r-f1)
+                X,Y,forward,inverse=fixed_mapping_oracle(a,b,q,r,f0,f1,A,B,v["width"],v["bias"])
+                xx=K["attrs"]["Z_Bend_X"];yy=K["attrs"]["Z_Bend_S"]
+                assert len(X)==len(xx) and len(Y)==len(yy)
+                assert max(abs(x-y) for x,y in zip(xx+yy,X+Y))<4e-6
+                assert abs(forward(0.)-H)<1e-7
+                sample=mesh("Exact witness Origin "+str(j),[(0.,0.,0.)])
+                assert evaluate(sample,h,"sample",**v)["verts"]==[(0.,H,0.)]
+                sl=evaluated_layers(obj,h,"sliced",**v);out=evaluated_layers(obj,h,"mesh",**v)
+                assert sl["faces"] and sl["faces"]==out["faces"] and Counter(tuple(sorted(e)) for e in sl["edges"])==Counter(tuple(sorted(e)) for e in out["edges"])
+                assert sl["uv"]==out["uv"] and sl["materials"]==out["materials"] and sl["parent"]==out["parent"]
+                guide=[(complex(p[0],p[1]),t) for p,t in zip(G["verts"],tags)]
+                oracle=deformation_oracle(guide,v["bend_mode"],v["angle"],v["depth"],forward)
+                err=max(math.dist(p,oracle(s)) for p,s in zip(out["verts"],sl["verts"]));assert err<3e-5
+                maxerr=max(maxerr,err);defined+=1;row.update(vertices=len(out["verts"]),max_error=err)
+            row["status"]="PASS"
+        except (AssertionError,KeyError,IndexError,StopIteration,ValueError) as e:
+            row.update(status="FAIL",reason=str(e),trace=traceback.format_exc(limit=4),knots=K["attrs"]);fail.append(row)
+        print("ZB_EXACT_WITNESS_TRIAL "+json.dumps(row,allow_nan=False),flush=True)
+    assert not fail,[(r["trial"],r["reason"]) for r in fail]
+    return dict(native_cases=len(cases),defined=defined,expected_blocked=blocked,max_error=maxerr)
+
+
+
 for case,fn in [("G01_public_build",public_build),("G02_selective",selective),("G03_axis_mirror",prepare),
-                ("G04_five_point_seed",five_point_seed),("G01_size_modes",size_modes),("G04_G05_guide_pair",guides),("G04_scope_guard",guide_scope),("G08_single_plane_cut",single_plane_cut),("G04_profile_field",profile_field),("G04_chord_field",chord_field),("G04_PCR",pcr_fixture),("G04_general_guide",general_guides),("G04_G05_unified_guide",unified_guides),("G06_automatic_mapping",automatic_mapping),("G06_straight_margins",straight_margins),("G08_axis_repeat",repeated_axis_cuts),("G08_axis_frame_experiment",axis_frame_experiment),("G09_deformed_meshes",deformed_meshes),("G07_cut_plan_contract",cut_plan_contract),("G07_G08_G09_pipeline",cut_plan_pipeline),("G08_G12_island_pipeline",island_pipeline),("G06_manual_fixed",manual_fixed),("G06_G09_manual_pipeline",manual_cut_pipeline),("G06_snap_straights",snapped_margins),("G06_fit_snap_manual",fit_snap_manual),("G06_G09_fit_snap_pipeline",fit_snap_cut_pipeline),("G06_G09_exterior_snap",exterior_snap_manual),("G06_G09_fixed_snap_extended",fixed_snap_extended)]:
+                ("G04_five_point_seed",five_point_seed),("G01_size_modes",size_modes),("G04_G05_guide_pair",guides),("G04_scope_guard",guide_scope),("G08_single_plane_cut",single_plane_cut),("G04_profile_field",profile_field),("G04_chord_field",chord_field),("G04_PCR",pcr_fixture),("G04_general_guide",general_guides),("G04_G05_unified_guide",unified_guides),("G06_automatic_mapping",automatic_mapping),("G06_straight_margins",straight_margins),("G08_axis_repeat",repeated_axis_cuts),("G08_axis_frame_experiment",axis_frame_experiment),("G09_deformed_meshes",deformed_meshes),("G07_cut_plan_contract",cut_plan_contract),("G07_G08_G09_pipeline",cut_plan_pipeline),("G08_G12_island_pipeline",island_pipeline),("G06_manual_fixed",manual_fixed),("G06_G09_manual_pipeline",manual_cut_pipeline),("G06_snap_straights",snapped_margins),("G06_fit_snap_manual",fit_snap_manual),("G06_G09_fit_snap_pipeline",fit_snap_cut_pipeline),("G06_G09_exterior_snap",exterior_snap_manual),("G06_G09_fixed_snap_extended",fixed_snap_extended),("G06_G09_exact_request_witness",exact_request_witness)]:
     run(case,fn)
-report=dict(schema=1,suite="ZB_GENERATOR_CHECKPOINT_17",version=list(bpy.app.version),
+report=dict(schema=1,suite="ZB_GENERATOR_CHECKPOINT_18",version=list(bpy.app.version),
             build_hash=bpy.app.build_hash.decode() if isinstance(bpy.app.build_hash,bytes) else bpy.app.build_hash,
             source_sha256=sha256((ROOT/"z_bend.py").read_bytes()).hexdigest(),
             fixtures_sha256=sha256(Path(__file__).read_bytes()).hexdigest(),
