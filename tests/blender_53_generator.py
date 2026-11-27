@@ -214,6 +214,114 @@ def repeated_axis_cuts():
     return {"native_cases":cases,"invalid_plan_cases":cases,"scope":"one original island; ordered X cuts only"}
 
 
+def axis_frame_experiment():
+    """Diagnostic matrix, not a replacement solver or a product PASS.
+
+    Four independent graphs use the same FLOAT/Join/R26 pipeline. Compare
+    against source coordinates and an analytic rectangular strip partition.
+    A rejected variant stays rejected, even if it improves the original two
+    failures. All variants and failures are retained in CI output.
+    """
+    specs=[
+        ("small",[-.001,.001],[-.0005,.0005],-.001,.001,0.),
+        ("ordinary",[-1.,1.],[-.75,0.,.75],-1.,1.,0.),
+        ("large_two",[-100.,100.],[-50.,50.],-100.,100.,0.),
+        ("large_three",[-100.,100.],[-75.,0.,75.],-100.,100.,0.),
+        ("authored_near_zero",[-100.,.000123,100.],[-50.,50.],-100.,100.,0.),
+        ("translated", [900.,1000.,1100.],[950.,1050.],-32.,13.,17.),
+        ("asymmetric",[-.00037,100.],[25.,50.,75.],-4.,11.,3.),
+    ]
+    rows=[]
+    for name,local,right in (("direct_circle",False,False),("local_circle",True,False),
+                             ("direct_right_triangle",False,True),("local_right_triangle",True,True)):
+        cut=z.build_axis_cut(bpy,diagnostic_local_x=local,diagnostic_right_triangle=right)
+        g=z.build_axis_repeat(bpy,cut)
+        cut.finish();g.finish()
+        for label,xs,positions,y0,y1,z0 in specs:
+            V=[(x,y,z0) for x in xs for y in (y0,y1)]
+            F=[(2*j,2*j+2,2*j+3,2*j+1) for j in range(len(xs)-1)]
+            obj=mesh("Axis experiment "+label,V,F)
+            src=obj.data
+            # Test against actual float32 input coordinates, not Python doubles.
+            original=[tuple(v.co) for v in src.vertices]
+            xs=[original[2*j][0] for j in range(len(xs))]
+            y0,y1,z0=original[0][1],original[1][1],original[0][2]
+            mats=[bpy.data.materials.new("Axis experiment material") for j in F]
+            for mat in mats:src.materials.append(mat)
+            parent=src.attributes.new("AxisExperimentParent","INT","FACE")
+            uv=src.uv_layers.new(name="Axis experiment UV")
+            for face in src.polygons:
+                j=face.index;face.material_index=j;parent.data[j].value=51+j
+                for k in face.loop_indices:
+                    x,y,_=src.vertices[src.loops[k].vertex_index].co
+                    uv.data[k].uv=(2*j+(x-xs[j])/(xs[j+1]-xs[j]),(y-y0)/(y1-y0))
+            h,i,o=z.stage(bpy,"Axis frame experiment",(("geo","Geometry","GEO"),),(("out","Geometry","GEO"),))
+            line=h.node("Immutable fixture plan","GeometryNodeMeshLine")
+            h.wire(line,Count=len(positions),Start_Location=(positions[0],0.,0.),
+                   Offset=(positions[1]-positions[0],0.,0.))
+            result=h.call("Actual repeat candidate",g,geo=i["geo"],plan=h.output(line,"Mesh"),plan_valid=True)["cut"]
+            h.put(h.ins(o,"out"),result);h.finish()
+            mod=obj.modifiers.new("Axis experiment","NODES");mod.node_group=h.tree
+            try:
+                bpy.context.view_layer.update()
+                dg=bpy.context.evaluated_depsgraph_get();ev=obj.evaluated_get(dg)
+                m=ev.to_mesh(preserve_all_data_layers=True,depsgraph=dg)
+                try:
+                    verts=[tuple(v.co) for v in m.vertices];faces=[tuple(f.vertices) for f in m.polygons]
+                    columns=sorted(xs+positions)
+                    target=[(x,y,z0) for x in columns for y in (y0,y1)]
+                    errors=[]
+                    if len(verts)!=len(target):errors.append("vertex_count")
+                    if len(faces)!=len(columns)-1:errors.append("face_count")
+                    if len(m.edges)!=3*len(columns)-2:errors.append("edge_count")
+                    if any(v not in verts for v in original):errors.append("authored_vertices_changed_or_missing")
+                    # One and only one vertex per expected position, with
+                    # Euclidean absolute 1e-6, same as R26, not a relative tolerance.
+                    matches=[[k for k,w in enumerate(target) if math.dist(v,w)<=z.EPS_MERGE] for v in verts]
+                    unique=all(len(row)==1 for row in matches)
+                    if not unique or sorted(row[0] for row in matches if len(row)==1)!=list(range(len(target))):
+                        errors.append("missing_duplicate_or_off_plane_vertex")
+                    cycles=[]
+                    if unique:
+                        for f in faces:cycles.append(tuple(matches[k][0] for k in f))
+                    expected_cycles=[(2*j,2*j+2,2*j+3,2*j+1) for j in range(len(columns)-1)]
+                    def canonical(f):return min(f[j:]+f[:j] for j in range(len(f))) if f else ()
+                    if not unique or sorted(map(canonical,cycles))!=sorted(map(canonical,expected_cycles)):
+                        errors.append("partition_or_winding")
+                    expected_area=(xs[-1]-xs[0])*(y1-y0)
+                    if abs(sum(f.area for f in m.polygons)-expected_area)>max(1e-12,expected_area*1e-4):
+                        errors.append("area")
+                    parent_attr=m.attributes.get("AxisExperimentParent")
+                    out_uv=m.uv_layers.get("Axis experiment UV")
+                    if parent_attr is None or out_uv is None:errors.append("missing_face_or_corner_attribute")
+                    else:
+                        for face in m.polygons:
+                            xvals=[verts[k][0] for k in face.vertices]
+                            mid=(min(xvals)+max(xvals))*.5
+                            j=next((j for j in range(len(xs)-1) if xs[j]<mid<xs[j+1]),None)
+                            if j is None or parent_attr.data[face.index].value!=51+j:
+                                errors.append("face_parent");continue
+                            mat=m.materials[face.material_index] if face.material_index<len(m.materials) else None
+                            if mat is None or mat.name!=mats[j].name:errors.append("face_material")
+                            for k in face.loop_indices:
+                                x,y,_=verts[m.loops[k].vertex_index]
+                                expected=(2*j+(x-xs[j])/(xs[j+1]-xs[j]),(y-y0)/(y1-y0))
+                                if math.dist(out_uv.data[k].uv,expected)>=2e-5:errors.append("corner_uv")
+                    evidence=dict(variant=name,fixture=label,status="REJECTED" if errors else "MATCH",
+                                  violations=sorted(set(errors)),vertices=len(verts),faces=len(faces),
+                                  max_nearest_error=max((min(math.dist(v,w) for w in target) for v in verts),default=None),
+                                  changed_originals=[v for v in original if v not in verts])
+                    if errors:evidence["actual_vertices"]=verts
+                    rows.append(evidence)
+                    print("ZB_AXIS_FRAME_TRIAL "+json.dumps(evidence,allow_nan=False),flush=True)
+                finally:ev.to_mesh_clear()
+            finally:obj.modifiers.remove(mod)
+    assert len(rows)==4*len(specs)
+    # A successfully collected experiment does not certify any candidate.
+    return dict(scope="DIAGNOSTIC_ONLY",trials=len(rows),matches={name:sum(r["variant"]==name and r["status"]=="MATCH" for r in rows)
+        for name in ("direct_circle","local_circle","direct_right_triangle","local_right_triangle")},fixtures=len(specs))
+
+
 def size_modes():
     """Test native size decode by emitting the two scalar outputs as one point."""
     stage=z.build_size(bpy)
@@ -989,7 +1097,7 @@ def straight_margins():
 
 
 for case,fn in [("G01_public_build",public_build),("G02_selective",selective),("G03_axis_mirror",prepare),
-                ("G04_five_point_seed",five_point_seed),("G01_size_modes",size_modes),("G04_G05_guide_pair",guides),("G04_scope_guard",guide_scope),("G08_single_plane_cut",single_plane_cut),("G04_profile_field",profile_field),("G04_chord_field",chord_field),("G04_PCR",pcr_fixture),("G04_general_guide",general_guides),("G04_G05_unified_guide",unified_guides),("G06_automatic_mapping",automatic_mapping),("G06_straight_margins",straight_margins),("G08_axis_repeat",repeated_axis_cuts)]:
+                ("G04_five_point_seed",five_point_seed),("G01_size_modes",size_modes),("G04_G05_guide_pair",guides),("G04_scope_guard",guide_scope),("G08_single_plane_cut",single_plane_cut),("G04_profile_field",profile_field),("G04_chord_field",chord_field),("G04_PCR",pcr_fixture),("G04_general_guide",general_guides),("G04_G05_unified_guide",unified_guides),("G06_automatic_mapping",automatic_mapping),("G06_straight_margins",straight_margins),("G08_axis_repeat",repeated_axis_cuts),("G08_axis_frame_experiment",axis_frame_experiment)]:
     run(case,fn)
 report=dict(schema=1,suite="ZB_GENERATOR_CHECKPOINT_07",version=list(bpy.app.version),
             build_hash=bpy.app.build_hash.decode() if isinstance(bpy.app.build_hash,bytes) else bpy.app.build_hash,

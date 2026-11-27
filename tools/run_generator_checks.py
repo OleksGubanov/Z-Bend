@@ -7,7 +7,7 @@ from pathlib import Path
 from run_blender_checks import version_from_output
 
 ROOT=Path(__file__).resolve().parents[1]
-CASES={"G01_public_build","G02_selective","G03_axis_mirror","G04_five_point_seed","G08_single_plane_cut","G01_size_modes","G04_G05_guide_pair","G04_scope_guard","G04_profile_field","G04_chord_field","G04_PCR","G04_general_guide","G04_G05_unified_guide","G06_automatic_mapping","G06_straight_margins","G08_axis_repeat"}
+CASES={"G01_public_build","G02_selective","G03_axis_mirror","G04_five_point_seed","G08_single_plane_cut","G01_size_modes","G04_G05_guide_pair","G04_scope_guard","G04_profile_field","G04_chord_field","G04_PCR","G04_general_guide","G04_G05_unified_guide","G06_automatic_mapping","G06_straight_margins","G08_axis_repeat","G08_axis_frame_experiment"}
 
 
 def main():
@@ -30,7 +30,7 @@ def main():
         (out/"generator.log").write_text(r.stdout,encoding="utf-8")
         # Echo per-fixture reports in Actions job log: no artifact download required for first triage.
         for line in r.stdout.splitlines():
-            if line.startswith(("ZB_GENERATOR_CASE ","ZB_GENERAL_TRIAL ","ZB_UNIFIED_TRIAL ","ZB_MAPPING_TRIAL ","ZB_MARGIN_TRIAL ","ZB_AXIS_REPEAT_FAILURE ")):print(line,flush=True)
+            if line.startswith(("ZB_GENERATOR_CASE ","ZB_GENERAL_TRIAL ","ZB_UNIFIED_TRIAL ","ZB_MAPPING_TRIAL ","ZB_MARGIN_TRIAL ","ZB_AXIS_REPEAT_FAILURE ","ZB_AXIS_FRAME_TRIAL ")):print(line,flush=True)
         prefix="ZB_GENERATOR_REPORT "
         reports=[line[len(prefix):] for line in r.stdout.splitlines() if line.startswith(prefix)]
         if len(reports)!=1:raise ValueError(f"expected one generator report, received {len(reports)}; exit={r.returncode}")

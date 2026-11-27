@@ -1622,14 +1622,24 @@ def store_face(g,key,geom,name,value):
     return g.output(g.wire(n,Geometry=geom,Name=name,Value=value))
 
 
-def build_axis_cut(bpy):
+def build_axis_cut(bpy, *, diagnostic_local_x=False, diagnostic_right_triangle=False):
     """D08 primitive: ONE original island, ONE plane X=cut; not full Slicer.
     No rotation: coordinate permutation makes cutter X exactly equal to CutX.
     Caller must supply island isolation and a validated cut plan.
+    Diagnostic switches are private, test-only, never selected by generate().
+    They are separate numerical experiments, not an automatic recovery path.
     """
     g,i,o=stage(bpy,"D08 Single Island X Cut",(("geo","Island","GEO"),("x","Cut X","DIST")),(("cut","Cut mesh","GEO"),))
     mark="Z_Bend_CutterOrigin"
-    source=store_face(g,"Mark source faces",i["geo"],mark,1)
+    working=i["geo"]
+    cut_x=i["x"]
+    if diagnostic_local_x:
+        p=g.output(g.node("Experimental source position","GeometryNodeInputPosition"),"Position")
+        px,py,pz=g.xyz("Experimental source coordinates",p)
+        local=g.combine("Cut-relative X",g.math("Subtract cut origin","SUBTRACT",px,cut_x),py,pz)
+        working=g.set_position("Experimental cut-relative source",working,local)
+        cut_x=0.
+    source=store_face(g,"Mark source faces",working,mark,1)
     b=g.node("Island bounds","GeometryNodeBoundBox");g.wire(b,Geometry=source)
     _,y0,z0=g.xyz("Lower bound",g.output(b,"Min"));_,y1,z1=g.xyz("Upper bound",g.output(b,"Max"))
     sy=g.math("Y span","SUBTRACT",y1,y0);sz=g.math("Z span","SUBTRACT",z1,z0)
@@ -1642,7 +1652,22 @@ def build_axis_cut(bpy):
     g.wire(circ,Vertices=3,Radius=radius)
     p=g.output(g.node("Circle local position","GeometryNodeInputPosition"),"Position")
     u,v,_=g.xyz("Circle XY",p)
-    xyz=g.combine("Exact X plane",i["x"],g.math("Center cutter Y","ADD",u,cy),g.math("Center cutter Z","ADD",v,cz))
+    if diagnostic_right_triangle:
+        # Retain Mesh Circle(3) NGON topology. Place its vertices at a right
+        # triangle enclosing the entire padded transverse bounding rectangle.
+        # In local normalized rectangle coordinates the hypotenuse is u+v=2.
+        idx=g.output(g.node("Experimental triangle index","GeometryNodeInputIndex"),"Index")
+        lo_y=g.math("Padded lower Y","SUBTRACT",y0,pad)
+        lo_z=g.math("Padded lower Z","SUBTRACT",z0,pad)
+        def far(key,lo,span):
+            twice_pad=g.math(key+" double pad","MULTIPLY",pad,2.)
+            return g.math(key+" far endpoint","ADD",lo,g.math(key+" double padded span","MULTIPLY",
+                g.math(key+" padded span","ADD",span,twice_pad),2.))
+        Y=g.switch("Experimental triangle Y","FLOAT",g.compare("Triangle second point","EQUAL",idx,1,"INT"),lo_y,far("Y",lo_y,sy))
+        Z=g.switch("Experimental triangle Z","FLOAT",g.compare("Triangle third point","EQUAL",idx,2,"INT"),lo_z,far("Z",lo_z,sz))
+        xyz=g.combine("Exact right triangle X plane",cut_x,Y,Z)
+    else:
+        xyz=g.combine("Exact X plane",cut_x,g.math("Center cutter Y","ADD",u,cy),g.math("Center cutter Z","ADD",v,cz))
     cutter=store_face(g,"Mark cutter faces",g.set_position("Place triangle",g.output(circ,"Mesh"),xyz),mark,2)
     result=[]
     for op in ("DIFFERENCE","INTERSECT"):
@@ -1659,14 +1684,20 @@ def build_axis_cut(bpy):
     j=g.join("Join both FLOAT partitions",*result)
     pos=g.output(g.node("Cut mesh position","GeometryNodeInputPosition"),"Position")
     x,_,_=g.xyz("Cut mesh X",pos)
-    dist=g.math("Distance to current plane","ABSOLUTE",g.math("X minus CutX","SUBTRACT",x,i["x"]))
+    dist=g.math("Distance to current plane","ABSOLUTE",g.math("X minus CutX","SUBTRACT",x,cut_x))
     on=g.compare("Only current plane","LESS_EQUAL",dist,EPS_MERGE)
     merge=g.node("R26 Plane Local Merge","GeometryNodeMergeByDistance")
     # Verified via Blender 5.3.0 CI run 45887974728: Mode is a MENU INPUT.
     # Do not use node.mode and do not change the solver or EPS.
     g.wire(merge,Geometry=j,Selection=on,Distance=EPS_MERGE)
     set_menu(merge,"Mode","ALL","All")
-    g.put(g.ins(o,"cut"),g.output(merge))
+    out=g.output(merge)
+    if diagnostic_local_x:
+        p=g.output(g.node("Experimental output position","GeometryNodeInputPosition"),"Position")
+        px,py,pz=g.xyz("Experimental output coordinates",p)
+        restored=g.combine("Restore original coordinate frame",g.math("Add cut origin","ADD",px,i["x"]),py,pz)
+        out=g.set_position("Experimental restore source X",out,restored)
+    g.put(g.ins(o,"cut"),out)
     return g
 
 
