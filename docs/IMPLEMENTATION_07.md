@@ -40,3 +40,18 @@ The product graph remains disabled, and the full native gate remains strict.
 
 Host-only 18/18 tests and Python syntax passed; native 5.3 CI pending. No
 production candidate selected until evidence and downstream acceptance warrant it.
+
+### Verified result — 27.11.2026
+
+[Run 45987323363](https://github.com/OleksGubanov/Z-Bend/actions/runs/45987323363), tested source [55ec550](https://github.com/OleksGubanov/Z-Bend/commit/55ec5505cf24a55556a7511e92e5be67d172ea1c), actual Blender **5.3.0 build 02f0899d78e3**. Downloaded native artifact, independently verified source and fixture SHA-256 against tested files. Host 18/18; original checkpoint 15/16 PASS; diagnostic collection completed (28/28 trials, 14 MATCH and 14 REJECTED). No candidate passed all seven fixtures:
+
+| Variant | MATCH | REJECTED |
+|---|---:|---:|
+| Direct X, original circle envelope | 5/7 | 2/7 |
+| Cut-relative X, circular envelope | 2/7 | 5/7 |
+| Direct X, padded right triangle | 5/7 | 2/7 |
+| Cut-relative X, padded right triangle | 2/7 | 5/7 |
+
+Both 100 BU multi-cut failures remain for all variants. Direct right-triangle geometry changes the sign/magnitude of plane error but still exceeds EPS (3.814697265625e-6). In cut-relative large-three the final seam is exactly X=0 but **still duplicated**: final coordinate agreement does not prove the R26 weld took place inside that iteration. Both local-X candidates modify authored off-plane positions, including 0.0001230000052601099 → 0.0001220703125; asymmetric fixture −0.0003699999942909926 → −0.0003662109375. The latter delta is 3.7890567909926176e-6. Translation and alternate triangle are therefore rejected as general solutions; do not select or silently cascade them. No change in default graph, EPS, native UV transfer, parameter semantics or Result routing.
+
+Archived [generator report](diagnostics/results/generator_5_3_0_55ec550.json), [generator gate](diagnostics/results/generator_gate_55ec550.json), [all 28 measured trials](diagnostics/results/axis_frame_trials_55ec550.json), [full native gate](diagnostics/results/native_gate_55ec550.json). Full native gate FAIL (three rotated large-scale Boolean failures, incomplete P01/P04/P06); manual_qa_ready=false. Next: preserve R26, isolate native interpolation with ordered cut scheduling and independent pre/post-cut fixture evidence if useful; no projection, alternate solver, or tolerance change without owner review. Advance independent D07 plan/remaining D06 contracts while M07 remains blocked. No release or main merge.
