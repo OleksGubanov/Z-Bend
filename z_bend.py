@@ -12,7 +12,7 @@ from math import pi
 import json
 import time
 
-CHECKPOINT = "G3-16"
+CHECKPOINT = "G3-17"
 EPS_MERGE = 1e-6
 EPS_GUIDE = 1e-5
 MIN_ZERO_SPAN = 1e-4
@@ -1956,7 +1956,7 @@ def build_fit_snap_manual(bpy,auto,selector,manual):
     return g
 
 
-def build_exterior_snap_manual(bpy,auto,selector,manual,field):
+def build_exterior_snap_manual(bpy,auto,selector,manual,field, *, extended=False):
     """Original/Custom with source Origin outside or at a source endpoint.
 
     Exterior unit tails force a unique q independent of any Manual allocation,
@@ -1971,14 +1971,15 @@ def build_exterior_snap_manual(bpy,auto,selector,manual,field):
         ("custom","Custom length","DIST"),("alignment","Alignment","INT"),("offset","Placement offset","DIST"),
         ("f0","Freeze Start request","DIST"),("f1","Freeze End request","DIST"),("snap","Snap Freeze","BOOL"),
         ("rule","Snap rule","INT"),("manual","Manual Mapping","BOOL"),("width","Bend Width percent","FLOAT"),("bias","Allocation Bias","FLOAT"))
-    g,i,o=stage(bpy,"D06 Exterior Origin joint Snap Freeze Manual candidate",fields,
-        (("knots","Paired mapping knots","GEO"),("stations","Mapped immutable guide","GEO"),
+    outputs=(("knots","Paired mapping knots","GEO"),("stations","Mapped immutable guide","GEO"),
          ("valid","Defined exterior snapped solution","BOOL"),("supported","Exterior active Snap scope","BOOL"),
          ("found","Ranked pair found","BOOL"),("q","Occupied start","FLOAT"),("r","Occupied end","FLOAT"),("anchor","Requested Origin image","FLOAT"),
          ("f0_out","Selected Freeze Start","FLOAT"),("f1_out","Selected Freeze End","FLOAT"),
          ("u","Selected Start station or inactive endpoint","FLOAT"),("v","Selected End station or inactive endpoint","FLOAT"),
          ("violations","Direction violations","INT"),("sym_grid","Exact reflected grid","BOOL"),
-         ("represented","Protected knots represented","BOOL"),("width_ok","Preserved allocation represented","BOOL")))
+         ("represented","Protected knots represented","BOOL"),("width_ok","Preserved allocation represented","BOOL"))
+    if extended:outputs+=(("unsnapped","Proven no station: unsnapped","BOOL"),("neutral_interior","Neutral Original interior scope","BOOL"))
+    g,i,o=stage(bpy,"D06 Fixed placement joint Snap extended" if extended else "D06 Exterior Origin joint Snap Freeze Manual candidate",fields,outputs)
     a,b,L=i["a"],i["b"],i["length"]
     add=lambda k,x,y:g.math(k,"ADD",x,y)
     sub=lambda k,x,y:g.math(k,"SUBTRACT",x,y)
@@ -1991,7 +1992,14 @@ def build_exterior_snap_manual(bpy,auto,selector,manual,field):
     outside=or_("Origin at or outside source interval",g.compare("Origin before start","GREATER_EQUAL",a,0.),g.compare("Origin after end","LESS_EQUAL",b,0.))
     rule_ok=and_all(g,"Recognized rule",g.compare("Rule minimum","GREATER_EQUAL",i["rule"],0,"INT"),
              g.compare("Rule maximum","LESS_EQUAL",i["rule"],2,"INT"))
-    supported=and_all(g,"Scoped exterior snapped request",or_("Non Fit length",orig,custom),outside,
+    neutral_interior=False
+    fixed_scope=outside
+    if extended:
+        neutral=or_("Manual disabled or neutral parameters",g.boolean("Manual disabled","NOT",i["manual"]),
+            and_all(g,"Both Manual parameters neutral",eq("Width zero",i["width"],0.),eq("Bias zero",i["bias"],0.)))
+        neutral_interior=and_all(g,"Neutral Original within source",orig,neutral,g.boolean("Origin interior","NOT",outside))
+        fixed_scope=or_("Unique q fixed cases",outside,neutral_interior)
+    supported=and_all(g,"Scoped exterior snapped request",or_("Non Fit length",orig,custom),fixed_scope,
         i["snap"],or_("Any active request",act0,act1),rule_ok)
     pre=g.call("Preliminary unsnapped automatic placement",auto,guide=i["guide"],guide_valid=i["guide_valid"],length=L,
         selected=i["selected"],a=a,b=b,mode=i["mode"],custom=i["custom"],alignment=i["alignment"],offset=i["offset"],
@@ -2007,6 +2015,18 @@ def build_exterior_snap_manual(bpy,auto,selector,manual,field):
         m0=pre["f0_out"],m1=pre["f1_out"],active0=act0,active1=act1,rule=i["rule"],
         source_span=span,target_span=T,shoulder0=A,shoulder1=sub("Actual End shoulder",L,B))
     f0,f1=choice["m0_out"],choice["m1_out"];U,V=choice["u"],choice["v"]
+    fallback=False
+    if extended:
+        # If the entire occupied interval is strictly separated from the
+        # closed guide domain, no actual station can lie in either snapped
+        # protected interval. This is a proof independent of rank/tolerance.
+        disjoint=or_("Entire occupied interval outside guide",g.compare("Before guide start","LESS_THAN",r,0.),
+            g.compare("After guide end","GREATER_THAN",q,L))
+        fallback=and_all(g,"Proved-empty snapped domain",supported,pre["valid"],disjoint,g.boolean("No ranked pair","NOT",choice["found"]))
+        f0=g.switch("Diagnostic fallback Start","FLOAT",fallback,f0,pre["f0_out"])
+        f1=g.switch("Diagnostic fallback End","FLOAT",fallback,f1,pre["f1_out"])
+        U=g.switch("Diagnostic fallback boundary Start","FLOAT",fallback,U,add("Unsnapped Start boundary",q,f0))
+        V=g.switch("Diagnostic fallback boundary End","FLOAT",fallback,V,sub("Unsnapped End boundary",r,f1))
     x0=add("Protected source start",a,f0);x1=sub("Protected source end",b,f1)
     u=add("Reconstructed target start",q,f0);v=sub("Reconstructed target end",r,f1)
     free=sub("Actual free source span",x1,x0);target=sub("Actual free target span",V,U)
@@ -2018,12 +2038,37 @@ def build_exterior_snap_manual(bpy,auto,selector,manual,field):
         eq("Start source length",sub("Actual protected Start source length",x0,a),f0),
         eq("End source length",sub("Actual protected End source length",b,x1),f1),
         positive("Positive free source",free),positive("Positive free target",target),reserve)
-    valid=and_all(g,"Verified exterior pair prerequisites",supported,pre["valid"],choice["found"],rep)
+    has_pair=choice["found"]
+    if extended:
+        # Neutral Original is a real translation. Require the represented q
+        # obtained by preliminary Auto to match the exact forced placement.
+        q_ok=or_("Exterior or forced neutral shift",g.boolean("Not neutral interior","NOT",neutral_interior),
+            eq("Forced Original q",q,add("Anchor plus source start",H,a)))
+        rep=and_all(g,"Extended fixed placement representation",rep,q_ok,
+            eq("Actual protected target Start",sub("Target Start span",U,q),f0),
+            eq("Actual protected target End",sub("Target End span",r,V),f1),
+            or_("Identity or actual target reserve",g.boolean("No protected extent","NOT",changed),
+                g.compare("Retained target reserve","GREATER_EQUAL",target,RESERVE)))
+        has_pair=or_("Actual Snap or proven empty domain fallback",choice["found"],fallback)
+    valid=and_all(g,"Verified exterior pair prerequisites",supported,pre["valid"],has_pair,rep)
     rmap=g.call("Selected exterior Manual allocation",manual,guide=i["guide"],auto_valid=valid,a=a,b=b,q=q,r=r,
         f0=f0,f1=f1,fit=False,anchor=H,width=g.switch("Effective Manual Width","FLOAT",i["manual"],0.,i["width"]),
         bias=g.switch("Effective Manual Bias","FLOAT",i["manual"],0.,i["bias"]))
-    for k,v in (("knots",rmap["knots"]),("stations",rmap["stations"]),("valid",rmap["valid"]),("supported",supported),("found",choice["found"]),
-        ("q",q),("r",r),("anchor",H),("f0_out",f0),("f1_out",f1),("u",U),("v",V),("violations",choice["violations"]),
+    final_valid=rmap["valid"]
+    knots,stations=rmap["knots"],rmap["stations"]
+    vio=choice["violations"]
+    if extended:
+        kx=read_point(g,"Final knot X",MAP_X,"FLOAT");ks=read_point(g,"Final knot S",MAP_S,"FLOAT")
+        shift_ok=eq("Translation for every row",ks,add("Source knot plus Anchor",kx,H))
+        mismatch=point_stat(g,"Any nontranslation row",knots,g.switch("Translation mismatch","FLOAT",shift_ok,1.,0.))
+        final_valid=and_all(g,"Verified final fixed placement",final_valid,or_("No neutral translation check needed",
+            g.boolean("Not neutral inside","NOT",neutral_interior),eq("All knots translate exactly",mismatch,0.)))
+        knots=empty_when(g,"Final verified knots",final_valid,knots)
+        stations=empty_when(g,"Final verified mapped stations",final_valid,stations)
+        vio=g.switch("No snapped direction count on fallback","INT",fallback,vio,0)
+        g.put(g.ins(o,"unsnapped"),fallback);g.put(g.ins(o,"neutral_interior"),neutral_interior)
+    for k,v in (("knots",knots),("stations",stations),("valid",final_valid),("supported",supported),("found",choice["found"]),
+        ("q",q),("r",r),("anchor",H),("f0_out",f0),("f1_out",f1),("u",U),("v",V),("violations",vio),
         ("sym_grid",choice["symmetric_grid"]),("represented",rep),("width_ok",rmap["width_ok"])):
         g.put(g.ins(o,k),v)
     return g
@@ -2560,7 +2605,7 @@ def generate(obj=None):
                   snap=values["snap_freeze"],rule=values["snap_rule"],manual=values["manual"],width=values["width"],bias=values["bias"])
 
         exterior_rank=build_snap_straights(bpy,freeze_fit=True,exterior=True);groups.append(exterior_rank)
-        exterior_joint=build_exterior_snap_manual(bpy,auto,exterior_rank,manual_fixed,paired_field);groups.append(exterior_joint)
+        exterior_joint=build_exterior_snap_manual(bpy,auto,exterior_rank,manual_fixed,paired_field,extended=True);groups.append(exterior_joint)
         exterior_solution=root.call("D06 Exterior joint Snap - NOT ROUTED TO RESULT",exterior_joint,
             guide=after["bent"],guide_valid=after["valid"],length=after["length"],selected=split["has_faces"],
             a=ax,b=bx,mode=values["length_mode"],custom=values["custom_length"],alignment=values["alignment"],offset=values["placement"],
