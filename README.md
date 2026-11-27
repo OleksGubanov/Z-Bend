@@ -116,5 +116,9 @@ Initial run [45902619139](https://github.com/OleksGubanov/Z-Bend/actions/runs/45
 
 
 
-## G3-23 — next candidate (27.11.2026)
-[Planar quad common diagonal feasibility](docs/IMPLEMENTATION_23.md): experimental actual planar/convex/concave masks and central invariance; no new tolerance or quality metric. Native evidence pending.
+## G3-23 — confirmed checkpoint (27.11.2026)
+[Planar quad common diagonal feasibility](docs/IMPLEMENTATION_23.md): actual Blender 5.3.0 36/37 generator categories; 14/14 diagonal masks and 38/38 extended cycle FACE outcomes, 18/18 host. Diagnostic planar/convex/concave masks and central invariance; no new tolerance or quality metric. Product gate remains blocked.
+
+
+## G3-24 — next candidate (27.11.2026)
+[Forced native Symmetric quad candidate](docs/IMPLEMENTATION_24.md): actual joint cycle and diagonal validity -> native emission for unique feasible diagonals, explicit guards for choices outside scope. Native evidence pending. No Result routing.

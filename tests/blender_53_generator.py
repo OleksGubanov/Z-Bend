@@ -3152,10 +3152,93 @@ def quad_diagonal_witness():
     return dict(native_cases=len(F),valid_planar_quads=sum(bool(x) for x in expected),nonplanar_or_degenerate_not_classified=True,quality_policy_selected=False)
 
 
+def forced_quad_symmetry():
+    """Actual selected geometry, no authored diagonal class or face match IDs."""
+    pair=z.build_quad_cycle_witness(bpy);feas=z.build_quad_diagonal_witness(bpy);emit=z.build_triangulation(bpy)
+    for stage_ in (pair,feas,emit):stage_.finish()
+    child=z.build_forced_quad_symmetry(bpy,pair,feas,emit);child.finish()
+    trials=[("mirrored concave pair",("concave",),True,True),
+        ("central unique invariant",("central",),True,True),
+        ("pair center and existing triangle",("concave","central","triangle"),True,True),
+        ("triangle only",("triangle",),True,True),
+        ("unresolved two choices",("convex",),True,False),
+        ("central swap",("central_swap",),True,False),
+        ("unmatched concave",("unmatched",),True,False),
+        ("nonplanar pair",("warped",),True,False),
+        ("ngon not yet implemented",("ngon",),True,False),
+        ("invalid upstream",("concave",),False,False),
+        ("no partial output",("concave","convex"),True,False)]
+    def edge(a,b):return tuple(sorted((tuple(a),tuple(b))))
+    def R(p):return (-p[0],p[1],p[2])
+    fail=[]
+    for j,(name,shapes,valid,want) in enumerate(trials):
+        V=[];F=[];expected=[]
+        def append(pts,order,diag=None):
+            offset=len(V);V.extend(pts);F.append(tuple(offset+k for k in order))
+            expected.append(edge(pts[diag[0]],pts[diag[1]]) if diag else None)
+        for k,shape in enumerate(shapes):
+            h=3*k
+            if shape in ("concave","unmatched"):
+                pts=[(2,0,h),(4,0,h),(2.5,.5,h),(2,2,h)]
+                append(pts,(2,3,0,1),(0,2))
+                if shape=="concave":append(list(map(R,pts)),(1,0,3,2),(0,2))
+            elif shape=="central":
+                append([(0,0,h),(2,2,h),(0,1,h),(-2,2,h)],(1,2,3,0),(0,2))
+            elif shape=="triangle":append([(5,0,h),(6,0,h),(5,1,h)],(0,1,2))
+            elif shape in ("convex","warped"):
+                pts=[(2,0,h),(4,0,h),(4,2,h+(.25 if shape=="warped" else 0)),(2,2,h)]
+                append(pts,(0,1,2,3));append(list(map(R,pts)),(0,3,2,1))
+            elif shape=="central_swap":append([(-2,0,h),(2,0,h),(2,2,h),(-2,2,h)],(0,1,2,3))
+            elif shape=="ngon":append([(1,0,h),(3,0,h),(4,1,h),(2,3,h),(1,1,h)],(0,1,2,3,4))
+        obj=mesh("Forced true symmetry "+name,V,F);m=obj.data
+        marker=m.attributes.new("ZB_TestParent","INT","FACE");refs=m.attributes.new(z.TRI_SOURCE,"FLOAT_VECTOR","CORNER");uv=m.uv_layers.new(name="Island UV")
+        for f in m.polygons:
+            marker.data[f.index].value=f.index+1
+            mat=bpy.data.materials.new("Forced D11 "+str(j)+" "+str(f.index));m.materials.append(mat);f.material_index=f.index
+            for k in f.loop_indices:
+                x,y,zz=m.vertices[m.loops[k].vertex_index].co;uv.data[k].uv=(x+f.index*.5,y-f.index*.25)
+                # Independently authored pre-deform lineage with different Y.
+                refs.data[k].vector=(x,2*y+.125,zz)
+        out=evaluated_layers(obj,child,"mesh",valid_in=valid,source_sum=0.,origin=(0,0,0),normal=(1,0,0),match_tol=0.,plane_tol=0.)
+        row=dict(trial=j,name=name,expected_result=want,vertices=len(out["verts"]),faces=len(out["faces"]))
+        try:
+            if not want:assert not out["verts"] and not out["faces"],out
+            else:
+                assert Counter(out["verts"])==Counter(tuple(v.co) for v in m.vertices)
+                assert len(out["faces"])==sum(len(f)-2 for f in F) and all(len(f)==3 for f in out["faces"])
+                assert out["source_ref"] is not None
+                orig_edges={edge(*(m.vertices[k].co for k in e.vertices)) for e in m.edges}
+                result_edges={edge(*(out["verts"][k] for k in e)) for e in out["edges"]}
+                assert result_edges-orig_edges=={d for d in expected if d is not None} and orig_edges<=result_edges,(expected,result_edges-orig_edges)
+                grouped={}
+                for f,id_,us,mat,ref in zip(out["faces"],out["parent"],out["uv"],out["materials"],out["source_ref"]):
+                    grouped.setdefault(id_,[]).append(f)
+                    assert mat==m.materials[id_-1].name
+                    for k,u,r in zip(f,us,ref):
+                        x,y,zz=out["verts"][k]
+                        assert math.dist(u,(x+(id_-1)*.5,y-(id_-1)*.25))<1e-6 and math.dist(r,(x,2*y+.125,zz))<1e-6
+                assert set(grouped)==set(range(1,len(F)+1))
+                for id_,faces in grouped.items():
+                    assert len(faces)==len(F[id_-1])-2
+                    edges=Counter(edge(out["verts"][k],out["verts"][f[(q+1)%len(f)]]) for f in faces for q,k in enumerate(f))
+                    assert {d for d,count in edges.items() if count==2}==({expected[id_-1]} if expected[id_-1] else set())
+                    def signed(points):
+                        return .5*sum(p[0]*q[1]-q[0]*p[1] for p,q in zip(points,points[1:]+points[:1]))
+                    before=signed([tuple(m.vertices[k].co) for k in m.polygons[id_-1].vertices])
+                    after=[signed([out["verts"][k] for k in f]) for f in faces]
+                    assert all(x*before>0 for x in after) and abs(sum(after)-before)<1e-6,(id_,before,after)
+            row["status"]="PASS"
+        except (AssertionError,KeyError,IndexError,ValueError) as exc:
+            row.update(status="FAIL",reason=str(exc)[:3000],trace=traceback.format_exc(limit=4));fail.append(row)
+        print("ZB_FORCED_SYMMETRY_TRIAL "+json.dumps(row,allow_nan=False),flush=True)
+    assert not fail,[(r["name"],r["reason"]) for r in fail]
+    return dict(native_cases=len(trials),actual_symmetric_emissions=3,existing_triangle_only=1,expected_scope_blocks=7)
+
+
 for case,fn in [("G01_public_build",public_build),("G02_selective",selective),("G03_axis_mirror",prepare),
-                ("G04_five_point_seed",five_point_seed),("G01_size_modes",size_modes),("G04_G05_guide_pair",guides),("G04_scope_guard",guide_scope),("G08_single_plane_cut",single_plane_cut),("G04_profile_field",profile_field),("G04_chord_field",chord_field),("G04_PCR",pcr_fixture),("G04_general_guide",general_guides),("G04_G05_unified_guide",unified_guides),("G06_automatic_mapping",automatic_mapping),("G06_straight_margins",straight_margins),("G08_axis_repeat",repeated_axis_cuts),("G08_axis_frame_experiment",axis_frame_experiment),("G09_deformed_meshes",deformed_meshes),("G07_cut_plan_contract",cut_plan_contract),("G07_G08_G09_pipeline",cut_plan_pipeline),("G08_G12_island_pipeline",island_pipeline),("G06_manual_fixed",manual_fixed),("G06_G09_manual_pipeline",manual_cut_pipeline),("G06_snap_straights",snapped_margins),("G06_fit_snap_manual",fit_snap_manual),("G06_G09_fit_snap_pipeline",fit_snap_cut_pipeline),("G06_G09_exterior_snap",exterior_snap_manual),("G06_G09_fixed_snap_extended",fixed_snap_extended),("G06_G09_exact_request_witness",exact_request_witness),("G07_follow_cut_union",follow_union_contract),("G07_G09_follow_profile",follow_profile_pipeline),("G08_planar_triangle",planar_triangle_cut),("G10_planar_support",planar_support_pipeline),("G11_native_emitter",native_triangle_emitter),("G11_source_lineage",triangle_source_lineage),("G11_quad_cycle_witness",quad_cycle_witness),("G11_quad_diagonal_witness",quad_diagonal_witness)]:
+                ("G04_five_point_seed",five_point_seed),("G01_size_modes",size_modes),("G04_G05_guide_pair",guides),("G04_scope_guard",guide_scope),("G08_single_plane_cut",single_plane_cut),("G04_profile_field",profile_field),("G04_chord_field",chord_field),("G04_PCR",pcr_fixture),("G04_general_guide",general_guides),("G04_G05_unified_guide",unified_guides),("G06_automatic_mapping",automatic_mapping),("G06_straight_margins",straight_margins),("G08_axis_repeat",repeated_axis_cuts),("G08_axis_frame_experiment",axis_frame_experiment),("G09_deformed_meshes",deformed_meshes),("G07_cut_plan_contract",cut_plan_contract),("G07_G08_G09_pipeline",cut_plan_pipeline),("G08_G12_island_pipeline",island_pipeline),("G06_manual_fixed",manual_fixed),("G06_G09_manual_pipeline",manual_cut_pipeline),("G06_snap_straights",snapped_margins),("G06_fit_snap_manual",fit_snap_manual),("G06_G09_fit_snap_pipeline",fit_snap_cut_pipeline),("G06_G09_exterior_snap",exterior_snap_manual),("G06_G09_fixed_snap_extended",fixed_snap_extended),("G06_G09_exact_request_witness",exact_request_witness),("G07_follow_cut_union",follow_union_contract),("G07_G09_follow_profile",follow_profile_pipeline),("G08_planar_triangle",planar_triangle_cut),("G10_planar_support",planar_support_pipeline),("G11_native_emitter",native_triangle_emitter),("G11_source_lineage",triangle_source_lineage),("G11_quad_cycle_witness",quad_cycle_witness),("G11_quad_diagonal_witness",quad_diagonal_witness),("G11_forced_quad_symmetry",forced_quad_symmetry)]:
     run(case,fn)
-report=dict(schema=1,suite="ZB_GENERATOR_CHECKPOINT_23",version=list(bpy.app.version),
+report=dict(schema=1,suite="ZB_GENERATOR_CHECKPOINT_24",version=list(bpy.app.version),
             build_hash=bpy.app.build_hash.decode() if isinstance(bpy.app.build_hash,bytes) else bpy.app.build_hash,
             source_sha256=sha256((ROOT/"z_bend.py").read_bytes()).hexdigest(),
             fixtures_sha256=sha256(Path(__file__).read_bytes()).hexdigest(),

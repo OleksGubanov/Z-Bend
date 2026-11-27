@@ -1,4 +1,4 @@
-"""Z-Bend — internal generator checkpoint 23, Blender 5.3.x ONLY.
+"""Z-Bend — internal generator checkpoint 24, Blender 5.3.x ONLY.
 
 Creates a new, disabled, visibly incomplete modifier and real GN stage groups.
 D01-D05 are scoped implementation candidates. D08 per-original-island axis cut and D12 Finish are isolated; no incomplete stage is called a Result.
@@ -12,7 +12,7 @@ from math import pi
 import json
 import time
 
-CHECKPOINT = "G3-23"
+CHECKPOINT = "G3-24"
 EPS_MERGE = 1e-6
 EPS_GUIDE = 1e-5
 MIN_ZERO_SPAN = 1e-4
@@ -3076,6 +3076,51 @@ def build_triangulation(bpy):
     return g
 
 
+def build_forced_quad_symmetry(bpy,pairing,feasibility,emitter):
+    """D11 native end-to-end diagnostic Symmetric for forced planar quads.
+
+    Only cases with a unique admissible mirrored diagonal are fully proved
+    here. Existing triangles pass. Two candidates, n-gons, unmatched pairs,
+    nonplanarity and unresolved self-symmetric choices BLOCK this scoped
+    candidate, rather than being falsely called impossible or Beauty.
+    Reflection planes and experimental tolerances explicitly supplied.
+    """
+    g,i,o=stage(bpy,"D11 Forced quad Symmetric witness",
+        (("geo","Post-support selected mesh","GEO"),("valid_in","Trusted upstream","BOOL"),
+         ("source_sum","Source interval a+b","FLOAT"),("origin","Final reflection origin","VECTOR"),
+         ("normal","Final reflection normal","VECTOR"),("match_tol","Experimental match distance","FLOAT"),
+         ("plane_tol","Experimental plane distance","FLOAT")),
+        (("mesh","Native symmetry witness mesh","GEO"),("valid","Complete forced plan valid","BOOL")))
+    witness=g.call("Read actual reciprocal source and final cycles",pairing,geo=i["geo"],source_sum=i["source_sum"],
+        origin=i["origin"],normal=i["normal"],tol=i["match_tol"])
+    F=g.call("Check both actual planar polygons",feasibility,geo=witness["mesh"],tol=i["plane_tol"])
+    geo=F["mesh"]
+    count=g.output(g.node("Actual FACE corner count","GeometryNodeInputMeshFaceNeighbors"),"Vertex Count")
+    ix=g.output(g.node("Current FACE index","GeometryNodeInputIndex"),"Index")
+    mate=read_point(g,"Read unique mirror candidate",TRI_MATCH_FACE,"INT")
+    pair=read_point(g,"Read reciprocal pair witness",TRI_MATCH_RECIPROCAL,"INT")
+    sc=read_point(g,"Read planar geometric scope",TRI_DIAG_SCOPE,"INT")
+    common=read_point(g,"Read actual common diagonal mask",TRI_COMMON_MASK,"INT")
+    invariant=read_point(g,"Read self invariant mask",TRI_SELF_MASK,"INT")
+    same=g.compare("Central self pair","EQUAL",ix,mate,"INT")
+    candidate=g.switch("Use invariant mask only for central face","INT",same,common,invariant)
+    d0=g.compare("Only first diagonal feasible","EQUAL",candidate,1,"INT")
+    d1=g.compare("Only second diagonal feasible","EQUAL",candidate,2,"INT")
+    forced=and_all(g,"Actual reciprocal certified forced quad",g.compare("Quad boundary","EQUAL",count,4,"INT"),
+        pair,sc,g.boolean("Exactly one permitted diagonal","OR",d0,d1))
+    triangle=g.compare("Existing triangle","EQUAL",count,3,"INT")
+    good=g.boolean("Every face in forced scope","OR",triangle,forced)
+    code=g.switch("Unique diagonal code on quad","INT",forced,-1,candidate)
+    code=g.switch("Existing triangles code zero","INT",triangle,code,0)
+    stat=g.node("Validate all FACE classifications","GeometryNodeAttributeStatistic",data_type="FLOAT",domain="FACE")
+    g.wire(stat,Geometry=geo,Attribute=g.switch("Illegal scope bit","FLOAT",good,1.,0.))
+    certified=and_all(g,"Only fully forced symmetric plans",i["valid_in"],g.compare("All actual face classes certified","EQUAL",g.output(stat,"Max"),0.))
+    planned=store_face(g,"Assign actual native diagonal choice",geo,TRI_PLAN,code)
+    result=g.call("Native certified diagonal emission",emitter,geo=planned,valid_in=i["valid_in"],enabled=True,method=1,plan_valid=certified)
+    g.put(g.ins(o,"mesh"),result["mesh"]);g.put(g.ins(o,"valid"),result["valid"])
+    return g
+
+
 def build_finish(bpy):
     """D12 selected result only: canonical J then T^T (R22), winding and R18 cleanup.
     R02 all-False exact bypass; no welding or cleanup of bypass.
@@ -3113,7 +3158,7 @@ def generate(obj=None):
     mod=obj.modifiers.new("Z-Bend [INTERNAL - INCOMPLETE]","NODES")
     mod.show_viewport=False;mod.show_render=False
     try:
-        root=Graph(bpy,"Z-Bend | INTERNAL G3-23","ROOT")
+        root=Graph(bpy,"Z-Bend | INTERNAL G3-24","ROOT")
         groups.append(root);mod.node_group=root.tree
         root.tree.description="INCOMPLETE; not for user testing. Reserved attributes Z_Bend_*. Preview replaces Result (Render/Apply)."
         root.interface("geo","Geometry","GEO")
