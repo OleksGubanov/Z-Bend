@@ -4402,10 +4402,75 @@ def native_graph_builder_name_limit():
     return dict(logical_ids=2,distinct_physical_ids=2,valid_native_links=report["links"])
 
 
+def native_proxy_atlas_lookup():
+    """Every labeled finite triangulation selects an exact unique proxy in GN."""
+    from functools import lru_cache
+    @lru_cache(None)
+    def plans(i,j):
+        if j-i<2:return ((),)
+        return tuple(a+b+((i,k,j),) for k in range(i+1,j) for a in plans(i,k) for b in plans(k,j))
+    def mask(n,T):
+        diagonal=[(a,b) for a in range(n) for b in range(a+2,n) if (a,b)!=(0,n-1)]
+        seen=Counter(tuple(sorted((x,y))) for t in T for x,y in zip(t,t[1:]+t[:1]))
+        return sum(1<<j for j,d in enumerate(diagonal) if seen[d]==2)
+    def orient(a,b,c):return (b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0])
+    def on(a,b,c):return orient(a,b,c)==0 and sum((c[i]-a[i])*(c[i]-b[i]) for i in range(2))<=0
+    def simple(P):
+        if len(set(P))!=len(P):return False
+        n=len(P)
+        for i in range(n):
+            a,b=P[i],P[(i+1)%n]
+            for j in range(i+2,n):
+                if i==0 and j==n-1:continue
+                c,d=P[j],P[(j+1)%n]
+                if (orient(a,b,c)*orient(a,b,d)<0 and orient(c,d,a)*orient(c,d,b)<0) or any(on(*t) for t in ((a,b,c),(a,b,d),(c,d,a),(c,d,b))):return False
+        return True
+    child=z.build_proxy_atlas_witness(bpy);child.finish()
+    fail=[];actual_counts=[]
+    for n in range(5,9):
+        requested=sorted({mask(n,T) for T in plans(0,n-1)})
+        assert len(requested)==len(plans(0,n-1))
+        obj=mesh("Independent proxy atlas evaluation "+str(n),[(0.,0.,0.)])
+        h,i,o=z.stage(bpy,"Actual native batched proxy atlas queries",(("geo","Geometry","GEO"),),(("mesh","Mesh","GEO"),))
+        empty=h.delete("Empty private result table",i["geo"],"POINT","ALL",True)
+        ri,ro,prev=z.repeat_geo(h,"Evaluate all actual plan requests",len(requested),empty)
+        idx=h.output(ri,"Iteration")
+        q=h.xyz("Read independent fixture mask",z.index_vector_table(h,"Independent exhaustive requested masks",idx,[(float(m),0.,0.) for m in requested]))[0]
+        A=h.call("Actual finite atlas lookup",child,n=n,mask=q)
+        ix=h.output(h.node("Actual proxy boundary index","GeometryNodeInputIndex"),"Index")
+        geo=z.store_point(h,"Record actual diagnostic query id",A["proxy"],z.ALT_GRAPH_LABEL,"INT",idx)
+        geo=z.store_point(h,"Record actual ordered proxy point ordinal",geo,z.TRI_BEAUTY_CORNER,"INT",ix)
+        h.wire(ro,Geometry=h.join("Collect complete independent proxy requests",prev,geo));h.put(h.ins(o,"mesh"),h.output(ro,"Geometry"));h.finish()
+        out=evaluate(obj,h,"mesh");row=dict(n=n,requested=len(requested),actual_points=len(out["verts"]))
+        try:
+            records={}
+            for p,j,k in zip(out["verts"],out["attrs"][z.ALT_GRAPH_LABEL],out["attrs"][z.TRI_BEAUTY_CORNER]):
+                assert p[2]==0. and 0<=j<len(requested) and 0<=k<n
+                assert k not in records.setdefault(j,{})
+                records[j][k]=(p[0],p[1])
+            assert len(records)==len(requested) and len(out["verts"])==n*len(requested)
+            for j,m in enumerate(requested):
+                P=[records[j][k] for k in range(n)]
+                assert simple(P),(n,m,P)
+                valid=[T for T in plans(0,n-1) if all(orient(P[a],P[b],P[c])>0 for a,b,c in T)]
+                assert len(valid)==1 and mask(n,valid[0])==m,(n,m,P,valid)
+            actual_counts.append(len(records));row["status"]="PASS"
+        except (AssertionError,KeyError,IndexError,ValueError) as exc:
+            row.update(status="FAIL",reason=str(exc)[:3000],trace=traceback.format_exc(limit=4));fail.append(row)
+        print("ZB_PROXY_ATLAS_TRIAL "+json.dumps(row,allow_nan=False),flush=True)
+    for n,m in ((9,1),(5,0),(5,-1),(8,1048576)):
+        out=evaluate(mesh("Unsupported finite atlas input",[(0.,0.,0.)]),child,"proxy",n=n,mask=m)
+        assert not out["verts"] and not out["faces"],(n,m,out)
+    assert not fail,[(r["n"],r["reason"]) for r in fail]
+    assert actual_counts==[5,14,42,132],actual_counts
+    return dict(native_cases=4,labeled_plans=sum(actual_counts),native_lookup_counts=actual_counts,guard_cases=4,arbitrary_size=False)
+
+
+
 for case,fn in [("G01_public_build",public_build),("G02_selective",selective),("G03_axis_mirror",prepare),
-                ("G04_five_point_seed",five_point_seed),("G01_size_modes",size_modes),("G04_G05_guide_pair",guides),("G04_scope_guard",guide_scope),("G08_single_plane_cut",single_plane_cut),("G04_profile_field",profile_field),("G04_chord_field",chord_field),("G04_PCR",pcr_fixture),("G04_general_guide",general_guides),("G04_G05_unified_guide",unified_guides),("G06_automatic_mapping",automatic_mapping),("G06_straight_margins",straight_margins),("G08_axis_repeat",repeated_axis_cuts),("G08_axis_frame_experiment",axis_frame_experiment),("G09_deformed_meshes",deformed_meshes),("G07_cut_plan_contract",cut_plan_contract),("G07_G08_G09_pipeline",cut_plan_pipeline),("G08_G12_island_pipeline",island_pipeline),("G06_manual_fixed",manual_fixed),("G06_G09_manual_pipeline",manual_cut_pipeline),("G06_snap_straights",snapped_margins),("G06_fit_snap_manual",fit_snap_manual),("G06_G09_fit_snap_pipeline",fit_snap_cut_pipeline),("G06_G09_exterior_snap",exterior_snap_manual),("G06_G09_fixed_snap_extended",fixed_snap_extended),("G06_G09_exact_request_witness",exact_request_witness),("G07_follow_cut_union",follow_union_contract),("G07_G09_follow_profile",follow_profile_pipeline),("G08_planar_triangle",planar_triangle_cut),("G10_planar_support",planar_support_pipeline),("G11_native_emitter",native_triangle_emitter),("G11_source_lineage",triangle_source_lineage),("G11_quad_cycle_witness",quad_cycle_witness),("G11_quad_diagonal_witness",quad_diagonal_witness),("G11_forced_quad_symmetry",forced_quad_symmetry),("G11_native_beauty_witness",native_beauty_witness),("G11_actual_mapped_reflection",actual_mapped_reflection),("G11_native_quad_plan",native_quad_symmetry_plan),("G11_alternate_parity",alternate_parity_witness),("G11_regular_strip",regular_strip_witness),("G11_strip_components",lambda:regular_strip_witness(True)),("G11_strip_graph",lambda:regular_strip_witness(True,True)),("G11_alternate_emission",actual_alternate_emission),("G11_ngon_api_inventory",native_ngon_api_inventory),("G11_general_polygon_cycles",general_polygon_cycle_witness),("G11_ngon_convex_native",native_ngon_convex_compatibility),("G11_ngon_common_feasibility",native_ngon_common_feasibility),("G11_ngon_proxy_emission",native_polygon_proxy_emission),("G01_long_node_ids",native_graph_builder_name_limit)]:
+                ("G04_five_point_seed",five_point_seed),("G01_size_modes",size_modes),("G04_G05_guide_pair",guides),("G04_scope_guard",guide_scope),("G08_single_plane_cut",single_plane_cut),("G04_profile_field",profile_field),("G04_chord_field",chord_field),("G04_PCR",pcr_fixture),("G04_general_guide",general_guides),("G04_G05_unified_guide",unified_guides),("G06_automatic_mapping",automatic_mapping),("G06_straight_margins",straight_margins),("G08_axis_repeat",repeated_axis_cuts),("G08_axis_frame_experiment",axis_frame_experiment),("G09_deformed_meshes",deformed_meshes),("G07_cut_plan_contract",cut_plan_contract),("G07_G08_G09_pipeline",cut_plan_pipeline),("G08_G12_island_pipeline",island_pipeline),("G06_manual_fixed",manual_fixed),("G06_G09_manual_pipeline",manual_cut_pipeline),("G06_snap_straights",snapped_margins),("G06_fit_snap_manual",fit_snap_manual),("G06_G09_fit_snap_pipeline",fit_snap_cut_pipeline),("G06_G09_exterior_snap",exterior_snap_manual),("G06_G09_fixed_snap_extended",fixed_snap_extended),("G06_G09_exact_request_witness",exact_request_witness),("G07_follow_cut_union",follow_union_contract),("G07_G09_follow_profile",follow_profile_pipeline),("G08_planar_triangle",planar_triangle_cut),("G10_planar_support",planar_support_pipeline),("G11_native_emitter",native_triangle_emitter),("G11_source_lineage",triangle_source_lineage),("G11_quad_cycle_witness",quad_cycle_witness),("G11_quad_diagonal_witness",quad_diagonal_witness),("G11_forced_quad_symmetry",forced_quad_symmetry),("G11_native_beauty_witness",native_beauty_witness),("G11_actual_mapped_reflection",actual_mapped_reflection),("G11_native_quad_plan",native_quad_symmetry_plan),("G11_alternate_parity",alternate_parity_witness),("G11_regular_strip",regular_strip_witness),("G11_strip_components",lambda:regular_strip_witness(True)),("G11_strip_graph",lambda:regular_strip_witness(True,True)),("G11_alternate_emission",actual_alternate_emission),("G11_ngon_api_inventory",native_ngon_api_inventory),("G11_general_polygon_cycles",general_polygon_cycle_witness),("G11_ngon_convex_native",native_ngon_convex_compatibility),("G11_ngon_common_feasibility",native_ngon_common_feasibility),("G11_ngon_proxy_emission",native_polygon_proxy_emission),("G01_long_node_ids",native_graph_builder_name_limit),("G11_proxy_atlas_lookup",native_proxy_atlas_lookup)]:
     run(case,fn)
-report=dict(schema=1,suite="ZB_GENERATOR_CHECKPOINT_36",version=list(bpy.app.version),
+report=dict(schema=1,suite="ZB_GENERATOR_CHECKPOINT_37",version=list(bpy.app.version),
             build_hash=bpy.app.build_hash.decode() if isinstance(bpy.app.build_hash,bytes) else bpy.app.build_hash,
             source_sha256=sha256((ROOT/"z_bend.py").read_bytes()).hexdigest(),
             fixtures_sha256=sha256(Path(__file__).read_bytes()).hexdigest(),

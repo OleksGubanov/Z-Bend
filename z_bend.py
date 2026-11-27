@@ -3752,6 +3752,103 @@ def build_ngon_native_witness(bpy, *, ngon_method="BEAUTY"):
     return g
 
 
+# Host-proved uniquely triangulatable diagnostic proxy templates. Each
+# tuple is (n, exact integer CCW proxy points, unique triangles in local
+# cyclic ordinal order). Complete dihedral coverage for 5<=n<=8 only.
+# No runtime Python geometry; constants populate a private GN atlas.
+TRI_PROXY_ATLAS = (
+    (5, ((15, 3), (7, 9), (5, 11), (7, 3), (10, 6)), ((1, 2, 3), (1, 3, 4), (0, 1, 4))),
+    (6, ((10, 4), (8, 4), (3, 9), (2, 1), (15, 4), (7, 13)), ((1, 2, 3), (0, 1, 3), (0, 3, 4), (0, 4, 5))),
+    (6, ((3, 12), (6, 8), (1, 14), (3, 6), (13, 12), (8, 11)), ((1, 2, 3), (1, 3, 4), (1, 4, 5), (0, 1, 5))),
+    (6, ((0, 10), (5, 7), (5, 2), (10, 13), (11, 14), (5, 9)), ((1, 2, 3), (3, 4, 5), (1, 3, 5), (0, 1, 5))),
+    (7, ((15, 1), (13, 14), (3, 5), (6, 7), (10, 8), (7, 3), (2, 4)), ((1, 2, 3), (1, 3, 4), (0, 1, 4), (0, 4, 5), (0, 5, 6))),
+    (7, ((3, 14), (7, 6), (3, 2), (15, 0), (14, 15), (9, 2), (10, 12)), ((3, 4, 5), (2, 3, 5), (1, 2, 5), (1, 5, 6), (0, 1, 6))),
+    (7, ((6, 5), (8, 10), (11, 2), (12, 3), (6, 14), (3, 6), (7, 10)), ((1, 2, 3), (1, 3, 4), (4, 5, 6), (1, 4, 6), (0, 1, 6))),
+    (7, ((9, 10), (12, 0), (13, 6), (14, 10), (0, 12), (7, 10), (1, 3)), ((0, 1, 2), (0, 2, 3), (0, 3, 4), (0, 4, 5), (0, 5, 6))),
+    (8, ((5, 12), (8, 14), (1, 15), (6, 13), (5, 13), (1, 1), (7, 11), (9, 11)), ((1, 2, 3), (0, 1, 3), (0, 3, 4), (0, 4, 5), (0, 5, 6), (0, 6, 7))),
+    (8, ((3, 12), (4, 9), (5, 12), (11, 11), (7, 0), (12, 9), (13, 5), (11, 14)), ((0, 1, 2), (3, 4, 5), (5, 6, 7), (3, 5, 7), (2, 3, 7), (0, 2, 7))),
+    (8, ((15, 1), (13, 9), (11, 8), (12, 12), (2, 15), (2, 3), (4, 8), (8, 11)), ((0, 1, 2), (4, 5, 6), (4, 6, 7), (3, 4, 7), (2, 3, 7), (0, 2, 7))),
+    (8, ((6, 5), (5, 4), (6, 7), (11, 0), (11, 8), (12, 15), (1, 6), (7, 0)), ((2, 3, 4), (2, 4, 5), (2, 5, 6), (1, 2, 6), (1, 6, 7), (0, 1, 7))),
+    (8, ((9, 8), (1, 14), (8, 1), (2, 0), (8, 0), (12, 5), (8, 6), (14, 6)), ((2, 3, 4), (2, 4, 5), (2, 5, 6), (1, 2, 6), (0, 1, 6), (0, 6, 7))),
+    (8, ((5, 5), (1, 14), (0, 0), (9, 7), (14, 9), (8, 8), (15, 12), (9, 15)), ((0, 1, 2), (0, 2, 3), (3, 4, 5), (0, 3, 5), (5, 6, 7), (0, 5, 7))),
+    (8, ((2, 8), (13, 0), (10, 3), (9, 15), (7, 11), (5, 9), (1, 8), (7, 1)), ((0, 1, 2), (2, 3, 4), (2, 4, 5), (0, 2, 5), (0, 5, 6), (0, 6, 7))),
+    (8, ((3, 11), (6, 8), (3, 7), (10, 4), (12, 14), (7, 11), (2, 12), (9, 10)), ((1, 2, 3), (5, 6, 7), (4, 5, 7), (3, 4, 7), (1, 3, 7), (0, 1, 7))),
+    (8, ((3, 0), (10, 3), (2, 14), (10, 13), (0, 15), (3, 12), (4, 1), (2, 5)), ((2, 3, 4), (2, 4, 5), (1, 2, 5), (1, 5, 6), (0, 1, 6), (0, 6, 7))),
+    (8, ((13, 14), (13, 6), (11, 11), (9, 6), (2, 15), (7, 3), (1, 0), (14, 6)), ((1, 2, 3), (3, 4, 5), (1, 3, 5), (5, 6, 7), (1, 5, 7), (0, 1, 7))),
+    (8, ((6000, -7919), (1000, 8000), (5000, -4849), (4000, -5764), (2000, -7024), (0, -8000), (7000, -8000), (3000, 8000)), ((0, 1, 2), (0, 2, 3), (0, 3, 4), (0, 4, 5), (0, 5, 6), (0, 6, 7))),
+    (8, ((5000, 6222), (6000, 8000), (0, -1731), (1000, -1825), (2000, -8000), (3000, -2947), (4000, -3977), (7000, -8000)), ((0, 1, 2), (0, 2, 3), (3, 4, 5), (0, 3, 5), (0, 5, 6), (0, 6, 7))),
+)
+
+def index_vector_table(g,key,index,rows):
+    """Construction-time constants; selection is a native field at runtime."""
+    n=g.node(key,"GeometryNodeIndexSwitch",data_type="VECTOR")
+    n.index_switch_items.clear()
+    for _ in rows:n.index_switch_items.new()
+    g.wire(n,Index=index)
+    for j,v in enumerate(rows):g.put(socket(n.inputs,str(j)),v)
+    return g.output(n,"Output")
+
+
+def build_proxy_atlas_witness(bpy):
+    """Finite diagnostic exact plan-to-proxy lookup, no product cap.
+
+    Each n=5..8 has every labeled triangulation in the atlas. A plan mask
+    is exact: one bit per nonboundary cyclic diagonal in (a,b) order.
+    Python expands verified construction-time constants only, not mesh
+    data. Runtime selects native table entry by exact (n,mask) and emits
+    the appropriate oriented ordered proxy point positions in GN.
+    """
+    g,i,o=stage(bpy,"D11 Finite exact proxy atlas witness",
+        (("n","Actual polygon boundary count","INT"),("mask","Certified desired diagonal bitset","INT")),
+        (("proxy","Private exact ordered proxy coordinates","GEO"),("valid","Exact finite atlas lookup","BOOL")))
+    # Enumerate construction-time static dihedral aliases, not user mesh
+    # geometry. A reflected alias reflects proxy X as well as cyclic order.
+    rows={};positions=[]
+    for t,(n,P,T) in enumerate(TRI_PROXY_ATLAS):
+        positions.extend([(float(x),float(y),0.) for x,y in P]+[(0.,0.,0.)]*(8-n))
+        bits={(a,b):j for j,(a,b) in enumerate((a,b) for a in range(n) for b in range(a+2,n) if (a,b)!=(0,n-1))}
+        for sign in (1,-1):
+            for shift in range(n):
+                edges={}
+                for tri in T:
+                    q=[(sign*a+shift)%n for a in tri]
+                    for a,b in zip(q,q[1:]+q[:1]):
+                        d=tuple(sorted((a,b)));edges[d]=edges.get(d,0)+1
+                mask=sum(1<<bits[e] for e,c in edges.items() if c==2)
+                assert len([e for e,c in edges.items() if c==2])==n-3
+                rows.setdefault((n,mask),(float(t),float(shift),float(sign)))
+    assert len(rows)==193
+    keys=sorted(rows)
+    record_keys=[(float(n),float(m%4096),float(m//4096)) for n,m in keys]
+    values=[rows[k] for k in keys]
+    ix=g.output(g.node("Actual private table row index","GeometryNodeInputIndex"),"Index")
+    line=g.node("All exact labeled plan lookup rows","GeometryNodeMeshLine");g.wire(line,Count=len(keys))
+    table=g.set_position("Make exact integer lookup coordinates",g.output(line,"Mesh"),index_vector_table(g,"Static exact plan keys",ix,record_keys))
+    n=i["n"];mask=i["mask"]
+    query=g.combine("Exact requested private plan identity",n,g.math("Requested mask low digits","MODULO",mask,4096.),
+        g.math("Requested mask high digits","FLOOR",g.math("Requested mask quotient","DIVIDE",mask,4096.)))
+    nearest=g.node("Find exact finite plan table candidate","GeometryNodeSampleNearest",domain="POINT")
+    g.wire(nearest,Geometry=table,Sample_Position=query);j=g.output(nearest,"Index")
+    pos=g.output(g.node("Exact private lookup record coordinates","GeometryNodeInputPosition"),"Position")
+    actual=sample_point(g,"Read actual candidate identity",table,pos,j,"FLOAT_VECTOR")
+    valid=and_all(g,"Exact existing finite table identity",g.compare("Mask not negative","GREATER_EQUAL",mask,0,"INT"),
+        g.compare("Diagnostic 20-bit exact mask range","LESS_THAN",mask,1048576,"INT"),
+        g.compare("Finite atlas includes this exact requested key","EQUAL",vdist(g,"Actual lookup key residual",actual,query),0.))
+    rec=index_vector_table(g,"Static template alias records",j,values)
+    t,shift,sign=g.xyz("Read native template alias",rec)
+    count=g.switch("Safe finite diagnostic boundary count","INT",valid,5,n)
+    line=g.node("Private actual ordered proxy boundary","GeometryNodeMeshLine");g.wire(line,Count=count)
+    k=g.math("Inverse actual template ordinal","MODULO",g.math("Nonnegative inverse template ordinal","ADD",count,
+        g.math("Inverse signed ordinal","MULTIPLY",sign,g.math("Subtract template shift","SUBTRACT",ix,shift))),count)
+    address=g.math("Exact template coordinate row","ADD",g.math("Base template address","MULTIPLY",t,8.),k)
+    Q=index_vector_table(g,"Static proxy template coordinates",address,positions)
+    X,Y,Z=g.xyz("Selected actual proxy vertex",Q)
+    Q=g.combine("Restore oriented cyclic order",g.math("Reflect template X for reversed cyclic alias","MULTIPLY",sign,X),Y,Z)
+    proxy=g.set_position("Emit ordered exact diagnostic proxy",g.output(line,"Mesh"),Q)
+    g.put(g.ins(o,"proxy"),empty_when(g,"No unsupported or nonexact lookup",valid,proxy));g.put(g.ins(o,"valid"),valid)
+    return g
+
+
 TRI_PROXY_ORIGINAL_POINT = "Z_Bend_ProxyOriginalPoint"
 
 

@@ -153,7 +153,10 @@ Initial run [45902619139](https://github.com/OleksGubanov/Z-Bend/actions/runs/45
 [Strict convex polygon domain and native modes](docs/IMPLEMENTATION_34.md): actual boundary certification, native Beauty/Clip reciprocal triangle set witness. Native 5.3.0: 4/4 trials, 49 actual face outcomes, Beauty compatible 23/37 and Clip 5/37 certified convex reciprocal faces. 48/49 generator categories, 18/18 host. No arbitrary diagonal emitter or product routing.
 
 ## G3-35 — initial native attempt (27.11.2026)
-[Simple planar and common interval feasibility](docs/IMPLEMENTATION_35.md): actual segment boundary certificate and native interval DP for distinct reciprocal polygons, independent exhaustive triangle oracle. Initial native build blocked by Blender node-name truncation; 48/50 categories, no geometry evaluation. Corrective candidate in G3-36. No arbitrary n-gon plan emission.
+[Simple planar and common interval feasibility](docs/IMPLEMENTATION_35.md): actual segment boundary certificate and native interval DP for distinct reciprocal polygons, independent exhaustive triangle oracle. Initial native build blocked by Blender node-name truncation; 48/50 categories, no geometry evaluation. Corrected in G3-36: 4/4 actual common-feasibility trials, 28 face outcomes. No arbitrary n-gon plan emission.
 
-## G3-36 — candidate (27.11.2026)
-[Selected-polygon proxy emission experiment](docs/IMPLEMENTATION_36.md): native selected FACE triangulation from independently supplied proxy boundaries followed by exact point restoration, no separation, weld or layer reconstruction. Native evidence pending; arbitrary proxy generation not solved.
+## G3-36 — confirmed checkpoint (27.11.2026)
+[Selected-polygon proxy emission experiment](docs/IMPLEMENTATION_36.md): native selected FACE triangulation from independently supplied proxy boundaries followed by exact point restoration, no separation, weld or layer reconstruction. Native 5.3.0: 9/9 unique proxy plans, 18/18 native mode trials with exact restoration; 51/52 generator categories and 18/18 host. Arbitrary proxy generation not solved.
+
+## G3-37 — candidate (27.11.2026)
+[Finite native proxy atlas diagnostic](docs/IMPLEMENTATION_37.md): host-proof catalogue 20 templates covers 193 labeled plans of 5–8 corners; actual GN lookup exhaustive fixture, no public n-gon limit or product routing. Native evidence pending.
