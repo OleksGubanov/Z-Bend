@@ -1782,6 +1782,7 @@ def manual_cut_pipeline():
                 q,r,H=mapping[0];f0,f1,mv=mapping[1];assert mv==1.
                 A=next(s for s,t in zip(S,tags) if t&2);B=next(s for s,t in zip(S,tags) if t&4)
                 X,Y,forward,inverse=fixed_mapping_oracle(a,b,q,r,f0,f1,A,B,i["width"],i["bias"])
+                assert len(K["attrs"]["Z_Bend_X"])==len(X) and len(K["attrs"]["Z_Bend_S"])==len(Y),(K,X,Y)
                 assert max(abs(x-y) for x,y in zip(K["attrs"]["Z_Bend_X"]+K["attrs"]["Z_Bend_S"],X+Y))<4e-6
                 if i["mode"]!=0:assert abs(forward(0.)-H)<4e-6
                 raw=sorted([x for x in X+[inverse(s) for s in S] if a+1e-7<x<b-1e-7]);want=[]
@@ -1804,10 +1805,10 @@ def manual_cut_pipeline():
                     assert all(not(min(sliced["verts"][j][0] for j in f)<x-z.EPS_MERGE and max(sliced["verts"][j][0] for j in f)>x+z.EPS_MERGE) for f in sliced["faces"])
                 if closed:
                     edges=Counter(tuple(sorted((f[j-1],f[j]))) for f in sliced["faces"] for j in range(len(f)))
-                    assert set(edges.values())=={2}
+                    assert set(edges.values())=={2},dict(edge_incidence=dict(Counter(edges.values())),nonmanifold=[(e,n) for e,n in edges.items() if n!=2])
                 result=evaluated_layers(obj,h,"mesh",**i)
-                assert result["faces"]==sliced["faces"] and result["edges"]==sliced["edges"]
-                assert result["parent"]==sliced["parent"] and result["materials"]==sliced["materials"] and result["uv"]==sliced["uv"]
+                assert result["faces"]==sliced["faces"] and result["edges"]==sliced["edges"],dict(result_faces=result["faces"],sliced_faces=sliced["faces"],result_edges=result["edges"],sliced_edges=sliced["edges"])
+                assert result["parent"]==sliced["parent"] and result["materials"]==sliced["materials"] and result["uv"]==sliced["uv"],dict(parent_equal=result["parent"]==sliced["parent"],material_equal=result["materials"]==sliced["materials"],uv_equal=result["uv"]==sliced["uv"])
                 oracle=deformation_oracle(guide,i["bend_mode"],i["angle"],i["depth"],forward)
                 err=max(math.dist(p,oracle(q)) for p,q in zip(result["verts"],sliced["verts"]))
                 assert err<3e-5,err
@@ -1826,7 +1827,7 @@ def manual_cut_pipeline():
                 maxerr=max(maxerr,err);defined+=1;row.update(vertices=len(result["verts"]),faces=len(result["faces"]),max_position_error=err)
             row["status"]="PASS"
         except (AssertionError,KeyError,ValueError,IndexError,StopIteration) as e:
-            row.update(status="FAIL",reason=str(e),knots=K["attrs"],sliced_vertices=len(sliced["verts"]),sliced_faces=len(sliced["faces"]));fail.append(row)
+            row.update(status="FAIL",reason=str(e),trace=traceback.format_exc(limit=4),knots=K["attrs"],sliced_vertices=len(sliced["verts"]),sliced_faces=len(sliced["faces"]));fail.append(row)
         print("ZB_MANUAL_PIPELINE_TRIAL "+json.dumps(row,allow_nan=False),flush=True)
     assert not fail,[(v["name"],v["reason"]) for v in fail]
     return dict(native_cases=len(trials),defined=defined,expected_blocked=blocked,max_position_error=maxerr)
