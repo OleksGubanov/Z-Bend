@@ -4607,7 +4607,12 @@ def native_automatic_root_candidate():
             assert not blocked["verts"] and not blocked["faces"],(idx,blocked)
         # All-False Result must preserve exact original data.
         mode.default_value=0
-        ids=json.loads(root["Z_Bend_public_socket_ids"]);fixture[ids["selective"]]=False
+        # 5.3 modifier parameter storage is not legacy IDProperty assignment.
+        # This fixture already uses a private copy; drive the exact D02 input
+        # instead of relying on an unverified modifier UI storage API.
+        mask=z.socket(h.nodes["D02 Selective"].inputs,"Selective")
+        assert len(mask.links)==1
+        h.links.remove(mask.links[0]);mask.default_value=False
         bypass=eval_()
         assert bypass["verts"]==V and bypass["faces"]==[(0,1,2,3)] and "Z_Bend_Station" in bypass["attrs"],bypass
         assert bypass["parent"]==[37] and bypass["materials"]==[mat.name]

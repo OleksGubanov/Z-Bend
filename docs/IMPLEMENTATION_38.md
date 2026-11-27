@@ -9,3 +9,12 @@
 
 ## Remaining priorities
 Actual D13 Bounds (Actual/Design/envelope), Finalized Flat Guide (including correct final mandatory boundaries), preview warning and full interface visibility, product Result routing only after complete validated paths. G08 scale100 FLOAT repeated/rotated cut precision, general D06 joint allocation/ranking, D11 arbitrary-size native plan emission/quality and full V01–V16 remain. Do not broaden R26 merge EPS, substitute native Beauty for unfinished planner or route a partial product as Result.
+
+## First actual target run — fixture correction required
+
+[CI 46077566223](https://github.com/OleksGubanov/Z-Bend/actions/runs/46077566223), tested commit d2277f3ae323ac7d61060d411933ce59e9ab8dbb, Blender 5.3.0 build 02f0899d78e3; 18/18 host and 53/55 native categories. Artifact 15235882907, verified ZIP SHA-256 993ccacb758da37edd90a907e9e5a0c9b2ed23aafd94ffdb67cd5235390cec7e. Both source SHA-256 fedc8f275b6a4b5f97384b9777158b28398f6593e6600d3bc8579ba5b8d157a2 and fixture SHA-256 cacad51a1589a14f8f6ee84b67a9449552e74090adc5720f1be7f3ee98bb2c52 verified against actual submitted files.
+- G13_preview_selector PASS: 30/30 trials (21 defined, 9 expected rejected). Wire, point positions/radii, object-space axis transforms, branch cleanup and guard semantics evaluated natively on supplied payloads.
+- G13_automatic_root_candidate reached the final All-False test after actual default geometry, sliced reference comparison, UV/material/FACE and blocked mode assertions, then failed on the fixture's obsolete modifier IDProperty setter. Category remains FAIL. Corrective commit sets the actual linked Selective input of the private fixture graph copy directly; asserts the original link exists and retains all original geometry/bypass assertions. No generator geometry changes or relaxed acceptance. Actual modifier UI field-storage/visibility is separate M10 work. Native correction rerun pending.
+- Existing G08_axis_repeat FAIL unchanged; independent probe gate remains closed.
+
+[Generator report](diagnostics/results/generator_5_3_0_d2277f3.json), [generator gate](diagnostics/results/generator_gate_d2277f3.json), [probe gate](diagnostics/results/native_gate_d2277f3.json).
