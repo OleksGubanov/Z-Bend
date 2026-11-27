@@ -1807,7 +1807,13 @@ def manual_cut_pipeline():
                     edges=Counter(tuple(sorted((f[j-1],f[j]))) for f in sliced["faces"] for j in range(len(f)))
                     assert set(edges.values())=={2},dict(edge_incidence=dict(Counter(edges.values())),nonmanifold=[(e,n) for e,n in edges.items() if n!=2])
                 result=evaluated_layers(obj,h,"mesh",**i)
-                assert result["faces"]==sliced["faces"] and result["edges"]==sliced["edges"],dict(result_faces=result["faces"],sliced_faces=sliced["faces"],result_edges=result["edges"],sliced_edges=sliced["edges"])
+                # Two independent FLOAT evaluations may permute edge indices.
+                # Keep exact vertex-index connectivity including multiplicity;
+                # face winding/order, UV loops, parents remain strict.
+                e0=Counter(tuple(sorted(e)) for e in sliced["edges"])
+                e1=Counter(tuple(sorted(e)) for e in result["edges"])
+                assert result["faces"]==sliced["faces"] and e0==e1,dict(result_faces=result["faces"],sliced_faces=sliced["faces"],result_edges=result["edges"],sliced_edges=sliced["edges"])
+                row["edge_order_changed"]=result["edges"]!=sliced["edges"]
                 assert result["parent"]==sliced["parent"] and result["materials"]==sliced["materials"] and result["uv"]==sliced["uv"],dict(parent_equal=result["parent"]==sliced["parent"],material_equal=result["materials"]==sliced["materials"],uv_equal=result["uv"]==sliced["uv"])
                 oracle=deformation_oracle(guide,i["bend_mode"],i["angle"],i["depth"],forward)
                 err=max(math.dist(p,oracle(q)) for p,q in zip(result["verts"],sliced["verts"]))
