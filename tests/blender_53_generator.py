@@ -1239,28 +1239,48 @@ def deformed_meshes():
                 scope="presliced closed trims, two positive shoulders, automatic Mapping only")
 
 
-def cut_pipeline_fixture(*, island_dispatch=False):
+def cut_pipeline_fixture(*, island_dispatch=False, manual_path=False):
     """Actual GN stages on a single original open mesh, not a presliced input."""
     fields=(("geo","Original island","GEO"),("a","Source lower","FLOAT"),("b","Source upper","FLOAT"),
         ("mode","Length mode","INT"),("custom","Custom length","DIST"),("alignment","Alignment","INT"),("offset","Offset","DIST"),
         ("f0","Freeze start","DIST"),("f1","Freeze end","DIST"),("angle","Angle","ANGLE"),("profile","Profile","FLOAT"),
         ("segments","Segments","INT"),("bend_mode","Bend mode","INT"),("depth","Curve Depth","DIST"),("optimize","Optimize","BOOL"))
-    h,i,o=z.stage(bpy,"D07 D08 D09 pipeline fixture",fields,(("plan","Plan","GEO"),("sliced","Sliced","GEO"),("mesh","Deformed","GEO"),("state","Validity","GEO")))
+    outputs=(("plan","Plan","GEO"),("sliced","Sliced","GEO"),("mesh","Deformed","GEO"),("state","Validity","GEO"))
+    if manual_path:
+        fields+=(("width","Bend Width","FLOAT"),("bias","Bias","FLOAT"),("m0","Start margin","DIST"),("m1","End margin","DIST"))
+        outputs+=(("knots","Paired knots","GEO"),("guide","Actual final guide","GEO"),("mapping_state","Placement and Freeze","GEO"))
+    h,i,o=z.stage(bpy,"D07 D08 D09 pipeline fixture",fields,outputs)
     seed=z.build_seed(bpy);bevel=z.build_bent_guide(bpy);p=z.build_profile_field(bpy);delta=z.build_profile_delta(bpy);pcr=z.build_pcr(bpy)
     solver=z.build_equal_chord(bpy,p,pcr,delta);general=z.build_general_guide(bpy,seed,bevel,p,solver)
     special=z.build_special_guide(bpy,seed,bevel);pair=z.build_station_pair(bpy);unified=z.build_guide_pair_candidate(bpy,general,special,pair)
     affine=z.build_affine_map_field(bpy);auto=z.build_auto_mapping(bpy,affine);sections=z.build_section_table(bpy);plan=z.build_cut_plan(bpy)
     cut=z.build_axis_cut(bpy);repeat=z.build_axis_repeat(bpy,cut);deform=z.build_deform_sections(bpy)
     G=h.call("Actual unified guide",unified,l0=1.5,l1=1.5,s0=.5,s1=.5,**{k:i[k] for k in ("angle","profile","segments")})
+    groups=[]
+    if manual_path:
+        margins=z.build_straight_margins(bpy);groups.append(margins)
+        G=h.call("Actual Straight Margins",margins,before_bent=G["bent"],before_flat=G["flat"],before_length=G["length"],
+            before_valid=G["valid"],m0=i["m0"],m1=i["m1"],snap=False)
     r=h.call("Actual automatic map",auto,guide=G["bent"],guide_valid=G["valid"],length=G["length"],selected=True,manual=False,snap=False,m0=0.,m1=0.,
         **{k:i[k] for k in ("a","b","mode","custom","alignment","offset","f0","f1")})
+    if manual_path:
+        paired=z.build_paired_map_field(bpy);manual=z.build_manual_fixed(bpy,paired);groups.extend((paired,manual))
+        m=h.call("Actual Manual allocation",manual,guide=G["bent"],auto_valid=r["valid"],
+            a=i["a"],b=i["b"],q=r["q"],r=r["r"],f0=r["f0_out"],f1=r["f1_out"],
+            fit=h.compare("Fit disables anchor","EQUAL",i["mode"],0,"INT"),anchor=r["anchor"],width=i["width"],bias=i["bias"])
+        state=h.node("Placement and Freeze rows","GeometryNodeMeshLine");h.wire(state,Count=2)
+        idx=h.output(h.node("Mapping state index","GeometryNodeInputIndex"),"Index")
+        coords=h.switch("Mapping state row","VECTOR",h.compare("Second mapping state row","EQUAL",idx,1,"INT"),
+            h.combine("Placement",r["q"],r["r"],r["anchor"]),h.combine("Freeze",r["f0_out"],r["f1_out"],m["valid"]))
+        h.put(h.ins(o,"mapping_state"),h.set_position("Report placement and Freeze",h.output(state,"Mesh"),coords))
+        h.put(h.ins(o,"knots"),m["knots"]);h.put(h.ins(o,"guide"),G["bent"])
+        r=dict(r,**{k:m[k] for k in ("knots","stations","valid")})
     sec=h.call("Actual section table",sections,guide=G["bent"],guide_valid=G["valid"],mode=i["bend_mode"])
     b=h.node("Actual original island bounds","GeometryNodeBoundBox");h.wire(b,Geometry=i["geo"])
     ax,_,_=h.xyz("Actual lower",h.output(b,"Min"));bx,_,_=h.xyz("Actual upper",h.output(b,"Max"))
     valid=z.and_all(h,"Valid mapping and sections",sec["valid"],r["valid"])
     cuts=h.call("Actual D07 plan",plan,stations=r["stations"],knots=r["knots"],sections=sec["table"],valid_in=valid,
                 min_x=ax,max_x=bx,optimize=i["optimize"])
-    groups=[]
     if island_dispatch:
         islands=z.build_island_slicing(bpy,plan,repeat);groups.append(islands)
         all_islands=h.call("Actual independent original islands",islands,geo=i["geo"],stations=r["stations"],knots=r["knots"],
@@ -1270,7 +1290,10 @@ def cut_pipeline_fixture(*, island_dispatch=False):
         sliced=h.call("Actual ordered FLOAT slicing",repeat,geo=i["geo"],plan=cuts["plan"],plan_valid=cuts["valid"])["cut"]
         plan_valid=cuts["valid"]
     x,_,_=h.xyz("Sliced vertex X",h.output(h.node("Source position","GeometryNodeInputPosition"),"Position"))
-    mapped=h.call("Actual forward field",affine,x=x,a=i["a"],b=i["b"],q=r["q"],r=r["r"],f0=r["f0_out"],f1=r["f1_out"],center=r["center"],cx=0.,cy=r["anchor"])["value"]
+    if manual_path:
+        mapped=h.call("Forward from the same Manual paired knots",paired,knots=r["knots"],x=x,inverse=False)["value"]
+    else:
+        mapped=h.call("Actual forward field",affine,x=x,a=i["a"],b=i["b"],q=r["q"],r=r["r"],f0=r["f0_out"],f1=r["f1_out"],center=r["center"],cx=0.,cy=r["anchor"])["value"]
     out=h.call("Actual deformation",deform,geo=sliced,table=sec["table"],valid=plan_valid,s=mapped,angle=i["angle"],depth=i["depth"])
     line=h.node("State point","GeometryNodeMeshLine");h.wire(line,Count=1)
     state=h.set_position("Report validity",h.output(line,"Mesh"),h.combine("Validity",valid,plan_valid,out["deform_valid"]))
@@ -1671,7 +1694,8 @@ def manual_fixed():
         (dict(a=-1.,b=2.,mode=1,alignment=2,width=25.,bias=.2),False),
         (dict(width=-100.,bias=0.),False),(dict(width=500.,bias=0.),False),
         (dict(bias=1.,width=0.),False),(dict(bias=-1.,width=0.),False),
-        (dict(angle=0.,width=0.,bias=.3),True)]
+        (dict(angle=0.,width=0.,bias=.3),True),
+        (dict(a=-1.5,b=1.5,mode=1,alignment=2,profile=1.,width=25.,bias=0.),True)]
     fail=[];maxerr=0.;defined=0;blocked=0
     for num,(patch,expected) in enumerate(trials):
         v=dict(base,**patch);a,b=v["a"],v["b"]
@@ -1708,10 +1732,111 @@ def manual_fixed():
 
 
 
+def manual_cut_pipeline():
+    """Actual Manual -> immutable stations -> D07 -> per-island FLOAT -> D09."""
+    h=cut_pipeline_fixture(island_dispatch=True,manual_path=True)
+    auto=cut_pipeline_fixture()
+    base=dict(a=0.,b=3.,mode=0,custom=3.,alignment=0,offset=0.,f0=0.,f1=0.,
+        angle=math.pi/2,profile=.5,segments=8,bend_mode=0,depth=0.,optimize=False,
+        width=30.,bias=.25,m0=0.,m1=0.)
+    trials=[
+        ("manual closed trim",{},True,True),
+        ("narrow uniform negative",dict(width=-40.,bias=-.6,bend_mode=1,angle=-math.pi/2,depth=.04),False,True),
+        ("protected bend",dict(f0=1.2,f1=.15,width=-20.,bias=.15),False,True),
+        ("margins",dict(m0=.1,m1=.12,width=20.,bias=-.2),False,True),
+        ("protected interior origin",dict(a=-.125,b=2.875,mode=1,alignment=0,offset=0.,f0=.25,f1=.125,width=20.,bias=.1),False,True),
+        ("neutral manual",dict(width=0.,bias=0.),False,True),
+        ("interior anchor at q_auto",dict(a=-1.5,b=1.5,mode=1,alignment=2,profile=1.,width=25.,bias=0.),False,True),
+        ("unresolved allocation",dict(width=-100.,bias=0.),False,False),
+    ]
+    fail=[];maxerr=0.;defined=0;blocked=0
+    for num,(name,patch,closed,want_valid) in enumerate(trials):
+        i=dict(base,**patch);a,b=i["a"],i["b"];y0,y1=-.15,.15
+        if closed:
+            V=[(x,y,zz) for x in (a,b) for y,zz in ((y0,-.1),(y1,-.1),(y1,.1),(y0,.1))]
+            F=[(3,2,1,0),(4,5,6,7),(0,1,5,4),(1,2,6,5),(2,3,7,6),(3,0,4,7)]
+        else:
+            V=[(a,y0,0.),(b,y0,0.),(b,y1,0.),(a,y1,0.)];F=[(0,1,2,3)]
+        obj=mesh(name,V,F);src=obj.data
+        parent=src.attributes.new("ZB_TestParent","INT","FACE");uv=src.uv_layers.new(name="Island UV");uvfun=[]
+        for f in src.polygons:
+            n=f.index;parent.data[n].value=n+1
+            mat=bpy.data.materials.new("Manual material %d %d"%(num,n));src.materials.append(mat);f.material_index=n
+            dims=[j for j in range(3) if max(V[k][j] for k in f.vertices)>min(V[k][j] for k in f.vertices)]
+            u,v=dims[:2];uvfun.append((u,v))
+            for j in f.loop_indices:
+                P=V[src.loops[j].vertex_index];uv.data[j].uv=(P[u]+n*.1,P[v]+n*.2)
+        state=evaluate(obj,h,"state",**i)["verts"]
+        mapping=evaluate(obj,h,"mapping_state",**i)["verts"]
+        K=evaluate(obj,h,"knots",**i);P=evaluate(obj,h,"plan",**i);sliced=evaluated_layers(obj,h,"sliced",**i)
+        row=dict(trial=num,name=name,patch=patch,state=state,mapping=mapping,plan=[v[0] for v in P["verts"]])
+        try:
+            if not want_valid:
+                assert state==[(0.,0.,0.)],state
+                assert not K["verts"] and not P["verts"] and not sliced["verts"] and not evaluate(obj,h,"mesh",**i)["verts"]
+                blocked+=1
+            else:
+                assert state==[(1.,1.,1.)],state
+                G=evaluate(obj,h,"guide",**i);S=G["attrs"]["Z_Bend_S"];tags=G["attrs"]["Z_Bend_Tags"]
+                guide=[(complex(p[0],p[1]),t) for p,t in zip(G["verts"],tags)]
+                q,r,H=mapping[0];f0,f1,mv=mapping[1];assert mv==1.
+                A=next(s for s,t in zip(S,tags) if t&2);B=next(s for s,t in zip(S,tags) if t&4)
+                X,Y,forward,inverse=fixed_mapping_oracle(a,b,q,r,f0,f1,A,B,i["width"],i["bias"])
+                assert max(abs(x-y) for x,y in zip(K["attrs"]["Z_Bend_X"]+K["attrs"]["Z_Bend_S"],X+Y))<4e-6
+                if i["mode"]!=0:assert abs(forward(0.)-H)<4e-6
+                raw=sorted([x for x in X+[inverse(s) for s in S] if a+1e-7<x<b-1e-7]);want=[]
+                for x in raw:
+                    if not want or x-want[-1]>1e-6:want.append(x)
+                cutxs=row["plan"];row["expected"]=want
+                assert len(cutxs)==len(want) and max((abs(x-y) for x,y in zip(cutxs,want)),default=0.)<4e-6,(cutxs,want)
+                assert all(y-x>z.EPS_GUIDE for x,y in zip(cutxs,cutxs[1:]))
+                # Each bend class boundary emitted once and retains both roles.
+                for x,s,role in zip(K["attrs"]["Z_Bend_X"],K["attrs"]["Z_Bend_S"],K["attrs"]["Z_Bend_MapRole"]):
+                    if role in (16,32) and a+1e-7<x<b-1e-7:
+                        j=next(j for j,v in enumerate(cutxs) if abs(v-x)<1e-7)
+                        assert P["attrs"]["Z_Bend_MapRole"][j]&role
+                        assert P["attrs"]["Z_Bend_Tags"][j]&(2 if role==16 else 4)
+                columns=[a]+cutxs+[b]
+                assert len(sliced["verts"])==(4 if closed else 2)*len(columns),len(sliced["verts"])
+                assert len(sliced["faces"])==(4*(len(columns)-1)+2 if closed else len(columns)-1)
+                assert len(components(sliced))==1
+                for x in cutxs:
+                    assert all(not(min(sliced["verts"][j][0] for j in f)<x-z.EPS_MERGE and max(sliced["verts"][j][0] for j in f)>x+z.EPS_MERGE) for f in sliced["faces"])
+                if closed:
+                    edges=Counter(tuple(sorted((f[j-1],f[j]))) for f in sliced["faces"] for j in range(len(f)))
+                    assert set(edges.values())=={2}
+                result=evaluated_layers(obj,h,"mesh",**i)
+                assert result["faces"]==sliced["faces"] and result["edges"]==sliced["edges"]
+                assert result["parent"]==sliced["parent"] and result["materials"]==sliced["materials"] and result["uv"]==sliced["uv"]
+                oracle=deformation_oracle(guide,i["bend_mode"],i["angle"],i["depth"],forward)
+                err=max(math.dist(p,oracle(q)) for p,q in zip(result["verts"],sliced["verts"]))
+                assert err<3e-5,err
+                for idx,(f,id_) in enumerate(zip(result["faces"],result["parent"])):
+                    n=id_-1;u,v=uvfun[n]
+                    assert result["materials"][idx]=="Manual material %d %d"%(num,n)
+                    for j,t in zip(f,result["uv"][idx]):
+                        p=sliced["verts"][j];assert math.dist(t,(p[u]+n*.1,p[v]+n*.2))<2e-5,(n,p,t)
+                if name=="neutral manual":
+                    ai={k:v for k,v in i.items() if k not in ("width","bias","m0","m1")}
+                    ref=evaluate(obj,auto,"mesh",**ai);refplan=evaluate(obj,auto,"plan",**ai)
+                    assert len(ref["verts"])==len(result["verts"]) and len(ref["faces"])==len(result["faces"])
+                    assert len(refplan["verts"])==len(cutxs)
+                    assert max(math.dist(p,q) for p,q in zip(refplan["verts"],P["verts"]))<2e-6
+                    assert max(min(math.dist(p,q) for q in ref["verts"]) for p in result["verts"])<3e-6
+                maxerr=max(maxerr,err);defined+=1;row.update(vertices=len(result["verts"]),faces=len(result["faces"]),max_position_error=err)
+            row["status"]="PASS"
+        except (AssertionError,KeyError,ValueError,IndexError,StopIteration) as e:
+            row.update(status="FAIL",reason=str(e),knots=K["attrs"],sliced_vertices=len(sliced["verts"]),sliced_faces=len(sliced["faces"]));fail.append(row)
+        print("ZB_MANUAL_PIPELINE_TRIAL "+json.dumps(row,allow_nan=False),flush=True)
+    assert not fail,[(v["name"],v["reason"]) for v in fail]
+    return dict(native_cases=len(trials),defined=defined,expected_blocked=blocked,max_position_error=maxerr)
+
+
+
 for case,fn in [("G01_public_build",public_build),("G02_selective",selective),("G03_axis_mirror",prepare),
-                ("G04_five_point_seed",five_point_seed),("G01_size_modes",size_modes),("G04_G05_guide_pair",guides),("G04_scope_guard",guide_scope),("G08_single_plane_cut",single_plane_cut),("G04_profile_field",profile_field),("G04_chord_field",chord_field),("G04_PCR",pcr_fixture),("G04_general_guide",general_guides),("G04_G05_unified_guide",unified_guides),("G06_automatic_mapping",automatic_mapping),("G06_straight_margins",straight_margins),("G08_axis_repeat",repeated_axis_cuts),("G08_axis_frame_experiment",axis_frame_experiment),("G09_deformed_meshes",deformed_meshes),("G07_cut_plan_contract",cut_plan_contract),("G07_G08_G09_pipeline",cut_plan_pipeline),("G08_G12_island_pipeline",island_pipeline),("G06_manual_fixed",manual_fixed)]:
+                ("G04_five_point_seed",five_point_seed),("G01_size_modes",size_modes),("G04_G05_guide_pair",guides),("G04_scope_guard",guide_scope),("G08_single_plane_cut",single_plane_cut),("G04_profile_field",profile_field),("G04_chord_field",chord_field),("G04_PCR",pcr_fixture),("G04_general_guide",general_guides),("G04_G05_unified_guide",unified_guides),("G06_automatic_mapping",automatic_mapping),("G06_straight_margins",straight_margins),("G08_axis_repeat",repeated_axis_cuts),("G08_axis_frame_experiment",axis_frame_experiment),("G09_deformed_meshes",deformed_meshes),("G07_cut_plan_contract",cut_plan_contract),("G07_G08_G09_pipeline",cut_plan_pipeline),("G08_G12_island_pipeline",island_pipeline),("G06_manual_fixed",manual_fixed),("G06_G09_manual_pipeline",manual_cut_pipeline)]:
     run(case,fn)
-report=dict(schema=1,suite="ZB_GENERATOR_CHECKPOINT_11",version=list(bpy.app.version),
+report=dict(schema=1,suite="ZB_GENERATOR_CHECKPOINT_12",version=list(bpy.app.version),
             build_hash=bpy.app.build_hash.decode() if isinstance(bpy.app.build_hash,bytes) else bpy.app.build_hash,
             source_sha256=sha256((ROOT/"z_bend.py").read_bytes()).hexdigest(),
             fixtures_sha256=sha256(Path(__file__).read_bytes()).hexdigest(),

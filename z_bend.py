@@ -1,4 +1,4 @@
-"""Z-Bend — internal generator checkpoint 11, Blender 5.3.x ONLY.
+"""Z-Bend — internal generator checkpoint 12, Blender 5.3.x ONLY.
 
 Creates a new, disabled, visibly incomplete modifier and real GN stage groups.
 D01-D05 are scoped implementation candidates. D08 per-original-island axis cut and D12 Finish are isolated; no incomplete stage is called a Result.
@@ -12,7 +12,7 @@ from math import pi
 import json
 import time
 
-CHECKPOINT = "G3-11"
+CHECKPOINT = "G3-12"
 EPS_MERGE = 1e-6
 EPS_GUIDE = 1e-5
 MIN_ZERO_SPAN = 1e-4
@@ -1657,7 +1657,8 @@ def build_paired_map_field(bpy):
 def build_manual_fixed(bpy,field):
     """D06 fixed-q preserved allocation candidate; no provisional positive floor.
     Caller provides a validated preliminary automatic solution. Fit and
-    protected/exterior Origin permit q_auto unchanged. No active Snap; no
+    protected/exterior Origin, or an interior exact anchor at q_auto, permit
+    q_auto unchanged. No active Snap; no
     correction or saturation of conflicting positive-class requests yet.
     """
     fields=(("guide","After margins guide","GEO"),("auto_valid","Automatic valid","BOOL"),
@@ -1719,7 +1720,6 @@ def build_manual_fixed(bpy,field):
         g.compare("Finite width request","LESS_EQUAL",g.math("Absolute request","ABSOLUTE",i["width"]),3.402823e38))
     protected=or_("Origin not inside free interval",g.compare("Origin <= protected start","GREATER_EQUAL",x0,0.),
         g.compare("Origin >= protected end","LESS_EQUAL",x1,0.))
-    supported=or_("Fixed q scope",i["fit"],protected)
     # Six possible ordered records; only genuinely distinct interior class
     # boundaries become knot rows. A/B keep their immutable guide tags.
     line=g.node("Six ordered possible knots","GeometryNodeMeshLine");g.wire(line,Count=6)
@@ -1742,7 +1742,12 @@ def build_manual_fixed(bpy,field):
     # Fixed q plus protected or exterior Origin automatically retains its
     # anchor in real arithmetic. Do not declare an interior solution or adjust q.
     at_origin=g.call("Verify actual represented Origin",field,knots=table,x=0.,inverse=False)["value"]
-    anchor_ok=or_("Fit or exact represented anchor",i["fit"],eq("Actual Origin image",at_origin,i["anchor"]))
+    exact_anchor=eq("Actual Origin image",at_origin,i["anchor"])
+    # q_auto itself is the closest possible placement. If an uncorrected
+    # interior allocation already gives the exact requested anchor, no
+    # continuous q search is needed. Other interior cases remain unresolved.
+    supported=or_("Fixed q or exact interior solution",or_("Fit or protected",i["fit"],protected),exact_anchor)
+    anchor_ok=or_("Fit or exact represented anchor",i["fit"],exact_anchor)
     valid=and_all(g,"Valid fixed placement allocation",i["auto_valid"],supported,width_ok,anchor_ok,positive("Free S positive",S),positive("Free T positive",T))
     inv=g.call("Inverse from the same paired knot table",field,knots=table,x=ss,inverse=True)["value"]
     stations=store_point(g,"Map immutable guide station X",i["guide"],MAP_X,"FLOAT",inv)
@@ -2184,7 +2189,7 @@ def generate(obj=None):
     mod=obj.modifiers.new("Z-Bend [INTERNAL - INCOMPLETE]","NODES")
     mod.show_viewport=False;mod.show_render=False
     try:
-        root=Graph(bpy,"Z-Bend | INTERNAL G3-11","ROOT")
+        root=Graph(bpy,"Z-Bend | INTERNAL G3-12","ROOT")
         groups.append(root);mod.node_group=root.tree
         root.tree.description="INCOMPLETE; not for user testing. Reserved attributes Z_Bend_*. Preview replaces Result (Render/Apply)."
         root.interface("geo","Geometry","GEO")
