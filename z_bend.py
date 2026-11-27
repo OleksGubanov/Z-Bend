@@ -12,7 +12,7 @@ from math import pi
 import json
 import time
 
-CHECKPOINT = "G3-13"
+CHECKPOINT = "G3-16"
 EPS_MERGE = 1e-6
 EPS_GUIDE = 1e-5
 MIN_ZERO_SPAN = 1e-4
@@ -2582,7 +2582,7 @@ def generate(obj=None):
                   knots=fit_solution["knots"],stations=fit_solution["stations"],mapping_valid=fit_solution["valid"],
                   bend_mode=values["bend_mode"],angle=values["angle"],depth=values["curve_depth"],optimize=values["optimize"])
 
-        root.call("D06 D09 Exterior snapped selected candidate - NOT ROUTED TO RESULT",paired_pipeline,
+        root.call("D06 D09 Exterior Snap - NOT ROUTED TO RESULT",paired_pipeline,
             geo=prepared["geo_out"],guide=after["bent"],guide_valid=after["valid"],knots=exterior_solution["knots"],
             stations=exterior_solution["stations"],mapping_valid=exterior_solution["valid"],bend_mode=values["bend_mode"],
             angle=values["angle"],depth=values["curve_depth"],optimize=values["optimize"])
