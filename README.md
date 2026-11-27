@@ -94,3 +94,6 @@ Initial run [45902619139](https://github.com/OleksGubanov/Z-Bend/actions/runs/45
 
 ## G3-16 — current checkpoint (27.11.2026)
 [Fixed exterior Origin joint Snap Freeze](docs/IMPLEMENTATION_16.md): original/custom with Origin outside/on source boundaries, exact occupied length/anchor and original immutable guide station rank. Native 5.3.0 17/17 outcomes (13 actual meshes, 4 scope/representation blocks), 26/27 generator categories, 18/18 host. Initial root node-name regression fixed and rerun. Neutral interior and proven-empty fallback next; general Manual continuous placement, saturation, scale100 and product gate open. Result remains disabled.
+
+## G3-17 — current checkpoint (27.11.2026)
+[Fixed placement extension and proved-empty fallback](docs/IMPLEMENTATION_17.md): neutral Original interior Origin and agreed diagnostic unsnapped Freeze for strictly disjoint guide/occupied domain. Native 5.3.0 13/13 outcomes (10 meshes, 3 expected blocks; 4 actual fallbacks, 7 neutral interior including one fallback), 27/28 generator categories, 18/18 host. General nonneutral interior/Custom placement and saturation remain open. No Result delivery or manual QA.
