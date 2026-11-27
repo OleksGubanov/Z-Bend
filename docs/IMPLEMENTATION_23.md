@@ -1,0 +1,9 @@
+# G3-23 — planar quad common diagonal feasibility (experimental D11)
+
+Internal scope; no new product tolerance, quality metric, or UI. Do not use a diagnostic mask as a complete triangulation plan.
+
+For each actual planar four-corner boundary, compute the oriented polygon area vector by summing two oriented triangle area vectors relative to a corner. Require nonzero area and actual distance from the plane within the explicitly supplied diagnostic planarity tolerance. A diagonal is admissible only when both of its oriented triangle area vectors have strictly positive projection on the oriented unit polygon normal. Under a genuinely planar boundary, opposite sides of their common diagonal form a simple polygon footprint; positive triangles establish valid coverage and winding. Nonplanarity, zero area and unresolved degeneracy remain out of scope, not proof a valid triangulation is absent.
+
+Store the two admissible diagonal bits on FACE. For reciprocal cycle pairs from G3-22, shift parity maps the local diagonal to the corresponding mate diagonal; intersect both masks. For central self-pairs the same diagonal is invariant only when reflection does not swap parity. An invariant mask of zero is not automatically authorization to reroute to Beauty. R105/R106 and R27 still require a complete geometric planner, deterministic tie rules, alternate phase constraints and authorized fallback. Native n-gon plans remain open.
+
+Native fixture candidate: actual mirrored convex/concave/vertical and warped pairs, central swap and invariant convex/concave cases, bow-tie boundaries and triangle. Expected masks authored by geometric endpoint identity, not by the computed face classes. All stages native GN; no extra vertices, no topology changes. Explicit diagnostic tolerance zero only in this fixture; not selected product tolerance.

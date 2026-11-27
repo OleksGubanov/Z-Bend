@@ -48,7 +48,7 @@ def evaluate(obj,child,output,**values):
                         edges=[tuple(e.vertices) for e in out.edges],
                         area=sum(f.area for f in out.polygons),
                         attrs={name:[tuple(a.vector) if out.attributes[name].data_type=="FLOAT_VECTOR" else a.value for a in out.attributes[name].data]
-                               for name in ("Z_Bend_Station","Z_Bend_Role","Z_Bend_S","Z_Bend_Tags","Z_Bend_X","Z_Bend_MapRole","Z_Bend_SupportRole","Z_Bend_SupportP","Z_Bend_SupportN",z.TRI_MATCH_COUNT,z.TRI_MATCH_FACE,z.TRI_MATCH_SHIFT,z.TRI_MATCH_RECIPROCAL)
+                               for name in ("Z_Bend_Station","Z_Bend_Role","Z_Bend_S","Z_Bend_Tags","Z_Bend_X","Z_Bend_MapRole","Z_Bend_SupportRole","Z_Bend_SupportP","Z_Bend_SupportN",z.TRI_MATCH_COUNT,z.TRI_MATCH_FACE,z.TRI_MATCH_SHIFT,z.TRI_MATCH_RECIPROCAL,z.TRI_DIAG_SCOPE,z.TRI_DIAG_MASK,z.TRI_COMMON_MASK,z.TRI_SELF_MASK)
                                if name in out.attributes})
         finally:ev.to_mesh_clear()
     finally:obj.modifiers.remove(mod)
@@ -3041,6 +3041,13 @@ def quad_cycle_witness():
     append("same direction A",pre,post,(0,1,2,3))
     append("same direction B",list(map(rs,pre)),list(map(rf,post)),(1,2,3,0))
     append("triangle",[(3,0,8),(4,0,8),(4,1,8)],[(0,-1,8),(1,-1,8),(2,0,8)],(0,1,2))
+    # Dyadic offsets survive float32 exactly: one reverse shift at zero
+    # distance but four shifts inside the experimental tolerance.
+    d=2.**-18
+    pre=[(3,0,9),(3+d,0,9),(3+d,d,9),(3,d,9)]
+    post=[(0,-1,9),(d,-1,9),(d,-1+d,9),(0,-1+d,9)]
+    append("multishift A",pre,post,(0,1,2,3))
+    append("multishift B",list(map(rs,pre)),list(map(rf,post)),(1,0,3,2))
     o=mesh("Joint quad correspondence fixture",V,F)
     m=o.data;ref=m.attributes.new(z.TRI_SOURCE,"FLOAT_VECTOR","CORNER")
     # source corners follow actual final polygon indices, not any reordered face IDs
@@ -3082,6 +3089,8 @@ def quad_cycle_witness():
             assert bool(actual_recip[labels.index("central self")])
             assert not bool(actual_recip[labels.index("duplicate target A")])
             assert bool(actual_recip[labels.index("jitter A")])==(tol>0)
+            k=labels.index("multishift A")
+            assert actual_counts[k]==(4 if tol>0 else 1) and bool(actual_recip[k])==(tol==0)
             row=dict(trial=j,status="PASS",tol=tol,faces=rows)
         except (AssertionError,KeyError,IndexError,ValueError) as exc:
             row=dict(trial=j,status="FAIL",tol=tol,reason=str(exc),faces=rows,trace=traceback.format_exc(limit=4));fail.append(row)
@@ -3090,10 +3099,63 @@ def quad_cycle_witness():
     return dict(native_cases=2,faces=len(A),diagnostic_tolerances_only=True,matched_plan_emitted=False)
 
 
+def quad_diagonal_witness():
+    """Geometry-certified common diagonal masks, independent authored valid edges."""
+    pairing=z.build_quad_cycle_witness(bpy);pairing.finish()
+    child=z.build_quad_diagonal_witness(bpy);child.finish()
+    stages,i,o=z.stage(bpy,"D11 native pairing to planar feasibility",(("geo","Geometry","GEO"),),(("mesh","Mesh","GEO"),))
+    a=stages.call("Find actual reciprocal cycles",pairing,geo=i["geo"],source_sum=0.,origin=(0,0,0),normal=(1,0,0),tol=0.)
+    D=stages.call("Actual common feasible quad diagonals",child,geo=a["mesh"],tol=0.)
+    stages.put(stages.ins(o,"mesh"),D["mesh"]);stages.finish()
+    V=[];F=[];labels=[];expected=[];partners=[]
+    def R(p):return (-p[0],p[1],p[2])
+    def edge(p,q):return tuple(sorted((tuple(p),tuple(q))))
+    def append(label,pts,order,diags,mate):
+        off=len(V);V.extend(pts);F.append(tuple(off+k for k in order));labels.append(label)
+        expected.append({edge(pts[x],pts[y]) for x,y in diags})
+        partners.append(mate)
+    both=((0,2),(1,3));first=((0,2),)
+    def pair(label,pts,diags):
+        A=len(F);append(label+" A",pts,(2,3,0,1),diags,A+1)
+        append(label+" B",list(map(R,pts)),(1,0,3,2),diags,A)
+    pair("convex",[(2,0,0),(4,0,0),(4,2,0),(2,2,0)],both)
+    pair("concave",[(2,0,1),(4,0,1),(2.5,.5,1),(2,2,1)],first)
+    pair("vertical XZ",[(2,5,0),(4,5,0),(4,5,2),(2,5,2)],both)
+    pair("warped",[(2,0,5),(4,0,5),(4,2,5.25),(2,2,5)],())
+    append("central diagonal swap",[(-2,0,10),(2,0,10),(2,2,10),(-2,2,10)],(0,1,2,3),both,len(F))
+    append("central diagonals invariant",[(0,0,11),(2,1,11),(0,2,11),(-2,1,11)],(1,2,3,0),both,len(F))
+    append("central concave",[(0,0,12),(2,2,12),(0,1,12),(-2,2,12)],(2,3,0,1),first,len(F))
+    pair("bow tie",[(2,0,15),(4,2,15),(2,2,15),(4,0,15)],())
+    append("triangle",[(1,0,16),(2,0,16),(1,1,16)],(0,1,2),(),None)
+    obj=mesh("Native quad common diagonal masks",V,F);m=obj.data
+    r=m.attributes.new(z.TRI_SOURCE,"FLOAT_VECTOR","CORNER")
+    for k,l in enumerate(m.loops):r.data[k].vector=m.vertices[l.vertex_index].co
+    out=evaluate(obj,stages,"mesh");A=out["attrs"]
+    assert out["faces"]==[tuple(f.vertices) for f in m.polygons] and out["verts"]==[tuple(v.co) for v in m.vertices]
+    rows=[];fail=[]
+    for f in m.polygons:
+        k=f.index;pts=[tuple(m.vertices[x].co) for x in f.vertices]
+        actual_diags=[edge(pts[0],pts[2]),edge(pts[1],pts[3])] if len(pts)==4 else []
+        own=sum(1<<j for j,d in enumerate(actual_diags) if d in expected[k])
+        mate=partners[k]
+        common=sum(1<<j for j,d in enumerate(actual_diags) if d in expected[k] and mate is not None and edge(*map(R,d)) in expected[mate])
+        selfmask=sum(1<<j for j,d in enumerate(actual_diags) if d in expected[k] and k==mate and edge(*map(R,d))==d)
+        row=dict(face=k,name=labels[k],expected_own=own,expected_common=common,expected_invariant=selfmask,
+            own=A[z.TRI_DIAG_MASK][k],common=A[z.TRI_COMMON_MASK][k],invariant=A[z.TRI_SELF_MASK][k],scope=A[z.TRI_DIAG_SCOPE][k])
+        try:
+            assert row["own"]==own and row["common"]==common and row["invariant"]==selfmask and bool(row["scope"])==bool(own),row
+            if mate is not None and own:assert A[z.TRI_MATCH_RECIPROCAL][k] and A[z.TRI_MATCH_FACE][k]==mate,row
+            row["status"]="PASS"
+        except AssertionError as exc:row.update(status="FAIL",reason=str(exc));fail.append(row)
+        rows.append(row);print("ZB_QUAD_DIAGONAL_TRIAL "+json.dumps(row,allow_nan=False),flush=True)
+    assert not fail,fail
+    return dict(native_cases=len(F),valid_planar_quads=sum(bool(x) for x in expected),nonplanar_or_degenerate_not_classified=True,quality_policy_selected=False)
+
+
 for case,fn in [("G01_public_build",public_build),("G02_selective",selective),("G03_axis_mirror",prepare),
-                ("G04_five_point_seed",five_point_seed),("G01_size_modes",size_modes),("G04_G05_guide_pair",guides),("G04_scope_guard",guide_scope),("G08_single_plane_cut",single_plane_cut),("G04_profile_field",profile_field),("G04_chord_field",chord_field),("G04_PCR",pcr_fixture),("G04_general_guide",general_guides),("G04_G05_unified_guide",unified_guides),("G06_automatic_mapping",automatic_mapping),("G06_straight_margins",straight_margins),("G08_axis_repeat",repeated_axis_cuts),("G08_axis_frame_experiment",axis_frame_experiment),("G09_deformed_meshes",deformed_meshes),("G07_cut_plan_contract",cut_plan_contract),("G07_G08_G09_pipeline",cut_plan_pipeline),("G08_G12_island_pipeline",island_pipeline),("G06_manual_fixed",manual_fixed),("G06_G09_manual_pipeline",manual_cut_pipeline),("G06_snap_straights",snapped_margins),("G06_fit_snap_manual",fit_snap_manual),("G06_G09_fit_snap_pipeline",fit_snap_cut_pipeline),("G06_G09_exterior_snap",exterior_snap_manual),("G06_G09_fixed_snap_extended",fixed_snap_extended),("G06_G09_exact_request_witness",exact_request_witness),("G07_follow_cut_union",follow_union_contract),("G07_G09_follow_profile",follow_profile_pipeline),("G08_planar_triangle",planar_triangle_cut),("G10_planar_support",planar_support_pipeline),("G11_native_emitter",native_triangle_emitter),("G11_source_lineage",triangle_source_lineage),("G11_quad_cycle_witness",quad_cycle_witness)]:
+                ("G04_five_point_seed",five_point_seed),("G01_size_modes",size_modes),("G04_G05_guide_pair",guides),("G04_scope_guard",guide_scope),("G08_single_plane_cut",single_plane_cut),("G04_profile_field",profile_field),("G04_chord_field",chord_field),("G04_PCR",pcr_fixture),("G04_general_guide",general_guides),("G04_G05_unified_guide",unified_guides),("G06_automatic_mapping",automatic_mapping),("G06_straight_margins",straight_margins),("G08_axis_repeat",repeated_axis_cuts),("G08_axis_frame_experiment",axis_frame_experiment),("G09_deformed_meshes",deformed_meshes),("G07_cut_plan_contract",cut_plan_contract),("G07_G08_G09_pipeline",cut_plan_pipeline),("G08_G12_island_pipeline",island_pipeline),("G06_manual_fixed",manual_fixed),("G06_G09_manual_pipeline",manual_cut_pipeline),("G06_snap_straights",snapped_margins),("G06_fit_snap_manual",fit_snap_manual),("G06_G09_fit_snap_pipeline",fit_snap_cut_pipeline),("G06_G09_exterior_snap",exterior_snap_manual),("G06_G09_fixed_snap_extended",fixed_snap_extended),("G06_G09_exact_request_witness",exact_request_witness),("G07_follow_cut_union",follow_union_contract),("G07_G09_follow_profile",follow_profile_pipeline),("G08_planar_triangle",planar_triangle_cut),("G10_planar_support",planar_support_pipeline),("G11_native_emitter",native_triangle_emitter),("G11_source_lineage",triangle_source_lineage),("G11_quad_cycle_witness",quad_cycle_witness),("G11_quad_diagonal_witness",quad_diagonal_witness)]:
     run(case,fn)
-report=dict(schema=1,suite="ZB_GENERATOR_CHECKPOINT_22",version=list(bpy.app.version),
+report=dict(schema=1,suite="ZB_GENERATOR_CHECKPOINT_23",version=list(bpy.app.version),
             build_hash=bpy.app.build_hash.decode() if isinstance(bpy.app.build_hash,bytes) else bpy.app.build_hash,
             source_sha256=sha256((ROOT/"z_bend.py").read_bytes()).hexdigest(),
             fixtures_sha256=sha256(Path(__file__).read_bytes()).hexdigest(),

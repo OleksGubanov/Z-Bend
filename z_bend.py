@@ -1,4 +1,4 @@
-"""Z-Bend — internal generator checkpoint 22, Blender 5.3.x ONLY.
+"""Z-Bend — internal generator checkpoint 23, Blender 5.3.x ONLY.
 
 Creates a new, disabled, visibly incomplete modifier and real GN stage groups.
 D01-D05 are scoped implementation candidates. D08 per-original-island axis cut and D12 Finish are isolated; no incomplete stage is called a Result.
@@ -12,7 +12,7 @@ from math import pi
 import json
 import time
 
-CHECKPOINT = "G3-22"
+CHECKPOINT = "G3-23"
 EPS_MERGE = 1e-6
 EPS_GUIDE = 1e-5
 MIN_ZERO_SPAN = 1e-4
@@ -2934,6 +2934,87 @@ def build_quad_cycle_witness(bpy):
     return g
 
 
+TRI_DIAG_SCOPE = "Z_Bend_DiagonalScope"
+TRI_DIAG_MASK = "Z_Bend_DiagonalMask"
+TRI_COMMON_MASK = "Z_Bend_CommonMask"
+TRI_SELF_MASK = "Z_Bend_SelfInvariantMask"
+
+
+def build_quad_diagonal_witness(bpy):
+    """D11 diagnostic planar quad feasibility, then actual reciprocal mask.
+    No selected quality metric or final triangulation plan yet. Planarity
+    tolerance is a private experimental fixture input, never a public input.
+    A nonplanar / degenerate footprint is outside this witness, not Beauty.
+    """
+    g,i,o=stage(bpy,"D11 Planar quad diagonal witness",(("geo","Quad cycles with actual correspondence","GEO"),
+        ("tol","Diagnostic planarity distance","FLOAT")),(("mesh","Face feasibility evidence","GEO"),))
+    src=i["geo"]
+    ix=g.output(g.node("Actual FACE index","GeometryNodeInputIndex"),"Index")
+    count=g.output(g.node("Actual polygon corner count","GeometryNodeInputMeshFaceNeighbors"),"Vertex Count")
+    pos=g.output(g.node("Actual final positions","GeometryNodeInputPosition"),"Position")
+    pts=[]
+    for k in range(4):
+        c=g.node("Cyclic corner "+str(k),"GeometryNodeCornersOfFace")
+        g.wire(c,Face_Index=ix,Weights=ix,Sort_Index=k)
+        n=g.node("Read actual final corner "+str(k),"GeometryNodeSampleIndex",data_type="FLOAT_VECTOR",domain="CORNER",clamp=False)
+        g.wire(n,Geometry=src,Value=pos,Index=g.output(c,"Corner Index"));pts.append(g.output(n,"Value"))
+    def delta(key,j,k):return g.vector_math(key,"SUBTRACT",pts[k],pts[j])
+    def tri(key,j,k,l):
+        return g.vector_math(key,"CROSS_PRODUCT",delta(key+" e1",j,k),delta(key+" e2",j,l))
+    a=tri("Triangle 012",0,1,2);b=tri("Triangle 023",0,2,3)
+    c=tri("Triangle 123",1,2,3);d=tri("Triangle 130",1,3,0)
+    N=g.vector_math("Oriented polygon area vector","ADD",a,b)
+    n=g.node("Unit polygon orientation","ShaderNodeVectorMath",operation="NORMALIZE");g.put(n.inputs[0],N);unit=g.output(n,"Vector")
+    checks=[g.compare("Exactly four actual corners","EQUAL",count,4,"INT"),g.compare("Usable oriented area","GREATER_THAN",vlength(g,"Area vector length",N),0.),
+        g.compare("Nonnegative diagnostic tolerance","GREATER_EQUAL",i["tol"],0.)]
+    for k in range(1,4):
+        dist=g.math("Absolute corner plane distance "+str(k),"ABSOLUTE",vdot(g,"Signed corner plane distance "+str(k),delta("Corner plane relative "+str(k),0,k),unit))
+        checks.append(g.compare("Within diagnostic plane "+str(k),"LESS_EQUAL",dist,i["tol"]))
+    planar=and_all(g,"Planar quadrilateral witness",*checks)
+    def admissible(key,u,v):
+        # Both oriented triangles are positive; across their common diagonal
+        # the two triangle interiors are on opposite sides (simple footprint).
+        return and_all(g,key,planar,g.compare(key+" first positive","GREATER_THAN",vdot(g,key+" first oriented area",u,unit),0.),
+            g.compare(key+" second positive","GREATER_THAN",vdot(g,key+" second oriented area",v,unit),0.))
+    d0=admissible("Valid diagonal 0-2",a,b);d1=admissible("Valid diagonal 1-3",c,d)
+    def mask(key,u,v):
+        return g.math(key,"ADD",u,g.switch(key+" second bit","INT",v,0,2))
+    own=mask("Actual allowed diagonal mask",d0,d1)
+    # A finite simple planar polygon must have one valid triangulation.
+    # Zero here is an unresolved geometry/degeneracy witness, never a
+    # product proof of no possible triangulation.
+    scope=and_all(g,"Certified simple planar quad domain",planar,g.boolean("At least one valid diagonal","OR",d0,d1))
+    out=store_face(g,"Store actual diagonal feasibility mask",src,TRI_DIAG_MASK,own)
+    out=store_face(g,"Store geometric witness domain",out,TRI_DIAG_SCOPE,scope)
+    mate=read_point(g,"Other face index",TRI_MATCH_FACE,"INT")
+    shift=read_point(g,"Reciprocal cyclic shift",TRI_MATCH_SHIFT,"INT")
+    paired=read_point(g,"Actual reciprocal cycle",TRI_MATCH_RECIPROCAL,"INT")
+    own_mask=read_point(g,"Local geometric mask",TRI_DIAG_MASK,"INT")
+    own_scope=read_point(g,"Local geometric scope",TRI_DIAG_SCOPE,"INT")
+    def sample_mate(key,value):
+        n=g.node(key,"GeometryNodeSampleIndex",data_type="INT",domain="FACE",clamp=False)
+        g.wire(n,Geometry=out,Value=value,Index=mate);return g.output(n,"Value")
+    other_mask=sample_mate("Other actual geometric mask",own_mask)
+    other_scope=sample_mate("Other actual geometric scope",own_scope)
+    def bit0(key,m):return g.compare(key,"EQUAL",g.math(key+" mod2","MODULO",m,2.),1.)
+    def bit1(key,m):return g.compare(key,"GREATER_EQUAL",m,2,"INT")
+    b0=bit0("Other has 0-2",other_mask);b1=bit1("Other has 1-3",other_mask)
+    odd=g.compare("Reflection swaps native diagonals","EQUAL",g.math("Cyclic shift parity","MODULO",shift,2.),1.)
+    o0=g.switch("Mate diagonal corresponding to local 0-2","BOOLEAN",odd,b0,b1)
+    o1=g.switch("Mate diagonal corresponding to local 1-3","BOOLEAN",odd,b1,b0)
+    ok=and_all(g,"Both certified planar reciprocal quads",paired,own_scope,other_scope)
+    C0=and_all(g,"First common diagonal",ok,bit0("Local has 0-2",own_mask),o0)
+    C1=and_all(g,"Second common diagonal",ok,bit1("Local has 1-3",own_mask),o1)
+    common=mask("Actual pair common mask",C0,C1)
+    self_pair=and_all(g,"Same actual face with reciprocal match",ok,g.compare("Face reflects to itself","EQUAL",ix,mate,"INT"))
+    invariant=g.switch("Only invariant central diagonals","INT",and_all(g,"Central and does not swap",self_pair,g.boolean("Reflection retains diagonal parity","NOT",odd)),0,common)
+    # Store separate diagnostics; never use common mask alone as planner.
+    out=store_face(g,"Store paired common mask",out,TRI_COMMON_MASK,common)
+    out=store_face(g,"Store central invariant mask",out,TRI_SELF_MASK,invariant)
+    g.put(g.ins(o,"mesh"),out)
+    return g
+
+
 def triangulate_native(g,key,geometry,selection,quad_method):
     """Native emitter only, never a Python topology edit or fallback solver."""
     n=g.node(key,"GeometryNodeTriangulate")
@@ -3032,7 +3113,7 @@ def generate(obj=None):
     mod=obj.modifiers.new("Z-Bend [INTERNAL - INCOMPLETE]","NODES")
     mod.show_viewport=False;mod.show_render=False
     try:
-        root=Graph(bpy,"Z-Bend | INTERNAL G3-22","ROOT")
+        root=Graph(bpy,"Z-Bend | INTERNAL G3-23","ROOT")
         groups.append(root);mod.node_group=root.tree
         root.tree.description="INCOMPLETE; not for user testing. Reserved attributes Z_Bend_*. Preview replaces Result (Render/Apply)."
         root.interface("geo","Geometry","GEO")

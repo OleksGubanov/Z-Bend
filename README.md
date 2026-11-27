@@ -111,6 +111,10 @@ Initial run [45902619139](https://github.com/OleksGubanov/Z-Bend/actions/runs/45
 ## G3-21 — confirmed checkpoint (27.11.2026)
 [Native triangulation emitter and source CORNER lineage](docs/IMPLEMENTATION_21.md): Blender 5.3.0, 34/35 generator categories, 17/17 new trials (12 emitter, 5 integrated lineage), 18/18 host. Native Beauty and certified quad diagonal emission proven in scope, max reference error 1.1921e-7 BU. Real matching and Alternate not yet product paths. Root disabled/bypass-only; full gate still blocked.
 
-## G3-22 — next candidate (27.11.2026)
-[Reciprocal quad cycle witness](docs/IMPLEMENTATION_22.md): diagnostic comparison of both source/final cyclic records for all candidates; explicit experimental tolerance. Native evidence pending. Not a full symmetry classification or Result.
+## G3-22 — confirmed checkpoint (27.11.2026)
+[Reciprocal quad cycle witness](docs/IMPLEMENTATION_22.md): diagnostic comparison of both source/final cyclic records for all candidates; explicit experimental tolerance. Native 5.3.0 35/36 generator categories, 34/34 FACE witness outcomes (2 native trials on 17 faces, independent exact/tolerant oracle), 18/18 host. Not a full symmetry classification or Result.
 
+
+
+## G3-23 — next candidate (27.11.2026)
+[Planar quad common diagonal feasibility](docs/IMPLEMENTATION_23.md): experimental actual planar/convex/concave masks and central invariance; no new tolerance or quality metric. Native evidence pending.
