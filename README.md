@@ -78,3 +78,7 @@ Initial run [45902619139](https://github.com/OleksGubanov/Z-Bend/actions/runs/45
 
 ## G3-11 — current checkpoint (27.11.2026)
 [Fixed-placement Manual Mapping and paired knot field](docs/IMPLEMENTATION_11.md): Blender 5.3.0 native 13/13 new outcomes (8 defined maps, 5 expected scope/allocation blocks), 21/22 generator categories incl. diagnostic collection. Width/Bias and Freeze at validated fixed q tested; free-interior placement, physical saturation, joint Snap and actual Manual cut/deformation integration still open. Result disabled, overall gate FAIL.
+
+
+## G3-12 — current checkpoint (27.11.2026)
+[Actual Manual cut/deform integration](docs/IMPLEMENTATION_12.md): Blender 5.3.0 native 8/8 integration outcomes (7 defined meshes, 1 scope guard), fixed Manual 14/14 outcomes (9 defined maps, 5 blocks); generator 22/23 incl. diagnostic collection. Closed trim 44 vertices, 42 faces, all 84 edges and native UV/material intact. Exact interior anchor at q_auto and neutral equivalence tested. General joint Manual/Snap, physical saturation and remaining D10–D13 open; root disabled, overall gate FAIL.
