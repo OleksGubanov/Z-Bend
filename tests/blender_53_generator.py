@@ -935,18 +935,26 @@ def automatic_mapping():
 
 
 
-def straight_margin_fixture():
+def straight_margin_fixture(*, snap_candidate=False):
     fields=(("m0","Start margin","DIST"),("m1","End margin","DIST"),("snap_m","Snap Straight","BOOL"),
         ("l0","Length before","DIST"),("l1","Length after","DIST"),("s0","Before setback","DIST"),("s1","After setback","DIST"),
         ("angle","Angle","ANGLE"),("profile","Profile","FLOAT"),("segments","Segments","INT"),("mode","Length mode","INT"),
         ("alignment","Alignment","INT"),("f0","Freeze start","DIST"),("f1","Freeze end","DIST"))
-    h,i,o=z.stage(bpy,"Straight margins fixture",fields,(( "before","Before bent","GEO"),("after","After bent","GEO"),
-        ("flat","After flat","GEO"),("state","State","GEO"),("mapping","Map knots","GEO"),("mapped","Mapped stations","GEO")))
+    outputs=(("before","Before bent","GEO"),("after","After bent","GEO"),
+        ("flat","After flat","GEO"),("state","State","GEO"),("mapping","Map knots","GEO"),("mapped","Mapped stations","GEO"))
+    if snap_candidate:
+        fields+=(("rule","Snap rule","INT"),);outputs+=(("snap_state","Snap state","GEO"),)
+    h,i,o=z.stage(bpy,"Straight margins fixture",fields,outputs)
     seed=z.build_seed(bpy);bevel=z.build_bent_guide(bpy);p=z.build_profile_field(bpy);d=z.build_profile_delta(bpy);pcr=z.build_pcr(bpy)
     solver=z.build_equal_chord(bpy,p,pcr,d);general=z.build_general_guide(bpy,seed,bevel,p,solver)
     special=z.build_special_guide(bpy,seed,bevel);pair=z.build_station_pair(bpy);unified=z.build_guide_pair_candidate(bpy,general,special,pair)
     G=h.call("Real unified guide",unified,**{k:i[k] for k in ("l0","l1","s0","s1","angle","profile","segments")})
-    mg=z.build_straight_margins(bpy);M=h.call("Straight margins",mg,before_bent=G["bent"],before_flat=G["flat"],before_length=G["length"],before_valid=G["valid"],m0=i["m0"],m1=i["m1"],snap=i["snap_m"])
+    snap=z.build_snap_straights(bpy) if snap_candidate else None
+    mg=z.build_straight_margins(bpy,snap);M=h.call("Straight margins",mg,before_bent=G["bent"],before_flat=G["flat"],before_length=G["length"],before_valid=G["valid"],m0=i["m0"],m1=i["m1"],snap=i["snap_m"],**({"rule":i["rule"]} if snap_candidate else {}))
+    if snap_candidate:
+        l=h.node("Snap diagnostic point","GeometryNodeMeshLine");h.wire(l,Count=1)
+        h.put(h.ins(o,"snap_state"),h.set_position("Expose selected pair status",h.output(l,"Mesh"),h.combine("Snap status",M["snap_found"],M["violations"],M["sym_grid"])))
+        snap.finish()
     affine=z.build_affine_map_field(bpy);auto=z.build_auto_mapping(bpy,affine)
     R=h.call("Mapping after conversion",auto,guide=M["bent"],guide_valid=M["valid"],length=M["length"],
         selected=True,a=-1.,b=3.,mode=i["mode"],custom=2.5,alignment=i["alignment"],offset=.1,
@@ -965,7 +973,7 @@ def straight_margin_fixture():
     return h
 
 
-def margin_oracle(before,m0,m1,represented):
+def margin_oracle(before,m0,m1,represented,exact_boundaries=None):
     """Independent retained-polyline clipping with double arithmetic.
     before is the actual immutable native table; upstream shape is tested separately.
     """
@@ -981,7 +989,7 @@ def margin_oracle(before,m0,m1,represented):
     # representation: a double-only sub-ULP interval is not a real station.
     from struct import pack,unpack
     def f32(x):return unpack("f",pack("f",x))[0]
-    u,v=f32(a+represented[0]),f32(b-represented[1])
+    u,v=exact_boundaries if exact_boundaries is not None else (f32(a+represented[0]),f32(b-represented[1]))
     def clip(d,first):
         candidates=[j for j,(x,y) in enumerate(zip(s,s[1:])) if x<=d<=y]
         j=candidates[-1] if first else candidates[0]
@@ -1840,10 +1848,105 @@ def manual_cut_pipeline():
 
 
 
+def snapped_margin_oracle(before,m0,m1,rule):
+    """Independent exhaustive ranking over the actual binary32 station list.
+    Each test metric emulates represented scalar arithmetic (exact tier
+    equality), not the provisional global tolerance-band policy.
+    """
+    from struct import pack,unpack
+    f=lambda x:unpack("f",pack("f",x))[0]
+    from itertools import product
+    s=before["attrs"]["Z_Bend_S"];tags=before["attrs"]["Z_Bend_Tags"]
+    ai=next(j for j,t in enumerate(tags) if t&2);bi=next(j for j,t in enumerate(tags) if t&4)
+    A,B,L=s[ai],s[bi],s[-1];stations=s[ai:bi+1]
+    cap=max(0.,f(f(B-A)-f(.02)))
+    raw=f(m0),f(m1)
+    if max(raw)>0:
+        norm=[f(v/max(raw)) for v in raw]
+        unit=f(cap/f(sum(norm)))
+        a,b=tuple(f(v*unit) for v in norm) if max(raw)>unit else raw
+    else:a=b=0.
+    symmetric=all(f(u-A)==f(B-v) for u,v in zip(stations,reversed(stations)))
+    both=bool(raw[0] and raw[1]);sym=both and a==b and symmetric
+    candidates=[]
+    for U,V in product(stations,stations):
+        x,y=f(U-A),f(B-V);total=f(x+y)
+        if (not raw[0] and x!=0) or (not raw[1] and y!=0):continue
+        if U>V or total>cap or (total>0 and f(V-U)<f(.02)):continue
+        violation=sum(int(bool(active) and ((value>req and rule==0) or (value<req and rule==2)))
+            for active,value,req in zip(raw,(x,y),(a,b)))
+        e0,e1=abs(f(x-a)),abs(f(y-b))
+        long=f(L-B);e_long=(e0 if A>long else e1 if long>A else 0.) if both else 0.
+        prop=0.
+        if both:
+            reqsum=f(a+b)
+            if total==0 and reqsum>0:prop=2.
+            else:prop=abs(f((f(x/total) if total else 0.)-(f(a/reqsum) if reqsum else 0.)))
+        rank=(violation,int(sym and x!=y),f(e0+e1),e_long,prop,total,x)
+        candidates.append((rank,U,V,x,y))
+    assert candidates
+    return min(candidates),symmetric,(a,b),len(candidates)
+
+
+def snapped_margins():
+    h=straight_margin_fixture(snap_candidate=True);obj=mesh("Snap margin fixture",[(0.,0.,0.)])
+    base=dict(m0=.21,m1=.24,snap_m=True,rule=1,l0=1.5,l1=1.5,s0=.5,s1=.5,
+        angle=math.pi/2,profile=1.,segments=4,mode=0,alignment=2,f0=0.,f1=0.)
+    patches=[
+        {},dict(rule=0),dict(rule=2),dict(m0=.49,m1=.49,rule=2), # one direction violation
+        dict(m0=.49,m1=.49,rule=1),dict(m0=.38,m1=.38,rule=1),
+        dict(m0=.125,m1=0.,rule=1),dict(m0=.125,m1=0.,rule=0),dict(m0=.125,m1=0.,rule=2),
+        dict(m0=0.,m1=.125,rule=1),dict(m0=.95,m1=0.,rule=2),
+        dict(m0=100.,m1=100.,rule=2),dict(m0=.2,m1=.1,profile=.5,segments=8),
+        dict(m0=.2,m1=.2,profile=.5,segments=8),dict(m0=.2,m1=.1,profile=-.5,angle=-math.pi/2,s0=.3,s1=.8,segments=5),
+        dict(m0=.1,m1=.2,l0=2.,l1=1.5),dict(m0=.1,m1=.2,l0=1.5,l1=2.),
+        dict(segments=1,profile=0.,m0=.2,m1=.3,rule=2),
+        dict(angle=0.,m0=.2,m1=.2),dict(s0=.001,s1=.001,m0=.2,m1=.2,rule=2),
+        dict(m0=.25,m1=.25,mode=2,alignment=3,f0=.2,f1=.35),dict(m0=0.,m1=0.),
+    ]
+    fail=[];maxerr=0.;partial=0;zero=0
+    for num,patch in enumerate(patches):
+        i=dict(base,**patch)
+        before=evaluate(obj,h,"before",**i);state=evaluate(obj,h,"state",**i)["verts"];snap=evaluate(obj,h,"snap_state",**i)["verts"]
+        after=evaluate(obj,h,"after",**i);flat=evaluate(obj,h,"flat",**i)
+        row=dict(trial=num,patch=patch,state=state,snap=snap)
+        try:
+            assert before["verts"] and state[0]==(1.,1.,1.) and state[2][0]==1.,(before,state)
+            (rank,U,V,d0,d1),sym,clamped,count=snapped_margin_oracle(before,i["m0"],i["m1"],i["rule"])
+            row.update(expected_distances=[d0,d1],expected_boundaries=[U,V],clamped=clamped,candidate_count=count,rank=rank)
+            assert state[1][:2]==(d0,d1),(state,rank)
+            assert snap==[(float(bool(i["m0"] or i["m1"])),float(rank[0]),float(sym))],(snap,rank,sym)
+            S=after["attrs"]["Z_Bend_S"];T=after["attrs"]["Z_Bend_Tags"]
+            A=next(s for s,t in zip(S,T) if t&2);B=next(s for s,t in zip(S,T) if t&4)
+            assert (A,B)==(U,V),(A,B,U,V)
+            if d0 or d1:
+                P,ss,tt,_,_=margin_oracle(before,d0,d1,(d0,d1),exact_boundaries=(U,V))
+                assert B-A>=.02-1e-8 and S==ss and T==tt,(S,ss,T,tt)
+                err=max(abs(complex(p[0],p[1])-q) for p,q in zip(after["verts"],P))
+                assert err<2e-5,err;maxerr=max(maxerr,err)
+                for old_p,old_s in zip(before["verts"],before["attrs"]["Z_Bend_S"]):
+                    if U<old_s<V:assert after["verts"][S.index(old_s)]==old_p
+            else:
+                zero+=1;assert before==after
+            assert flat["attrs"]==after["attrs"]
+            M=evaluate(obj,h,"mapped",**i);assert M["attrs"]["Z_Bend_S"]==S and M["attrs"]["Z_Bend_Tags"]==T
+            assert all(y>x for x,y in zip(S,S[1:]))
+            if rank[0]==1 and i["m0"] and i["m1"]:partial+=1
+            row.update(status="PASS",stations=len(S))
+        except (AssertionError,KeyError,IndexError,ValueError,StopIteration) as e:
+            row.update(status="FAIL",reason=str(e),before=before,after=after);fail.append(row)
+        print("ZB_SNAP_MARGIN_TRIAL "+json.dumps(row,allow_nan=False),flush=True)
+    assert not fail,[(f["trial"],f["reason"]) for f in fail]
+    assert partial>0 and zero>0,(partial,zero)
+    return dict(native_cases=len(patches),partial_direction_cases=partial,unchanged_cases=zero,max_position_error=maxerr,
+        scope="finite exact represented station rank; near-symmetry and tolerance bands remain open")
+
+
+
 for case,fn in [("G01_public_build",public_build),("G02_selective",selective),("G03_axis_mirror",prepare),
-                ("G04_five_point_seed",five_point_seed),("G01_size_modes",size_modes),("G04_G05_guide_pair",guides),("G04_scope_guard",guide_scope),("G08_single_plane_cut",single_plane_cut),("G04_profile_field",profile_field),("G04_chord_field",chord_field),("G04_PCR",pcr_fixture),("G04_general_guide",general_guides),("G04_G05_unified_guide",unified_guides),("G06_automatic_mapping",automatic_mapping),("G06_straight_margins",straight_margins),("G08_axis_repeat",repeated_axis_cuts),("G08_axis_frame_experiment",axis_frame_experiment),("G09_deformed_meshes",deformed_meshes),("G07_cut_plan_contract",cut_plan_contract),("G07_G08_G09_pipeline",cut_plan_pipeline),("G08_G12_island_pipeline",island_pipeline),("G06_manual_fixed",manual_fixed),("G06_G09_manual_pipeline",manual_cut_pipeline)]:
+                ("G04_five_point_seed",five_point_seed),("G01_size_modes",size_modes),("G04_G05_guide_pair",guides),("G04_scope_guard",guide_scope),("G08_single_plane_cut",single_plane_cut),("G04_profile_field",profile_field),("G04_chord_field",chord_field),("G04_PCR",pcr_fixture),("G04_general_guide",general_guides),("G04_G05_unified_guide",unified_guides),("G06_automatic_mapping",automatic_mapping),("G06_straight_margins",straight_margins),("G08_axis_repeat",repeated_axis_cuts),("G08_axis_frame_experiment",axis_frame_experiment),("G09_deformed_meshes",deformed_meshes),("G07_cut_plan_contract",cut_plan_contract),("G07_G08_G09_pipeline",cut_plan_pipeline),("G08_G12_island_pipeline",island_pipeline),("G06_manual_fixed",manual_fixed),("G06_G09_manual_pipeline",manual_cut_pipeline),("G06_snap_straights",snapped_margins)]:
     run(case,fn)
-report=dict(schema=1,suite="ZB_GENERATOR_CHECKPOINT_12",version=list(bpy.app.version),
+report=dict(schema=1,suite="ZB_GENERATOR_CHECKPOINT_13",version=list(bpy.app.version),
             build_hash=bpy.app.build_hash.decode() if isinstance(bpy.app.build_hash,bytes) else bpy.app.build_hash,
             source_sha256=sha256((ROOT/"z_bend.py").read_bytes()).hexdigest(),
             fixtures_sha256=sha256(Path(__file__).read_bytes()).hexdigest(),

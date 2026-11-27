@@ -1,4 +1,4 @@
-"""Z-Bend — internal generator checkpoint 12, Blender 5.3.x ONLY.
+"""Z-Bend — internal generator checkpoint 13, Blender 5.3.x ONLY.
 
 Creates a new, disabled, visibly incomplete modifier and real GN stage groups.
 D01-D05 are scoped implementation candidates. D08 per-original-island axis cut and D12 Finish are isolated; no incomplete stage is called a Result.
@@ -12,7 +12,7 @@ from math import pi
 import json
 import time
 
-CHECKPOINT = "G3-12"
+CHECKPOINT = "G3-13"
 EPS_MERGE = 1e-6
 EPS_GUIDE = 1e-5
 MIN_ZERO_SPAN = 1e-4
@@ -1365,7 +1365,106 @@ def tag_flag(g,key,bits,flag):
 
 
 
-def build_straight_margins(bpy):
+def build_snap_straights(bpy):
+    """Finite represented station rank, before any shape change.
+    Linear candidate storage per row (outer Repeat over Start stations).
+    All comparisons are exact in the represented fields; near-equality
+    tolerance certification remains open, not a new product tolerance.
+    """
+    g,i,o=stage(bpy,"D06 Before Margins pair rank",
+        (("guide","Immutable pre-margin guide","GEO"),("A","Original bend start","FLOAT"),("B","Original bend end","FLOAT"),
+         ("length","Reference length","FLOAT"),("ai","Bend start index","INT"),("bi","Bend end index","INT"),
+         ("m0","Clamped start request","FLOAT"),("m1","Clamped end request","FLOAT"),
+         ("active0","Original start active","BOOL"),("active1","Original end active","BOOL"),("rule","Snap rule","INT")),
+        (("found","Compatible pair found","BOOL"),("u","Chosen start S","FLOAT"),("v","Chosen end S","FLOAT"),
+         ("m0_out","Chosen start distance","FLOAT"),("m1_out","Chosen end distance","FLOAT"),
+         ("violations","Direction violations","INT"),("symmetric_grid","Exact reflected grid","BOOL")))
+    A,B=i["A"],i["B"];guide=i["guide"]
+    ss=read_point(g,"Immutable S",MAP_S,"FLOAT")
+    idx=g.output(g.node("Point index","GeometryNodeInputIndex"),"Index")
+    add=lambda k,x,y:g.math(k,"ADD",x,y)
+    sub=lambda k,x,y:g.math(k,"SUBTRACT",x,y)
+    eq=lambda k,x,y:g.compare(k,"EQUAL",x,y)
+    abs_=lambda k,x:g.math(k,"ABSOLUTE",x)
+    not_=lambda k,x:g.boolean(k,"NOT",x)
+    or_=lambda k,x,y:g.boolean(k,"OR",x,y)
+    # Exact represented reflection. Never classify a near-symmetric grid as
+    # symmetric using either cutter or guide-dedup epsilon.
+    inside=and_all(g,"Before bend station range",g.compare("After A index","GREATER_EQUAL",idx,i["ai"],"INT"),
+        g.compare("Before B index","LESS_EQUAL",idx,i["bi"],"INT"))
+    mirror=sub("Reflected station index",add("Bend endpoint indices",i["ai"],i["bi"]),idx)
+    other=sample_point(g,"Reflected immutable S",guide,ss,mirror,"FLOAT")
+    mismatch=g.switch("Reflection mismatch","FLOAT",eq("Equal reflected distances",sub("Distance from A",ss,A),sub("Mirror distance from B",B,other)),1.,0.)
+    symmetric=eq("Exact before grid reflection",point_stat(g,"Any asymmetric represented station",guide,mismatch,inside),0.)
+    prefer_sym=and_all(g,"Applicable symmetry",symmetric,i["active0"],i["active1"],eq("Symmetric request",i["m0"],i["m1"]))
+    count=add("Candidate count",sub("Number of bend edges",i["bi"],i["ai"]),1.)
+    # Scan one Start row at a time. Incumbent is a single candidate point.
+    empty=g.delete("Empty incumbent",guide,"POINT","ALL",True)
+    ri,ro,prev=repeat_geo(g,"Scan original start stations",count,empty)
+    j=add("Start station index",i["ai"],g.output(ri,"Iteration"))
+    u=sample_point(g,"This original Start boundary",guide,ss,j,"FLOAT")
+    line=g.node("One row of End candidates","GeometryNodeMeshLine");g.wire(line,Count=count)
+    v=sample_point(g,"Each original End boundary",guide,ss,add("End station index",i["ai"],idx),"FLOAT")
+    row=g.set_position("Candidate pair coordinates",g.output(line,"Mesh"),g.combine("Actual immutable U V",u,v))
+    pair=g.join("One candidate row and previous winner",row,prev)
+    U,V,_=g.xyz("Read actual candidate boundaries",g.output(g.node("Pair coordinates","GeometryNodeInputPosition"),"Position"))
+    d0=sub("Candidate Start conversion",U,A);d1=sub("Candidate End conversion",B,V)
+    unchanged=and_all(g,"No conversion",eq("Start zero",d0,0.),eq("End zero",d1,0.))
+    cap=g.math("MAX nonnegative capacity","MAXIMUM",0.,sub("Bend less reserve",sub("Bend length",B,A),RESERVE))
+    total=add("Candidate total conversion",d0,d1)
+    keep=and_all(g,"Hard-compatible pair",
+        g.compare("Start inside bend","GREATER_EQUAL",U,A),g.compare("End inside bend","LESS_EQUAL",V,B),
+        g.compare("Nonoverlap","LESS_EQUAL",U,V),
+        or_("Start inactive stays A",i["active0"],eq("Inactive Start identity",U,A)),
+        or_("End inactive stays B",i["active1"],eq("Inactive End identity",V,B)),
+        g.compare("Within total reserve","LESS_EQUAL",total,cap),
+        or_("Noop or retained span >= reserve",unchanged,g.compare("Actual retained reserve","GREATER_EQUAL",sub("Actual retained length",V,U),RESERVE)))
+    pair=g.delete("Only compatible candidates",pair,"POINT","ALL",not_("Exclude incompatible",keep))
+    def violation(k,d,req,active):
+        previous=and_all(g,k+" previous violation",g.compare(k+" rule Previous","EQUAL",i["rule"],0,"INT"),
+            g.compare(k+" exceeds request","GREATER_THAN",d,req))
+        next_=and_all(g,k+" next violation",g.compare(k+" rule Next","EQUAL",i["rule"],2,"INT"),
+            g.compare(k+" below request","LESS_THAN",d,req))
+        return and_all(g,k+" active violation",active,or_(k+" direction mismatch",previous,next_))
+    violations=add("Count directional violations",violation("Start",d0,i["m0"],i["active0"]),violation("End",d1,i["m1"],i["active1"]))
+    sym=g.switch("Symmetry priority","FLOAT",and_all(g,"Asymmetry in applicable tier",prefer_sym,g.compare("Unequal pair","NOT_EQUAL",d0,d1)),0.,1.)
+    e0=abs_("Start absolute distance",sub("Start difference",d0,i["m0"]));e1=abs_("End absolute distance",sub("End difference",d1,i["m1"]))
+    short_end=sub("Actual before end shoulder",i["length"],B)
+    both=and_all(g,"Both sides active",i["active0"],i["active1"])
+    longer=g.switch("Longer side distance","FLOAT",g.compare("Start shoulder longer","GREATER_THAN",A,short_end),
+        g.switch("End shoulder longer","FLOAT",g.compare("End longer","GREATER_THAN",short_end,A),0.,e1),e0)
+    longer=g.switch("No long side priority on single active","FLOAT",both,0.,longer)
+    req_sum=add("Total clamped request",i["m0"],i["m1"])
+    def ratio(k,x,y):
+        return g.math(k,"DIVIDE",x,g.switch(k+" safe denominator","FLOAT",g.compare(k+" positive denominator","GREATER_THAN",y,0.),1.,y))
+    share=abs_("Absolute share error",sub("Share difference",ratio("Candidate start share",d0,total),ratio("Requested start share",i["m0"],req_sum)))
+    share=g.switch("Undefined nonzero-request proportion","FLOAT",and_all(g,"Undefined ratio",eq("Candidate zero total",total,0.),
+        g.compare("Request nonzero","GREATER_THAN",req_sum,0.)),share,2.)
+    share=g.switch("No proportion priority on single active","FLOAT",both,0.,share)
+    # Exact global lexicographic rank: each tier filters the minimum from the
+    # whole current candidate row plus its incumbent. For exact ordering this
+    # yields the same winner as exhaustive comparison; no pairwise epsilon.
+    for key,metric in (("Direction count",violations),("Applicable symmetry",sym),("Distance",add("Total absolute distance",e0,e1)),
+                       ("Long shoulder tie",longer),("Proportions tie",share),("Smaller total",total),("Smaller start",d0)):
+        best=point_stat(g,"Best "+key,pair,metric,output="Min")
+        pair=g.delete("Retain global minimum "+key,pair,"POINT","ALL",g.compare("Not minimum "+key,"NOT_EQUAL",metric,best))
+    # The same pair can be carried twice (incumbent and current row); keep
+    # exactly one identical winner record. No geometric weld.
+    pair=g.delete("One winning record",pair,"POINT","ALL",g.compare("Only first winner","NOT_EQUAL",idx,0,"INT"))
+    g.wire(ro,Geometry=pair)
+    result=g.output(ro)
+    size=g.node("Winning row count","GeometryNodeAttributeDomainSize",component="MESH");g.wire(size,Geometry=result)
+    found=g.compare("Winner exists","EQUAL",g.output(size,"Point Count"),1,"INT")
+    P=sample_point(g,"Winner U V",result,g.output(g.node("Winner position","GeometryNodeInputPosition"),"Position"),0,"FLOAT_VECTOR")
+    u,v,_=g.xyz("Winner boundaries",P)
+    d0=sub("Winner Start conversion",u,A);d1=sub("Winner End conversion",B,v)
+    count_v=add("Winner direction count",violation("Winner Start",d0,i["m0"],i["active0"]),violation("Winner End",d1,i["m1"],i["active1"]))
+    for k,x in (("found",found),("u",u),("v",v),("m0_out",d0),("m1_out",d1),("violations",count_v),("symmetric_grid",symmetric)):
+        g.put(g.ins(o,k),x)
+    return g
+
+
+def build_straight_margins(bpy,selector=None):
     """D06 pre-Mapping geometry, unsnapped only, one ordered wire table.
 
     The reference S is preserved, not re-measured to move retained stations.
@@ -1375,10 +1474,13 @@ def build_straight_margins(bpy):
     fields=(("before_bent","Before Bent Guide","GEO"),("before_flat","Before Flat Guide","GEO"),
         ("before_valid","Before guide valid","BOOL"),("before_length","Guide length","DIST"),
         ("m0","Start margin request","DIST"),("m1","End margin request","DIST"),("snap","Snap Straights","BOOL"))
-    g,i,o=stage(bpy,"D06 Straight Margins candidate",fields,
-        (("bent","After Bent Guide","GEO"),("flat","After Flat Guide","GEO"),
+    outputs=(("bent","After Bent Guide","GEO"),("flat","After Flat Guide","GEO"),
          ("length","Guide length","DIST"),("valid","After guide valid","BOOL"),("supported","Scope supported","BOOL"),
-         ("m0_out","Effective start margin","DIST"),("m1_out","Effective end margin","DIST")))
+         ("m0_out","Effective start margin","DIST"),("m1_out","Effective end margin","DIST"))
+    if selector is not None:
+        fields+=(("rule","Snap rule","INT"),)
+        outputs+=(("snap_found","Snap pair found","BOOL"),("violations","Direction violations","INT"),("sym_grid","Exact symmetric grid","BOOL"))
+    g,i,o=stage(bpy,"D06 Straight Margins candidate",fields,outputs)
     geo=i["before_bent"];L=i["before_length"]
     ss=read_point(g,"Before station S",MAP_S,"FLOAT");tags=read_point(g,"Before tags",GUIDE_TAG,"INT")
     idx=g.output(g.node("Point index","GeometryNodeInputIndex"),"Index")
@@ -1399,9 +1501,22 @@ def build_straight_margins(bpy):
     unit=g.math("Allowed maximum request","DIVIDE",capacity,g.switch("Safe normalized sum","FLOAT",active,1.,normsum))
     clamp=g.compare("Requests exceed capacity","GREATER_THAN",request,unit)
     m0,m1=[g.switch("Effective "+k,"FLOAT",clamp,i[k],g.math("Proportional "+k,"MULTIPLY",ratio,unit)) for k,ratio in zip(("m0","m1"),ratios)]
+    U=g.math("Retained start station","ADD",A,m0);V=g.math("Retained end station","SUBTRACT",B,m1)
+    if selector is not None:
+        snap_on=and_all(g,"Active Snap request",i["snap"],active,i["before_valid"])
+        rule_ok=and_all(g,"Snap rule valid",g.compare("Rule lower","GREATER_EQUAL",i["rule"],0,"INT"),g.compare("Rule upper","LESS_EQUAL",i["rule"],2,"INT"))
+        supported=g.boolean("Inactive Snap or supported rule","OR",g.boolean("Snap inactive","NOT",snap_on),rule_ok)
+        r=g.call("Rank immutable before-margin stations",selector,guide=geo,A=A,B=B,length=L,ai=ai,bi=bi,m0=m0,m1=m1,
+            active0=g.compare("Raw start active","GREATER_THAN",i["m0"],0.),active1=g.compare("Raw end active","GREATER_THAN",i["m1"],0.),rule=i["rule"])
+        use=and_all(g,"Use valid snapped pair",snap_on,rule_ok,r["found"])
+        # Boundaries use selected stored S directly, without ADD/SUBTRACT
+        # reconstruction or another clamp after the Snap.
+        U=g.switch("Final U","FLOAT",use,U,r["u"]);V=g.switch("Final V","FLOAT",use,V,r["v"])
+        m0=g.switch("Final start distance","FLOAT",use,m0,r["m0_out"]);m1=g.switch("Final end distance","FLOAT",use,m1,r["m1_out"])
+        for k,val in (("snap_found",use),("violations",g.switch("Reported violations","INT",use,0,r["violations"])),("sym_grid",r["symmetric_grid"])):
+            g.put(g.ins(o,k),val)
     M0=g.compare("Effective start active","GREATER_THAN",m0,0.);M1=g.compare("Effective end active","GREATER_THAN",m1,0.)
     changed=g.boolean("Actual shape changed","OR",M0,M1)
-    U=g.math("Retained start station","ADD",A,m0);V=g.math("Retained end station","SUBTRACT",B,m1)
     nidx=g.math("Next before point","ADD",idx,1.)
     nxt=sample_point(g,"Next before S",geo,ss,nidx,"FLOAT")
     edge=g.compare("Not last point","LESS_THAN",idx,last,"INT")
@@ -2189,7 +2304,7 @@ def generate(obj=None):
     mod=obj.modifiers.new("Z-Bend [INTERNAL - INCOMPLETE]","NODES")
     mod.show_viewport=False;mod.show_render=False
     try:
-        root=Graph(bpy,"Z-Bend | INTERNAL G3-12","ROOT")
+        root=Graph(bpy,"Z-Bend | INTERNAL G3-13","ROOT")
         groups.append(root);mod.node_group=root.tree
         root.tree.description="INCOMPLETE; not for user testing. Reserved attributes Z_Bend_*. Preview replaces Result (Render/Apply)."
         root.interface("geo","Geometry","GEO")
@@ -2230,8 +2345,9 @@ def generate(obj=None):
                     s0=decoded["s0"],s1=decoded["s1"],angle=values["angle"],profile=values["profile"],segments=values["segments"])
         # Single unified GuidePair supplies the D06 research pipeline.
         # Older G3-02/03 groups remain regression fixtures, not fallback.
-        margins=build_straight_margins(bpy);groups.append(margins)
-        after=root.call("D06 Straight Margins",margins,before_bent=unified_out["bent"],before_flat=unified_out["flat"],before_valid=unified_out["valid"],before_length=unified_out["length"],m0=pairs["margins"][0],m1=pairs["margins"][1],snap=values["snap_margins"])
+        snap_straights=build_snap_straights(bpy);groups.append(snap_straights)
+        margins=build_straight_margins(bpy,snap_straights);groups.append(margins)
+        after=root.call("D06 Straight Margins",margins,before_bent=unified_out["bent"],before_flat=unified_out["flat"],before_valid=unified_out["valid"],before_length=unified_out["length"],m0=pairs["margins"][0],m1=pairs["margins"][1],snap=values["snap_margins"],rule=values["snap_rule"])
         affine=build_affine_map_field(bpy);groups.append(affine)
         auto=build_auto_mapping(bpy,affine);groups.append(auto)
         ax,_,_=root.xyz("Effective source minimum",prepared["eff_min"])
