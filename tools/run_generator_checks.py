@@ -30,7 +30,7 @@ def main():
         (out/"generator.log").write_text(r.stdout,encoding="utf-8")
         # Echo per-fixture reports in Actions job log: no artifact download required for first triage.
         for line in r.stdout.splitlines():
-            if line.startswith(("ZB_GENERATOR_CASE ","ZB_GENERAL_TRIAL ","ZB_UNIFIED_TRIAL ","ZB_MAPPING_TRIAL ","ZB_MARGIN_TRIAL ")):print(line,flush=True)
+            if line.startswith(("ZB_GENERATOR_CASE ","ZB_GENERAL_TRIAL ","ZB_UNIFIED_TRIAL ","ZB_MAPPING_TRIAL ","ZB_MARGIN_TRIAL ","ZB_AXIS_REPEAT_FAILURE ")):print(line,flush=True)
         prefix="ZB_GENERATOR_REPORT "
         reports=[line[len(prefix):] for line in r.stdout.splitlines() if line.startswith(prefix)]
         if len(reports)!=1:raise ValueError(f"expected one generator report, received {len(reports)}; exit={r.returncode}")

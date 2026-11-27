@@ -152,7 +152,7 @@ def repeated_axis_cuts():
     Tests accumulated topology, plane locality and source FACE/CORNER data.
     """
     cut=z.build_axis_cut(bpy);g=z.build_axis_repeat(bpy,cut)
-    cases=0
+    cases=0;failures=[]
     for scale in (.001,1.,100.):
         V=[(-scale,-scale,0),(scale,-scale,0),(scale,scale,0),(-scale,scale,0)]
         for fractions in ((),(-.5,.5),(-.75,0.,.75)):
@@ -181,26 +181,36 @@ def repeated_axis_cuts():
                 dg=bpy.context.evaluated_depsgraph_get();ev=obj.evaluated_get(dg)
                 m=ev.to_mesh(preserve_all_data_layers=True,depsgraph=dg)
                 try:
-                    n=len(positions)
-                    assert len(m.polygons)==n+1 and len(m.vertices)==2*(n+2),(scale,fractions,len(m.polygons),len(m.vertices))
-                    assert abs(sum(f.area for f in m.polygons)-4*scale*scale)<=max(1e-12,4*scale*scale*1e-4)
-                    for p in positions:
-                        assert sum(abs(v.co.x-p)<=z.EPS_MERGE for v in m.vertices)==2,(scale,p)
-                        for f in m.polygons:
-                            xs=[m.vertices[j].co.x-p for j in f.vertices]
-                            assert not(min(xs)<-z.EPS_MERGE and max(xs)>z.EPS_MERGE),(scale,p,xs)
-                    assert all(v.value==51 for v in m.attributes["RepeatParent"].data)
-                    assert all(m.materials[f.material_index] is not None and m.materials[f.material_index].name==mat.name for f in m.polygons),(scale,fractions,mat.name,[v.name if v else None for v in m.materials])
-                    u=m.uv_layers["Repeat UV"]
-                    for loop in m.loops:
-                        p=m.vertices[loop.vertex_index].co
-                        target=((p.x/scale+1)*.5,(p.y/scale+1)*.5)
-                        assert math.dist(u.data[loop.index].uv,target)<2e-5,(scale,fractions,p[:],u.data[loop.index].uv[:],target)
+                    try:
+                        n=len(positions)
+                        assert len(m.polygons)==n+1 and len(m.vertices)==2*(n+2),(scale,fractions,len(m.polygons),len(m.vertices))
+                        assert abs(sum(f.area for f in m.polygons)-4*scale*scale)<=max(1e-12,4*scale*scale*1e-4)
+                        for p in positions:
+                            assert sum(abs(v.co.x-p)<=z.EPS_MERGE for v in m.vertices)==2,(scale,p)
+                            for f in m.polygons:
+                                xs=[m.vertices[j].co.x-p for j in f.vertices]
+                                assert not(min(xs)<-z.EPS_MERGE and max(xs)>z.EPS_MERGE),(scale,p,xs)
+                        assert all(v.value==51 for v in m.attributes["RepeatParent"].data)
+                        assert all(m.materials[f.material_index] is not None and m.materials[f.material_index].name==mat.name for f in m.polygons),(scale,fractions,mat.name,[v.name if v else None for v in m.materials])
+                        u=m.uv_layers["Repeat UV"]
+                        for loop in m.loops:
+                            p=m.vertices[loop.vertex_index].co
+                            target=((p.x/scale+1)*.5,(p.y/scale+1)*.5)
+                            assert math.dist(u.data[loop.index].uv,target)<2e-5,(scale,fractions,p[:],u.data[loop.index].uv[:],target)
+                    except (AssertionError,KeyError) as exc:
+                        evidence=dict(scale=scale,fractions=fractions,reason=str(exc),
+                            vertices=[list(v.co) for v in m.vertices],
+                            faces=[list(p.vertices) for p in m.polygons],
+                            edges=[list(e.vertices) for e in m.edges],
+                            cut_planes=positions)
+                        failures.append(evidence)
+                        print("ZB_AXIS_REPEAT_FAILURE "+json.dumps(evidence,allow_nan=False),flush=True)
                 finally:ev.to_mesh_clear()
             finally:obj.modifiers.remove(mod)
             bad=evaluate(obj,g,"cut",plan=plan,plan_valid=False)
             assert not bad["verts"] and not bad["faces"],bad
             cases+=1
+    assert not failures,[(e["scale"],e["fractions"],e["reason"]) for e in failures]
     return {"native_cases":cases,"invalid_plan_cases":cases,"scope":"one original island; ordered X cuts only"}
 
 

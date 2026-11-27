@@ -57,3 +57,7 @@ Initial run [45902619139](https://github.com/OleksGubanov/Z-Bend/actions/runs/45
 
 ## G3-06 — Straight Margins
 [Implementation 06](docs/IMPLEMENTATION_06.md): unsnapped Before→After GuidePair and Mapping integration; 15 scoped native categories pending. Overall gate closed.
+
+
+## G3-07 — текущий checkpoint (27.11.2026)
+[D08 ordered axis Repeat](docs/IMPLEMENTATION_07.md): single original island, validated order, no Result. G3-06 15/15 native checkpoint categories; G3-07 adds required repeat/attribute fixtures, large-scale seam topology currently FAIL. [Gate](docs/BLENDER_53_TEST_GATE.md). Manual/Snap D06 and remaining integration open; manual QA blocked.
