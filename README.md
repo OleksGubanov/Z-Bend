@@ -74,3 +74,7 @@ Initial run [45902619139](https://github.com/OleksGubanov/Z-Bend/actions/runs/45
 
 ## G3-10 — current checkpoint (27.11.2026)
 [Original-island dispatch and Finish](docs/IMPLEMENTATION_10.md): Blender 5.3.0 native 5/5 integrated fixture outcomes (four selected + unchanged bypass, one exact all-False); 20/21 generator categories incl. diagnostic collection. Near-coincident disconnected islands remain separate; closed seam trim preserves native FACE/CORNER/UV/material transfer, 44 vertices/42 faces. R26 unchanged. Root disabled, G08 large-scale failures remain, manual QA blocked. Next D06 Manual/Snap and broader integration regression.
+
+
+## G3-11 — current checkpoint (27.11.2026)
+[Fixed-placement Manual Mapping and paired knot field](docs/IMPLEMENTATION_11.md): Blender 5.3.0 native 13/13 new outcomes (8 defined maps, 5 expected scope/allocation blocks), 21/22 generator categories incl. diagnostic collection. Width/Bias and Freeze at validated fixed q tested; free-interior placement, physical saturation, joint Snap and actual Manual cut/deformation integration still open. Result disabled, overall gate FAIL.
