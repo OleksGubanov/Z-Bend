@@ -88,3 +88,6 @@ Initial run [45902619139](https://github.com/OleksGubanov/Z-Bend/actions/runs/45
 
 ## G3-14 — current checkpoint (27.11.2026)
 [Fit Snap Freeze + Manual](docs/IMPLEMENTATION_14.md): Blender 5.3.0 native 21/21 scoped outcomes (13 maps, 8 expected blocks), 24/25 generator categories, 18/18 host. Joint rank on actual After-Margins guide, exact selected knots and protected 1:1, changed margins and partial Next conflicts tested. Max tested error 2.384e-7 BU. Fit q=0 branch only; Original/Custom joint search and physical saturation open. G08 scale100 FAIL persists, root disabled and overall manual QA gate closed.
+
+## G3-15 — current checkpoint (27.11.2026)
+[Fit joint Snap to actual cut/deform pipeline](docs/IMPLEMENTATION_15.md): native Blender 5.3.0 13/13 new outcomes (11 actual meshes, 2 expected blocks), 25/26 generator categories, 18/18 host. Shared internal D06→D09 group, closed trim watertight (28 vertices/26 faces/52 edges), two near-coincident original islands independent, native UV/material transfer, max tested positional error 1.758e-7 BU. Original/Custom coupled solver and physical saturation open; G08 scale100 FAIL persists, Result bypass-only and manual QA gate closed.
