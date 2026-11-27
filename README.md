@@ -97,3 +97,6 @@ Initial run [45902619139](https://github.com/OleksGubanov/Z-Bend/actions/runs/45
 
 ## G3-17 — current checkpoint (27.11.2026)
 [Fixed placement extension and proved-empty fallback](docs/IMPLEMENTATION_17.md): neutral Original interior Origin and agreed diagnostic unsnapped Freeze for strictly disjoint guide/occupied domain. Native 5.3.0 13/13 outcomes (10 meshes, 3 expected blocks; 4 actual fallbacks, 7 neutral interior including one fallback), 27/28 generator categories, 18/18 host. General nonneutral interior/Custom placement and saturation remain open. No Result delivery or manual QA.
+
+## G3-18 — current checkpoint (27.11.2026)
+[Exact request-distance witness](docs/IMPLEMENTATION_18.md): native Blender 5.3.0 28/29 generator categories, new scoped witness 10/10 (7 actual meshes; 3 guards), host 18/18. General joint continuous placement, R28 correction/saturation, D08 large-scale numerical failures, D10/D11 and final product acceptance remain open. Result disabled; no manual QA, release or merge. No changes based on UVPackmaster.
