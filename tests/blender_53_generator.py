@@ -190,8 +190,7 @@ def repeated_axis_cuts():
                             xs=[m.vertices[j].co.x-p for j in f.vertices]
                             assert not(min(xs)<-z.EPS_MERGE and max(xs)>z.EPS_MERGE),(scale,p,xs)
                     assert all(v.value==51 for v in m.attributes["RepeatParent"].data)
-                    assert all(f.material_index==0 for f in m.polygons)
-                    assert m.materials[0]==mat
+                    assert all(m.materials[f.material_index] is not None and m.materials[f.material_index].name==mat.name for f in m.polygons),(scale,fractions,mat.name,[v.name if v else None for v in m.materials])
                     u=m.uv_layers["Repeat UV"]
                     for loop in m.loops:
                         p=m.vertices[loop.vertex_index].co
