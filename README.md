@@ -70,3 +70,7 @@ Initial run [45902619139](https://github.com/OleksGubanov/Z-Bend/actions/runs/45
 
 ## G3-09 — current checkpoint (27.11.2026)
 [Cut Plan and real cut-to-bend pipeline](docs/IMPLEMENTATION_09.md): verified 5.3.0; 4/4 standalone D07, 8/8 unsliced original open-island integration, 19/20 generator categories incl. diagnostic collection. G08 large-scale issue remains; root disabled, manual QA blocked. Next per-island restoration/bypass integration and remaining contracts.
+
+
+## G3-10 — current checkpoint (27.11.2026)
+[Original-island dispatch and Finish](docs/IMPLEMENTATION_10.md): Blender 5.3.0 native 5/5 integrated fixture outcomes (four selected + unchanged bypass, one exact all-False); 20/21 generator categories incl. diagnostic collection. Near-coincident disconnected islands remain separate; closed seam trim preserves native FACE/CORNER/UV/material transfer, 44 vertices/42 faces. R26 unchanged. Root disabled, G08 large-scale failures remain, manual QA blocked. Next D06 Manual/Snap and broader integration regression.
