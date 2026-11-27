@@ -1,4 +1,4 @@
-"""Z-Bend — internal generator checkpoint 24, Blender 5.3.x ONLY.
+"""Z-Bend — internal generator checkpoint 25, Blender 5.3.x ONLY.
 
 Creates a new, disabled, visibly incomplete modifier and real GN stage groups.
 D01-D05 are scoped implementation candidates. D08 per-original-island axis cut and D12 Finish are isolated; no incomplete stage is called a Result.
@@ -12,7 +12,7 @@ from math import pi
 import json
 import time
 
-CHECKPOINT = "G3-24"
+CHECKPOINT = "G3-25"
 EPS_MERGE = 1e-6
 EPS_GUIDE = 1e-5
 MIN_ZERO_SPAN = 1e-4
@@ -3030,6 +3030,83 @@ def triangulate_native(g,key,geometry,selection,quad_method):
     return g.output(n,"Mesh")
 
 
+TRI_BEAUTY_PARENT = "Z_Bend_BeautyParent"
+TRI_BEAUTY_CORNER = "Z_Bend_BeautyCorner"
+TRI_BEAUTY_CODE = "Z_Bend_BeautyCode"
+
+
+def build_quad_beauty_witness(bpy):
+    """Read the real native Beauty diagonal without changing source topology.
+
+    FACE address and CORNER ordinal identify lineage, never choose the
+    diagonal by index. Only quads are triangulated on a diagnostic branch.
+    The two native child triangles must be the complementary masks 7+13
+    (0-2) or 11+14 (1-3). Anything else yields an uncertified class 0.
+    """
+    g,i,o=stage(bpy,"D11 Native Beauty diagonal witness",(("geo","Actual final geometry","GEO"),),
+        (("mesh","Original mesh with Beauty witness","GEO"),("native","Diagnostic native quad triangles","GEO")))
+    src=i["geo"]
+    ix=g.output(g.node("Actual domain index","GeometryNodeInputIndex"),"Index")
+    count=g.output(g.node("Actual FACE corner count","GeometryNodeInputMeshFaceNeighbors"),"Vertex Count")
+    quad=g.compare("Original four corner FACE","EQUAL",count,4,"INT")
+    parent=store_face(g,"Capture current FACE address",src,TRI_BEAUTY_PARENT,ix)
+    fc=g.node("Actual FACE of each corner","GeometryNodeFaceOfCorner")
+    g.wire(fc,Corner_Index=ix)
+    start=g.node("First actual corner address","GeometryNodeCornersOfFace")
+    g.wire(start,Face_Index=g.output(fc,"Face Index"),Weights=ix,Sort_Index=0)
+    ordinal=g.math("Local cyclic corner ordinal","SUBTRACT",ix,g.output(start,"Corner Index"))
+    attr=g.node("Capture CORNER ordinal","GeometryNodeStoreNamedAttribute",data_type="INT",domain="CORNER")
+    g.wire(attr,Geometry=parent,Name=TRI_BEAUTY_CORNER,Value=ordinal)
+    marked=g.output(attr)
+    native=triangulate_native(g,"Actual Beauty on diagnostic quads",marked,quad,"BEAUTY")
+    g.put(g.ins(o,"native"),native)
+    # Evaluate CORNER ordinals on the actual triangulated diagnostic geometry.
+    # The bitset uses tiny exactly represented integers, not geometry keys.
+    old=read_point(g,"Read preserved actual corner ordinal",TRI_BEAUTY_CORNER,"INT")
+    weights=0
+    for k in range(4):
+        x=g.compare("Ordinal "+str(k),"EQUAL",old,k,"INT")
+        weights=g.switch("Ordinal bit "+str(k),"INT",x,weights,1<<k)
+    # Sum the presence bits of distinct ordinals. Separately certify that
+    # every ordinal occurs at most once and all three corners are in range.
+    face=g.output(fc,"Face Index")
+    bits=[];distinct=[]
+    for k in range(4):
+        a=g.node("Count child corners with ordinal "+str(k),"GeometryNodeAccumulateField",data_type="INT",domain="CORNER")
+        g.wire(a,Value=g.compare("Child ordinal equals "+str(k),"EQUAL",old,k,"INT"),Group_ID=face)
+        n=g.output(a,"Total")
+        distinct.append(g.compare("No repeated ordinal "+str(k),"LESS_EQUAL",n,1,"INT"))
+        bits.append(g.switch("Present ordinal bit "+str(k),"INT",g.compare("Contains ordinal "+str(k),"EQUAL",n,1,"INT"),0,1<<k))
+    mask=0
+    for k,bit in enumerate(bits):mask=g.math("Combine ordinal presence bits "+str(k),"ADD",mask,bit)
+    total=g.node("Count corners with valid ordinal","GeometryNodeAccumulateField",data_type="INT",domain="CORNER")
+    g.wire(total,Value=g.compare("Ordinal inside range","GREATER_THAN",weights,0,"INT"),Group_ID=face)
+    ok=and_all(g,"Valid native triangle ordinal set",g.compare("Child is a triangle","EQUAL",count,3,"INT"),
+        g.compare("Three valid ordinals","EQUAL",g.output(total,"Total"),3,"INT"),*distinct)
+    child_mask=g.switch("Only valid child ordinal mask","FLOAT",ok,0.,mask)
+    native_parent=read_point(g,"Read native child parent",TRI_BEAUTY_PARENT,"INT")
+    size=g.node("Source face count","GeometryNodeAttributeDomainSize",component="MESH");g.wire(size,Geometry=src)
+    initial=store_face(g,"Initialize no witnessed choice",src,TRI_BEAUTY_CODE,0)
+    ri,ro,previous=repeat_geo(g,"Read native children per source FACE",g.output(size,"Face Count"),initial)
+    j=g.output(ri,"Iteration")
+    child_group=g.compare("This FACE parent address","EQUAL",native_parent,j,"INT")
+    def statistic(key,value):
+        n=g.node(key,"GeometryNodeAttributeStatistic",domain="FACE",data_type="FLOAT")
+        g.wire(n,Geometry=native,Selection=child_group,Attribute=value);return g.output(n,"Sum")
+    n=statistic("Number of actual child faces",1.)
+    summed=statistic("Sum of actual child masks",child_mask)
+    two=g.compare("Exactly two native child triangles","EQUAL",n,2.)
+    d0=and_all(g,"Witness native diagonal 0-2",two,g.compare("Complementary masks 7 and 13","EQUAL",summed,20.))
+    d1=and_all(g,"Witness native diagonal 1-3",two,g.compare("Complementary masks 11 and 14","EQUAL",summed,25.))
+    code=g.switch("Classify actual native diagonal","INT",d0,g.switch("Second diagonal witness","INT",d1,0,2),1)
+    current=and_all(g,"Only original quad being read",quad,g.compare("On this original FACE","EQUAL",ix,j,"INT"))
+    oldcode=read_point(g,"Retain already witnessed FACE choice",TRI_BEAUTY_CODE,"INT")
+    result=store_face(g,"Write verified choice on immutable topology",previous,TRI_BEAUTY_CODE,g.switch("Update one current quad","INT",current,oldcode,code))
+    g.wire(ro,Geometry=result)
+    g.put(g.ins(o,"mesh"),g.output(ro,"Geometry"))
+    return g
+
+
 def build_triangulation(bpy):
     """D11 scoped native emitter. Not the symmetric correspondence solver.
     FACE plan 0=existing triangle, 1=known 0-2 quad diagonal,
@@ -3158,7 +3235,7 @@ def generate(obj=None):
     mod=obj.modifiers.new("Z-Bend [INTERNAL - INCOMPLETE]","NODES")
     mod.show_viewport=False;mod.show_render=False
     try:
-        root=Graph(bpy,"Z-Bend | INTERNAL G3-24","ROOT")
+        root=Graph(bpy,"Z-Bend | INTERNAL G3-25","ROOT")
         groups.append(root);mod.node_group=root.tree
         root.tree.description="INCOMPLETE; not for user testing. Reserved attributes Z_Bend_*. Preview replaces Result (Render/Apply)."
         root.interface("geo","Geometry","GEO")

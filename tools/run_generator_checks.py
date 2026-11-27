@@ -7,7 +7,7 @@ from pathlib import Path
 from run_blender_checks import version_from_output
 
 ROOT=Path(__file__).resolve().parents[1]
-CASES={"G01_public_build","G02_selective","G03_axis_mirror","G04_five_point_seed","G08_single_plane_cut","G01_size_modes","G04_G05_guide_pair","G04_scope_guard","G04_profile_field","G04_chord_field","G04_PCR","G04_general_guide","G04_G05_unified_guide","G06_automatic_mapping","G06_straight_margins","G08_axis_repeat","G08_axis_frame_experiment","G09_deformed_meshes","G07_cut_plan_contract","G07_G08_G09_pipeline","G08_G12_island_pipeline","G06_manual_fixed","G06_G09_manual_pipeline","G06_snap_straights","G06_fit_snap_manual","G06_G09_fit_snap_pipeline","G06_G09_exterior_snap","G06_G09_fixed_snap_extended","G06_G09_exact_request_witness","G07_follow_cut_union","G07_G09_follow_profile","G08_planar_triangle","G10_planar_support","G11_native_emitter","G11_source_lineage","G11_quad_cycle_witness","G11_quad_diagonal_witness","G11_forced_quad_symmetry"}
+CASES={"G01_public_build","G02_selective","G03_axis_mirror","G04_five_point_seed","G08_single_plane_cut","G01_size_modes","G04_G05_guide_pair","G04_scope_guard","G04_profile_field","G04_chord_field","G04_PCR","G04_general_guide","G04_G05_unified_guide","G06_automatic_mapping","G06_straight_margins","G08_axis_repeat","G08_axis_frame_experiment","G09_deformed_meshes","G07_cut_plan_contract","G07_G08_G09_pipeline","G08_G12_island_pipeline","G06_manual_fixed","G06_G09_manual_pipeline","G06_snap_straights","G06_fit_snap_manual","G06_G09_fit_snap_pipeline","G06_G09_exterior_snap","G06_G09_fixed_snap_extended","G06_G09_exact_request_witness","G07_follow_cut_union","G07_G09_follow_profile","G08_planar_triangle","G10_planar_support","G11_native_emitter","G11_source_lineage","G11_quad_cycle_witness","G11_quad_diagonal_witness","G11_forced_quad_symmetry","G11_native_beauty_witness"}
 
 
 def main():
@@ -30,14 +30,14 @@ def main():
         (out/"generator.log").write_text(r.stdout,encoding="utf-8")
         # Echo per-fixture reports in Actions job log: no artifact download required for first triage.
         for line in r.stdout.splitlines():
-            if line.startswith(("ZB_GENERATOR_CASE ","ZB_GENERAL_TRIAL ","ZB_UNIFIED_TRIAL ","ZB_MAPPING_TRIAL ","ZB_MARGIN_TRIAL ","ZB_AXIS_REPEAT_FAILURE ","ZB_AXIS_FRAME_TRIAL ","ZB_DEFORM_TRIAL ","ZB_CUT_PIPELINE_TRIAL ","ZB_ISLAND_PIPELINE_TRIAL ","ZB_MANUAL_FIXED_TRIAL ","ZB_MANUAL_PIPELINE_TRIAL ","ZB_SNAP_MARGIN_TRIAL ","ZB_FIT_SNAP_TRIAL ","ZB_FIT_CUT_TRIAL ","ZB_EXTERIOR_SNAP_TRIAL ","ZB_FIXED_SNAP_EXTENSION_TRIAL ","ZB_EXACT_WITNESS_TRIAL ","ZB_FOLLOW_UNION_TRIAL ","ZB_FOLLOW_PIPELINE_TRIAL ","ZB_PLANAR_TRIANGLE_TRIAL ","ZB_PLANAR_PIPELINE_TRIAL ","ZB_TRIANGLE_EMIT_TRIAL ","ZB_TRIANGLE_LINEAGE_TRIAL ","ZB_QUAD_WITNESS_TRIAL ","ZB_QUAD_DIAGONAL_TRIAL ","ZB_FORCED_SYMMETRY_TRIAL ")):print(line,flush=True)
+            if line.startswith(("ZB_GENERATOR_CASE ","ZB_GENERAL_TRIAL ","ZB_UNIFIED_TRIAL ","ZB_MAPPING_TRIAL ","ZB_MARGIN_TRIAL ","ZB_AXIS_REPEAT_FAILURE ","ZB_AXIS_FRAME_TRIAL ","ZB_DEFORM_TRIAL ","ZB_CUT_PIPELINE_TRIAL ","ZB_ISLAND_PIPELINE_TRIAL ","ZB_MANUAL_FIXED_TRIAL ","ZB_MANUAL_PIPELINE_TRIAL ","ZB_SNAP_MARGIN_TRIAL ","ZB_FIT_SNAP_TRIAL ","ZB_FIT_CUT_TRIAL ","ZB_EXTERIOR_SNAP_TRIAL ","ZB_FIXED_SNAP_EXTENSION_TRIAL ","ZB_EXACT_WITNESS_TRIAL ","ZB_FOLLOW_UNION_TRIAL ","ZB_FOLLOW_PIPELINE_TRIAL ","ZB_PLANAR_TRIANGLE_TRIAL ","ZB_PLANAR_PIPELINE_TRIAL ","ZB_TRIANGLE_EMIT_TRIAL ","ZB_TRIANGLE_LINEAGE_TRIAL ","ZB_QUAD_WITNESS_TRIAL ","ZB_QUAD_DIAGONAL_TRIAL ","ZB_FORCED_SYMMETRY_TRIAL ","ZB_BEAUTY_WITNESS_TRIAL ")):print(line,flush=True)
         prefix="ZB_GENERATOR_REPORT "
         reports=[line[len(prefix):] for line in r.stdout.splitlines() if line.startswith(prefix)]
         if len(reports)!=1:raise ValueError(f"expected one generator report, received {len(reports)}; exit={r.returncode}")
         report=json.loads(reports[0])
         (out/"generator_report.json").write_text(json.dumps(report,indent=2,allow_nan=False)+"\n",encoding="utf-8")
         if report.get("version")!=list(version):gate["errors"].append("incorrect Blender version")
-        if report.get("schema")!=1 or report.get("suite")!="ZB_GENERATOR_CHECKPOINT_24":gate["errors"].append("incorrect schema")
+        if report.get("schema")!=1 or report.get("suite")!="ZB_GENERATOR_CHECKPOINT_25":gate["errors"].append("incorrect schema")
         if not isinstance(report.get("build_hash"),str) or report["build_hash"].strip().lower() in ("","unknown","none"):gate["errors"].append("missing Blender build hash")
         if report.get("source_sha256")!=hashlib.sha256((ROOT/"z_bend.py").read_bytes()).hexdigest():gate["errors"].append("source hash mismatch")
         if report.get("fixtures_sha256")!=hashlib.sha256((ROOT/"tests/blender_53_generator.py").read_bytes()).hexdigest():gate["errors"].append("fixtures hash mismatch")

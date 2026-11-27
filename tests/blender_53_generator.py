@@ -6,6 +6,7 @@ import math
 import sys
 import traceback
 from collections import Counter
+import random
 from pathlib import Path
 from hashlib import sha256
 ROOT=Path(__file__).resolve().parents[1]
@@ -48,7 +49,7 @@ def evaluate(obj,child,output,**values):
                         edges=[tuple(e.vertices) for e in out.edges],
                         area=sum(f.area for f in out.polygons),
                         attrs={name:[tuple(a.vector) if out.attributes[name].data_type=="FLOAT_VECTOR" else a.value for a in out.attributes[name].data]
-                               for name in ("Z_Bend_Station","Z_Bend_Role","Z_Bend_S","Z_Bend_Tags","Z_Bend_X","Z_Bend_MapRole","Z_Bend_SupportRole","Z_Bend_SupportP","Z_Bend_SupportN",z.TRI_MATCH_COUNT,z.TRI_MATCH_FACE,z.TRI_MATCH_SHIFT,z.TRI_MATCH_RECIPROCAL,z.TRI_DIAG_SCOPE,z.TRI_DIAG_MASK,z.TRI_COMMON_MASK,z.TRI_SELF_MASK)
+                               for name in ("Z_Bend_Station","Z_Bend_Role","Z_Bend_S","Z_Bend_Tags","Z_Bend_X","Z_Bend_MapRole","Z_Bend_SupportRole","Z_Bend_SupportP","Z_Bend_SupportN",z.TRI_MATCH_COUNT,z.TRI_MATCH_FACE,z.TRI_MATCH_SHIFT,z.TRI_MATCH_RECIPROCAL,z.TRI_DIAG_SCOPE,z.TRI_DIAG_MASK,z.TRI_COMMON_MASK,z.TRI_SELF_MASK,z.TRI_BEAUTY_PARENT,z.TRI_BEAUTY_CORNER,z.TRI_BEAUTY_CODE)
                                if name in out.attributes})
         finally:ev.to_mesh_clear()
     finally:obj.modifiers.remove(mod)
@@ -3235,10 +3236,91 @@ def forced_quad_symmetry():
     return dict(native_cases=len(trials),actual_symmetric_emissions=3,existing_triangle_only=1,expected_scope_blocks=7)
 
 
+def native_beauty_witness():
+    """Compare the native emitted diagonal with a separate actual edge witness."""
+    child=z.build_quad_beauty_witness(bpy);child.finish()
+    fail=[];nquad=0;choices=Counter()
+    for j in range(4):
+        rng=random.Random(2030+j)
+        V=[];F=[]
+        def append(pts,order):
+            off=len(V);V.extend(pts);F.append(tuple(off+k for k in order))
+        # Mixed polygon topology, adjacent faces with seams, and disconnected
+        # mirror pairs, arbitrary cyclic starts and source index permutation.
+        V.extend([(0,0,0),(1,0,0),(2,0,0),(0,1,0),(1,1,0),(2,1,0)])
+        F.extend([(0,1,4,3),(1,2,5,4)])
+        for k in range(16):
+            x=(k+1)*4
+            pts=[(x,0,1),(x+2,0,1),(x+(2 if k%3==0 else .5),(.5 if k%3==1 else 2),1),(x,2,1)]
+            for mirrored in (False,True):
+                Q=[(-a,b,c) for a,b,c in pts] if mirrored else pts
+                cycle=[3,2,1,0] if mirrored else [0,1,2,3]
+                if k%4==0:Q=[(a,b,c+(0.25 if m==2 else 0)) for m,(a,b,c) in enumerate(Q)]
+                shift=rng.randrange(4);append(Q,cycle[shift:]+cycle[:shift])
+        append([(1,0,3),(2,0,3),(1,1,3)],(0,1,2))
+        append([(4,0,3),(6,0,3),(6,2,3),(5,1,3),(4,2,3)],(2,3,4,0,1))
+        vertex_order=list(range(len(V)));rng.shuffle(vertex_order)
+        inverse={old:new for new,old in enumerate(vertex_order)}
+        V=[V[k] for k in vertex_order];F=[tuple(inverse[k] for k in f) for f in F];rng.shuffle(F)
+        obj=mesh("Actual Beauty diagonal order "+str(j),V,F);m=obj.data
+        ids=m.attributes.new("ZB_TestParent","INT","FACE");uv=m.uv_layers.new(name="Island UV")
+        mats=[bpy.data.materials.new("Beauty fixture material "+str(j)+" "+str(k)) for k in range(3)]
+        for mat in mats:m.materials.append(mat)
+        for f in m.polygons:
+            ids.data[f.index].value=f.index+1;f.material_index=f.index%3
+            for k in f.loop_indices:
+                x,y,zz=m.vertices[m.loops[k].vertex_index].co;uv.data[k].uv=(x+f.index*.25,y-f.index*.125)
+        before=[tuple(v.co) for v in m.vertices]
+        out=evaluate(obj,child,"mesh");native=evaluate(obj,child,"native")
+        # Repeat the same native diagnostic branch with all data layers.
+        layers=evaluated_layers(obj,child,"native")
+        A=out["attrs"];B=native["attrs"]
+        row=dict(trial=j,status="FAIL",faces=len(m.polygons),quads=sum(len(f.vertices)==4 for f in m.polygons))
+        try:
+            assert out["verts"]==before and out["faces"]==[tuple(f.vertices) for f in m.polygons]
+            assert Counter(native["verts"])==Counter(before)
+            parents=B[z.TRI_BEAUTY_PARENT];ordinals=B[z.TRI_BEAUTY_CORNER];codes=A[z.TRI_BEAUTY_CODE]
+            assert len(codes)==len(m.polygons) and len(parents)==len(native["faces"])
+            assert len(ordinals)==sum(map(len,native["faces"]))
+            grouped={};offset=0
+            for face,par in zip(native["faces"],parents):
+                pts=[native["verts"][k] for k in face];orig=[before[k] for k in m.polygons[par].vertices]
+                assert all(orig[ordinals[offset+t]]==p for t,p in enumerate(pts)),(par,face,ordinals[offset:offset+len(face)],orig)
+                offset+=len(face)
+                grouped.setdefault(par,[]).append(pts)
+            assert set(grouped)==set(range(len(m.polygons)))
+            assert len(layers["parent"])==len(layers["faces"])
+            for f,id_,us,mat in zip(layers["faces"],layers["parent"],layers["uv"],layers["materials"]):
+                assert mat==mats[(id_-1)%3].name
+                for k,u in zip(f,us):
+                    x,y,zz=layers["verts"][k];assert math.dist(u,(x+(id_-1)*.25,y-(id_-1)*.125))<1e-6
+            def edge(p,q):return tuple(sorted((p,q)))
+            summary=[]
+            for f in m.polygons:
+                orig=[before[k] for k in f.vertices];children=grouped[f.index]
+                if len(orig)!=4:
+                    assert codes[f.index]==0 and len(children)==1 and children[0]==orig,(f.index,children,orig)
+                    continue
+                assert len(children)==2 and all(len(c)==3 for c in children)
+                ec=Counter(edge(a,b) for c in children for a,b in zip(c,c[1:]+c[:1]))
+                internal={e for e,count in ec.items() if count==2}
+                expected=1 if internal=={edge(orig[0],orig[2])} else 2 if internal=={edge(orig[1],orig[3])} else 0
+                assert expected in (1,2) and codes[f.index]==expected,(f.index,codes[f.index],expected,internal,orig)
+                choices[expected]+=1;nquad+=1
+                summary.append(dict(face=f.index,expected_code=expected,actual_code=codes[f.index]))
+            row.update(status="PASS",diagonals=summary)
+        except (AssertionError,KeyError,IndexError,ValueError) as exc:
+            row.update(reason=str(exc)[:3000],trace=traceback.format_exc(limit=4));fail.append(row)
+        print("ZB_BEAUTY_WITNESS_TRIAL "+json.dumps(row,allow_nan=False),flush=True)
+    assert not fail,[(r["trial"],r["reason"]) for r in fail]
+    assert set(choices)=={1,2},choices
+    return dict(native_cases=4,quad_witnesses=nquad,actual_codes=dict(choices),source_topology_changed=False)
+
+
 for case,fn in [("G01_public_build",public_build),("G02_selective",selective),("G03_axis_mirror",prepare),
-                ("G04_five_point_seed",five_point_seed),("G01_size_modes",size_modes),("G04_G05_guide_pair",guides),("G04_scope_guard",guide_scope),("G08_single_plane_cut",single_plane_cut),("G04_profile_field",profile_field),("G04_chord_field",chord_field),("G04_PCR",pcr_fixture),("G04_general_guide",general_guides),("G04_G05_unified_guide",unified_guides),("G06_automatic_mapping",automatic_mapping),("G06_straight_margins",straight_margins),("G08_axis_repeat",repeated_axis_cuts),("G08_axis_frame_experiment",axis_frame_experiment),("G09_deformed_meshes",deformed_meshes),("G07_cut_plan_contract",cut_plan_contract),("G07_G08_G09_pipeline",cut_plan_pipeline),("G08_G12_island_pipeline",island_pipeline),("G06_manual_fixed",manual_fixed),("G06_G09_manual_pipeline",manual_cut_pipeline),("G06_snap_straights",snapped_margins),("G06_fit_snap_manual",fit_snap_manual),("G06_G09_fit_snap_pipeline",fit_snap_cut_pipeline),("G06_G09_exterior_snap",exterior_snap_manual),("G06_G09_fixed_snap_extended",fixed_snap_extended),("G06_G09_exact_request_witness",exact_request_witness),("G07_follow_cut_union",follow_union_contract),("G07_G09_follow_profile",follow_profile_pipeline),("G08_planar_triangle",planar_triangle_cut),("G10_planar_support",planar_support_pipeline),("G11_native_emitter",native_triangle_emitter),("G11_source_lineage",triangle_source_lineage),("G11_quad_cycle_witness",quad_cycle_witness),("G11_quad_diagonal_witness",quad_diagonal_witness),("G11_forced_quad_symmetry",forced_quad_symmetry)]:
+                ("G04_five_point_seed",five_point_seed),("G01_size_modes",size_modes),("G04_G05_guide_pair",guides),("G04_scope_guard",guide_scope),("G08_single_plane_cut",single_plane_cut),("G04_profile_field",profile_field),("G04_chord_field",chord_field),("G04_PCR",pcr_fixture),("G04_general_guide",general_guides),("G04_G05_unified_guide",unified_guides),("G06_automatic_mapping",automatic_mapping),("G06_straight_margins",straight_margins),("G08_axis_repeat",repeated_axis_cuts),("G08_axis_frame_experiment",axis_frame_experiment),("G09_deformed_meshes",deformed_meshes),("G07_cut_plan_contract",cut_plan_contract),("G07_G08_G09_pipeline",cut_plan_pipeline),("G08_G12_island_pipeline",island_pipeline),("G06_manual_fixed",manual_fixed),("G06_G09_manual_pipeline",manual_cut_pipeline),("G06_snap_straights",snapped_margins),("G06_fit_snap_manual",fit_snap_manual),("G06_G09_fit_snap_pipeline",fit_snap_cut_pipeline),("G06_G09_exterior_snap",exterior_snap_manual),("G06_G09_fixed_snap_extended",fixed_snap_extended),("G06_G09_exact_request_witness",exact_request_witness),("G07_follow_cut_union",follow_union_contract),("G07_G09_follow_profile",follow_profile_pipeline),("G08_planar_triangle",planar_triangle_cut),("G10_planar_support",planar_support_pipeline),("G11_native_emitter",native_triangle_emitter),("G11_source_lineage",triangle_source_lineage),("G11_quad_cycle_witness",quad_cycle_witness),("G11_quad_diagonal_witness",quad_diagonal_witness),("G11_forced_quad_symmetry",forced_quad_symmetry),("G11_native_beauty_witness",native_beauty_witness)]:
     run(case,fn)
-report=dict(schema=1,suite="ZB_GENERATOR_CHECKPOINT_24",version=list(bpy.app.version),
+report=dict(schema=1,suite="ZB_GENERATOR_CHECKPOINT_25",version=list(bpy.app.version),
             build_hash=bpy.app.build_hash.decode() if isinstance(bpy.app.build_hash,bytes) else bpy.app.build_hash,
             source_sha256=sha256((ROOT/"z_bend.py").read_bytes()).hexdigest(),
             fixtures_sha256=sha256(Path(__file__).read_bytes()).hexdigest(),
