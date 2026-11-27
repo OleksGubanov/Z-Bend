@@ -1,4 +1,4 @@
-"""Z-Bend — internal generator checkpoint 20, Blender 5.3.x ONLY.
+"""Z-Bend — internal generator checkpoint 21, Blender 5.3.x ONLY.
 
 Creates a new, disabled, visibly incomplete modifier and real GN stage groups.
 D01-D05 are scoped implementation candidates. D08 per-original-island axis cut and D12 Finish are isolated; no incomplete stage is called a Result.
@@ -12,14 +12,14 @@ from math import pi
 import json
 import time
 
-CHECKPOINT = "G3-20"
+CHECKPOINT = "G3-21"
 EPS_MERGE = 1e-6
 EPS_GUIDE = 1e-5
 MIN_ZERO_SPAN = 1e-4
 RESERVE = .02
 INCOMPLETE = ( "D04 full profile/asymmetric/equal-chord, D05 full dedup/roles, "
               "D06 joint mapping, D07 full cut plan, D08 full native plane/topology/precision, "
-              "D09 full deformation, D10 supports, D11 symmetry, D12 full integration/cleanup, "
+              "D09 full deformation, D10 full support acceptance, D11 actual symmetry matching/Alternate, D12 full integration/cleanup, "
               "D13 actual previews, M10/M11 and V01-V16 acceptance")
 
 
@@ -2686,6 +2686,20 @@ def build_follow_cut_plan(bpy,base,union):
     return g
 
 
+TRI_SOURCE = "Z_Bend_SourcePosition"
+TRI_PLAN = "Z_Bend_TrianglePlan"
+
+
+def capture_triangle_source(g,geo):
+    """D11 per-corner prepared position immediately before deformation.
+    D08 generated vertices have actual prepared coordinates; D10 must
+    interpolate these corner references along its final-space cut edges.
+    """
+    pos=g.output(g.node("Actual pre-deform position","GeometryNodeInputPosition"),"Position")
+    n=g.node("Preserve D11 source corner reference","GeometryNodeStoreNamedAttribute",data_type="FLOAT_VECTOR",domain="CORNER")
+    return g.output(g.wire(n,Geometry=geo,Name=TRI_SOURCE,Value=pos))
+
+
 def build_island_slicing(bpy,plan,repeat, *, follow=False, post=None):
     """D07/D08: dispatch immutable original selected mesh islands independently.
     All islands use the same global mapping and section table. No Join weld.
@@ -2732,7 +2746,7 @@ def build_island_slicing(bpy,plan,repeat, *, follow=False, post=None):
         pos=g.output(g.node("Sliced component vertex","GeometryNodeInputPosition"),"Position")
         x,_,_=g.xyz("Sliced source coordinate",pos)
         mapped=g.call("Forward per-original-island map",paired,knots=i["knots"],x=x,inverse=False)["value"]
-        D=g.call("Actual original island deformation",deform,geo=result,table=i["sections"],valid=p["valid"],
+        D=g.call("Actual original island deformation",deform,geo=capture_triangle_source(g,result),table=i["sections"],valid=p["valid"],
             s=mapped,angle=i["angle"],depth=i["depth"])
         post_ok=and_all(g,"All upstream island stages valid",D["deform_valid"],i["planes_valid"])
         F=g.call("Post-deform cut original island",planar_repeat,geo=D["mesh"],planes=i["planes"],valid_in=post_ok)
@@ -2814,6 +2828,67 @@ def build_paired_deform_pipeline(bpy,sections,plan,islands,paired,deform, *, sup
     return g
 
 
+def triangulate_native(g,key,geometry,selection,quad_method):
+    """Native emitter only, never a Python topology edit or fallback solver."""
+    n=g.node(key,"GeometryNodeTriangulate")
+    for prop,label,value in (("quad_method","Quad Method",quad_method),("ngon_method","N-gon Method","BEAUTY")):
+        if hasattr(n,prop):
+            try:
+                setattr(n,prop,value)
+                if getattr(n,prop)==value:continue
+            except (TypeError,ValueError,AttributeError):pass
+        set_menu(n,label,value,value.replace("_"," ").title(),value.replace("_"," ").capitalize())
+    g.wire(n,Mesh=geometry,Selection=selection)
+    if n.inputs.get("Minimum Vertices"):g.wire(n,Minimum_Vertices=4)
+    return g.output(n,"Mesh")
+
+
+def build_triangulation(bpy):
+    """D11 scoped native emitter. Not the symmetric correspondence solver.
+    FACE plan 0=existing triangle, 1=known 0-2 quad diagonal,
+    2=known 1-3 quad diagonal, 3=explicitly authorized Beauty.
+    Caller must certify the actual geometric plan; an absent/incomplete
+    classification cannot silently fall back to Beauty.
+    """
+    g,i,o=stage(bpy,"D11 Native triangulation emitter",
+        (("geo","Post-support selected mesh","GEO"),("valid_in","Upstream valid","BOOL"),
+         ("enabled","Triangulate","BOOL"),("method","Method index","INT"),("plan_valid","Certified complete plan","BOOL")),
+        (("mesh","Triangulated candidate","GEO"),("valid","Triangulation valid","BOOL")))
+    count=g.output(g.node("Polygon vertex count","GeometryNodeInputMeshFaceNeighbors"),"Vertex Count")
+    triangle=g.compare("Already a triangle","EQUAL",count,3,"INT")
+    quad=g.compare("Exactly four corners","EQUAL",count,4,"INT")
+    polygon=g.compare("Four or more corners","GREATER_EQUAL",count,4,"INT")
+    a=g.node("Read certified FACE diagonal plan","GeometryNodeInputNamedAttribute",data_type="INT")
+    g.wire(a,Name=TRI_PLAN);code=g.output(a,"Attribute")
+    choices=[g.compare("Plan code "+str(k),"EQUAL",code,k,"INT") for k in range(4)]
+    valid_tri=and_all(g,"Valid triangle class",triangle,choices[0])
+    valid_quad=and_all(g,"Valid quad class",quad,g.boolean("Either explicit diagonal","OR",choices[1],choices[2]))
+    valid_beauty=and_all(g,"Authorized Beauty class",polygon,choices[3])
+    good=g.boolean("Any valid polygon class","OR",valid_tri,g.boolean("Valid nontriangle class","OR",valid_quad,valid_beauty))
+    stat=g.node("Detect incomplete or illegal FACE plan","GeometryNodeAttributeStatistic",data_type="FLOAT",domain="FACE")
+    g.wire(stat,Geometry=i["geo"],Attribute=g.switch("Illegal class indicator","FLOAT",and_all(g,"Known FACE class",good,g.output(a,"Exists")),1.,0.))
+    known=and_all(g,"Complete certified diagonal plan",i["plan_valid"],
+        g.compare("No invalid class","EQUAL",g.output(stat,"Max"),0.))
+    src=i["geo"]
+    planned=src
+    for k,mode in ((1,"FIXED"),(2,"FIXED_ALTERNATE"),(3,"BEAUTY")):
+        sel=and_all(g,"Emit assigned class "+str(k),choices[k],quad if k<3 else polygon)
+        planned=triangulate_native(g,"Emit certified "+mode,planned,sel,mode)
+    beauty=triangulate_native(g,"Native all-face Beauty",src,polygon,"BEAUTY")
+    is_beauty=g.compare("Beauty method","EQUAL",i["method"],0,"INT")
+    sym=g.compare("Symmetric method","EQUAL",i["method"],1,"INT")
+    alt=g.compare("Symmetric Alternate method","EQUAL",i["method"],2,"INT")
+    planned_ok=and_all(g,"Known symmetric mode and plan",g.boolean("Known symmetric method","OR",sym,alt),known)
+    active_ok=g.boolean("Valid active emission","OR",is_beauty,planned_ok)
+    valid=and_all(g,"Valid enabled or exact bypass",i["valid_in"],
+        g.boolean("Disabled or valid triangulation","OR",g.boolean("Triangulate disabled","NOT",i["enabled"]),active_ok))
+    active=g.switch("Choose native Beauty or certified plan","GEOMETRY",is_beauty,planned,beauty)
+    result=g.switch("Disabled leaves all topology unchanged","GEOMETRY",i["enabled"],src,active)
+    g.put(g.ins(o,"mesh"),empty_when(g,"No invalid partial triangulation",valid,result))
+    g.put(g.ins(o,"valid"),valid)
+    return g
+
+
 def build_finish(bpy):
     """D12 selected result only: canonical J then T^T (R22), winding and R18 cleanup.
     R02 all-False exact bypass; no welding or cleanup of bypass.
@@ -2851,7 +2926,7 @@ def generate(obj=None):
     mod=obj.modifiers.new("Z-Bend [INTERNAL - INCOMPLETE]","NODES")
     mod.show_viewport=False;mod.show_render=False
     try:
-        root=Graph(bpy,"Z-Bend | INTERNAL G3-20","ROOT")
+        root=Graph(bpy,"Z-Bend | INTERNAL G3-21","ROOT")
         groups.append(root);mod.node_group=root.tree
         root.tree.description="INCOMPLETE; not for user testing. Reserved attributes Z_Bend_*. Preview replaces Result (Render/Apply)."
         root.interface("geo","Geometry","GEO")
@@ -2942,15 +3017,21 @@ def generate(obj=None):
             supports=support_stations,planar=planar_rows);groups.append(paired_pipeline)
         support_args=dict(start=values["support_start"],end=values["support_end"],placement=values["support_placement"],
             g0=pairs["support_gap"][0],g1=pairs["support_gap"][1])
-        root.call("D06 D09 Fit snapped selected candidate - NOT ROUTED TO RESULT",paired_pipeline,
+        fit_candidate=root.call("D06 D09 Fit snapped selected candidate - NOT ROUTED TO RESULT",paired_pipeline,
                   geo=prepared["geo_out"],guide=after["bent"],guide_valid=after["valid"],
                   knots=fit_solution["knots"],stations=fit_solution["stations"],mapping_valid=fit_solution["valid"],
                   bend_mode=values["bend_mode"],angle=values["angle"],depth=values["curve_depth"],optimize=values["optimize"],**support_args)
 
-        root.call("D06 D09 Exterior Snap - NOT ROUTED TO RESULT",paired_pipeline,
+        exterior_candidate=root.call("D06 D09 Exterior Snap - NOT ROUTED TO RESULT",paired_pipeline,
             geo=prepared["geo_out"],guide=after["bent"],guide_valid=after["valid"],knots=exterior_solution["knots"],
             stations=exterior_solution["stations"],mapping_valid=exterior_solution["valid"],bend_mode=values["bend_mode"],
             angle=values["angle"],depth=values["curve_depth"],optimize=values["optimize"],**support_args)
+        tri=build_triangulation(bpy);groups.append(tri)
+        # No actual symmetric plan solver yet. Symmetric/Alternate explicitly
+        # refuse active emission; OFF and Beauty are real candidate paths.
+        for label,candidate in (("Fit",fit_candidate),("Exterior",exterior_candidate)):
+            root.call("D11 "+label+" candidate - NOT ROUTED TO RESULT",tri,geo=candidate["mesh"],
+                valid_in=candidate["valid"],enabled=values["triangulate"],method=values["tri_method"],plan_valid=False)
         finish=build_finish(bpy);groups.append(finish)
         holder=root.node("D12 isolated finish - NOT ROUTED","GeometryNodeGroup");holder.node_tree=finish.tree
         # D09 is assembled but NOT routed: standalone prototype needs full

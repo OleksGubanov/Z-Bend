@@ -1481,6 +1481,7 @@ def evaluated_layers(obj,child,output,**values):
                 edges=[tuple(e.vertices) for e in m.edges],parent=[v.value for v in m.attributes["ZB_TestParent"].data] if "ZB_TestParent" in m.attributes else [],
                 temp=([v.value for v in m.attributes["Z_Bend_TestTemporary"].data] if "Z_Bend_TestTemporary" in m.attributes else None),
                 names=list(m.attributes.keys()),
+                source_ref=([tuple(tuple(m.attributes[z.TRI_SOURCE].data[j].vector) for j in f.loop_indices) for f in m.polygons] if z.TRI_SOURCE in m.attributes else None),
                 materials=[m.materials[f.material_index].name for f in m.polygons],
                 uv=[tuple(tuple(m.uv_layers["Island UV"].data[j].uv) for j in f.loop_indices) for f in m.polygons])
         finally:ev.to_mesh_clear()
@@ -2853,10 +2854,160 @@ def planar_support_pipeline():
     return dict(native_cases=len(trials),defined=defined,expected_blocked=blocked,max_uv_error=maxuv)
 
 
+def native_triangle_emitter():
+    """Actual output edges and data, not the plan attribute as an oracle."""
+    child=z.build_triangulation(bpy);child.finish()
+    # Two shared-edge quads, concave quad, triangle, concave pentagon;
+    # different cyclic ordering, original material and per-corner UV seams.
+    V=[(0,0,0),(1,0,0),(2,0,0),(0,1,0),(1,1,0),(2,1,0),
+       (4,0,0),(6,0,0),(4.5,.5,0),(4,2,0),
+       (8,0,0),(9,0,0),(8,1,0),(10,0,0),(12,0,0),(12,2,0),(11,.7,0),(10,2,0)]
+    F=[(0,1,4,3),(5,4,1,2),(6,7,8,9),(10,11,12),(13,14,15,16,17)]
+    obj=mesh("Native D11 mixed FACE plan",V,F);m=obj.data
+    ids=m.attributes.new("ZB_TestParent","INT","FACE")
+    classes=m.attributes.new(z.TRI_PLAN,"INT","FACE")
+    refs=m.attributes.new(z.TRI_SOURCE,"FLOAT_VECTOR","CORNER")
+    uv=m.uv_layers.new(name="Island UV")
+    expected=[1,2,1,0,3]
+    for f in m.polygons:
+        ids.data[f.index].value=f.index+1
+        classes.data[f.index].value=expected[f.index]
+        mat=bpy.data.materials.new("D11 material "+str(f.index));m.materials.append(mat);f.material_index=f.index
+        for j in f.loop_indices:
+            x,y,zz=m.vertices[m.loops[j].vertex_index].co
+            uv.data[j].uv=(x+f.index*.25,y-f.index*.125)
+            refs.data[j].vector=(x,y,zz+f.index*.25)
+    orig=[tuple(v.co) for v in m.vertices]
+    source_edges={tuple(sorted(tuple(m.vertices[k].co) for k in e.vertices)) for e in m.edges}
+    canonical_faces=[tuple(f.vertices) for f in m.polygons]
+    diagonals={}
+    for f,code in zip(m.polygons,expected):
+        if code in (1,2):
+            loop=list(f.vertices);diagonals[f.index+1]=tuple(sorted((orig[loop[code-1]],orig[loop[code+1]])))
+    trials=[("OFF exact",False,1,False,None,True,False),
+            ("OFF invalid method",False,99,False,None,True,False),
+            ("Beauty mixed polygons",True,0,False,None,True,True),
+            ("Symmetric certified emission",True,1,True,None,True,True),
+            ("Alternate certified emission",True,2,True,None,True,True),
+            ("Uncertified plan",True,1,False,None,True,False),
+            ("Unknown method",True,99,True,None,True,False),
+            ("Incomplete FACE class",True,2,True,(0,0),True,False),
+            ("Invalid ngon diagonal",True,1,True,(4,2),True,False),
+            ("Invalid triangle Beauty",True,2,True,(3,3),True,False),
+            ("Invalid upstream",False,0,False,None,False,False),
+            ("Missing actual FACE class",True,1,True,"missing",True,False)]
+    def signed_area(points):
+        return .5*sum(a[0]*b[1]-b[0]*a[1] for a,b in zip(points,points[1:]+points[:1]))
+    fail=[]
+    for j,(name,enabled,method,cert,patch,upstream,triangles) in enumerate(trials):
+        classes=m.attributes.get(z.TRI_PLAN)
+        for k,value in enumerate(expected):classes.data[k].value=value
+        if patch=="missing":m.attributes.remove(classes)
+        elif patch:classes.data[patch[0]].value=patch[1]
+        m.update()
+        out=evaluated_layers(obj,child,"mesh",enabled=enabled,method=method,plan_valid=cert,valid_in=upstream)
+        row=dict(trial=j,name=name,faces=len(out["faces"]),vertices=len(out["verts"]))
+        try:
+            if not upstream or (enabled and not triangles):
+                assert not out["verts"] and not out["faces"],out
+            else:
+                assert Counter(out["verts"])==Counter(orig)
+                edges={tuple(sorted(out["verts"][k] for k in e)) for e in out["edges"]}
+                assert source_edges<=edges
+                assert out["source_ref"] is not None
+                if not enabled:
+                    assert out["verts"]==orig and out["faces"]==canonical_faces and edges==source_edges,out
+                by={}
+                for face,id_,uvs,mat,refs_ in zip(out["faces"],out["parent"],out["uv"],out["materials"],out["source_ref"]):
+                    points=[out["verts"][k] for k in face]
+                    by.setdefault(id_,[]).append(points)
+                    assert mat==m.materials[id_-1].name
+                    assert all(p in [orig[k] for k in canonical_faces[id_-1]] for p in points)
+                    for (x,y,zz),u,r in zip(points,uvs,refs_):
+                        assert math.dist(u,(x+(id_-1)*.25,y-(id_-1)*.125))<1e-6
+                        assert math.dist(r,(x,y,zz+(id_-1)*.25))<1e-6
+                assert set(by)==set(range(1,len(F)+1))
+                for id_,polys in by.items():
+                    before=signed_area([orig[k] for k in canonical_faces[id_-1]])
+                    if triangles:
+                        assert len(polys)==len(F[id_-1])-2 and all(len(p)==3 for p in polys)
+                    assert all(signed_area(p)*before>0 for p in polys)
+                    assert abs(sum(signed_area(p) for p in polys)-before)<1e-6
+                    if triangles and method in (1,2) and id_ in diagonals:
+                        counts=Counter(tuple(sorted((a,b))) for poly in polys for a,b in zip(poly,poly[1:]+poly[:1]))
+                        assert {e for e,n in counts.items() if n==2}=={diagonals[id_]},(id_,counts,diagonals)
+                assert len(out["parent"])==len(out["faces"])
+            row["status"]="PASS"
+        except (AssertionError,KeyError,ValueError,IndexError) as exc:
+            row.update(status="FAIL",reason=str(exc)[:3000],trace=traceback.format_exc(limit=4));fail.append(row)
+        finally:
+            if patch=="missing":m.attributes.new(z.TRI_PLAN,"INT","FACE")
+        print("ZB_TRIANGLE_EMIT_TRIAL "+json.dumps(row,allow_nan=False),flush=True)
+    assert not fail,[(r["name"],r["reason"]) for r in fail]
+    return dict(native_cases=len(trials),actual_triangle_emissions=3,exact_bypasses=2,expected_blocked=7)
+
+
+def triangle_source_lineage():
+    """Real D08->D09->D10->D11 chain; affine authored UV independent test oracle.
+    Source reference is not reconstructed from final deformed coordinates.
+    """
+    h=fit_snap_fixture(integrated=True,follow=True,planar=True)
+    emit=z.build_triangulation(bpy);emit.finish()
+    base=dict(a=0.,b=3.,mode=0,f0=1.24,f1=0.,snap=True,rule=1,manual=True,width=25.,bias=.2,
+        m0=0.,m1=0.,snap_m=False,l0=1.5,l1=1.5,angle=math.pi/2,profile=1.,segments=4,bend_mode=0,depth=0.,optimize=False,
+        start=True,end=True,g0=.25,g1=.375,placement=0)
+    trials=[("Planar positive",{},1),("Planar negative Uniform",dict(angle=-math.pi/2,bend_mode=1,depth=.04),1),
+        ("Follow Profile",dict(placement=1),1),("Two original islands",dict(f1=1.24,width=-15.),2),
+        ("Supports off",dict(start=False,end=False),1)]
+    fail=[]
+    for j,(name,patch,n_islands) in enumerate(trials):
+        v=dict(base,**patch);V=[];F=[]
+        for k in range(n_islands):
+            off=len(V);y=-.125+k*2e-7
+            V.extend(((0,y,0),(3,y,0),(3,y+.25,0),(0,y+.25,0)))
+            F.append(tuple(off+k for k in range(4)))
+        obj=mesh("D11 reference "+name,V,F);m=obj.data
+        ids=m.attributes.new("ZB_TestParent","INT","FACE");uv=m.uv_layers.new(name="Island UV")
+        for f in m.polygons:
+            ids.data[f.index].value=f.index+1
+            mat=bpy.data.materials.new("D11 lineage "+str(j)+" "+str(f.index));m.materials.append(mat);f.material_index=f.index
+            for k in f.loop_indices:
+                x,y,_=m.vertices[m.loops[k].vertex_index].co;uv.data[k].uv=(x+f.index*.25,y+f.index*.5)
+        before=evaluated_layers(obj,h,"mesh",**v)
+        # Native full candidate connects actual output, not a reconstructed mesh.
+        w,i,o=z.stage(bpy,"D11 native integrated fixture",(("geo","Geometry","GEO"),),(("mesh","Mesh","GEO"),))
+        actual=w.call("Actual sliced deformed and supported candidate",h,geo=i["geo"],**v)
+        t=w.call("Apply native Beauty after supports",emit,geo=actual["mesh"],valid_in=True,enabled=True,method=0,plan_valid=False)
+        w.put(w.ins(o,"mesh"),t["mesh"]);w.finish()
+        out=evaluated_layers(obj,w,"mesh")
+        row=dict(trial=j,name=name,polygon_count=len(before["faces"]),triangle_count=len(out["faces"]))
+        try:
+            assert before["faces"] and out["faces"]
+            assert Counter(before["verts"])==Counter(out["verts"])
+            assert len(out["faces"])==sum(len(f)-2 for f in before["faces"])
+            assert all(len(f)==3 for f in out["faces"])
+            assert len(components(out))==n_islands
+            err=0.;nonzero=0
+            for result in (before,out):
+                assert result["source_ref"] is not None and len(result["source_ref"])==len(result["faces"])
+                for face,id_,uvs,refs_,mat in zip(result["faces"],result["parent"],result["uv"],result["source_ref"],result["materials"]):
+                    assert mat==m.materials[id_-1].name
+                    for k,(u,w0),q in zip(face,uvs,refs_):
+                        err=max(err,math.dist(q,(u-(id_-1)*.25,w0-(id_-1)*.5,0.)))
+                        nonzero+=math.dist(q,result["verts"][k])>1e-3
+            assert err<2e-5 and nonzero>0,(err,nonzero,before,out)
+            row.update(status="PASS",max_source_reference_error=err,nonidentity_corners=nonzero)
+        except (AssertionError,KeyError,ValueError,IndexError) as exc:
+            row.update(status="FAIL",reason=str(exc)[:3000],trace=traceback.format_exc(limit=4));fail.append(row)
+        print("ZB_TRIANGLE_LINEAGE_TRIAL "+json.dumps(row,allow_nan=False),flush=True)
+    assert not fail,[(r["name"],r["reason"]) for r in fail]
+    return dict(native_cases=len(trials),source_reference_domain="CORNER",analytic_inverse_used=False)
+
+
 for case,fn in [("G01_public_build",public_build),("G02_selective",selective),("G03_axis_mirror",prepare),
-                ("G04_five_point_seed",five_point_seed),("G01_size_modes",size_modes),("G04_G05_guide_pair",guides),("G04_scope_guard",guide_scope),("G08_single_plane_cut",single_plane_cut),("G04_profile_field",profile_field),("G04_chord_field",chord_field),("G04_PCR",pcr_fixture),("G04_general_guide",general_guides),("G04_G05_unified_guide",unified_guides),("G06_automatic_mapping",automatic_mapping),("G06_straight_margins",straight_margins),("G08_axis_repeat",repeated_axis_cuts),("G08_axis_frame_experiment",axis_frame_experiment),("G09_deformed_meshes",deformed_meshes),("G07_cut_plan_contract",cut_plan_contract),("G07_G08_G09_pipeline",cut_plan_pipeline),("G08_G12_island_pipeline",island_pipeline),("G06_manual_fixed",manual_fixed),("G06_G09_manual_pipeline",manual_cut_pipeline),("G06_snap_straights",snapped_margins),("G06_fit_snap_manual",fit_snap_manual),("G06_G09_fit_snap_pipeline",fit_snap_cut_pipeline),("G06_G09_exterior_snap",exterior_snap_manual),("G06_G09_fixed_snap_extended",fixed_snap_extended),("G06_G09_exact_request_witness",exact_request_witness),("G07_follow_cut_union",follow_union_contract),("G07_G09_follow_profile",follow_profile_pipeline),("G08_planar_triangle",planar_triangle_cut),("G10_planar_support",planar_support_pipeline)]:
+                ("G04_five_point_seed",five_point_seed),("G01_size_modes",size_modes),("G04_G05_guide_pair",guides),("G04_scope_guard",guide_scope),("G08_single_plane_cut",single_plane_cut),("G04_profile_field",profile_field),("G04_chord_field",chord_field),("G04_PCR",pcr_fixture),("G04_general_guide",general_guides),("G04_G05_unified_guide",unified_guides),("G06_automatic_mapping",automatic_mapping),("G06_straight_margins",straight_margins),("G08_axis_repeat",repeated_axis_cuts),("G08_axis_frame_experiment",axis_frame_experiment),("G09_deformed_meshes",deformed_meshes),("G07_cut_plan_contract",cut_plan_contract),("G07_G08_G09_pipeline",cut_plan_pipeline),("G08_G12_island_pipeline",island_pipeline),("G06_manual_fixed",manual_fixed),("G06_G09_manual_pipeline",manual_cut_pipeline),("G06_snap_straights",snapped_margins),("G06_fit_snap_manual",fit_snap_manual),("G06_G09_fit_snap_pipeline",fit_snap_cut_pipeline),("G06_G09_exterior_snap",exterior_snap_manual),("G06_G09_fixed_snap_extended",fixed_snap_extended),("G06_G09_exact_request_witness",exact_request_witness),("G07_follow_cut_union",follow_union_contract),("G07_G09_follow_profile",follow_profile_pipeline),("G08_planar_triangle",planar_triangle_cut),("G10_planar_support",planar_support_pipeline),("G11_native_emitter",native_triangle_emitter),("G11_source_lineage",triangle_source_lineage)]:
     run(case,fn)
-report=dict(schema=1,suite="ZB_GENERATOR_CHECKPOINT_20",version=list(bpy.app.version),
+report=dict(schema=1,suite="ZB_GENERATOR_CHECKPOINT_21",version=list(bpy.app.version),
             build_hash=bpy.app.build_hash.decode() if isinstance(bpy.app.build_hash,bytes) else bpy.app.build_hash,
             source_sha256=sha256((ROOT/"z_bend.py").read_bytes()).hexdigest(),
             fixtures_sha256=sha256(Path(__file__).read_bytes()).hexdigest(),
