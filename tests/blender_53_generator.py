@@ -49,7 +49,7 @@ def evaluate(obj,child,output,**values):
                         edges=[tuple(e.vertices) for e in out.edges],
                         area=sum(f.area for f in out.polygons),
                         attrs={name:[tuple(a.vector) if out.attributes[name].data_type=="FLOAT_VECTOR" else a.value for a in out.attributes[name].data]
-                               for name in ("Z_Bend_Station","Z_Bend_Role","Z_Bend_S","Z_Bend_Tags","Z_Bend_X","Z_Bend_MapRole","Z_Bend_SupportRole","Z_Bend_SupportP","Z_Bend_SupportN",z.TRI_MATCH_COUNT,z.TRI_MATCH_FACE,z.TRI_MATCH_SHIFT,z.TRI_MATCH_RECIPROCAL,z.TRI_DIAG_SCOPE,z.TRI_DIAG_MASK,z.TRI_COMMON_MASK,z.TRI_SELF_MASK,z.TRI_BEAUTY_PARENT,z.TRI_BEAUTY_CORNER,z.TRI_BEAUTY_CODE,z.TRI_REFLECTION_ERROR,z.TRI_REFLECTION_ORIGIN,z.TRI_REFLECTION_NORMAL,z.TRI_PLAN,z.TRI_CHOICE_STATUS,z.ALT_PHASE,z.ALT_CONFLICT,z.ALT_ELIGIBLE,z.ALT_LO,z.ALT_HI,z.ALT_CODE0,z.ALT_ADJ_TYPE,z.ALT_ADJ_A,z.ALT_ADJ_B,z.ALT_ADJ_COUNT,z.ALT_STRIP_ID)
+                               for name in ("Z_Bend_Station","Z_Bend_Role","Z_Bend_S","Z_Bend_Tags","Z_Bend_X","Z_Bend_MapRole","Z_Bend_SupportRole","Z_Bend_SupportP","Z_Bend_SupportN",z.TRI_MATCH_COUNT,z.TRI_MATCH_FACE,z.TRI_MATCH_SHIFT,z.TRI_MATCH_RECIPROCAL,z.TRI_DIAG_SCOPE,z.TRI_DIAG_MASK,z.TRI_COMMON_MASK,z.TRI_SELF_MASK,z.TRI_BEAUTY_PARENT,z.TRI_BEAUTY_CORNER,z.TRI_BEAUTY_CODE,z.TRI_REFLECTION_ERROR,z.TRI_REFLECTION_ORIGIN,z.TRI_REFLECTION_NORMAL,z.TRI_PLAN,z.TRI_CHOICE_STATUS,z.ALT_PHASE,z.ALT_CONFLICT,z.ALT_ELIGIBLE,z.ALT_LO,z.ALT_HI,z.ALT_CODE0,z.ALT_ADJ_TYPE,z.ALT_ADJ_A,z.ALT_ADJ_B,z.ALT_ADJ_COUNT,z.ALT_STRIP_ID,z.ALT_GRAPH_LABEL,z.ALT_GRAPH_LO,z.ALT_GRAPH_HI,z.ALT_ALLOWED,z.ALT_ROOT)
                                if name in out.attributes})
         finally:ev.to_mesh_clear()
     finally:obj.modifiers.remove(mod)
@@ -3588,11 +3588,58 @@ def alternate_parity_witness():
     return dict(native_cases=3,components=sum(stats.values()),component_types=dict(stats),actual_strip_extraction=False)
 
 
-def regular_strip_witness(components=False):
+def assert_actual_strip_graph(out,expected,transverse,intervals,phase_masks):
+    """Independent exact quotient and exhaustive component phase oracle."""
+    from itertools import product
+    ids=sorted(set(expected)-{-1});edges={tuple(sorted((expected[a],expected[b]))) for a,b in transverse}
+    E={e for e in edges if e[0]!=e[1]}
+    masks={i:3 for i in ids}
+    for i,p in zip(expected,phase_masks):
+        if i>=0:masks[i]&=p
+    lo={i:intervals[i][0] for i in ids};hi={i:intervals[i][1] for i in ids}
+    A=out["attrs"];actual=A.get(z.ALT_GRAPH_LABEL,[])
+    assert sorted(actual)==ids,(ids,actual)
+    assert not out["faces"]
+    assert len(out["edges"])==len(E), (E,out["edges"])
+    actual_E={tuple(sorted((actual[a],actual[b]))) for a,b in out["edges"]}
+    assert actual_E==E,(actual_E,E)
+    assert len(out["verts"])==len(ids)
+    assert all(out["verts"][j]==(float(i%4096),float(i//4096),0.) for j,i in enumerate(actual))
+    if not ids:return dict(graph_vertices=0,graph_edges=0,components=0,reasons={})
+    assert dict(zip(actual,A[z.ALT_ALLOWED]))==masks
+    assert dict(zip(actual,A[z.ALT_GRAPH_LO]))==lo
+    assert dict(zip(actual,A[z.ALT_GRAPH_HI]))==hi
+    adj={i:set() for i in ids}
+    for a,b in E:adj[a].add(b);adj[b].add(a)
+    pending=set(ids);reason={};phase={};R=set();stats=Counter()
+    while pending:
+        k=min(pending);seen={k};queue=[k]
+        while queue:
+            for q in adj[queue.pop()]-seen:seen.add(q);queue.append(q)
+        pending-=seen;S=sorted(seen)
+        minimum=min(lo[i] for i in S);roots={i for i in S if lo[i]==minimum};R|=roots
+        if len(roots)!=1:
+            code=-2;p=[-2]*len(S)
+        else:
+            index={i:j for j,i in enumerate(S)};ee=[(index[a],index[b]) for a,b in E if a in seen]
+            feasible_edge=[x for x in product((0,1),repeat=len(S)) if all(x[a]!=x[b] for a,b in ee)]
+            feasible=[x for x in feasible_edge if all(masks[i]&(1<<x[j]) for j,i in enumerate(S))]
+            if not feasible_edge:code=1;p=[-1]*len(S)
+            elif not feasible:code=2;p=[-1]*len(S)
+            else:code=0;p=min(feasible,key=lambda x:x[index[next(iter(roots))]])
+        stats[code]+=1
+        for i,x in zip(S,p):reason[i]=code;phase[i]=x
+    assert dict(zip(actual,A[z.ALT_ROOT]))=={i:i in R for i in ids}
+    assert dict(zip(actual,A[z.ALT_PHASE]))==phase,(phase,dict(zip(actual,A[z.ALT_PHASE])))
+    assert dict(zip(actual,A[z.ALT_CONFLICT]))==reason,(reason,dict(zip(actual,A[z.ALT_CONFLICT])))
+    return dict(graph_vertices=len(ids),graph_edges=len(E),components=sum(stats.values()),reasons=dict(stats))
+
+
+def regular_strip_witness(components=False,graph=False):
     """Actual mesh adjacency of the Audit08 nine-quad hole and other fixtures."""
     pair=z.build_quad_cycle_witness(bpy);feas=z.build_quad_diagonal_witness(bpy);strip=z.build_regular_strip_witness(bpy)
     for c in (pair,feas,strip):c.finish()
-    h,i,o=z.stage(bpy,"Actual paired mesh regular strip witness",(("geo","Geometry","GEO"),),(("mesh","Mesh","GEO"),))
+    h,i,o=z.stage(bpy,"Actual paired mesh regular strip witness",(("geo","Geometry","GEO"),),(("mesh","Mesh","GEO"),)+((("graph","Actual quotient graph","GEO"),) if graph else ()))
     p=h.call("Actual native mirror cycles",pair,geo=i["geo"],source_sum=0.,origin=(0.,0.,0.),normal=(1.,0.,0.),tol=0.)
     q=h.call("Actual common planar validity",feas,geo=p["mesh"],tol=0.)
     s=h.call("Actual regular strip FACE and EDGE records",strip,geo=q["mesh"],source_sum=0.)
@@ -3600,9 +3647,29 @@ def regular_strip_witness(components=False):
         child=z.build_strip_components_witness(bpy);child.finish()
         result=h.call("Actual longitudinal component labels",child,geo=s["mesh"])["mesh"]
     else:result=s["mesh"]
-    h.put(h.ins(o,"mesh"),result);h.finish()
-    rng=random.Random(13608);fail=[];sum_types=Counter();counts=[]
-    for trial in range(4 if components else 3):
+    h.put(h.ins(o,"mesh"),result)
+    if graph:
+        # Only the explicit forced-mask fixture overrides feasibility.
+        # All normal fixtures retain the actual common diagonal mask.
+        named=h.node("Read optional fixture-only phase masks","GeometryNodeInputNamedAttribute",data_type="INT")
+        h.wire(named,Name="TestOnlyPhaseMask")
+        requested=h.output(named,"Attribute")
+        base=h.compare("Face base phase uses first diagonal","EQUAL",z.read_point(h,"Face phase orientation",z.ALT_CODE0,"INT"),1,"INT")
+        swapped=h.switch("Swap forced single phase mask","INT",h.compare("Phase zero forced","EQUAL",requested,1,"INT"),1,2)
+        forced=h.switch("Local forced mask in actual cyclic convention","INT",base,swapped,requested)
+        eligible=h.compare("Only test fixture single phase masks","GREATER_THAN",requested,0,"INT")
+        use=h.boolean("Fixture mask exists and is active","AND",h.output(named,"Exists"),eligible)
+        old=z.read_point(h,"Actual common mask",z.TRI_COMMON_MASK,"INT")
+        override=z.store_face(h,"Explicit test-only mask override",result,z.TRI_COMMON_MASK,h.switch("Only explicit test constraints","INT",use,old,forced))
+        g=z.build_strip_graph_witness(bpy);r=z.build_strip_root_witness(bpy);a=z.build_alternate_parity_witness(bpy)
+        for c in (g,r,a):c.finish()
+        G=h.call("Build actual quotient strip graph",g,geo=override)
+        R=h.call("Identify nearest geometric station roots",r,geo=G["graph"])
+        S=h.call("Solve actual quotient graph",a,geo=R["mesh"],valid_in=G["valid"])
+        h.put(h.ins(o,"graph"),S["mesh"])
+    h.finish()
+    rng=random.Random(13608);fail=[];sum_types=Counter();counts=[];graph_counts=[]
+    for trial in range(7 if graph else (4 if components else 3)):
         V=[];F=[];labels=[];refshift=[];lookup={}
         def face(pts,label,shift=0.):
             ids=[]
@@ -3634,6 +3701,17 @@ def regular_strip_witness(components=False):
             for y in range(14):rect(1.,2.,float(y),float(y+1))
             rect(1.,2.,20.,21.)
             rect(2.,3.,5.,6.)
+        elif trial==4:
+            # Three strips, two nearest at exactly the same station.
+            for y in range(3):rect(2.,3.,float(y),float(y+1))
+            rect(1.,2.,0.,1.);rect(1.,2.,2.,3.)
+        elif trial==5:
+            # Three actual interstrip shared edges collapse to one link.
+            for x0 in (1.,2.):
+                for y in range(3):rect(x0,x0+1.,float(y),float(y+1))
+        elif trial==6:
+            # Force opposite phases inside one strip, keep separate strip feasible.
+            rect(1.,2.,0.,1.);rect(1.,2.,1.,2.);rect(1.,2.,10.,11.)
         else:
             # An actual nonmanifold edge with three incident faces.
             face([(1.,0.,0.),(2.,0.,0.),(1.,1.,0.)],"excluded")
@@ -3647,15 +3725,25 @@ def regular_strip_witness(components=False):
         for f in m.polygons:
             for k in f.loop_indices:
                 x,y,z0=m.vertices[m.loops[k].vertex_index].co;r.data[k].vector=(x,y+refshift[f.index],z0)
+        forced=[3]*len(m.polygons)
+        if graph and trial==6:
+            marker=m.attributes.new("TestOnlyPhaseMask","INT","FACE")
+            for f in m.polygons:
+                if labels[f.index]=="regular":
+                    y=min(m.vertices[v].co.y for v in f.vertices)
+                    if y==0.:forced[f.index]=1
+                    elif y==1.:forced[f.index]=2
+                    if forced[f.index]!=3:marker.data[f.index].value=forced[f.index]
         out=evaluate(obj,h,"mesh");A=out["attrs"]
         row=dict(trial=trial,faces=len(m.polygons),edges=len(m.edges))
         try:
             assert out["faces"]==[tuple(f.vertices) for f in m.polygons] and out["verts"]==[tuple(v.co) for v in m.vertices]
             assert out["edges"]==[tuple(e.vertices) for e in m.edges]
-            expected_type=[];inc={};adj={f.index:set() for f in m.polygons if labels[f.index]=="regular"}
+            expected_type=[];inc={};adj={f.index:set() for f in m.polygons if labels[f.index]=="regular"};transverse=[];intervals={}
             for f in m.polygons:
                 pts=[tuple(r.data[k].vector) for k in f.loop_indices];ids=list(f.vertices)
                 lo=min(p[0] for p in pts);hi=max(p[0] for p in pts);eligible=labels[f.index]=="regular"
+                intervals[f.index]=(lo,hi)
                 assert bool(A[z.ALT_ELIGIBLE][f.index])==eligible,(f.index,labels[f.index],A)
                 if eligible:
                     j=min((j for j,p in enumerate(pts) if p[0]==lo),key=lambda j:pts[j][1:])
@@ -3680,12 +3768,16 @@ def regular_strip_witness(components=False):
                             else:expect=-1
                 assert A[z.ALT_ADJ_TYPE][e.index]==expect,(e.index,key,expect,I,A)
                 if expect==1:adj[fa].add(fb);adj[fb].add(fa)
+                if expect==2:transverse.append((fa,fb))
                 expected_type.append(expect)
             types=Counter(expected_type)
             if trial==0:assert types[1]==4 and types[2]==5,types
             elif trial==1:assert types[-1]==1,types
             elif trial==2:assert types[-2]==1,types
-            else:assert types[1]==13 and types[2]==1,types
+            elif trial==3:assert types[1]==13 and types[2]==1,types
+            elif trial==4:assert types[1]==2 and types[2]==2,types
+            elif trial==5:assert types[1]==4 and types[2]==3,types
+            elif trial==6:assert types[1]==1 and types[2]==0,types
             if components:
                 # Independent DFS on expected adjacency; not GN labels.
                 remaining=set(adj);expected=[-1]*len(labels);sizes=[]
@@ -3697,12 +3789,22 @@ def regular_strip_witness(components=False):
                     for f in seen:expected[f]=root
                 assert A[z.ALT_STRIP_ID]==expected,(trial,expected,A[z.ALT_STRIP_ID])
                 row.update(strip_sizes=sorted(sizes),strip_count=len(sizes));counts.append(len(sizes))
+                if graph:
+                    actual=evaluate(obj,h,"graph")
+                    graph_stats=assert_actual_strip_graph(actual,expected,transverse,intervals,forced)
+                    graph_counts.append(graph_stats);row.update(graph_stats)
             row.update(status="PASS",edge_types=dict(types),regular_faces=labels.count("regular"));sum_types.update(types)
         except (AssertionError,KeyError,ValueError,IndexError) as exc:
             row.update(status="FAIL",reason=str(exc)[:3000],trace=traceback.format_exc(limit=4));fail.append(row)
-        prefix="ZB_STRIP_COMPONENT_TRIAL " if components else "ZB_REGULAR_STRIP_TRIAL "
+        prefix="ZB_STRIP_GRAPH_TRIAL " if graph else ("ZB_STRIP_COMPONENT_TRIAL " if components else "ZB_REGULAR_STRIP_TRIAL ")
         print(prefix+json.dumps(row,allow_nan=False),flush=True)
     assert not fail,[x["reason"] for x in fail]
+    if graph:
+        assert counts==[7,2,0,3,3,2,2],counts
+        reasons=Counter()
+        for row in graph_counts:reasons.update(row["reasons"])
+        assert all(reasons[r]>0 for r in (0,1,2,-2)),reasons
+        return dict(native_cases=7,strip_vertices=sum(counts),graph_edges=sum(x["graph_edges"] for x in graph_counts),component_reasons=dict(reasons),actual_quotient_graph=True,emission=False)
     if components:
         assert counts==[7,2,0,3],counts
         return dict(native_cases=4,strip_components=sum(counts),component_counts=counts,private_face_labels=True)
@@ -3710,9 +3812,9 @@ def regular_strip_witness(components=False):
 
 
 for case,fn in [("G01_public_build",public_build),("G02_selective",selective),("G03_axis_mirror",prepare),
-                ("G04_five_point_seed",five_point_seed),("G01_size_modes",size_modes),("G04_G05_guide_pair",guides),("G04_scope_guard",guide_scope),("G08_single_plane_cut",single_plane_cut),("G04_profile_field",profile_field),("G04_chord_field",chord_field),("G04_PCR",pcr_fixture),("G04_general_guide",general_guides),("G04_G05_unified_guide",unified_guides),("G06_automatic_mapping",automatic_mapping),("G06_straight_margins",straight_margins),("G08_axis_repeat",repeated_axis_cuts),("G08_axis_frame_experiment",axis_frame_experiment),("G09_deformed_meshes",deformed_meshes),("G07_cut_plan_contract",cut_plan_contract),("G07_G08_G09_pipeline",cut_plan_pipeline),("G08_G12_island_pipeline",island_pipeline),("G06_manual_fixed",manual_fixed),("G06_G09_manual_pipeline",manual_cut_pipeline),("G06_snap_straights",snapped_margins),("G06_fit_snap_manual",fit_snap_manual),("G06_G09_fit_snap_pipeline",fit_snap_cut_pipeline),("G06_G09_exterior_snap",exterior_snap_manual),("G06_G09_fixed_snap_extended",fixed_snap_extended),("G06_G09_exact_request_witness",exact_request_witness),("G07_follow_cut_union",follow_union_contract),("G07_G09_follow_profile",follow_profile_pipeline),("G08_planar_triangle",planar_triangle_cut),("G10_planar_support",planar_support_pipeline),("G11_native_emitter",native_triangle_emitter),("G11_source_lineage",triangle_source_lineage),("G11_quad_cycle_witness",quad_cycle_witness),("G11_quad_diagonal_witness",quad_diagonal_witness),("G11_forced_quad_symmetry",forced_quad_symmetry),("G11_native_beauty_witness",native_beauty_witness),("G11_actual_mapped_reflection",actual_mapped_reflection),("G11_native_quad_plan",native_quad_symmetry_plan),("G11_alternate_parity",alternate_parity_witness),("G11_regular_strip",regular_strip_witness),("G11_strip_components",lambda:regular_strip_witness(True))]:
+                ("G04_five_point_seed",five_point_seed),("G01_size_modes",size_modes),("G04_G05_guide_pair",guides),("G04_scope_guard",guide_scope),("G08_single_plane_cut",single_plane_cut),("G04_profile_field",profile_field),("G04_chord_field",chord_field),("G04_PCR",pcr_fixture),("G04_general_guide",general_guides),("G04_G05_unified_guide",unified_guides),("G06_automatic_mapping",automatic_mapping),("G06_straight_margins",straight_margins),("G08_axis_repeat",repeated_axis_cuts),("G08_axis_frame_experiment",axis_frame_experiment),("G09_deformed_meshes",deformed_meshes),("G07_cut_plan_contract",cut_plan_contract),("G07_G08_G09_pipeline",cut_plan_pipeline),("G08_G12_island_pipeline",island_pipeline),("G06_manual_fixed",manual_fixed),("G06_G09_manual_pipeline",manual_cut_pipeline),("G06_snap_straights",snapped_margins),("G06_fit_snap_manual",fit_snap_manual),("G06_G09_fit_snap_pipeline",fit_snap_cut_pipeline),("G06_G09_exterior_snap",exterior_snap_manual),("G06_G09_fixed_snap_extended",fixed_snap_extended),("G06_G09_exact_request_witness",exact_request_witness),("G07_follow_cut_union",follow_union_contract),("G07_G09_follow_profile",follow_profile_pipeline),("G08_planar_triangle",planar_triangle_cut),("G10_planar_support",planar_support_pipeline),("G11_native_emitter",native_triangle_emitter),("G11_source_lineage",triangle_source_lineage),("G11_quad_cycle_witness",quad_cycle_witness),("G11_quad_diagonal_witness",quad_diagonal_witness),("G11_forced_quad_symmetry",forced_quad_symmetry),("G11_native_beauty_witness",native_beauty_witness),("G11_actual_mapped_reflection",actual_mapped_reflection),("G11_native_quad_plan",native_quad_symmetry_plan),("G11_alternate_parity",alternate_parity_witness),("G11_regular_strip",regular_strip_witness),("G11_strip_components",lambda:regular_strip_witness(True)),("G11_strip_graph",lambda:regular_strip_witness(True,True))]:
     run(case,fn)
-report=dict(schema=1,suite="ZB_GENERATOR_CHECKPOINT_30",version=list(bpy.app.version),
+report=dict(schema=1,suite="ZB_GENERATOR_CHECKPOINT_31",version=list(bpy.app.version),
             build_hash=bpy.app.build_hash.decode() if isinstance(bpy.app.build_hash,bytes) else bpy.app.build_hash,
             source_sha256=sha256((ROOT/"z_bend.py").read_bytes()).hexdigest(),
             fixtures_sha256=sha256(Path(__file__).read_bytes()).hexdigest(),

@@ -3618,6 +3618,121 @@ def build_strip_components_witness(bpy):
     return g
 
 
+ALT_GRAPH_LABEL = "Z_Bend_AltGraphLabel"
+ALT_GRAPH_LO = "Z_Bend_AltGraphLo"
+ALT_GRAPH_HI = "Z_Bend_AltGraphHi"
+
+
+def build_strip_graph_witness(bpy):
+    """Native private quotient graph of actual certified strips.
+
+    The only graph links come from actual class-2 shared mesh edges. Each
+    actual longitudinal component is represented once, including isolated
+    components. Store the original representative FACE address as an
+    identity, never as a preference. Private integer-coded graph positions
+    are not user geometry and are used only to coalesce equal addresses.
+    Phase convention is the G3-29 local diagnostic code, not yet a certified
+    orientation policy for arbitrary strips.
+    """
+    g,i,o=stage(bpy,"D11 Actual quotient graph witness",
+        (("geo","Actual mesh with certified strip records","GEO"),),
+        (("graph","Private strip adjacency graph","GEO"),("valid","Address encoding supported","BOOL")))
+    src=i["geo"];ix=g.output(g.node("Actual domain index","GeometryNodeInputIndex"),"Index")
+    size=g.node("Actual source mesh size","GeometryNodeAttributeDomainSize",component="MESH")
+    g.wire(size,Geometry=src)
+    F=g.output(size,"Face Count");E=g.output(size,"Edge Count")
+    label=read_point(g,"Private face strip representative",ALT_STRIP_ID,"INT")
+    eligible=read_point(g,"Canonical regular eligible faces",ALT_ELIGIBLE,"INT")
+    rep=and_all(g,"Unique representative per eligible strip",eligible,g.compare("Own representative address","EQUAL",ix,label,"INT"))
+    # Exact private address coding; integers at most 2^24-1 are individually
+    # representable as binary32. Split them into two 12-bit coordinates to
+    # keep positions small; the private graph never touches the source mesh.
+    valid=g.compare("Address range certified", "LESS_EQUAL",F,16777216,"INT")
+    def encode(key,address):
+        return g.combine(key,g.math(key+" low bits","MODULO",address,4096.),
+            g.math(key+" high bits","FLOOR",g.math(key+" quotient","DIVIDE",address,4096.)),0.)
+    # Store private integer identifiers on the source branch before converting
+    # the representative faces into points, including disconnected strips.
+    marked=store_face(g,"Capture representative identifier",src,ALT_GRAPH_LABEL,label)
+    n=g.node("One point per actual representative face","GeometryNodeMeshToPoints",mode="FACES")
+    g.wire(n,Mesh=marked,Selection=rep,Position=encode("Representative address position",label))
+    v=g.node("Representative graph vertices","GeometryNodePointsToVertices");g.wire(v,Points=g.output(n,"Points"))
+    vertices=g.output(v,"Mesh")
+    # A separate private two-point edge for each certified transverse edge.
+    def sample(key,domain,kind,value,index):
+        n=g.node(key,"GeometryNodeSampleIndex",domain=domain,data_type=kind,clamp=False)
+        g.wire(n,Geometry=src,Value=value,Index=index);return g.output(n,"Value")
+    ri,ro,prev=repeat_geo(g,"Assemble actual transverse edge records",E,vertices)
+    j=g.output(ri,"Iteration")
+    typ=sample("Actual current edge class","EDGE","INT",read_point(g,"Certified edge type",ALT_ADJ_TYPE,"INT"),j)
+    A=sample("Actual incident face A on current edge","EDGE","INT",read_point(g,"Actual edge face A",ALT_ADJ_A,"INT"),j)
+    B=sample("Actual incident face B on current edge","EDGE","INT",read_point(g,"Actual edge face B",ALT_ADJ_B,"INT"),j)
+    a=sample("Strip of actual incident face A","FACE","INT",label,A)
+    b=sample("Strip of actual incident face B","FACE","INT",label,B)
+    link=and_all(g,"Only certified interstrip edge",valid,g.compare("Transverse adjacency","EQUAL",typ,2,"INT"),
+        g.compare("Distinct strips","NOT_EQUAL",a,b,"INT"),g.compare("Valid strip A","GREATER_EQUAL",a,0,"INT"),
+        g.compare("Valid strip B","GREATER_EQUAL",b,0,"INT"))
+    line=g.node("One edge for actual source transverse edge","GeometryNodeMeshLine")
+    g.wire(line,Count=2)
+    address=g.switch("Exact incident representative address","INT",g.compare("First endpoint","EQUAL",ix,0,"INT"),b,a)
+    linegeo=g.set_position("Encode actual edge endpoints",g.output(line,"Mesh"),encode("Edge endpoint address position",address))
+    linegeo=store_point(g,"Set exact private endpoint identifier",linegeo,ALT_GRAPH_LABEL,"INT",address)
+    linegeo=empty_when(g,"No edge outside certified connection",link,linegeo)
+    g.wire(ro,Geometry=g.join("Accumulate private edges",prev,linegeo))
+    merge=g.node("Coalesce only identical private integer graph addresses","GeometryNodeMergeByDistance")
+    g.wire(merge,Geometry=g.output(ro,"Geometry"),Distance=EPS_MERGE)
+    set_menu(merge,"Mode","ALL","All")
+    graph=g.output(merge)
+    # Recover exact representative addresses from private graph positions
+    # after native topology construction, not from attribute interpolation.
+    pos=g.output(g.node("Private graph position","GeometryNodeInputPosition"),"Position")
+    x,y,_=g.xyz("Private exact address coordinates",pos)
+    addr=g.math("Reconstruct private integer address","ADD",x,g.math("High address digits","MULTIPLY",y,4096.))
+    graph=store_point(g,"Canonical exact graph identifier",graph,ALT_GRAPH_LABEL,"INT",addr)
+    code=read_point(g,"Geometrically oriented local base code",ALT_CODE0,"INT")
+    common=read_point(g,"Actual common mirror diagonal mask",TRI_COMMON_MASK,"INT")
+    C0=g.compare("Local diagonal zero allowed","EQUAL",g.math("First mask bit","MODULO",common,2.),1.)
+    C1=g.compare("Local diagonal one allowed","GREATER_EQUAL",common,2,"INT")
+    base=g.compare("Local phase zero uses first diagonal","EQUAL",code,1,"INT")
+    p0=g.switch("Phase zero local mask","BOOLEAN",base,C1,C0)
+    p1=g.switch("Phase one local mask","BOOLEAN",base,C0,C1)
+    def allowed(key,bit):
+        n=g.node(key+" count forbidden faces per strip","GeometryNodeAccumulateField",domain="FACE",data_type="INT")
+        g.wire(n,Value=g.boolean(key+" forbidden face","NOT",bit),Group_ID=label)
+        return g.compare(key+" all faces allow phase","EQUAL",g.output(n,"Total"),0,"INT")
+    m0=allowed("Strip phase zero",p0);m1=allowed("Strip phase one",p1)
+    mask=g.math("Intersection of all local phase masks","ADD",m0,g.switch("Second phase bit","INT",m1,0,2))
+    # Sample aggregate fields from representative FACE, indexed by exact
+    # private graph identifier, with no dependence on resulting point order.
+    addr=read_point(g,"Private exact representative identifier",ALT_GRAPH_LABEL,"INT")
+    for name,kind,value in ((ALT_ALLOWED,"INT",mask),(ALT_GRAPH_LO,"FLOAT",read_point(g,"Actual strip lower station",ALT_LO,"FLOAT")),
+                             (ALT_GRAPH_HI,"FLOAT",read_point(g,"Actual strip upper station",ALT_HI,"FLOAT"))):
+        graph=store_point(g,"Graph "+name,graph,name,kind,sample("Sample representative "+name,"FACE",kind,value,addr))
+    g.put(g.ins(o,"graph"),empty_when(g,"Address encoding supported",valid,graph))
+    g.put(g.ins(o,"valid"),valid)
+    return g
+
+
+def build_strip_root_witness(bpy):
+    """Identify nearest-center roots; tied minima deliberately uncertified."""
+    g,i,o=stage(bpy,"D11 Actual graph root witness",(("geo","Private strip graph","GEO"),),
+        (("mesh","Graph with actual nearest-station roots","GEO"),))
+    src=i["geo"]
+    n=g.node("Actual strip graph components","GeometryNodeInputMeshIsland")
+    cid=g.output(n,"Island Index")
+    count=sample_point(g,"Number of actual components",src,g.output(n,"Island Count"),0,"INT")
+    lo=read_point(g,"Actual graph strip lower station",ALT_GRAPH_LO,"FLOAT")
+    initial=store_point(g,"Initialize root flag",src,ALT_ROOT,"BOOLEAN",False)
+    ri,ro,prev=repeat_geo(g,"Find minimum station for each component",count,initial)
+    sel=g.compare("Actual component under examination","EQUAL",cid,g.output(ri,"Iteration"),"INT")
+    lowest=point_stat(g,"Minimum source station of actual component",src,lo,selection=sel,output="Min")
+    root=g.compare("Equals actual nearest station","EQUAL",lo,lowest)
+    old=read_point(g,"Retain root flags of other components",ALT_ROOT,"BOOLEAN")
+    graph=store_point(g,"Mark all tied or unique nearest roots",prev,ALT_ROOT,"BOOLEAN",g.switch("Only current component","BOOLEAN",sel,old,root))
+    g.wire(ro,Geometry=graph);g.put(g.ins(o,"mesh"),g.output(ro,"Geometry"))
+    return g
+
+
 def build_finish(bpy):
     """D12 selected result only: canonical J then T^T (R22), winding and R18 cleanup.
     R02 all-False exact bypass; no welding or cleanup of bypass.
