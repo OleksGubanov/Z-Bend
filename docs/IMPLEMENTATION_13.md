@@ -1,0 +1,22 @@
+# G3-13 — Snap Straights (27.11.2026)
+
+Internal implementation checkpoint. Approved R01–R29, M04/M05 and Q92/Q129/Q138 are unchanged. Root Result remains bypass-only and the diagnostic modifier disabled. No manual QA, release or merge.
+
+## Implementation
+- Added an internal GN pair selector on the immutable Before-Margins S station table over original A–B. Requests are proportionally clamped first; zero raw input fixes the corresponding boundary to its original A or B. Hard filter: station order, nonoverlap, total capacity and retained span of at least 0.02 BU for actual conversion. The identity pair is preserved when no physical conversion is possible.
+- Previous/Nearest/Next rank candidates jointly. Implemented exact represented lexicographic ordering: fewest direction violations, symmetric pair preferred for equal active requests on an exactly reflected station grid, total distance error, error of the longer original shoulder when both active, share error, smaller conversion total, smaller Start conversion. Undefined zero-candidate share for a positive total request ranks after defined shares at the proportion tier.
+- Each outer Repeat evaluates one row of actual End candidates plus the previous winning record. Min/statistic filtering selects an exact lexicographic winner, without pairwise epsilon, without creating an O(n²)-sized geometry table or welding records. Time O(n²) / candidate storage O(n); performance at unbounded segment counts remains uncertified.
+- Selected U and V are original stored S values, not reconstructed by subtraction/addition. No second clamp. Existing Straight Margins geometry uses those boundaries and retains interior vertices, re-extends the active tangents and preserves ordered S/tags in After Bent/Flat. D06 candidate receives public Snap Rule. No change to Result delivery or the cutter merge 1e-6 BU.
+- Scope: exact binary32 comparisons and exact represented reflection, not yet certified tolerance-band or near-symmetry behavior. No new product equality tolerance; no substituted EPS. Combined Snap Freeze / Manual placement is not implemented by this selector.
+
+## Native evidence
+[Tested code 8e5ccff](https://github.com/OleksGubanov/Z-Bend/commit/8e5ccff36b0041864fa69243dbade6814e2baf5b), [run 46029635220](https://github.com/OleksGubanov/Z-Bend/actions/runs/46029635220), [artifact 15214555038](https://github.com/OleksGubanov/Z-Bend/actions/runs/46029635220/artifacts/15214555038). Blender 5.3.0 build 02f0899d78e3. Downloaded artifact verified with archive SHA-256 54a8a8896ea9cb0b1cd945bddaefe17945cf418c29a7bbc0b1594e894bd3f7e5. Report SHA-256 commitments independently matched local tested files:
+- z_bend.py: b87eef4ce92b76253c7cf0ecc950cee43d6289e02b58b42f944b3ce8a8d8ea03
+- tests/blender_53_generator.py: 27cf1096f16551bf9bc5dbdf6acbe875183c00a66ee845602332aab643e6eb51
+- Host 18/18 PASS; generator checkpoint 23/24 PASS, G08_axis_repeat remains FAIL. No prior passing category regressed.
+- G06_snap_straights 22/22 PASS: all three rules, concurrent Next conflict, exact reflection, nonreflected/asymmetric profile, unequal shoulders, inactive and zero requests, proportional clamping, no feasible positive conversion, zero-angle and tiny bend, and Mapping consumption. Two trials with both active directions and exactly one violation; eight unchanged-shape outcomes. Independent exhaustive rank oracle uses actual native station values and explicitly rounds scalar ranks to binary32. Exact effective distances and selected S, actual retained reserve for changed geometry, unchanged interior vertices, identical Bent/Flat attributes, strict S order, downstream automatic mapping station preservation checked. Max tested positional error 1.6676150533751023e-7 BU.
+- [Generator report](diagnostics/results/generator_5_3_0_8e5ccff.json), [all trials](diagnostics/results/snap_margin_trials_8e5ccff.json), [generator gate](diagnostics/results/generator_gate_8e5ccff.json), [native gate](diagnostics/results/native_gate_8e5ccff.json).
+
+## Remaining
+- General joint Snap Freeze / Manual placement, physical saturation/minimal R28 correction, represented tolerance-band tie/near-symmetry certification, larger Snap count stress. No unsupported geometry fallback.
+- D07 near-dedup/cut plan precision; G08 scale100 repeated axis topology failures, native independent rotated P02 scale100 (cube, open, nonmanifold), P01/P04/P06 incomplete; D10/D11/D13 and V01–V16 integrated acceptance. Overall gate FAIL and manual_qa_ready=false. No user testing or release until the mandatory gate passes.

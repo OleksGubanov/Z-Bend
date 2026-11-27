@@ -82,3 +82,6 @@ Initial run [45902619139](https://github.com/OleksGubanov/Z-Bend/actions/runs/45
 
 ## G3-12 — current checkpoint (27.11.2026)
 [Actual Manual cut/deform integration](docs/IMPLEMENTATION_12.md): Blender 5.3.0 native 8/8 integration outcomes (7 defined meshes, 1 scope guard), fixed Manual 14/14 outcomes (9 defined maps, 5 blocks); generator 22/23 incl. diagnostic collection. Closed trim 44 vertices, 42 faces, all 84 edges and native UV/material intact. Exact interior anchor at q_auto and neutral equivalence tested. General joint Manual/Snap, physical saturation and remaining D10–D13 open; root disabled, overall gate FAIL.
+
+## G3-13 — current checkpoint (27.11.2026)
+[Snap Straights on immutable before-margin stations](docs/IMPLEMENTATION_13.md): Blender 5.3.0 native 22/22 new outcomes, 23/24 generator categories, host 18/18. Joint Previous/Nearest/Next rank, inactive sides, reserve 0.02 BU and actual After guide tested; max tested error 1.668e-7 BU. Exact represented rank only; near-symmetry/tolerance and performance stress remain. Next combined Freeze Snap / Manual placement. G08 scale100 failure persists; root disabled, overall gate FAIL, manual QA blocked.
