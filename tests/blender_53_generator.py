@@ -4467,10 +4467,163 @@ def native_proxy_atlas_lookup():
 
 
 
+def native_preview_selector():
+    """Actual stage selection, object-local positions, guide points, cleanup and guards."""
+    child=z.build_preview_candidate(bpy);child.finish()
+    fields=(("geo","Geometry","GEO"),("mode","Mode","INT"),("axis","Axis","INT"),
+            ("invert","Invert","BOOL"),("radius","Radius","DIST"),("invalid","Invalid stage","INT"))
+    h,i,o=z.stage(bpy,"D13 preview native fixture",fields,
+        (("mesh","Preview mesh component","GEO"),("points","Preview point component","GEO"),("state","Validity","GEO")))
+    # Distinct native payloads: exact source face for Result, translated
+    # source face for the three non-guide stages, real wire for both guides.
+    p=h.output(h.node("Original fixture position","GeometryNodeInputPosition"),"Position")
+    payload={"result":i["geo"]}
+    for mode,name in ((1,"bounds"),(4,"prepared"),(5,"sliced")):
+        payload[name]=h.set_position("Distinct supplied "+name,i["geo"],
+            h.vector_math("Offset "+name,"ADD",p,(mode*10.,0.,0.)))
+    for mode,name in ((2,"bent"),(3,"flat")):
+        line=h.node("Actual "+name+" guide wire","GeometryNodeMeshLine")
+        h.wire(line,Count=3,Start_Location=(mode*10.,1.,2.),Offset=(1.,.5,.25))
+        payload[name]=z.store_point(h,"Private guide attribute "+name,h.output(line,"Mesh"),"Z_Bend_Station","INT",97)
+    for mode,name in enumerate(("result","bounds","bent","flat","prepared","sliced")):
+        payload[name+"_valid"]=h.compare("Stage "+name+" is valid","NOT_EQUAL",i["invalid"],mode,"INT")
+    result=h.call("Actual D13 candidate",child,mode=i["mode"],axis=i["axis"],invert=i["invert"],radius=i["radius"],**payload)
+    parts=h.node("Read actual components","GeometryNodeSeparateComponents");h.wire(parts,Geometry=result["preview"])
+    h.put(h.ins(o,"mesh"),h.output(parts,"Mesh"))
+    cloud=h.output(parts,"Point Cloud")
+    # Read the actual native point radius field before converting to mesh
+    # for an independent host-visible diagnostic. Preserve the coordinates.
+    radius=h.output(h.node("Actual native point radius","GeometryNodeInputRadius"),"Radius")
+    cloud=z.store_point(h,"Retain native radius for witness ONLY",cloud,"Z_Bend_S","FLOAT",radius)
+    vertices=h.node("Expose point cloud to fixture only","GeometryNodePointsToVertices")
+    h.wire(vertices,Points=cloud)
+    h.put(h.ins(o,"points"),h.output(vertices,"Mesh"))
+    state=h.node("Validity witness","GeometryNodeMeshLine");h.wire(state,Count=1)
+    h.put(h.ins(o,"state"),h.set_position("Actual validity witness",h.output(state,"Mesh"),h.combine("Boolean as X",result["valid"],0.)))
+    h.finish()
+    V=[(0.,.25,1.),(1.,.5,1.),(0.,1.,1.)]
+    obj=mesh("D13 actual distinct stage payloads",V,[(0,1,2)])
+    a=obj.data.attributes.new("Z_Bend_Station","INT","POINT")
+    for row in a.data:row.value=77
+    def restore(p,axis,invert=False):
+        x,y,zz=p
+        if invert:x=-x
+        return ((x,y,zz),(-y,x,zz),(-zz,y,x))[axis]
+    cases=[]
+    for mode in range(6):
+        for axis in range(3):cases.append((mode,axis,bool(axis%2),.025 if axis!=2 else 0.,-1,True))
+    cases.extend([(2,0,True,.1,-1,True),(3,0,True,-1.,-1,True),
+                  (0,9,True,.025,-1,True),(2,9,False,.025,-1,False),(-1,0,False,.025,-1,False),(6,0,False,.025,-1,False)])
+    cases.extend((mode,0,False,.025,mode,False) for mode in range(6))
+    for mode,axis,invert,r,invalid,valid in cases:
+        args=dict(mode=mode,axis=axis,invert=invert,radius=r,invalid=invalid)
+        state=evaluate(obj,h,"state",**args)["verts"]
+        a=evaluate(obj,h,"mesh",**args);b=evaluate(obj,h,"points",**args)
+        assert state==[(float(valid),0.,0.)],(args,state)
+        if not valid:
+            assert not a["verts"] and not b["verts"],(args,a,b)
+            continue
+        if mode in (2,3):
+            expected=[restore((mode*10.+k,1.+k*.5,2.+k*.25),axis,mode==2 and invert) for k in range(3)]
+            assert a["verts"]==expected and not a["faces"] and {frozenset(e) for e in a["edges"]}=={frozenset((0,1)),frozenset((1,2))},(args,a)
+            assert b["verts"]==expected and not b["faces"] and not b["edges"],(args,b)
+            assert all(abs(v-max(r,1e-5))<1e-7 for v in b["attrs"]["Z_Bend_S"]) and len(b["attrs"]["Z_Bend_S"])==3,(args,b)
+            assert "Z_Bend_Station" not in a["attrs"] and "Z_Bend_Station" not in b["attrs"],(args,a,b)
+        else:
+            expected=V if mode==0 else [restore((p[0]+mode*10.,p[1],p[2]),axis) for p in V]
+            assert a["verts"]==expected and a["faces"]==[(0,1,2)] and not b["verts"],(args,a,b)
+            if mode==0:assert a["attrs"]["Z_Bend_Station"]==[77]*3,a
+            else:assert "Z_Bend_Station" not in a["attrs"],a
+    return dict(native_cases=len(cases),defined=sum(c[-1] for c in cases),expected_guards=sum(not c[-1] for c in cases),
+                scope="native selector of six supplied stage payloads; no Bounds/Flat Guide generation claim")
+
+
+def native_automatic_root_candidate():
+    """Evaluate ONLY a copied internal root on a low-poly test strip.
+    The generated modifier stays disabled and its actual output remains bypass.
+    """
+    V=[(0.,-.125,0.),(3.,-.125,0.),(3.,.125,0.),(0.,.125,0.)]
+    obj=mesh("D13 scoped automatic root candidate",V,[(0,1,2,3)])
+    src=obj.data
+    uv=src.uv_layers.new(name="Root UV")
+    temp=src.attributes.new("Z_Bend_Station","INT","POINT")
+    for a in temp.data:a.value=83
+    parent=src.attributes.new("RootParent","INT","FACE");parent.data[0].value=37
+    mat=bpy.data.materials.new("Root fixture material");src.materials.append(mat)
+    for j in src.polygons[0].loop_indices:
+        p=V[src.loops[j].vertex_index];uv.data[j].uv=(p[0]/3.,p[1]+.5)
+    mod,report=z.generate(obj)
+    assert report["status"]=="INCOMPLETE" and not mod.show_viewport and not mod.show_render,report
+    root=mod.node_group
+    h=root.copy()
+    # Rewire only the private fixture copy, never the generated public graph.
+    candidate=h.nodes["D13 Automatic preview candidate - NOT ROUTED"]
+    output=next(n for n in h.nodes if n.bl_idname=="NodeGroupOutput")
+    out=z.socket(output.inputs,"Geometry")
+    assert len(out.links)==1
+    h.links.remove(out.links[0])
+    h.links.new(z.socket(candidate.outputs,"Selected preview geometry"),out)
+    fixture=obj.modifiers.new("Private root output witness","NODES");fixture.node_group=h
+    def eval_():
+        obj.update_tag();bpy.context.view_layer.update()
+        dg=bpy.context.evaluated_depsgraph_get();ev=obj.evaluated_get(dg)
+        m=ev.to_mesh(preserve_all_data_layers=True,depsgraph=dg)
+        try:
+            return dict(verts=[tuple(v.co) for v in m.vertices],faces=[tuple(f.vertices) for f in m.polygons],
+                edges=[tuple(e.vertices) for e in m.edges],attrs=list(m.attributes.keys()),
+                parent=[v.value for v in m.attributes["RootParent"].data] if "RootParent" in m.attributes else [],
+                materials=[m.materials[f.material_index].name for f in m.polygons],
+                uv=[tuple(q.uv) for q in m.uv_layers["Root UV"].data] if "Root UV" in m.uv_layers else [])
+        finally:ev.to_mesh_clear()
+    try:
+        # Actual public default menu mapping first, then select internal Sliced
+        # stage for an independent geometric comparison. No manual flags.
+        final=eval_()
+        assert len(final["faces"])>1 and final["verts"],final
+        mode=z.socket(candidate.inputs,"Preview index")
+        assert len(mode.links)==1
+        h.links.remove(mode.links[0]);mode.default_value=5
+        sliced=eval_()
+        assert len(sliced["verts"])==len(final["verts"]) and len(sliced["faces"])==len(final["faces"]), (sliced,final)
+        guide=tagged_oracle(90,.5,8,1.5,1.5,.5,.5)
+        X,_,_,S,_,_,_,_,forward,inverse=automatic_oracle(guide,0.,3.,0,4.,0,0.,0.,0.)
+        oracle=deformation_oracle(guide,0,math.pi/2,0.,forward)
+        xs=[]
+        for x in sorted(X+[inverse(s) for s in S]):
+            if not xs or x-xs[-1]>z.EPS_GUIDE:xs.append(x)
+        for x in xs:
+            assert sum(abs(v[0]-x)<2e-5 for v in sliced["verts"])==2,(x,sliced)
+        expected=[oracle(p) for p in sliced["verts"]]
+        err=max(min(math.dist(p,q) for q in expected) for p in final["verts"])
+        assert err<3e-5,err
+        assert final["parent"]==sliced["parent"]==[37]*len(final["faces"])
+        assert final["materials"]==sliced["materials"]==[mat.name]*len(final["faces"])
+        assert final["uv"]==sliced["uv"] and len(final["uv"])>4
+        assert not any(n.startswith("Z_Bend_") for n in final["attrs"]+sliced["attrs"])
+        # The incomplete modes must not substitute Result or source.
+        for idx in (1,3):
+            mode.default_value=idx
+            blocked=eval_()
+            assert not blocked["verts"] and not blocked["faces"],(idx,blocked)
+        # All-False Result must preserve exact original data.
+        mode.default_value=0
+        ids=json.loads(root["Z_Bend_public_socket_ids"]);fixture[ids["selective"]]=False
+        bypass=eval_()
+        assert bypass["verts"]==V and bypass["faces"]==[(0,1,2,3)] and "Z_Bend_Station" in bypass["attrs"],bypass
+        assert bypass["parent"]==[37] and bypass["materials"]==[mat.name]
+        assert bypass["uv"]==[tuple(q.uv) for q in uv.data]
+        assert not mod.show_viewport and not mod.show_render and root!=h
+        return dict(native_cases=5,output_vertices=len(final["verts"]),output_faces=len(final["faces"]),max_position_error=err,
+            exact_bypass=True,blocked_modes=["Bounds","Flat Guide"],public_result_routed=False)
+    finally:
+        obj.modifiers.remove(fixture)
+        bpy.data.node_groups.remove(h)
+
+
 for case,fn in [("G01_public_build",public_build),("G02_selective",selective),("G03_axis_mirror",prepare),
-                ("G04_five_point_seed",five_point_seed),("G01_size_modes",size_modes),("G04_G05_guide_pair",guides),("G04_scope_guard",guide_scope),("G08_single_plane_cut",single_plane_cut),("G04_profile_field",profile_field),("G04_chord_field",chord_field),("G04_PCR",pcr_fixture),("G04_general_guide",general_guides),("G04_G05_unified_guide",unified_guides),("G06_automatic_mapping",automatic_mapping),("G06_straight_margins",straight_margins),("G08_axis_repeat",repeated_axis_cuts),("G08_axis_frame_experiment",axis_frame_experiment),("G09_deformed_meshes",deformed_meshes),("G07_cut_plan_contract",cut_plan_contract),("G07_G08_G09_pipeline",cut_plan_pipeline),("G08_G12_island_pipeline",island_pipeline),("G06_manual_fixed",manual_fixed),("G06_G09_manual_pipeline",manual_cut_pipeline),("G06_snap_straights",snapped_margins),("G06_fit_snap_manual",fit_snap_manual),("G06_G09_fit_snap_pipeline",fit_snap_cut_pipeline),("G06_G09_exterior_snap",exterior_snap_manual),("G06_G09_fixed_snap_extended",fixed_snap_extended),("G06_G09_exact_request_witness",exact_request_witness),("G07_follow_cut_union",follow_union_contract),("G07_G09_follow_profile",follow_profile_pipeline),("G08_planar_triangle",planar_triangle_cut),("G10_planar_support",planar_support_pipeline),("G11_native_emitter",native_triangle_emitter),("G11_source_lineage",triangle_source_lineage),("G11_quad_cycle_witness",quad_cycle_witness),("G11_quad_diagonal_witness",quad_diagonal_witness),("G11_forced_quad_symmetry",forced_quad_symmetry),("G11_native_beauty_witness",native_beauty_witness),("G11_actual_mapped_reflection",actual_mapped_reflection),("G11_native_quad_plan",native_quad_symmetry_plan),("G11_alternate_parity",alternate_parity_witness),("G11_regular_strip",regular_strip_witness),("G11_strip_components",lambda:regular_strip_witness(True)),("G11_strip_graph",lambda:regular_strip_witness(True,True)),("G11_alternate_emission",actual_alternate_emission),("G11_ngon_api_inventory",native_ngon_api_inventory),("G11_general_polygon_cycles",general_polygon_cycle_witness),("G11_ngon_convex_native",native_ngon_convex_compatibility),("G11_ngon_common_feasibility",native_ngon_common_feasibility),("G11_ngon_proxy_emission",native_polygon_proxy_emission),("G01_long_node_ids",native_graph_builder_name_limit),("G11_proxy_atlas_lookup",native_proxy_atlas_lookup)]:
+                ("G04_five_point_seed",five_point_seed),("G01_size_modes",size_modes),("G04_G05_guide_pair",guides),("G04_scope_guard",guide_scope),("G08_single_plane_cut",single_plane_cut),("G04_profile_field",profile_field),("G04_chord_field",chord_field),("G04_PCR",pcr_fixture),("G04_general_guide",general_guides),("G04_G05_unified_guide",unified_guides),("G06_automatic_mapping",automatic_mapping),("G06_straight_margins",straight_margins),("G08_axis_repeat",repeated_axis_cuts),("G08_axis_frame_experiment",axis_frame_experiment),("G09_deformed_meshes",deformed_meshes),("G07_cut_plan_contract",cut_plan_contract),("G07_G08_G09_pipeline",cut_plan_pipeline),("G08_G12_island_pipeline",island_pipeline),("G06_manual_fixed",manual_fixed),("G06_G09_manual_pipeline",manual_cut_pipeline),("G06_snap_straights",snapped_margins),("G06_fit_snap_manual",fit_snap_manual),("G06_G09_fit_snap_pipeline",fit_snap_cut_pipeline),("G06_G09_exterior_snap",exterior_snap_manual),("G06_G09_fixed_snap_extended",fixed_snap_extended),("G06_G09_exact_request_witness",exact_request_witness),("G07_follow_cut_union",follow_union_contract),("G07_G09_follow_profile",follow_profile_pipeline),("G08_planar_triangle",planar_triangle_cut),("G10_planar_support",planar_support_pipeline),("G11_native_emitter",native_triangle_emitter),("G11_source_lineage",triangle_source_lineage),("G11_quad_cycle_witness",quad_cycle_witness),("G11_quad_diagonal_witness",quad_diagonal_witness),("G11_forced_quad_symmetry",forced_quad_symmetry),("G11_native_beauty_witness",native_beauty_witness),("G11_actual_mapped_reflection",actual_mapped_reflection),("G11_native_quad_plan",native_quad_symmetry_plan),("G11_alternate_parity",alternate_parity_witness),("G11_regular_strip",regular_strip_witness),("G11_strip_components",lambda:regular_strip_witness(True)),("G11_strip_graph",lambda:regular_strip_witness(True,True)),("G11_alternate_emission",actual_alternate_emission),("G11_ngon_api_inventory",native_ngon_api_inventory),("G11_general_polygon_cycles",general_polygon_cycle_witness),("G11_ngon_convex_native",native_ngon_convex_compatibility),("G11_ngon_common_feasibility",native_ngon_common_feasibility),("G11_ngon_proxy_emission",native_polygon_proxy_emission),("G01_long_node_ids",native_graph_builder_name_limit),("G11_proxy_atlas_lookup",native_proxy_atlas_lookup),("G13_preview_selector",native_preview_selector),("G13_automatic_root_candidate",native_automatic_root_candidate)]:
     run(case,fn)
-report=dict(schema=1,suite="ZB_GENERATOR_CHECKPOINT_37",version=list(bpy.app.version),
+report=dict(schema=1,suite="ZB_GENERATOR_CHECKPOINT_38",version=list(bpy.app.version),
             build_hash=bpy.app.build_hash.decode() if isinstance(bpy.app.build_hash,bytes) else bpy.app.build_hash,
             source_sha256=sha256((ROOT/"z_bend.py").read_bytes()).hexdigest(),
             fixtures_sha256=sha256(Path(__file__).read_bytes()).hexdigest(),

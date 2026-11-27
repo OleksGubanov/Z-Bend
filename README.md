@@ -158,5 +158,8 @@ Initial run [45902619139](https://github.com/OleksGubanov/Z-Bend/actions/runs/45
 ## G3-36 — confirmed checkpoint (27.11.2026)
 [Selected-polygon proxy emission experiment](docs/IMPLEMENTATION_36.md): native selected FACE triangulation from independently supplied proxy boundaries followed by exact point restoration, no separation, weld or layer reconstruction. Native 5.3.0: 9/9 unique proxy plans, 18/18 native mode trials with exact restoration; 51/52 generator categories and 18/18 host. Arbitrary proxy generation not solved.
 
-## G3-37 — candidate (27.11.2026)
-[Finite native proxy atlas diagnostic](docs/IMPLEMENTATION_37.md): host-proof catalogue 20 templates covers 193 labeled plans of 5–8 corners; actual GN lookup exhaustive fixture, no public n-gon limit or product routing. Native evidence pending.
+## G3-37 — confirmed diagnostic checkpoint (27.11.2026)
+[Finite native proxy atlas diagnostic](docs/IMPLEMENTATION_37.md): host-proof catalogue 20 templates covers 193 labeled plans of 5–8 corners; actual GN lookup exhaustive fixture, no public n-gon limit or product routing. Native 5.3.0: 193/193 requests, 4/4 expected guards; 52/53 generator categories, 18/18 host; G08 repeat still failing.
+
+## G3-38 — candidate (28.11.2026)
+[D13 scoped preview selector and internal automatic Result path](docs/IMPLEMENTATION_38.md): native selection of six supplied stage payloads with object-space transform, guide mesh + points and branch-local cleanup; actual default automatic D06–D12 connected to a private diagnostic D13 node, not Group Output. Bounds/Finalized Flat Guide generation remains blocked. Host 18/18; native evidence pending. No change to product gate.

@@ -1,4 +1,4 @@
-"""Z-Bend — internal generator checkpoint 29, Blender 5.3.x ONLY.
+"""Z-Bend — internal generator checkpoint 38, Blender 5.3.x ONLY.
 
 Creates a new, disabled, visibly incomplete modifier and real GN stage groups.
 D01-D05 are scoped implementation candidates. D08 per-original-island axis cut and D12 Finish are isolated; no incomplete stage is called a Result.
@@ -13,7 +13,7 @@ from hashlib import sha256
 import json
 import time
 
-CHECKPOINT = "G3-29"
+CHECKPOINT = "G3-38"
 EPS_MERGE = 1e-6
 EPS_GUIDE = 1e-5
 MIN_ZERO_SPAN = 1e-4
@@ -21,7 +21,7 @@ RESERVE = .02
 INCOMPLETE = ( "D04 full profile/asymmetric/equal-chord, D05 full dedup/roles, "
               "D06 joint mapping, D07 full cut plan, D08 full native plane/topology/precision, "
               "D09 full deformation, D10 full support acceptance, D11 actual symmetry matching/Alternate, D12 full integration/cleanup, "
-              "D13 actual previews, M10/M11 and V01-V16 acceptance")
+              "D13 actual Bounds/Finalized Flat Guide and complete preview routing, M10/M11 and V01-V16 acceptance")
 
 
 @dataclass(frozen=True)
@@ -4496,6 +4496,61 @@ def build_finish(bpy):
     return g
 
 
+def build_preview_candidate(bpy):
+    """D13 native internal selector; supplied stage geometry is authoritative.
+
+    Result is already restored/cleaned by D12; do not touch its bypass.
+    Preview branches are standalone, not overlays. Pre-deformation branches
+    use T_inverse only, while the bent guide also receives output J.
+    Bounds and finalized Flat Guide geometry must be supplied by their actual
+    stages; this selector neither invents an envelope nor resamples stations.
+    """
+    modes=("result","bounds","bent","flat","prepared","sliced")
+    fields=(("mode","Preview index","INT"),("axis","Working axis","INT"),
+            ("invert","Invert Bend","BOOL"),("radius","Guide point radius","DIST"))
+    for k in modes:
+        fields+=((k,k.capitalize()+" stage geometry","GEO"),(k+"_valid",k.capitalize()+" stage valid","BOOL"))
+    g,i,o=stage(bpy,"D13 Internal Preview selector",fields,(("preview","Selected preview geometry","GEO"),("valid","Selected preview valid","BOOL")))
+    pos=g.output(g.node("Working position","GeometryNodeInputPosition"),"Position")
+    x,y,zz=g.xyz("Working coordinates",pos)
+    reflected=g.combine("Bent output J",g.switch("Independent bent preview invert","FLOAT",i["invert"],x,g.math("Reflect bent X","MULTIPLY",x,-1.)),y,zz)
+    # axis_coordinates has local node IDs, so compute its inverse field once
+    # using the stage-selected reflection before any geometry is decorated.
+    is_bent=g.compare("Bent Guide selected","EQUAL",i["mode"],2,"INT")
+    local=axis_coordinates(g,g.switch("Reflection only for bent guide","VECTOR",is_bent,pos,reflected),i["axis"],inverse=True)
+    nonresult=i["bounds"]
+    selected_valid=i["result_valid"]
+    for j,k in enumerate(modes):
+        active=g.compare("Preview choice "+k,"EQUAL",i["mode"],j,"INT")
+        selected_valid=g.switch("Validity "+k,"BOOLEAN",active,selected_valid,i[k+"_valid"])
+        if j>1:nonresult=g.switch("Select "+k,"GEOMETRY",active,nonresult,i[k])
+    recognized=and_all(g,"Known Preview index",g.compare("Preview lower","GREATER_EQUAL",i["mode"],0,"INT"),
+                  g.compare("Preview upper","LESS_EQUAL",i["mode"],5,"INT"))
+    axis_ok=and_all(g,"Known working axis",g.compare("Axis lower","GREATER_EQUAL",i["axis"],0,"INT"),
+                  g.compare("Axis upper","LESS_EQUAL",i["axis"],2,"INT"))
+    guide=g.boolean("Guide display mode","OR",is_bent,g.compare("Flat Guide selected","EQUAL",i["mode"],3,"INT"))
+    radius_ok=g.compare("Finite point radius","LESS_EQUAL",g.math("Absolute radius","ABSOLUTE",i["radius"]),3.402823e38)
+    # The agreed technical minimum applies to the displayed radius, never
+    # to source meshes or positions. The actual mesh edges are preserved.
+    radius=g.math("Effective preview point radius","MAXIMUM",i["radius"],1e-5)
+    local_geo=g.set_position("Restore stage to object space",nonresult,local)
+    points=g.node("Guide vertices as points","GeometryNodeMeshToPoints",mode="VERTICES")
+    g.wire(points,Mesh=local_geo,Radius=radius)
+    decorated=g.join("Guide wire and visible points",local_geo,g.output(points,"Points"))
+    preview=g.switch("Decorate guides only","GEOMETRY",guide,local_geo,decorated)
+    remove=g.node("Clean reserved attributes only on standalone preview","GeometryNodeRemoveAttribute")
+    set_menu(remove,"Pattern Mode","WILDCARD","Wildcard")
+    g.wire(remove,Geometry=preview,Name="Z_Bend_*")
+    is_result=g.compare("Result selected","EQUAL",i["mode"],0,"INT")
+    valid=and_all(g,"Valid selected stage only",recognized,selected_valid,
+        g.boolean("Result already in local space or valid basis","OR",is_result,axis_ok),
+        g.boolean("Guide radius only when applicable","OR",g.boolean("Not guide","NOT",guide),radius_ok))
+    selected=g.switch("Result already finished, never clean bypass","GEOMETRY",is_result,g.output(remove),i["result"])
+    g.put(g.ins(o,"preview"),empty_when(g,"Invalid requested stage has no substitute",valid,selected))
+    g.put(g.ins(o,"valid"),valid)
+    return g
+
+
 def generate(obj=None):
     """Build a NEW independent disabled modifier. Returns (modifier, report).
     No data mutation before target check. Preserves incomplete graphs for diagnosis.
@@ -4509,7 +4564,7 @@ def generate(obj=None):
     mod=obj.modifiers.new("Z-Bend [INTERNAL - INCOMPLETE]","NODES")
     mod.show_viewport=False;mod.show_render=False
     try:
-        root=Graph(bpy,"Z-Bend | INTERNAL G3-29","ROOT")
+        root=Graph(bpy,"Z-Bend | INTERNAL G3-38","ROOT")
         groups.append(root);mod.node_group=root.tree
         root.tree.description="INCOMPLETE; not for user testing. Reserved attributes Z_Bend_*. Preview replaces Result (Render/Apply)."
         root.interface("geo","Geometry","GEO")
@@ -4557,7 +4612,7 @@ def generate(obj=None):
         auto=build_auto_mapping(bpy,affine);groups.append(auto)
         ax,_,_=root.xyz("Effective source minimum",prepared["eff_min"])
         bx,_,_=root.xyz("Effective source maximum",prepared["eff_max"])
-        root.call("D06 Automatic mapping - NOT ROUTED TO RESULT",auto,
+        auto_solution=root.call("D06 Automatic mapping - NOT ROUTED TO RESULT",auto,
                   guide=after["bent"],guide_valid=after["valid"],length=after["length"],
                   selected=split["has_faces"],a=ax,b=bx,mode=values["length_mode"],custom=values["custom_length"],
                   alignment=values["alignment"],offset=values["placement"],f0=pairs["freeze"][0],f1=pairs["freeze"][1],
@@ -4617,6 +4672,29 @@ def generate(obj=None):
                 valid_in=candidate["valid"],enabled=values["triangulate"],method=values["tri_method"],plan_valid=False)
         finish=build_finish(bpy);groups.append(finish)
         holder=root.node("D12 isolated finish - NOT ROUTED","GeometryNodeGroup");holder.node_tree=finish.tree
+        # Scoped actual automatic path, evaluated only by internal fixtures.
+        # Active unresolved Manual/Snap requests remain invalid; no fallback
+        # from another solver and no root Result connection.
+        automatic_candidate=root.call("D06 D10 Automatic selected candidate - NOT ROUTED",paired_pipeline,
+            geo=prepared["geo_out"],guide=after["bent"],guide_valid=after["valid"],knots=auto_solution["knots"],
+            stations=auto_solution["stations"],mapping_valid=auto_solution["valid"],bend_mode=values["bend_mode"],
+            angle=values["angle"],depth=values["curve_depth"],optimize=values["optimize"],**support_args)
+        automatic_tri=root.call("D11 Automatic candidate - NOT ROUTED",tri,geo=automatic_candidate["mesh"],
+            valid_in=automatic_candidate["valid"],enabled=values["triangulate"],method=values["tri_method"],plan_valid=False)
+        automatic_finish=root.call("D12 Automatic candidate - NOT ROUTED",finish,geo=automatic_tri["mesh"],bypass=split["bypass"],
+            has_faces=split["has_faces"],axis=values["axis"],invert=values["invert"])
+        result_valid=root.boolean("Exact all-False or valid scoped candidate","OR",
+            root.boolean("No selected faces","NOT",split["has_faces"]),automatic_tri["valid"])
+        preview=build_preview_candidate(bpy);groups.append(preview)
+        # The complete finalized Flat Guide and per-plane envelope display
+        # have not yet been certified. The internal root proof uses actual
+        # inverse-mapped stations in a separate diagnostic, not a public Flat Guide.
+        root.call("D13 Automatic preview candidate - NOT ROUTED",preview,mode=values["preview"],
+            axis=values["axis"],invert=values["invert"],radius=values["point_size"],
+            result=automatic_finish["result"],result_valid=result_valid,bounds_valid=False,
+            bent=after["bent"],bent_valid=after["valid"],flat_valid=False,
+            prepared=prepared["geo_out"],prepared_valid=split["has_faces"],
+            sliced=automatic_candidate["sliced"],sliced_valid=automatic_candidate["plan_valid"])
         # D09 is assembled but NOT routed: standalone prototype needs full
         # D06/D07 section eligibility and D08 acceptance before integration.
         holder=root.node("D09 isolated sections - NOT ROUTED","GeometryNodeGroup");holder.node_tree=sections.tree
