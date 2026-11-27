@@ -1,8 +1,7 @@
-"""Z-Bend — internal generator checkpoint 09, Blender 5.3.x ONLY.
+"""Z-Bend — internal generator checkpoint 10, Blender 5.3.x ONLY.
 
 Creates a new, disabled, visibly incomplete modifier and real GN stage groups.
-D01-D05 are scoped implementation candidates. D08's reusable
-single-island axis cut is isolated; no incomplete stage is called a Result.
+D01-D05 are scoped implementation candidates. D08 per-original-island axis cut and D12 Finish are isolated; no incomplete stage is called a Result.
 Python constructs nodes; all geometry computation is in Geometry Nodes.
 Not a user test build. No external packages, no legacy generator code.
 """
@@ -19,8 +18,8 @@ EPS_GUIDE = 1e-5
 MIN_ZERO_SPAN = 1e-4
 RESERVE = .02
 INCOMPLETE = ( "D04 full profile/asymmetric/equal-chord, D05 full dedup/roles, "
-              "D06 joint mapping, D07 full cut plan, D08 island/plane Repeat, "
-              "D09 full deformation, D10 supports, D11 symmetry, D12 cleanup, "
+              "D06 joint mapping, D07 full cut plan, D08 full native plane/topology/precision, "
+              "D09 full deformation, D10 supports, D11 symmetry, D12 full integration/cleanup, "
               "D13 actual previews, M10/M11 and V01-V16 acceptance")
 
 
@@ -2025,7 +2024,8 @@ def build_finish(bpy):
     p=axis_coordinates(g,g.combine("Canonical reflected position",x,y,z),i["axis"],inverse=True)
     mesh=g.set_position("Restore local coordinates",i["geo"],p)
     flip=g.node("Correct Invert winding","GeometryNodeFlipFaces");g.wire(flip,Mesh=mesh,Selection=i["invert"])
-    remove=g.node("Remove only reserved attributes on selected result","GeometryNodeRemoveAttribute",pattern_mode="PATTERN")
+    remove=g.node("Remove only reserved attributes on selected result","GeometryNodeRemoveAttribute")
+    set_menu(remove,"Pattern Mode","WILDCARD","Wildcard")
     g.wire(remove,Geometry=g.output(flip,"Mesh"),Name="Z_Bend_*")
     selected=g.output(remove)
     final=g.join("Join selected and untouched bypass",selected,i["bypass"])
