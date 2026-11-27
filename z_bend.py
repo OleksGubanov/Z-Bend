@@ -1365,7 +1365,7 @@ def tag_flag(g,key,bits,flag):
 
 
 
-def build_snap_straights(bpy, *, freeze_fit=False):
+def build_snap_straights(bpy, *, freeze_fit=False, exterior=False):
     """Finite represented station rank, before any shape change.
     Linear candidate storage per row (outer Repeat over Start stations).
     All comparisons are exact in the represented fields; near-equality
@@ -1375,9 +1375,11 @@ def build_snap_straights(bpy, *, freeze_fit=False):
          ("length","Reference length","FLOAT"),("ai","Bend start index","INT"),("bi","Bend end index","INT"),
          ("m0","Clamped start request","FLOAT"),("m1","Clamped end request","FLOAT"),
          ("active0","Original start active","BOOL"),("active1","Original end active","BOOL"),("rule","Snap rule","INT"))
+    if exterior and not freeze_fit:raise ValueError("Exterior rank is Freeze only")
     if freeze_fit:
         fields+=(("source_span","Source span","FLOAT"),("shoulder0","Actual start shoulder","FLOAT"),("shoulder1","Actual end shoulder","FLOAT"))
-    g,i,o=stage(bpy,"D06 Fit Freeze pair rank" if freeze_fit else "D06 Before Margins pair rank",fields,
+    if exterior:fields+=(("target_span","Requested occupied target span","FLOAT"),)
+    g,i,o=stage(bpy,"D06 Fixed exterior Freeze pair rank" if exterior else "D06 Fit Freeze pair rank" if freeze_fit else "D06 Before Margins pair rank",fields,
         (("found","Compatible pair found","BOOL"),("u","Chosen start S","FLOAT"),("v","Chosen end S","FLOAT"),
          ("m0_out","Chosen start distance","FLOAT"),("m1_out","Chosen end distance","FLOAT"),
          ("violations","Direction violations","INT"),("symmetric_grid","Exact reflected grid","BOOL")))
@@ -1396,7 +1398,7 @@ def build_snap_straights(bpy, *, freeze_fit=False):
         g.compare("Before B index","LESS_EQUAL",idx,i["bi"],"INT"))
     mirror=sub("Reflected station index",add("Bend endpoint indices",i["ai"],i["bi"]),idx)
     other=sample_point(g,"Reflected immutable S",guide,ss,mirror,"FLOAT")
-    mismatch=g.switch("Reflection mismatch","FLOAT",eq("Equal reflected distances",sub("Distance from A",ss,A),sub("Mirror distance from B",B,other)),1.,0.)
+    mismatch=g.switch("Reflection mismatch","FLOAT",eq("Equal reflected distances",sub("Distance from A",ss,0. if exterior else A),sub("Mirror distance from B",i["length"] if exterior else B,other)),1.,0.)
     symmetric=eq("Exact before grid reflection",point_stat(g,"Any asymmetric represented station",guide,mismatch,inside),0.)
     prefer_sym=and_all(g,"Applicable symmetry",symmetric,i["active0"],i["active1"],eq("Symmetric request",i["m0"],i["m1"]))
     count=add("Candidate count",sub("Number of bend edges",i["bi"],i["ai"]),1.)
@@ -1407,12 +1409,16 @@ def build_snap_straights(bpy, *, freeze_fit=False):
     u=sample_point(g,"This original Start boundary",guide,ss,j,"FLOAT")
     line=g.node("One row of End candidates","GeometryNodeMeshLine");g.wire(line,Count=count)
     v=sample_point(g,"Each original End boundary",guide,ss,add("End station index",i["ai"],idx),"FLOAT")
+    if exterior:
+        # Inactive sides have a fixed occupied endpoint, not an extra Snap station.
+        u=g.switch("Inactive Start endpoint","FLOAT",i["active0"],A,u)
+        v=g.switch("Inactive End endpoint","FLOAT",i["active1"],B,v)
     row=g.set_position("Candidate pair coordinates",g.output(line,"Mesh"),g.combine("Actual immutable U V",u,v))
     pair=g.join("One candidate row and previous winner",row,prev)
     U,V,_=g.xyz("Read actual candidate boundaries",g.output(g.node("Pair coordinates","GeometryNodeInputPosition"),"Position"))
     d0=sub("Candidate Start conversion",U,A);d1=sub("Candidate End conversion",B,V)
     unchanged=and_all(g,"No conversion",eq("Start zero",d0,0.),eq("End zero",d1,0.))
-    available=sub("Bend length",B,A)
+    available=i["target_span"] if exterior else sub("Bend length",B,A)
     if freeze_fit:available=g.math("Shorter occupied interval","MINIMUM",available,i["source_span"])
     cap=g.math("MAX nonnegative capacity","MAXIMUM",0.,sub("Bend less reserve",available,RESERVE))
     total=add("Candidate total conversion",d0,d1)
@@ -1950,6 +1956,79 @@ def build_fit_snap_manual(bpy,auto,selector,manual):
     return g
 
 
+def build_exterior_snap_manual(bpy,auto,selector,manual,field):
+    """Original/Custom with source Origin outside or at a source endpoint.
+
+    Exterior unit tails force a unique q independent of any Manual allocation,
+    so no inner q search or extra R28 anchor correction is necessary. Active
+    Freeze stations are actual After-guide rows within the occupied interval.
+    Exact represented rank only. No inference of infeasibility from failed
+    representation; a missing pair remains diagnostic pending empty proof.
+    """
+    fields=(("guide","After margins guide","GEO"),("guide_valid","Guide valid","BOOL"),
+        ("length","Guide length","DIST"),("selected","Has selected faces","BOOL"),
+        ("a","Source start","FLOAT"),("b","Source end","FLOAT"),("mode","Length mode","INT"),
+        ("custom","Custom length","DIST"),("alignment","Alignment","INT"),("offset","Placement offset","DIST"),
+        ("f0","Freeze Start request","DIST"),("f1","Freeze End request","DIST"),("snap","Snap Freeze","BOOL"),
+        ("rule","Snap rule","INT"),("manual","Manual Mapping","BOOL"),("width","Bend Width percent","FLOAT"),("bias","Allocation Bias","FLOAT"))
+    g,i,o=stage(bpy,"D06 Exterior Origin joint Snap Freeze Manual candidate",fields,
+        (("knots","Paired mapping knots","GEO"),("stations","Mapped immutable guide","GEO"),
+         ("valid","Defined exterior snapped solution","BOOL"),("supported","Exterior active Snap scope","BOOL"),
+         ("found","Ranked pair found","BOOL"),("q","Occupied start","FLOAT"),("r","Occupied end","FLOAT"),("anchor","Requested Origin image","FLOAT"),
+         ("f0_out","Selected Freeze Start","FLOAT"),("f1_out","Selected Freeze End","FLOAT"),
+         ("u","Selected Start station or inactive endpoint","FLOAT"),("v","Selected End station or inactive endpoint","FLOAT"),
+         ("violations","Direction violations","INT"),("sym_grid","Exact reflected grid","BOOL"),
+         ("represented","Protected knots represented","BOOL"),("width_ok","Preserved allocation represented","BOOL")))
+    a,b,L=i["a"],i["b"],i["length"]
+    add=lambda k,x,y:g.math(k,"ADD",x,y)
+    sub=lambda k,x,y:g.math(k,"SUBTRACT",x,y)
+    eq=lambda k,x,y:g.compare(k,"EQUAL",x,y)
+    positive=lambda k,x:g.compare(k,"GREATER_THAN",x,0.)
+    or_=lambda k,x,y:g.boolean(k,"OR",x,y)
+    act0=positive("Raw Start active",i["f0"]);act1=positive("Raw End active",i["f1"])
+    orig=g.compare("Original Length","EQUAL",i["mode"],1,"INT")
+    custom=g.compare("Custom Length","EQUAL",i["mode"],2,"INT")
+    outside=or_("Origin at or outside source interval",g.compare("Origin before start","GREATER_EQUAL",a,0.),g.compare("Origin after end","LESS_EQUAL",b,0.))
+    rule_ok=and_all(g,"Recognized rule",g.compare("Rule minimum","GREATER_EQUAL",i["rule"],0,"INT"),
+             g.compare("Rule maximum","LESS_EQUAL",i["rule"],2,"INT"))
+    supported=and_all(g,"Scoped exterior snapped request",or_("Non Fit length",orig,custom),outside,
+        i["snap"],or_("Any active request",act0,act1),rule_ok)
+    pre=g.call("Preliminary unsnapped automatic placement",auto,guide=i["guide"],guide_valid=i["guide_valid"],length=L,
+        selected=i["selected"],a=a,b=b,mode=i["mode"],custom=i["custom"],alignment=i["alignment"],offset=i["offset"],
+        f0=i["f0"],f1=i["f1"],manual=False,snap=False,m0=0.,m1=0.)
+    q,r,H=pre["q"],pre["r"],pre["anchor"]
+    ss=read_point(g,"Actual immutable S",MAP_S,"FLOAT");tags=read_point(g,"Actual guide tags",GUIDE_TAG,"INT")
+    A=point_stat(g,"Actual After shoulder Start",i["guide"],ss,tag_flag(g,"Actual A",tags,TAG_A))
+    B=point_stat(g,"Actual After bend End",i["guide"],ss,tag_flag(g,"Actual B",tags,TAG_B))
+    size=g.node("Actual After station count","GeometryNodeAttributeDomainSize",component="MESH");g.wire(size,Geometry=i["guide"])
+    last=sub("Actual last station ID",g.output(size,"Point Count"),1.)
+    span=sub("Source span",b,a);T=g.switch("Requested target length","FLOAT",orig,i["custom"],span)
+    choice=g.call("Rank fixed occupied interval against entire guide",selector,guide=i["guide"],A=q,B=r,length=L,ai=0,bi=last,
+        m0=pre["f0_out"],m1=pre["f1_out"],active0=act0,active1=act1,rule=i["rule"],
+        source_span=span,target_span=T,shoulder0=A,shoulder1=sub("Actual End shoulder",L,B))
+    f0,f1=choice["m0_out"],choice["m1_out"];U,V=choice["u"],choice["v"]
+    x0=add("Protected source start",a,f0);x1=sub("Protected source end",b,f1)
+    u=add("Reconstructed target start",q,f0);v=sub("Reconstructed target end",r,f1)
+    free=sub("Actual free source span",x1,x0);target=sub("Actual free target span",V,U)
+    changed=or_("Any chosen positive length",positive("Positive Start",f0),positive("Positive End",f1))
+    reserve=or_("Identity or actual source reserve",g.boolean("No chosen positive length","NOT",changed),
+        g.compare("Source reserve held","GREATER_EQUAL",free,RESERVE))
+    rep=and_all(g,"Actual represented protected 1:1 and station identity",eq("Exact Start target station",u,U),eq("Exact End target station",v,V),
+        eq("Exact occupied span",sub("Represented occupied span",r,q),T),
+        eq("Start source length",sub("Actual protected Start source length",x0,a),f0),
+        eq("End source length",sub("Actual protected End source length",b,x1),f1),
+        positive("Positive free source",free),positive("Positive free target",target),reserve)
+    valid=and_all(g,"Verified exterior pair prerequisites",supported,pre["valid"],choice["found"],rep)
+    rmap=g.call("Selected exterior Manual allocation",manual,guide=i["guide"],auto_valid=valid,a=a,b=b,q=q,r=r,
+        f0=f0,f1=f1,fit=False,anchor=H,width=g.switch("Effective Manual Width","FLOAT",i["manual"],0.,i["width"]),
+        bias=g.switch("Effective Manual Bias","FLOAT",i["manual"],0.,i["bias"]))
+    for k,v in (("knots",rmap["knots"]),("stations",rmap["stations"]),("valid",rmap["valid"]),("supported",supported),("found",choice["found"]),
+        ("q",q),("r",r),("anchor",H),("f0_out",f0),("f1_out",f1),("u",U),("v",V),("violations",choice["violations"]),
+        ("sym_grid",choice["symmetric_grid"]),("represented",rep),("width_ok",rmap["width_ok"])):
+        g.put(g.ins(o,k),v)
+    return g
+
+
 def store_face(g,key,geom,name,value):
     n=g.node(key,"GeometryNodeStoreNamedAttribute",data_type="INT",domain="FACE")
     return g.output(g.wire(n,Geometry=geom,Name=name,Value=value))
@@ -2480,6 +2559,13 @@ def generate(obj=None):
                   a=ax,b=bx,mode=values["length_mode"],f0=pairs["freeze"][0],f1=pairs["freeze"][1],
                   snap=values["snap_freeze"],rule=values["snap_rule"],manual=values["manual"],width=values["width"],bias=values["bias"])
 
+        exterior_rank=build_snap_straights(bpy,freeze_fit=True,exterior=True);groups.append(exterior_rank)
+        exterior_joint=build_exterior_snap_manual(bpy,auto,exterior_rank,manual_fixed,paired_field);groups.append(exterior_joint)
+        exterior_solution=root.call("D06 Exterior joint Snap - NOT ROUTED TO RESULT",exterior_joint,
+            guide=after["bent"],guide_valid=after["valid"],length=after["length"],selected=split["has_faces"],
+            a=ax,b=bx,mode=values["length_mode"],custom=values["custom_length"],alignment=values["alignment"],offset=values["placement"],
+            f0=pairs["freeze"][0],f1=pairs["freeze"][1],snap=values["snap_freeze"],rule=values["snap_rule"],
+            manual=values["manual"],width=values["width"],bias=values["bias"])
         cut=build_axis_cut(bpy);groups.append(cut)
         # D08 is not routed until D06/D07/island isolation exist.
         repeat=build_axis_repeat(bpy,cut);groups.append(repeat)
@@ -2496,6 +2582,10 @@ def generate(obj=None):
                   knots=fit_solution["knots"],stations=fit_solution["stations"],mapping_valid=fit_solution["valid"],
                   bend_mode=values["bend_mode"],angle=values["angle"],depth=values["curve_depth"],optimize=values["optimize"])
 
+        root.call("D06 D09 Exterior snapped selected candidate - NOT ROUTED TO RESULT",paired_pipeline,
+            geo=prepared["geo_out"],guide=after["bent"],guide_valid=after["valid"],knots=exterior_solution["knots"],
+            stations=exterior_solution["stations"],mapping_valid=exterior_solution["valid"],bend_mode=values["bend_mode"],
+            angle=values["angle"],depth=values["curve_depth"],optimize=values["optimize"])
         finish=build_finish(bpy);groups.append(finish)
         holder=root.node("D12 isolated finish - NOT ROUTED","GeometryNodeGroup");holder.node_tree=finish.tree
         # D09 is assembled but NOT routed: standalone prototype needs full

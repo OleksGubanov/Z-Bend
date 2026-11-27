@@ -1943,7 +1943,7 @@ def snapped_margins():
 
 
 
-def fit_snap_fixture(*, integrated=False):
+def fit_snap_fixture(*, integrated=False, exterior=False):
     fields=(("geo","Query geometry","GEO"),("a","Source start","FLOAT"),("b","Source end","FLOAT"),
         ("mode","Length mode","INT"),("f0","Freeze start","FLOAT"),("f1","Freeze end","FLOAT"),
         ("snap","Freeze Snap","BOOL"),("rule","Snap rule","INT"),("manual","Manual Mapping","BOOL"),
@@ -1952,6 +1952,9 @@ def fit_snap_fixture(*, integrated=False):
         ("angle","Angle","ANGLE"),("profile","Profile","FLOAT"))
     outputs=(("before","Before guide","GEO"),("guide","After guide","GEO"),("knots","Knots","GEO"),
         ("stations","Stations","GEO"),("state","State","GEO"),("sample","Roundtrip","GEO"))
+    if exterior:
+        fields+=(("custom","Custom length","FLOAT"),("alignment","Alignment","INT"),("offset","Offset","FLOAT"))
+        outputs+=(("placement","Placement","GEO"),)
     if integrated:
         fields+=(("bend_mode","Bend mode","INT"),("depth","Curve Depth","FLOAT"),("optimize","Optimize Cuts","BOOL"),("segments","Segments","INT"))
         outputs+=(("mesh","Deformed selected mesh","GEO"),("sliced","Sliced","GEO"),("plan","Plan","GEO"),("pipeline_state","Pipeline validity","GEO"))
@@ -1965,9 +1968,14 @@ def fit_snap_fixture(*, integrated=False):
         m0=i["m0"],m1=i["m1"],snap=i["snap_m"],rule=i["rule"])
     affine=z.build_affine_map_field(bpy);auto=z.build_auto_mapping(bpy,affine)
     field=z.build_paired_map_field(bpy);manual=z.build_manual_fixed(bpy,field)
-    rank=z.build_snap_straights(bpy,freeze_fit=True);joint=z.build_fit_snap_manual(bpy,auto,rank,manual)
+    rank=z.build_snap_straights(bpy,freeze_fit=True,exterior=exterior)
+    joint=z.build_exterior_snap_manual(bpy,auto,rank,manual,field) if exterior else z.build_fit_snap_manual(bpy,auto,rank,manual)
+    keys=("a","b","mode","f0","f1","snap","rule","manual","width","bias")+(("custom","alignment","offset") if exterior else ())
     R=h.call("Actual joint stage",joint,guide=M["bent"],guide_valid=M["valid"],length=M["length"],selected=True,
-        **{k:i[k] for k in ("a","b","mode","f0","f1","snap","rule","manual","width","bias")})
+        **{k:i[k] for k in keys})
+    if exterior:
+        pl=h.node("Placement row","GeometryNodeMeshLine");h.wire(pl,Count=1)
+        h.put(h.ins(o,"placement"),h.set_position("Occupied endpoints and anchor",h.output(pl,"Mesh"),h.combine("Placement",R["q"],R["r"],R["anchor"])))
     for k,x in (("before",G["bent"]),("guide",M["bent"]),("knots",R["knots"]),("stations",R["stations"])):
         h.put(h.ins(o,k),x)
     line=h.node("State rows","GeometryNodeMeshLine");h.wire(line,Count=4)
@@ -2223,10 +2231,130 @@ def fit_snap_cut_pipeline():
 
 
 
+def exterior_snap_oracle(guide,a,b,mode,custom,alignment,offset,f0,f1,rule):
+    """Exhaustive, actual station grid; true exterior q is uniquely forced."""
+    from struct import pack,unpack
+    from itertools import product
+    f=lambda x:unpack("f",pack("f",x))[0]
+    S=guide["attrs"]["Z_Bend_S"];tags=guide["attrs"]["Z_Bend_Tags"]
+    L=S[-1];A=next(s for s,t in zip(S,tags) if t&2);B=next(s for s,t in zip(S,tags) if t&4)
+    H=f((0.,A,f(A+f(f(B-A)*.5)),B,L)[alignment]+f(offset))
+    source=f(f(b)-f(a));T=source if mode==1 else f(custom)
+    q=f(H+f(a)) if a>=0 else f(H-f(T-f(b)))
+    r=f(q+T)
+    cap=max(0.,f(min(source,T)-f(.02)));raw=f(f0),f(f1);req=raw
+    if max(raw)>0:
+        norm=[f(x/max(raw)) for x in raw];unit=f(cap/f(sum(norm)))
+        if max(raw)>unit:req=tuple(f(n*unit) for n in norm)
+    symmetric=all(x==f(L-y) for x,y in zip(S,reversed(S)))
+    both=bool(raw[0] and raw[1]);sym=symmetric and both and req[0]==req[1]
+    end=f(L-B);out=[]
+    for U,V in product(S if raw[0] else [q],S if raw[1] else [r]):
+        x,y=f(U-q),f(r-V);total=f(x+y)
+        if U<q or V>r or U>V or total>cap or (total and f(V-U)<f(.02)):continue
+        vio=sum(bool(active) and (rule==0 and d>rr or rule==2 and d<rr) for d,rr,active in zip((x,y),req,raw))
+        ex,ey=abs(f(x-req[0])),abs(f(y-req[1]))
+        long=(ex if A>end else ey if end>A else 0.) if both else 0.
+        prop=0.
+        if both:
+            re=f(sum(req))
+            prop=2. if not total and re else abs(f((f(x/total) if total else 0.)-(f(req[0]/re) if re else 0.)))
+        out.append(((vio,int(sym and x!=y),f(ex+ey),long,prop,total,x),U,V,x,y))
+    return (min(out) if out else None),symmetric,len(out),req,(q,r,H)
+
+
+def exterior_snap_manual():
+    h=fit_snap_fixture(integrated=True,exterior=True)
+    base=dict(a=1.,b=4.,mode=1,custom=2.5,alignment=0,offset=0.,f0=.24,f1=1.1,snap=True,rule=1,
+        manual=True,width=20.,bias=.2,m0=0.,m1=0.,snap_m=False,l0=1.5,l1=1.5,
+        angle=math.pi/2,profile=1.,segments=4,bend_mode=0,depth=0.,optimize=False)
+    tests=[
+        ({},True), (dict(rule=0),True),(dict(rule=2),True),
+        (dict(f1=0.),True),(dict(f0=0.),True),
+        (dict(a=-4.,b=-1.,alignment=4,f0=1.1,f1=.24),True),
+        (dict(a=-4.,b=-1.,alignment=4,f0=0.,f1=.24),True),
+        (dict(mode=2),True),(dict(mode=2,a=-4.,b=-1.,alignment=4,f0=.6,f1=.24,bend_mode=1,angle=-math.pi/2,depth=.03),True),
+        (dict(mode=2,offset=-.5,f0=.74,f1=.5),True),
+        (dict(a=0.,b=3.,f0=1.24,f1=1.24),True),
+        (dict(b=4.,f0=.4,f1=.4,manual=False,width=-100.,bias=1.),True),
+        (dict(m0=.22,m1=.22,snap_m=True,f0=.24,f1=1.24),True),
+        (dict(offset=4.),False), # no guide stations within occupied [5,8]
+        (dict(a=-1.,b=2.),False), # free-interior not this solver
+        (dict(width=-100.,f0=.24,f1=1.1),False), # unknown physical saturation
+        (dict(snap=False),False),
+    ]
+    fail=[];defined=blocked=empty=0;maxerr=0.
+    for j,(patch,expected) in enumerate(tests):
+        v=dict(base,**patch);a,b=v["a"],v["b"];y0,y1=-.15,.15
+        obj=mesh("Exterior Snap original "+str(j),[(a,y0,0.),(b,y0,0.),(b,y1,0.),(a,y1,0.)],[(0,1,2,3)])
+        src=obj.data;uv=src.uv_layers.new(name="Island UV");refmat=bpy.data.materials.new("Exterior material "+str(j));src.materials.append(refmat)
+        parent=src.attributes.new("ZB_TestParent","INT","FACE");parent.data[0].value=1
+        for loop in src.loops:
+            x,y,_=src.vertices[loop.vertex_index].co;uv.data[loop.index].uv=(x,y)
+        state=evaluate(obj,h,"state",**v)["verts"];placement=evaluate(obj,h,"placement",**v)["verts"]
+        PS=evaluate(obj,h,"pipeline_state",**v)["verts"];K=evaluate(obj,h,"knots",**v);G=evaluate(obj,h,"guide",**v)
+        row=dict(trial=j,patch=patch,state=state,placement=placement,pipeline=PS,expected_defined=expected)
+        try:
+            scoped=bool((a>=0 or b<=0) and v["snap"])
+            assert state[0][1]==float(scoped),state
+            if scoped:
+                winner,sym,count,req,expected_placement=exterior_snap_oracle(G,a,b,v["mode"],v["custom"],v["alignment"],v["offset"],v["f0"],v["f1"],v["rule"])
+                row.update(candidates=count,clamped=req,expected_placement=expected_placement)
+                assert placement==[expected_placement],(placement,expected_placement)
+                assert bool(state[0][2])==bool(winner),(state,count)
+                if winner:
+                    rank,U,V,f0,f1=winner;row.update(rank=rank,selected=[U,V])
+                    assert state[1]==(f0,f1,float(rank[0])) and state[2]==(U,V,float(sym)),(state,winner)
+                else:empty+=1
+            assert bool(state[0][0])==expected,state
+            if not expected:
+                assert PS==[(0.,0.,0.)] and not K["verts"] and not evaluate(obj,h,"mesh",**v)["verts"],(PS,K)
+                blocked+=1
+            else:
+                assert PS==[(1.,1.,1.)],(PS,state)
+                q,r,H=placement[0];S=G["attrs"]["Z_Bend_S"];tags=G["attrs"]["Z_Bend_Tags"]
+                A=next(s for s,t in zip(S,tags) if t&2);B=next(s for s,t in zip(S,tags) if t&4)
+                X,Y,forward,inverse=fixed_mapping_oracle(a,b,q,r,f0,f1,A,B,v["width"] if v["manual"] else 0.,v["bias"] if v["manual"] else 0.)
+                xx=K["attrs"]["Z_Bend_X"];yy=K["attrs"]["Z_Bend_S"]
+                assert len(xx)==len(X) and len(yy)==len(Y)
+                assert max(abs(x-y) for x,y in zip(xx+yy,X+Y))<4e-6,(xx,yy,X,Y)
+                assert xx[0]==a and xx[-1]==b and yy[0]==q and yy[-1]==r and abs(forward(0.)-H)<1e-7
+                if f0:assert yy[1]==U and xx[1]-xx[0]==f0
+                if f1:assert yy[-2]==V and xx[-1]-xx[-2]==f1
+                M=evaluate(obj,h,"stations",**v);assert M["attrs"]["Z_Bend_S"]==S and M["attrs"]["Z_Bend_Tags"]==tags
+                assert max(abs(x-inverse(s)) for x,s in zip(M["attrs"]["Z_Bend_X"],S))<4e-6
+                sample=mesh("Outside mapping Origin test "+str(j),[(0.,0.,0.),(a,0.,0.),(b,0.,0.)])
+                assert evaluate(sample,h,"sample",**v)["verts"][0]==(0.,H,0.),(H,evaluate(sample,h,"sample",**v))
+                raw=sorted(x for x in X+[inverse(s) for s in S] if a+1e-7<x<b-1e-7);want=[]
+                for x in raw:
+                    if not want or x-want[-1]>1e-6:want.append(x)
+                P=evaluate(obj,h,"plan",**v);actual=[p[0] for p in P["verts"]]
+                assert len(actual)==len(want) and max((abs(x-y) for x,y in zip(actual,want)),default=0.)<4e-6,(actual,want)
+                sl=evaluated_layers(obj,h,"sliced",**v);result=evaluated_layers(obj,h,"mesh",**v)
+                assert len(result["verts"])==2*(len(want)+2) and len(result["faces"])==len(want)+1
+                assert result["faces"]==sl["faces"] and Counter(tuple(sorted(e)) for e in sl["edges"])==Counter(tuple(sorted(e)) for e in result["edges"])
+                assert result["uv"]==sl["uv"] and result["parent"]==sl["parent"] and result["materials"]==sl["materials"]
+                for face,loops in zip(sl["faces"],sl["uv"]):
+                    for k,uv in zip(face,loops):assert math.dist(uv,sl["verts"][k][:2])<2e-5
+                guide=[(complex(p[0],p[1]),t) for p,t in zip(G["verts"],tags)]
+                oracle=deformation_oracle(guide,v["bend_mode"],v["angle"],v["depth"],forward)
+                err=max(math.dist(p,oracle(s)) for p,s in zip(result["verts"],sl["verts"]))
+                assert err<3e-5,err;maxerr=max(maxerr,err);defined+=1;row.update(vertices=len(result["verts"]),faces=len(result["faces"]),max_error=err)
+            row.update(status="PASS")
+        except (AssertionError,KeyError,IndexError,ValueError,StopIteration) as e:
+            row.update(status="FAIL",reason=str(e),trace=traceback.format_exc(limit=4),knots=K["attrs"]);fail.append(row)
+        print("ZB_EXTERIOR_SNAP_TRIAL "+json.dumps(row,allow_nan=False),flush=True)
+    assert not fail,[(f["trial"],f["reason"]) for f in fail]
+    assert empty>=1
+    return dict(native_cases=len(tests),defined=defined,expected_blocked=blocked,no_pair_cases=empty,max_error=maxerr,
+        scope="Original/Custom exterior Origin only; no product fallback on missing pair or saturation")
+
+
+
 for case,fn in [("G01_public_build",public_build),("G02_selective",selective),("G03_axis_mirror",prepare),
-                ("G04_five_point_seed",five_point_seed),("G01_size_modes",size_modes),("G04_G05_guide_pair",guides),("G04_scope_guard",guide_scope),("G08_single_plane_cut",single_plane_cut),("G04_profile_field",profile_field),("G04_chord_field",chord_field),("G04_PCR",pcr_fixture),("G04_general_guide",general_guides),("G04_G05_unified_guide",unified_guides),("G06_automatic_mapping",automatic_mapping),("G06_straight_margins",straight_margins),("G08_axis_repeat",repeated_axis_cuts),("G08_axis_frame_experiment",axis_frame_experiment),("G09_deformed_meshes",deformed_meshes),("G07_cut_plan_contract",cut_plan_contract),("G07_G08_G09_pipeline",cut_plan_pipeline),("G08_G12_island_pipeline",island_pipeline),("G06_manual_fixed",manual_fixed),("G06_G09_manual_pipeline",manual_cut_pipeline),("G06_snap_straights",snapped_margins),("G06_fit_snap_manual",fit_snap_manual),("G06_G09_fit_snap_pipeline",fit_snap_cut_pipeline)]:
+                ("G04_five_point_seed",five_point_seed),("G01_size_modes",size_modes),("G04_G05_guide_pair",guides),("G04_scope_guard",guide_scope),("G08_single_plane_cut",single_plane_cut),("G04_profile_field",profile_field),("G04_chord_field",chord_field),("G04_PCR",pcr_fixture),("G04_general_guide",general_guides),("G04_G05_unified_guide",unified_guides),("G06_automatic_mapping",automatic_mapping),("G06_straight_margins",straight_margins),("G08_axis_repeat",repeated_axis_cuts),("G08_axis_frame_experiment",axis_frame_experiment),("G09_deformed_meshes",deformed_meshes),("G07_cut_plan_contract",cut_plan_contract),("G07_G08_G09_pipeline",cut_plan_pipeline),("G08_G12_island_pipeline",island_pipeline),("G06_manual_fixed",manual_fixed),("G06_G09_manual_pipeline",manual_cut_pipeline),("G06_snap_straights",snapped_margins),("G06_fit_snap_manual",fit_snap_manual),("G06_G09_fit_snap_pipeline",fit_snap_cut_pipeline),("G06_G09_exterior_snap",exterior_snap_manual)]:
     run(case,fn)
-report=dict(schema=1,suite="ZB_GENERATOR_CHECKPOINT_15",version=list(bpy.app.version),
+report=dict(schema=1,suite="ZB_GENERATOR_CHECKPOINT_16",version=list(bpy.app.version),
             build_hash=bpy.app.build_hash.decode() if isinstance(bpy.app.build_hash,bytes) else bpy.app.build_hash,
             source_sha256=sha256((ROOT/"z_bend.py").read_bytes()).hexdigest(),
             fixtures_sha256=sha256(Path(__file__).read_bytes()).hexdigest(),
