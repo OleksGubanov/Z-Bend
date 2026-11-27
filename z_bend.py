@@ -1,4 +1,4 @@
-"""Z-Bend — internal generator checkpoint 10, Blender 5.3.x ONLY.
+"""Z-Bend — internal generator checkpoint 11, Blender 5.3.x ONLY.
 
 Creates a new, disabled, visibly incomplete modifier and real GN stage groups.
 D01-D05 are scoped implementation candidates. D08 per-original-island axis cut and D12 Finish are isolated; no incomplete stage is called a Result.
@@ -12,7 +12,7 @@ from math import pi
 import json
 import time
 
-CHECKPOINT = "G3-10"
+CHECKPOINT = "G3-11"
 EPS_MERGE = 1e-6
 EPS_GUIDE = 1e-5
 MIN_ZERO_SPAN = 1e-4
@@ -1616,6 +1616,143 @@ def build_auto_mapping(bpy,field):
 
 
 
+def build_paired_map_field(bpy):
+    """Evaluate a validated monotone X/S knot table in either direction."""
+    g=Graph(bpy,"Z-Bend | D06 Paired knot field","D06 Paired knot field")
+    for k,label,kind in (("knots","Paired knots","GEO"),("x","Query","FLOAT"),("inverse","Inverse","BOOL")):
+        g.interface(k,label,kind,field=k=="x")
+    g.interface("value","Image","FLOAT","OUTPUT")
+    n=g.inputs();o=g.outputs();i={k:g.outs(n,k) for k in ("knots","x","inverse")}
+    xx=read_point(g,"Source coordinate",MAP_X,"FLOAT")
+    ss=read_point(g,"Reference coordinate",MAP_S,"FLOAT")
+    domain=g.switch("Lookup domain","FLOAT",i["inverse"],xx,ss)
+    image=g.switch("Lookup image","FLOAT",i["inverse"],ss,xx)
+    table=g.set_position("Monotone search coordinates",i["knots"],g.combine("Domain along X",domain,0.))
+    size=g.node("Knot count","GeometryNodeAttributeDomainSize",component="MESH");g.wire(size,Geometry=table)
+    last=g.math("Last row","SUBTRACT",g.output(size,"Point Count"),1.)
+    def sample(key,v,k):return sample_point(g,key,table,v,k,"FLOAT")
+    search=g.node("Nearest domain row","GeometryNodeSampleNearest",domain="POINT")
+    g.wire(search,Geometry=table,Sample_Position=g.combine("Domain query",i["x"],0.))
+    j=g.output(search,"Index")
+    near=sample("Nearest domain",domain,j)
+    lower=g.switch("Bracket lower index","INT",g.compare("Before nearest","LESS_THAN",i["x"],near),j,g.math("Previous row","SUBTRACT",j,1.))
+    lo=g.math("Lower clamped","MAXIMUM",0.,g.math("At most penultimate","MINIMUM",lower,g.math("Penultimate","SUBTRACT",last,1.)))
+    hi=g.math("Upper row","ADD",lo,1.)
+    a=sample("Interval domain start",domain,lo);b=sample("Interval domain end",domain,hi)
+    u=sample("Interval image start",image,lo);v=sample("Interval image end",image,hi)
+    span=g.math("Domain interval","SUBTRACT",b,a)
+    denom=g.switch("Guard empty interval","FLOAT",g.compare("Positive interval","GREATER_THAN",span,0.),1.,span)
+    frac=g.math("Interval fraction","DIVIDE",g.math("From domain start","SUBTRACT",i["x"],a),denom)
+    val=g.math("Interpolate paired rows","ADD",u,g.math("Scaled interval","MULTIPLY",frac,g.math("Image interval","SUBTRACT",v,u)))
+    # Exact coincident knot values and unit slope beyond occupied ends.
+    for key,k,op in (("Start",0,"LESS_EQUAL"),("End",last,"GREATER_EQUAL")):
+        d=sample(key+" domain",domain,k);im=sample(key+" image",image,k)
+        val=g.switch(key+" tail","FLOAT",g.compare(key+" outside",op,i["x"],d),val,
+            g.math(key+" unit tail","ADD",im,g.math(key+" offset","SUBTRACT",i["x"],d)))
+    val=g.switch("Return exact paired row","FLOAT",g.compare("Exactly at nearest row","EQUAL",i["x"],near),val,sample("Exact image",image,j))
+    g.put(g.ins(o,"value"),val)
+    return g
+
+
+def build_manual_fixed(bpy,field):
+    """D06 fixed-q preserved allocation candidate; no provisional positive floor.
+    Caller provides a validated preliminary automatic solution. Fit and
+    protected/exterior Origin permit q_auto unchanged. No active Snap; no
+    correction or saturation of conflicting positive-class requests yet.
+    """
+    fields=(("guide","After margins guide","GEO"),("auto_valid","Automatic valid","BOOL"),
+        ("a","Source start","FLOAT"),("b","Source end","FLOAT"),("q","Occupied start","FLOAT"),("r","Occupied end","FLOAT"),
+        ("f0","Effective Freeze start","FLOAT"),("f1","Effective Freeze end","FLOAT"),("fit","Fit Guide","BOOL"),
+        ("anchor","Requested Origin image","FLOAT"),("width","Bend Width percent","FLOAT"),("bias","Allocation Bias","FLOAT"))
+    g,i,o=stage(bpy,"D06 Fixed placement Manual allocation",fields,
+        (("knots","Paired mapping knots","GEO"),("stations","Mapped immutable guide","GEO"),
+         ("valid","Defined preserved solution","BOOL"),("supported","Fixed placement scope","BOOL"),
+         ("width_ok","Positive class allocation","BOOL")))
+    a,b,q,r,f0,f1=[i[k] for k in ("a","b","q","r","f0","f1")]
+    add=lambda k,x,y:g.math(k,"ADD",x,y)
+    sub=lambda k,x,y:g.math(k,"SUBTRACT",x,y)
+    mul=lambda k,x,y:g.math(k,"MULTIPLY",x,y)
+    maximum=lambda k,x,y:g.math(k,"MAXIMUM",x,y)
+    minimum=lambda k,x,y:g.math(k,"MINIMUM",x,y)
+    def divide(k,x,y):
+        safe=g.switch(k+" safe","FLOAT",g.compare(k+" denominator positive","GREATER_THAN",y,0.),1.,y)
+        return g.math(k,"DIVIDE",x,safe)
+    def clamp(k,x,lo,hi):return minimum(k+" max",maximum(k+" min",x,lo),hi)
+    def positive(k,x):return g.compare(k,"GREATER_THAN",x,0.)
+    def eq(k,x,y):return g.compare(k,"EQUAL",x,y)
+    def or_(k,x,y):return g.boolean(k,"OR",x,y)
+    def not_(k,x):return g.boolean(k,"NOT",x)
+    x0=add("Free source start",a,f0);x1=sub("Free source end",b,f1)
+    L=add("Free reference start",q,f0);R=sub("Free reference end",r,f1)
+    S=sub("Free source length",x1,x0);T=sub("Free reference length",R,L)
+    ss=read_point(g,"Immutable reference S",MAP_S,"FLOAT");tags=read_point(g,"Semantic guide tags",GUIDE_TAG,"INT")
+    A=point_stat(g,"Bend start metric",i["guide"],ss,tag_flag(g,"Start tag",tags,TAG_A))
+    B=point_stat(g,"Bend end metric",i["guide"],ss,tag_flag(g,"End tag",tags,TAG_B))
+    c0=clamp("Free bend start",A,L,R);c1=clamp("Free bend end",B,L,R)
+    A0=sub("Start class length",c0,L);Ab=sub("Bend class length",c1,c0);A1=sub("End class length",R,c1)
+    p0=positive("Start active",A0);pb=positive("Bend active",Ab);p1=positive("End active",A1)
+    E=sub("Protected bend overlap",maximum("Occupied bend overlap",0.,sub("Occupied overlap distance",minimum("Occupied overlap end",B,r),maximum("Occupied overlap start",A,q))),Ab)
+    N=mul("Automatic free width",S,divide("Bend target fraction",Ab,T))
+    full=add("Automatic full bend width",N,E)
+    requested=add("Requested free bend width",N,mul("Width percentage effect",mul("Width ratio",i["width"],.01),full))
+    shoulders=or_("Any free shoulder",p0,p1)
+    wb=g.switch("No free bend width","FLOAT",pb,0.,g.switch("No free shoulders","FLOAT",shoulders,S,requested))
+    rem=sub("Shoulder remainder",S,wb)
+    alpha=divide("Neutral start share",A0,add("Total free shoulders",A0,A1))
+    beta=g.switch("Bias signed interpolation","FLOAT",g.compare("Bias is positive","GREATER_EQUAL",i["bias"],0.),
+        sub("Bias toward start",alpha,mul("Negative bias contribution",i["bias"],sub("Remaining share",1.,alpha))),
+        mul("Bias toward end",alpha,sub("End bias reduction",1.,i["bias"])))
+    w0=g.switch("Absent start width","FLOAT",p0,0.,g.switch("Only start shoulder","FLOAT",p1,rem,mul("Allocate start width",rem,beta)))
+    w1=sub("Allocate remaining end width",rem,w0)
+    # Boundary coordinates inherit the *exact* endpoint when a class is absent.
+    sx0=g.switch("First class boundary","FLOAT",p0,x0,add("After start width",x0,w0))
+    sx0=g.switch("Only free start exact end","FLOAT",and_all(g,"Only start class",p0,not_("No bend",pb),not_("No end",p1)),sx0,x1)
+    sx1=g.switch("Last class boundary","FLOAT",p1,x1,sub("Before end width",x1,w1))
+    sx1=g.switch("Zero bend shares one boundary","FLOAT",pb,sx0,sx1)
+    # Validate all nonempty *represented* intervals and absent-class identities.
+    def class_ok(k,t,u,v):
+        return g.switch(k+" represented width","BOOLEAN",t,eq(k+" zero source",u,v),g.compare(k+" positive source","GREATER_THAN",v,u))
+    width_ok=and_all(g,"Positive preserved class widths",class_ok("Start class",p0,x0,sx0),
+        class_ok("Bend class",pb,sx0,sx1),class_ok("End class",p1,sx1,x1),
+        g.compare("Requested Width lower","GREATER_EQUAL",i["width"],-100.),
+        g.compare("Requested Bias lower","GREATER_EQUAL",i["bias"],-1.),g.compare("Requested Bias upper","LESS_EQUAL",i["bias"],1.),
+        g.compare("Finite width request","LESS_EQUAL",g.math("Absolute request","ABSOLUTE",i["width"]),3.402823e38))
+    protected=or_("Origin not inside free interval",g.compare("Origin <= protected start","GREATER_EQUAL",x0,0.),
+        g.compare("Origin >= protected end","LESS_EQUAL",x1,0.))
+    supported=or_("Fixed q scope",i["fit"],protected)
+    # Six possible ordered records; only genuinely distinct interior class
+    # boundaries become knot rows. A/B keep their immutable guide tags.
+    line=g.node("Six ordered possible knots","GeometryNodeMeshLine");g.wire(line,Count=6)
+    idx=g.output(g.node("Candidate row index","GeometryNodeInputIndex"),"Index")
+    startf=positive("Start Freeze active",f0);endf=positive("End Freeze active",f1)
+    interior0=and_all(g,"First class boundary inside free",g.compare("First after L","GREATER_THAN",c0,L),g.compare("First before R","LESS_THAN",c0,R))
+    interior1=and_all(g,"Second distinct class boundary inside free",g.compare("Second after L","GREATER_THAN",c1,L),
+        g.compare("Second before R","LESS_THAN",c1,R),g.compare("Distinct from first","NOT_EQUAL",c1,c0))
+    # Zero Bend span has one shared boundary; first records it once.
+    X,Y,role,keep=a,q,1,True
+    for j,u,v,rr,k in ((1,x0,L,2,startf),(2,sx0,c0,16,interior0),(3,sx1,c1,32,interior1),(4,x1,R,4,endf),(5,b,r,8,True)):
+        sel=g.compare("Row "+str(j),"EQUAL",idx,j,"INT")
+        X=g.switch("X row "+str(j),"FLOAT",sel,X,u);Y=g.switch("S row "+str(j),"FLOAT",sel,Y,v)
+        role=g.switch("Role row "+str(j),"INT",sel,role,rr);keep=g.switch("Keep row "+str(j),"BOOLEAN",sel,keep,k)
+    table=store_point(g,"Store source X",g.output(line,"Mesh"),MAP_X,"FLOAT",X)
+    table=store_point(g,"Store target S",table,MAP_S,"FLOAT",Y)
+    table=store_point(g,"Store mapping role",table,MAP_ROLE,"INT",role)
+    table=g.delete("Remove inactive and duplicate boundary rows",table,"POINT","ALL",not_("Drop inactive rows",keep))
+    table=g.set_position("Paired source coordinates",table,g.combine("Stored X positions",read_point(g,"Knot source X",MAP_X,"FLOAT"),0.))
+    # Fixed q plus protected or exterior Origin automatically retains its
+    # anchor in real arithmetic. Do not declare an interior solution or adjust q.
+    at_origin=g.call("Verify actual represented Origin",field,knots=table,x=0.,inverse=False)["value"]
+    anchor_ok=or_("Fit or exact represented anchor",i["fit"],eq("Actual Origin image",at_origin,i["anchor"]))
+    valid=and_all(g,"Valid fixed placement allocation",i["auto_valid"],supported,width_ok,anchor_ok,positive("Free S positive",S),positive("Free T positive",T))
+    inv=g.call("Inverse from the same paired knot table",field,knots=table,x=ss,inverse=True)["value"]
+    stations=store_point(g,"Map immutable guide station X",i["guide"],MAP_X,"FLOAT",inv)
+    stations=g.set_position("Mapped station coordinates",stations,g.combine("Mapped X",read_point(g,"Station X",MAP_X,"FLOAT"),0.))
+    for k,v in (("knots",empty_when(g,"Valid table only",valid,table)),("stations",empty_when(g,"Valid stations only",valid,stations)),
+                ("valid",valid),("supported",supported),("width_ok",width_ok)):g.put(g.ins(o,k),v)
+    return g
+
+
+
 def store_face(g,key,geom,name,value):
     n=g.node(key,"GeometryNodeStoreNamedAttribute",data_type="INT",domain="FACE")
     return g.output(g.wire(n,Geometry=geom,Name=name,Value=value))
@@ -2047,7 +2184,7 @@ def generate(obj=None):
     mod=obj.modifiers.new("Z-Bend [INTERNAL - INCOMPLETE]","NODES")
     mod.show_viewport=False;mod.show_render=False
     try:
-        root=Graph(bpy,"Z-Bend | INTERNAL G3-09","ROOT")
+        root=Graph(bpy,"Z-Bend | INTERNAL G3-11","ROOT")
         groups.append(root);mod.node_group=root.tree
         root.tree.description="INCOMPLETE; not for user testing. Reserved attributes Z_Bend_*. Preview replaces Result (Render/Apply)."
         root.interface("geo","Geometry","GEO")
@@ -2099,6 +2236,9 @@ def generate(obj=None):
                   selected=split["has_faces"],a=ax,b=bx,mode=values["length_mode"],custom=values["custom_length"],
                   alignment=values["alignment"],offset=values["placement"],f0=pairs["freeze"][0],f1=pairs["freeze"][1],
                   manual=values["manual"],snap=values["snap_freeze"],m0=0.,m1=0.)
+        paired_field=build_paired_map_field(bpy);groups.append(paired_field)
+        manual_fixed=build_manual_fixed(bpy,paired_field);groups.append(manual_fixed)
+        holder=root.node("D06 fixed placement Manual - NOT ROUTED","GeometryNodeGroup");holder.node_tree=manual_fixed.tree
         cut=build_axis_cut(bpy);groups.append(cut)
         # D08 is not routed until D06/D07/island isolation exist.
         repeat=build_axis_repeat(bpy,cut);groups.append(repeat)

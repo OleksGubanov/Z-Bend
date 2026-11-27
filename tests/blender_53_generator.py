@@ -1594,10 +1594,124 @@ def island_pipeline():
     assert not fail,[(r["name"],r["reason"]) for r in fail]
     return dict(native_cases=len(cases),max_position_error=maxerr,scope="multiple original islands, Selective, closed UV seam, Finish")
 
+def manual_fixed_fixture():
+    fields=(("geo","Queries","GEO"),("a","Source start","FLOAT"),("b","Source end","FLOAT"),
+        ("mode","Length mode","INT"),("custom","Custom length","FLOAT"),("alignment","Alignment","INT"),("offset","Offset","FLOAT"),
+        ("f0","Freeze Start","FLOAT"),("f1","Freeze End","FLOAT"),("width","Width","FLOAT"),("bias","Bias","FLOAT"),
+        ("angle","Angle","ANGLE"),("profile","Profile","FLOAT"))
+    h,i,o=z.stage(bpy,"Fixed placement Manual fixture",fields,(("knots","Knots","GEO"),("stations","Stations","GEO"),
+        ("guide","Guide","GEO"),("state","State","GEO"),("sample","Roundtrip","GEO")))
+    seed=z.build_seed(bpy);bevel=z.build_bent_guide(bpy);p=z.build_profile_field(bpy);delta=z.build_profile_delta(bpy);pcr=z.build_pcr(bpy)
+    solver=z.build_equal_chord(bpy,p,pcr,delta);general=z.build_general_guide(bpy,seed,bevel,p,solver)
+    special=z.build_special_guide(bpy,seed,bevel);pair=z.build_station_pair(bpy);unified=z.build_guide_pair_candidate(bpy,general,special,pair)
+    affine=z.build_affine_map_field(bpy);auto=z.build_auto_mapping(bpy,affine);field=z.build_paired_map_field(bpy);manual=z.build_manual_fixed(bpy,field)
+    G=h.call("Actual guide",unified,l0=1.5,l1=1.5,s0=.5,s1=.5,angle=i["angle"],profile=i["profile"],segments=8)
+    pre=h.call("Preliminary auto placement",auto,guide=G["bent"],guide_valid=G["valid"],length=G["length"],selected=True,
+        manual=False,snap=False,m0=0.,m1=0.,**{k:i[k] for k in ("a","b","mode","custom","alignment","offset","f0","f1")})
+    r=h.call("Actual Manual fixed allocation",manual,guide=G["bent"],auto_valid=pre["valid"],
+        a=i["a"],b=i["b"],q=pre["q"],r=pre["r"],f0=pre["f0_out"],f1=pre["f1_out"],fit=h.compare("Fit","EQUAL",i["mode"],0,"INT"),
+        anchor=pre["anchor"],width=i["width"],bias=i["bias"])
+    for k in ("knots","stations"):h.put(h.ins(o,k),r[k])
+    h.put(h.ins(o,"guide"),G["bent"])
+    line=h.node("State triple","GeometryNodeMeshLine");h.wire(line,Count=3)
+    idx=h.output(h.node("State index","GeometryNodeInputIndex"),"Index")
+    row0=h.combine("Flags",r["valid"],r["supported"],r["width_ok"])
+    row1=h.combine("Placement",pre["q"],pre["r"],pre["anchor"])
+    row2=h.combine("Freeze and auto status",pre["f0_out"],pre["f1_out"],pre["valid"])
+    pos=h.switch("Third state","VECTOR",h.compare("Third row","EQUAL",idx,2,"INT"),
+        h.switch("Second state","VECTOR",h.compare("Second row","EQUAL",idx,1,"INT"),row0,row1),row2)
+    h.put(h.ins(o,"state"),h.set_position("State positions",h.output(line,"Mesh"),pos))
+    x,_,_=h.xyz("Source queries",h.output(h.node("Query positions","GeometryNodeInputPosition"),"Position"))
+    y=h.call("Forward paired field",field,knots=r["knots"],x=x,inverse=False)["value"]
+    back=h.call("Inverse same table",field,knots=r["knots"],x=y,inverse=True)["value"]
+    h.put(h.ins(o,"sample"),h.set_position("Mapped query triples",i["geo"],h.combine("X S X",x,y,back)))
+    for g in (seed,bevel,p,delta,pcr,solver,general,special,pair,unified,affine,auto,field,manual,h):g.finish()
+    return h
+
+
+def fixed_mapping_oracle(a,b,q,r,f0,f1,A,B,width,bias):
+    """Independent interval overlap and cumulative allocation, no graph helpers."""
+    L=q+f0;R=r-f1;S=b-a-f0-f1
+    blocks=[(L,min(A,R)),(max(A,L),min(B,R)),(max(B,L),R)]
+    t=[max(0.,v-u) for u,v in blocks]
+    e=max(0.,min(B,r)-max(A,q))-t[1]
+    n=S*t[1]/(R-L)
+    w=0. if t[1]==0 else S if t[0]+t[2]==0 else n+width/100*(n+e)
+    if t[0]+t[2]==0:x=0.
+    else:
+        alpha=t[0]/(t[0]+t[2])
+        beta=alpha*(1-bias) if bias>=0 else alpha+(1-alpha)*(-bias)
+        x=(S-w)*beta if t[0] and t[2] else (S-w if t[0] else 0.)
+    W=[x,w,S-w-x]
+    X=[a];Y=[q]
+    def add(u,v):
+        X.append(X[-1]+u);Y.append(Y[-1]+v)
+    if f0:add(f0,f0)
+    for u,v in zip(W,t):
+        if v:
+            assert u>0,(W,t)
+            add(u,v)
+    if f1:add(f1,f1)
+    X[-1]=b;Y[-1]=r
+    def map_(x,P,Q):
+        if x<=P[0]:return Q[0]+x-P[0]
+        if x>=P[-1]:return Q[-1]+x-P[-1]
+        j=next(j for j in range(len(P)-1) if P[j]<=x<=P[j+1])
+        return Q[j]+(Q[j+1]-Q[j])*(x-P[j])/(P[j+1]-P[j])
+    return X,Y,lambda x:map_(x,X,Y),lambda s:map_(s,Y,X)
+
+
+def manual_fixed():
+    h=manual_fixed_fixture()
+    base=dict(a=0.,b=3.,mode=0,custom=3.,alignment=0,offset=0.,f0=0.,f1=0.,width=30.,bias=.25,angle=math.pi/2,profile=.5)
+    trials=[({},True),(dict(width=-40.,bias=-.6),True),(dict(width=0.,bias=0.),True),
+        (dict(f0=.25,f1=.3,width=20.,bias=-.2),True),(dict(f0=1.2,f1=.15,width=-20.,bias=.15),True),
+        (dict(a=1.,b=4.,mode=1,alignment=0,offset=0.,width=25.,bias=-.25),True),
+        (dict(a=-4.,b=-1.,mode=2,custom=2.5,alignment=4,offset=0.,width=-20.,bias=.3),True),
+        (dict(a=-1.,b=2.,mode=1,alignment=2,width=25.,bias=.2),False),
+        (dict(width=-100.,bias=0.),False),(dict(width=500.,bias=0.),False),
+        (dict(bias=1.,width=0.),False),(dict(bias=-1.,width=0.),False),
+        (dict(angle=0.,width=0.,bias=.3),True)]
+    fail=[];maxerr=0.;defined=0;blocked=0
+    for num,(patch,expected) in enumerate(trials):
+        v=dict(base,**patch);a,b=v["a"],v["b"]
+        obj=mesh("Manual fixture "+str(num),[(x,0.,0.) for x in sorted(set([0.,a-1.,b+1.]+[a+(b-a)*j/32 for j in range(33)]))])
+        state=evaluate(obj,h,"state",**v)["verts"];K=evaluate(obj,h,"knots",**v);M=evaluate(obj,h,"stations",**v)
+        row=dict(trial=num,patch=patch,expected_defined=expected,state=state)
+        try:
+            assert (state[0][0]==1.)==expected,state
+            if not expected:
+                assert not K["verts"] and not M["verts"],(K,M);blocked+=1
+            else:
+                G=evaluate(obj,h,"guide",**v);q,r,anchor=state[1];f0,f1,_=state[2]
+                S=G["attrs"]["Z_Bend_S"];tags=G["attrs"]["Z_Bend_Tags"]
+                A=next(s for s,t in zip(S,tags) if t&2);B=next(s for s,t in zip(S,tags) if t&4)
+                X,Y,forward,inverse=fixed_mapping_oracle(a,b,q,r,f0,f1,A,B,v["width"],v["bias"])
+                xx=K["attrs"]["Z_Bend_X"];yy=K["attrs"]["Z_Bend_S"]
+                assert len(xx)==len(X) and len(yy)==len(Y),(xx,yy,X,Y)
+                assert all(x<y for x,y in zip(xx,xx[1:])) and all(x<y for x,y in zip(yy,yy[1:]))
+                err=max(abs(x-y) for x,y in zip(xx+yy,X+Y))
+                assert err<3e-6,(xx,yy,X,Y)
+                assert M["attrs"]["Z_Bend_S"]==S and M["attrs"]["Z_Bend_Tags"]==tags
+                assert max(abs(x-inverse(s)) for x,s in zip(M["attrs"]["Z_Bend_X"],S))<3e-6
+                for x,y,back in evaluate(obj,h,"sample",**v)["verts"]:
+                    assert abs(y-forward(x))<4e-6 and abs(back-x)<4e-6,(x,y,back,forward(x))
+                    if x==0. and v["mode"]!=0:assert y==anchor,(y,anchor)
+                    err=max(err,abs(y-forward(x)),abs(back-x))
+                maxerr=max(maxerr,err);defined+=1;row.update(knots=len(xx),max_error=err)
+            row["status"]="PASS"
+        except (AssertionError,KeyError,IndexError,ValueError,StopIteration) as e:
+            row.update(status="FAIL",reason=str(e),knots=K);fail.append(row)
+        print("ZB_MANUAL_FIXED_TRIAL "+json.dumps(row,allow_nan=False),flush=True)
+    assert not fail,[(f["trial"],f["reason"]) for f in fail]
+    return dict(native_cases=len(trials),defined=defined,expected_scope_or_allocation_blocks=blocked,max_error=maxerr)
+
+
+
 for case,fn in [("G01_public_build",public_build),("G02_selective",selective),("G03_axis_mirror",prepare),
-                ("G04_five_point_seed",five_point_seed),("G01_size_modes",size_modes),("G04_G05_guide_pair",guides),("G04_scope_guard",guide_scope),("G08_single_plane_cut",single_plane_cut),("G04_profile_field",profile_field),("G04_chord_field",chord_field),("G04_PCR",pcr_fixture),("G04_general_guide",general_guides),("G04_G05_unified_guide",unified_guides),("G06_automatic_mapping",automatic_mapping),("G06_straight_margins",straight_margins),("G08_axis_repeat",repeated_axis_cuts),("G08_axis_frame_experiment",axis_frame_experiment),("G09_deformed_meshes",deformed_meshes),("G07_cut_plan_contract",cut_plan_contract),("G07_G08_G09_pipeline",cut_plan_pipeline),("G08_G12_island_pipeline",island_pipeline)]:
+                ("G04_five_point_seed",five_point_seed),("G01_size_modes",size_modes),("G04_G05_guide_pair",guides),("G04_scope_guard",guide_scope),("G08_single_plane_cut",single_plane_cut),("G04_profile_field",profile_field),("G04_chord_field",chord_field),("G04_PCR",pcr_fixture),("G04_general_guide",general_guides),("G04_G05_unified_guide",unified_guides),("G06_automatic_mapping",automatic_mapping),("G06_straight_margins",straight_margins),("G08_axis_repeat",repeated_axis_cuts),("G08_axis_frame_experiment",axis_frame_experiment),("G09_deformed_meshes",deformed_meshes),("G07_cut_plan_contract",cut_plan_contract),("G07_G08_G09_pipeline",cut_plan_pipeline),("G08_G12_island_pipeline",island_pipeline),("G06_manual_fixed",manual_fixed)]:
     run(case,fn)
-report=dict(schema=1,suite="ZB_GENERATOR_CHECKPOINT_10",version=list(bpy.app.version),
+report=dict(schema=1,suite="ZB_GENERATOR_CHECKPOINT_11",version=list(bpy.app.version),
             build_hash=bpy.app.build_hash.decode() if isinstance(bpy.app.build_hash,bytes) else bpy.app.build_hash,
             source_sha256=sha256((ROOT/"z_bend.py").read_bytes()).hexdigest(),
             fixtures_sha256=sha256(Path(__file__).read_bytes()).hexdigest(),
