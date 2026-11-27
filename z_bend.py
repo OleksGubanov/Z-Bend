@@ -3687,8 +3687,15 @@ def build_strip_graph_witness(bpy):
     # after native topology construction, not from attribute interpolation.
     pos=g.output(g.node("Private graph position","GeometryNodeInputPosition"),"Position")
     x,y,_=g.xyz("Private exact address coordinates",pos)
-    addr=g.math("Reconstruct private integer address","ADD",x,g.math("High address digits","MULTIPLY",y,4096.))
+    # Native merge can average even identical float coordinates and
+    # introduce roundoff. Decode each private integer digit separately and
+    # restore exact graph positions from the encoded address; this is never
+    # a correction to authored mesh coordinates or an EPS change.
+    xd=g.math("Round private low address digit","ROUND",x)
+    yd=g.math("Round private high address digit","ROUND",y)
+    addr=g.math("Reconstruct private integer address","ADD",xd,g.math("High address digits","MULTIPLY",yd,4096.))
     graph=store_point(g,"Canonical exact graph identifier",graph,ALT_GRAPH_LABEL,"INT",addr)
+    graph=g.set_position("Restore exact private graph coordinates",graph,encode("Canonical graph address",read_point(g,"Exact private representative for placement",ALT_GRAPH_LABEL,"INT")))
     code=read_point(g,"Geometrically oriented local base code",ALT_CODE0,"INT")
     common=read_point(g,"Actual common mirror diagonal mask",TRI_COMMON_MASK,"INT")
     C0=g.compare("Local diagonal zero allowed","EQUAL",g.math("First mask bit","MODULO",common,2.),1.)
@@ -3730,6 +3737,112 @@ def build_strip_root_witness(bpy):
     old=read_point(g,"Retain root flags of other components",ALT_ROOT,"BOOLEAN")
     graph=store_point(g,"Mark all tied or unique nearest roots",prev,ALT_ROOT,"BOOLEAN",g.switch("Only current component","BOOLEAN",sel,old,root))
     g.wire(ro,Geometry=graph);g.put(g.ins(o,"mesh"),g.output(ro,"Geometry"))
+    return g
+
+
+ALT_TRANSFER_STATUS = "Z_Bend_AltTransferStatus"
+
+
+def build_alt_transfer_witness(bpy):
+    """Transfer certified graph phases to actual mirrored quad diagonals.
+
+    Input mesh contains scoped ordinary Symmetric records plus strip
+    records; input graph contains solved phases. R27 conflict may use
+    ordinary Symmetric only if that exact face pair was already certified.
+    Uncertified graph/geometry is not a mathematical conflict. Preserve
+    diagnostics on original topology; caller chooses certified native
+    emitter, not a Python topology operation.
+    """
+    g,i,o=stage(bpy,"D11 Alternate reflected face plan witness",
+        (("geo","Actual mesh with ordinary and strip records","GEO"),("graph","Solved actual quotient graph","GEO"),
+         ("valid_in","Trusted upstream scope","BOOL")),
+        (("mesh","Original topology with Alternate plan","GEO"),("valid","Complete diagnostic face plan","BOOL")))
+    src=i["geo"];graph=i["graph"];ix=g.output(g.node("Actual FACE address","GeometryNodeInputIndex"),"Index")
+    count=g.output(g.node("Actual FACE corner count","GeometryNodeInputMeshFaceNeighbors"),"Vertex Count")
+    mate=read_point(g,"Actual reciprocal face address",TRI_MATCH_FACE,"INT")
+    pair=read_point(g,"Actual reciprocal cycle flag",TRI_MATCH_RECIPROCAL,"INT")
+    shift=read_point(g,"Actual reciprocal reversal shift",TRI_MATCH_SHIFT,"INT")
+    eligible=read_point(g,"Canonical regular eligible FACE",ALT_ELIGIBLE,"INT")
+    label=read_point(g,"Canonical strip representative address",ALT_STRIP_ID,"INT")
+    base=read_point(g,"Canonical local phase zero diagonal",ALT_CODE0,"INT")
+    common=read_point(g,"Actual common valid mask",TRI_COMMON_MASK,"INT")
+    ordinary=read_point(g,"Already witnessed ordinary diagonal",TRI_PLAN,"INT")
+    status=read_point(g,"Already witnessed ordinary class",TRI_CHOICE_STATUS,"INT")
+    def sample(key,geo,domain,kind,value,address):
+        n=g.node(key,"GeometryNodeSampleIndex",domain=domain,data_type=kind,clamp=False)
+        g.wire(n,Geometry=geo,Value=value,Index=address);return g.output(n,"Value")
+    def other(key,value):return sample(key,src,"FACE","INT",value,mate)
+    mate_eligible=other("Counterpart canonical eligibility",eligible)
+    self_pair=g.compare("Actual self pair","EQUAL",ix,mate,"INT")
+    quad=g.compare("Actual quad","EQUAL",count,4,"INT")
+    triangle=g.compare("Preserve existing triangle","EQUAL",count,3,"INT")
+    strip_pair=and_all(g,"Exactly one eligible canonical face",quad,pair,
+        g.boolean("Not central self pair","NOT",self_pair),g.boolean("Canonical only one side","XOR",eligible,mate_eligible))
+    canonical=g.switch("Canonical strip exact identifier","INT",eligible,other("Mate exact strip identifier",label),label)
+    code0=g.switch("Canonical side phase zero code","INT",eligible,other("Mate base diagonal code",base),base)
+    X=g.math("Query low address digits","MODULO",canonical,4096.)
+    Y=g.math("Query high address digits","FLOOR",g.math("Query address quotient","DIVIDE",canonical,4096.))
+    nearest=g.node("Find private graph address","GeometryNodeSampleNearest",domain="POINT")
+    g.wire(nearest,Geometry=graph,Sample_Position=g.combine("Exact private graph query",X,Y,0.))
+    address=g.output(nearest,"Index")
+    fields={};exists=[]
+    for name in (ALT_GRAPH_LABEL,ALT_PHASE,ALT_CONFLICT):
+        n=g.node("Read solved graph "+name,"GeometryNodeInputNamedAttribute",data_type="INT");g.wire(n,Name=name)
+        fields[name]=sample("Sample solved graph "+name,graph,"POINT","INT",g.output(n,"Attribute"),address)
+        exists.append(sample("Verify solved graph field "+name,graph,"POINT","BOOLEAN",g.output(n,"Exists"),address))
+    size=g.node("Private graph point count","GeometryNodeAttributeDomainSize",component="MESH");g.wire(size,Geometry=graph)
+    exact=and_all(g,"Exact graph address and complete solution",g.compare("Nonempty graph","GREATER_THAN",g.output(size,"Point Count"),0,"INT"),
+        g.compare("Nonnegative canonical address","GREATER_EQUAL",canonical,0,"INT"),
+        g.compare("Graph address equals exact representative","EQUAL",fields[ALT_GRAPH_LABEL],canonical,"INT"),*exists)
+    phase=fields[ALT_PHASE];why=fields[ALT_CONFLICT]
+    z0=g.compare("Base strip phase","EQUAL",phase,0,"INT")
+    z1=g.compare("Flipped strip phase","EQUAL",phase,1,"INT")
+    valid_phase=and_all(g,"Certified two-color phase",strip_pair,exact,
+        g.compare("No component conflict","EQUAL",why,0,"INT"),g.boolean("Binary phase","OR",z0,z1))
+    c=g.switch("Apply phase on canonical face","INT",z0,g.math("Canonical alternate diagonal","SUBTRACT",3.,code0),code0)
+    odd=g.compare("Actual reflection reverses diagonal parity","EQUAL",g.math("Cyclic reversal parity","MODULO",shift,2.),1.)
+    reflect=and_all(g,"Reflect canonical diagonal to mate",g.boolean("Noncanonical face","NOT",eligible),odd)
+    alt=g.switch("Actual local reflected code","INT",reflect,c,g.math("Reflected other diagonal","SUBTRACT",3.,c))
+    conflict=and_all(g,"Only proven R27 graph conflict",strip_pair,exact,g.compare("Graph mathematical conflict","EQUAL",phase,-1,"INT"),
+        g.boolean("Odd cycle or phase mask conflict","OR",g.compare("Odd graph conflict","EQUAL",why,1,"INT"),g.compare("Incompatible masks","EQUAL",why,2,"INT")))
+    ordinary_pair=g.boolean("Ordinary pair class certified","OR",g.compare("Forced mirror","EQUAL",status,1,"INT"),
+        g.compare("Compatible actual Beauty","EQUAL",status,2,"INT"))
+    fallback=and_all(g,"R27 conflict has certified ordinary pair solution",conflict,ordinary_pair)
+    def permitted(key,code):
+        bit0=and_all(g,key+" first bit",g.compare(key+" first code","EQUAL",code,1,"INT"),
+            g.compare(key+" first allowed bit","EQUAL",g.math(key+" first mask bit","MODULO",common,2.),1.))
+        bit1=and_all(g,key+" second bit",g.compare(key+" second code","EQUAL",code,2,"INT"),
+            g.compare(key+" second allowed bit","GREATER_EQUAL",common,2,"INT"))
+        return g.boolean(key+" choice allowed","OR",bit0,bit1)
+    do_alt=and_all(g,"Actual mirrored Alternate choice allowed",valid_phase,permitted("Alternate",alt))
+    fallback=and_all(g,"Actual mirrored ordinary choice allowed",fallback,permitted("Fallback",ordinary))
+    # Outside regular scope, only explicit existing non-strip exceptions
+    # remain: triangle, proved unmatched/no-common, central certified plan.
+    exempt=and_all(g,"Already authorized ordinary non-strip exception",
+        g.boolean("No regular strip pair","NOT",strip_pair),
+        g.boolean("Existing triangle or known exception","OR",triangle,g.boolean("Beauty or central pair","OR",
+            g.boolean("Proved unmatched or no-common","OR",g.compare("Unmatched class","EQUAL",status,3,"INT"),g.compare("No common class","EQUAL",status,4,"INT")),
+            and_all(g,"Certified actual central invariant pair",self_pair,pair,ordinary_pair))))
+    code=g.switch("Authorized non-strip plan","INT",exempt,-1,ordinary)
+    code=g.switch("R27 ordinary fallback plan","INT",fallback,code,ordinary)
+    code=g.switch("Certified Alternate plan","INT",do_alt,code,alt)
+    result_status=g.switch("Non-strip exception label","INT",exempt,-2,3)
+    result_status=g.switch("R27 conflict reason","INT",fallback,result_status,why)
+    result_status=g.switch("Actual Alternate successful", "INT",do_alt,result_status,0)
+    out=store_face(g,"Store actual Alternate emitter plan",src,TRI_PLAN,code)
+    out=store_face(g,"Store actual Alternate diagnostic status",out,ALT_TRANSFER_STATUS,result_status)
+    # Independent reciprocal check of the actual written choices for strip
+    # pairs. A single unresolved face blocks the active diagnostic output.
+    written=read_point(g,"Read written face plan",TRI_PLAN,"INT")
+    remote=sample("Read written actual mate plan",out,"FACE","INT",written,mate)
+    target=g.switch("Expected mate diagonal","INT",odd,written,g.math("Expected swapped diagonal","SUBTRACT",3.,written))
+    mirrored=g.compare("Written actual mate equals reflected choice","EQUAL",remote,target,"INT")
+    good=and_all(g,"Complete valid per-face plan",g.compare("Nonnegative actual written plan","GREATER_EQUAL",written,0,"INT"),
+        g.boolean("No strip pair or exact mirrored plan","OR",g.boolean("Non-strip scope","NOT",strip_pair),mirrored))
+    stat=g.node("Check every actual FACE plan","GeometryNodeAttributeStatistic",domain="FACE",data_type="FLOAT")
+    g.wire(stat,Geometry=out,Attribute=g.switch("Invalid written face plan","FLOAT",good,1.,0.))
+    valid=and_all(g,"Trusted complete Alternate witness",i["valid_in"],g.compare("Every face plan certified","EQUAL",g.output(stat,"Max"),0.))
+    g.put(g.ins(o,"mesh"),out);g.put(g.ins(o,"valid"),valid)
     return g
 
 

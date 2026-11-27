@@ -49,7 +49,7 @@ def evaluate(obj,child,output,**values):
                         edges=[tuple(e.vertices) for e in out.edges],
                         area=sum(f.area for f in out.polygons),
                         attrs={name:[tuple(a.vector) if out.attributes[name].data_type=="FLOAT_VECTOR" else a.value for a in out.attributes[name].data]
-                               for name in ("Z_Bend_Station","Z_Bend_Role","Z_Bend_S","Z_Bend_Tags","Z_Bend_X","Z_Bend_MapRole","Z_Bend_SupportRole","Z_Bend_SupportP","Z_Bend_SupportN",z.TRI_MATCH_COUNT,z.TRI_MATCH_FACE,z.TRI_MATCH_SHIFT,z.TRI_MATCH_RECIPROCAL,z.TRI_DIAG_SCOPE,z.TRI_DIAG_MASK,z.TRI_COMMON_MASK,z.TRI_SELF_MASK,z.TRI_BEAUTY_PARENT,z.TRI_BEAUTY_CORNER,z.TRI_BEAUTY_CODE,z.TRI_REFLECTION_ERROR,z.TRI_REFLECTION_ORIGIN,z.TRI_REFLECTION_NORMAL,z.TRI_PLAN,z.TRI_CHOICE_STATUS,z.ALT_PHASE,z.ALT_CONFLICT,z.ALT_ELIGIBLE,z.ALT_LO,z.ALT_HI,z.ALT_CODE0,z.ALT_ADJ_TYPE,z.ALT_ADJ_A,z.ALT_ADJ_B,z.ALT_ADJ_COUNT,z.ALT_STRIP_ID,z.ALT_GRAPH_LABEL,z.ALT_GRAPH_LO,z.ALT_GRAPH_HI,z.ALT_ALLOWED,z.ALT_ROOT)
+                               for name in ("Z_Bend_Station","Z_Bend_Role","Z_Bend_S","Z_Bend_Tags","Z_Bend_X","Z_Bend_MapRole","Z_Bend_SupportRole","Z_Bend_SupportP","Z_Bend_SupportN",z.TRI_MATCH_COUNT,z.TRI_MATCH_FACE,z.TRI_MATCH_SHIFT,z.TRI_MATCH_RECIPROCAL,z.TRI_DIAG_SCOPE,z.TRI_DIAG_MASK,z.TRI_COMMON_MASK,z.TRI_SELF_MASK,z.TRI_BEAUTY_PARENT,z.TRI_BEAUTY_CORNER,z.TRI_BEAUTY_CODE,z.TRI_REFLECTION_ERROR,z.TRI_REFLECTION_ORIGIN,z.TRI_REFLECTION_NORMAL,z.TRI_PLAN,z.TRI_CHOICE_STATUS,z.ALT_PHASE,z.ALT_CONFLICT,z.ALT_ELIGIBLE,z.ALT_LO,z.ALT_HI,z.ALT_CODE0,z.ALT_ADJ_TYPE,z.ALT_ADJ_A,z.ALT_ADJ_B,z.ALT_ADJ_COUNT,z.ALT_STRIP_ID,z.ALT_GRAPH_LABEL,z.ALT_GRAPH_LO,z.ALT_GRAPH_HI,z.ALT_ALLOWED,z.ALT_ROOT,z.ALT_TRANSFER_STATUS)
                                if name in out.attributes})
         finally:ev.to_mesh_clear()
     finally:obj.modifiers.remove(mod)
@@ -3604,7 +3604,7 @@ def assert_actual_strip_graph(out,expected,transverse,intervals,phase_masks):
     actual_E={tuple(sorted((actual[a],actual[b]))) for a,b in out["edges"]}
     assert actual_E==E,(actual_E,E)
     assert len(out["verts"])==len(ids)
-    assert all(out["verts"][j]==(float(i%4096),float(i//4096),0.) for j,i in enumerate(actual))
+    assert all(out["verts"][j]==(float(i%4096),float(i//4096),0.) for j,i in enumerate(actual)),(actual,out["verts"])
     if not ids:return dict(graph_vertices=0,graph_edges=0,components=0,reasons={})
     assert dict(zip(actual,A[z.ALT_ALLOWED]))==masks
     assert dict(zip(actual,A[z.ALT_GRAPH_LO]))==lo
@@ -3811,10 +3811,159 @@ def regular_strip_witness(components=False,graph=False):
     return dict(native_cases=3,actual_edge_types=dict(sum_types),full_strip_grouping=False)
 
 
+def actual_alternate_emission():
+    """Actual regular symmetric quads, certified graph, R27 and native triangles."""
+    pair=z.build_quad_cycle_witness(bpy);feas=z.build_quad_diagonal_witness(bpy);beauty=z.build_quad_beauty_witness(bpy)
+    ordinary=z.build_quad_symmetry_plan(bpy,pair,feas,beauty);strip=z.build_regular_strip_witness(bpy)
+    membership=z.build_strip_components_witness(bpy);graph=z.build_strip_graph_witness(bpy);roots=z.build_strip_root_witness(bpy)
+    solve=z.build_alternate_parity_witness(bpy);transfer=z.build_alt_transfer_witness(bpy);emit=z.build_triangulation(bpy)
+    for c in (pair,feas,beauty,ordinary,strip,membership,graph,roots,solve,transfer,emit):c.finish()
+    fail=[];outcomes=Counter();emissions=0
+    def R(p):return (-p[0],p[1],p[2])
+    def e(p,q):return tuple(sorted((tuple(p),tuple(q))))
+    def collect(verts,faces,parents):
+        D={}
+        for f,p in zip(faces,parents):
+            pts=[verts[k] for k in f]
+            D.setdefault(p,Counter()).update(e(a,b) for a,b in zip(pts,pts[1:]+pts[:1]))
+        return {p:{d for d,n in c.items() if n==2} for p,c in D.items()}
+    for trial in range(6):
+        rng=random.Random(27200+trial);V=[];S=[];F=[];lookup={};expected=[];mate=[];diags=[]
+        def append(pts,final,order,why,diag,other):
+            ids=[]
+            for j in order:
+                key=pts[j]
+                if key not in lookup:lookup[key]=len(V);V.append(final[j]);S.append(key)
+                else:assert V[lookup[key]]==final[j]
+                ids.append(lookup[key])
+            F.append(tuple(ids));expected.append(why);diags.append(diag);mate.append(other)
+        def paired(pts,why,phase=0,final=None,compatible=True,forced_diagonal=None):
+            final=pts if final is None else final
+            order=list(range(4));rot=rng.randrange(4);order=order[rot:]+order[:rot]
+            opposite=[0,3,2,1];r2=(-rot)%4 if compatible else rng.randrange(4);opposite=opposite[r2:]+opposite[:r2]
+            # All source rect points use CCW cycles with phase0 lower
+            # station / transverse lesser corner 0 opposite corner 2.
+            a,b=forced_diagonal if forced_diagonal is not None else ((0,2) if phase==0 else (1,3))
+            diag=e(final[a],final[b]) if why in (0,2) else None
+            n=len(F);append(pts,final,order,why,diag,n+1)
+            append(list(map(R,pts)),list(map(R,final)),opposite,why,e(*map(R,diag)) if diag else None,n)
+        def rect(x0,x1,y0,y1,why,phase=0,**kw):
+            paired([(x0,y0,0.),(x1,y0,0.),(x1,y1,0.),(x0,y1,0.)],why,phase,**kw)
+        if trial==0:
+            # Real regular three-strip chain. Deliberately independent mirror
+            # cyclic starts: ordinary Beauty compatibility is not required.
+            for j in range(3):
+                for y in range(2):rect(1.+j,2.+j,float(y),float(y+1),0,j%2,compatible=False)
+            rect(1.,2.,10.,11.,0,0,compatible=False)
+        elif trial==1:
+            # Actual odd cycle plus separate feasible Alternate strip.
+            for x0,x1 in ((1.,2.),(5.,6.)):
+                for y in range(3):rect(x0,x1,float(y),float(y+1),1)
+            rect(2.,3.,2.,3.,1);rect(3.,5.,2.,3.,1);rect(2.,5.,0.,1.,1)
+            rect(1.,2.,10.,11.,0,0,compatible=False)
+        elif trial==2:
+            # Actual concave faces force opposite phases in one strip;
+            # no fabricated graph mask. First valid diagonal 1-3, second 0-2.
+            rect(1.,2.,0.,1.,2,final=[(1.,0.,0.),(1.25,.75,0.),(2.,1.,0.),(1.,1.,0.)],forced_diagonal=(1,3))
+            rect(1.,2.,1.,2.,2,final=[(1.,1.,0.),(2.,1.,0.),(1.25,1.25,0.),(1.,2.,0.)],forced_diagonal=(0,2))
+            rect(1.,2.,10.,11.,0,0)
+        elif trial==3:
+            # Tied nearest station roots: uncertainty, NOT R27 conflict.
+            for y in range(3):rect(2.,3.,float(y),float(y+1),-2)
+            rect(1.,2.,0.,1.,-2);rect(1.,2.,2.,3.,-2)
+        elif trial==4:
+            # Valid mirrored slanted pair outside regular station witness.
+            paired([(1.,0.,0.),(3.,0.,0.),(2.,1.,0.),(1.,1.,0.)],-2)
+        else:
+            # Missing graph must not cause ordinary or native fallback.
+            rect(1.,2.,0.,1.,-2)
+        order=list(range(len(V)));rng.shuffle(order);remap={k:j for j,k in enumerate(order)}
+        fo=list(range(len(F)));rng.shuffle(fo);fr={k:j for j,k in enumerate(fo)}
+        expected=[expected[k] for k in fo];diags=[diags[k] for k in fo];mate=[fr[mate[k]] for k in fo]
+        obj=mesh("Actual Alternate output "+str(trial),[V[k] for k in order],[tuple(remap[k] for k in F[j]) for j in fo]);m=obj.data
+        ids=m.attributes.new("ZB_TestParent","INT","FACE");uv=m.uv_layers.new(name="Island UV");ref=m.attributes.new(z.TRI_SOURCE,"FLOAT_VECTOR","CORNER")
+        for f in m.polygons:
+            k=f.index;ids.data[k].value=k+1
+            mat=bpy.data.materials.new("Actual Alternate "+str(trial)+" face "+str(k));m.materials.append(mat);f.material_index=k
+            for j in f.loop_indices:
+                v=m.loops[j].vertex_index;x,y,zz=m.vertices[v].co
+                uv.data[j].uv=(x+k*.25,y-k*.125);ref.data[j].vector=S[order[v]]
+        h,i,o=z.stage(bpy,"Actual Alternate complete diagnostic pipeline",(("geo","Geometry","GEO"),),(("plan","Plan","GEO"),("mesh","Output","GEO")))
+        P=h.call("Ordinary scoped symmetry records",ordinary,geo=i["geo"],valid_in=True,source_sum=0.,origin=(0.,0.,0.),normal=(1.,0.,0.),match_tol=0.,plane_tol=0.)
+        T=h.call("Actual eligible and edge records",strip,geo=P["mesh"],source_sum=0.)
+        C=h.call("Actual strip membership",membership,geo=T["mesh"])
+        G=h.call("Actual quotient graph",graph,geo=C["mesh"])
+        Q=h.call("Actual geometric roots",roots,geo=G["graph"])
+        A=h.call("Actual component phases",solve,geo=Q["mesh"],valid_in=G["valid"])
+        graph_input=z.empty_when(h,"Explicit missing graph fixture",trial!=5,A["mesh"])
+        B=h.call("Actual reflected Alternate plan",transfer,geo=C["mesh"],graph=graph_input,valid_in=True)
+        O=h.call("Actual native triangulation",emit,geo=B["mesh"],valid_in=True,enabled=True,method=2,plan_valid=B["valid"])
+        h.put(h.ins(o,"plan"),B["mesh"]);h.put(h.ins(o,"mesh"),O["mesh"]);h.finish()
+        marked=evaluate(obj,h,"plan");out=evaluated_layers(obj,h,"mesh")
+        M=marked["attrs"];want=trial<3
+        row=dict(trial=trial,expected_status=expected,actual_status=M.get(z.ALT_TRANSFER_STATUS,[]),expected_mesh=want,faces=len(out["faces"]))
+        try:
+            assert marked["verts"]==[tuple(v.co) for v in m.vertices] and marked["faces"]==[tuple(f.vertices) for f in m.polygons]
+            assert row["actual_status"]==expected,row
+            if not want:assert not out["verts"] and not out["faces"],out
+            else:
+                if trial==1:
+                    # Independent actual native Beauty oracle for the R27
+                    # component; don't infer the native tie from an index.
+                    native=evaluate(obj,beauty,"native")
+                    D=collect(native["verts"],native["faces"],native["attrs"][z.TRI_BEAUTY_PARENT])
+                    for k,r in enumerate(expected):
+                        if r==1:
+                            assert len(D[k])==1 and {e(*map(R,d)) for d in D[k]}==D[mate[k]],(k,D[k],D[mate[k]])
+                            diags[k]=next(iter(D[k]))
+                assert Counter(out["verts"])==Counter(tuple(v.co) for v in m.vertices)
+                assert len(out["faces"])==2*len(F) and all(len(f)==3 for f in out["faces"])
+                actual=collect(out["verts"],out["faces"],[p-1 for p in out["parent"]])
+                assert actual=={k:{d} for k,d in enumerate(diags)},(actual,diags)
+                for k,d in actual.items():assert {e(*map(R,edge)) for edge in d}==actual[mate[k]]
+                for face,p,us,mat,refs in zip(out["faces"],out["parent"],out["uv"],out["materials"],out["source_ref"]):
+                    assert m.materials[p-1].name==mat
+                    for k,u,r in zip(face,us,refs):
+                        x,y,zz=out["verts"][k];assert math.dist(u,(x+(p-1)*.25,y-(p-1)*.125))<1e-6
+                        source_vertex=next(v for v in m.polygons[p-1].vertices if tuple(m.vertices[v].co)==out["verts"][k])
+                        assert tuple(r)==S[order[source_vertex]]
+                emissions+=1
+            outcomes.update(expected);row["status"]="PASS"
+        except (AssertionError,KeyError,IndexError,ValueError,TypeError) as exc:
+            row.update(status="FAIL",reason=str(exc)[:3000],trace=traceback.format_exc(limit=5));fail.append(row)
+        print("ZB_ALTERNATE_EMIT_TRIAL "+json.dumps(row,allow_nan=False),flush=True)
+    assert not fail,[(r["trial"],r["reason"]) for r in fail]
+    assert emissions==3 and all(outcomes[k]>0 for k in (-2,0,1,2)),outcomes
+    return dict(native_cases=6,actual_emissions=emissions,face_status=dict(outcomes),general_scope=False)
+
+
+def native_ngon_api_inventory():
+    """Read the installed 5.3 node surface, not a claim of arbitrary emission."""
+    names=[n for n in dir(bpy.types) if n.startswith("GeometryNode") and any(t in n.lower() for t in ("mesh","triangulat","face","corner","edge","vertex","connect","split"))]
+    tree=bpy.data.node_groups.new("Actual native mesh topology inventory","GeometryNodeTree")
+    rows={}
+    try:
+        for n in names:
+            try:node=tree.nodes.new(n)
+            except (RuntimeError,TypeError):continue
+            if n=="GeometryNodeMeshBoolean":node.solver="FLOAT"
+            rows[n]=dict(label=node.bl_label,
+                inputs=[(x.name,x.bl_idname,bool(x.enabled)) for x in node.inputs],
+                outputs=[(x.name,x.bl_idname,bool(x.enabled)) for x in node.outputs])
+            tree.nodes.remove(node)
+    finally:bpy.data.node_groups.remove(tree)
+    assert "GeometryNodeTriangulate" in rows and "GeometryNodeMeshBoolean" in rows and "GeometryNodeCornersOfFace" in rows
+    tri=rows["GeometryNodeTriangulate"]
+    assert any(x[0]=="N-gon Method" and x[2] for x in tri["inputs"]),tri
+    print("ZB_NGON_API_INVENTORY "+json.dumps(rows,allow_nan=False),flush=True)
+    return dict(actual_node_types=len(rows),arbitrary_diagonal_emission_proven=False,
+        float_intersecting_edges_enabled=any(x[0]=="Intersecting Edges" and x[2] for x in rows["GeometryNodeMeshBoolean"]["outputs"]))
+
+
 for case,fn in [("G01_public_build",public_build),("G02_selective",selective),("G03_axis_mirror",prepare),
-                ("G04_five_point_seed",five_point_seed),("G01_size_modes",size_modes),("G04_G05_guide_pair",guides),("G04_scope_guard",guide_scope),("G08_single_plane_cut",single_plane_cut),("G04_profile_field",profile_field),("G04_chord_field",chord_field),("G04_PCR",pcr_fixture),("G04_general_guide",general_guides),("G04_G05_unified_guide",unified_guides),("G06_automatic_mapping",automatic_mapping),("G06_straight_margins",straight_margins),("G08_axis_repeat",repeated_axis_cuts),("G08_axis_frame_experiment",axis_frame_experiment),("G09_deformed_meshes",deformed_meshes),("G07_cut_plan_contract",cut_plan_contract),("G07_G08_G09_pipeline",cut_plan_pipeline),("G08_G12_island_pipeline",island_pipeline),("G06_manual_fixed",manual_fixed),("G06_G09_manual_pipeline",manual_cut_pipeline),("G06_snap_straights",snapped_margins),("G06_fit_snap_manual",fit_snap_manual),("G06_G09_fit_snap_pipeline",fit_snap_cut_pipeline),("G06_G09_exterior_snap",exterior_snap_manual),("G06_G09_fixed_snap_extended",fixed_snap_extended),("G06_G09_exact_request_witness",exact_request_witness),("G07_follow_cut_union",follow_union_contract),("G07_G09_follow_profile",follow_profile_pipeline),("G08_planar_triangle",planar_triangle_cut),("G10_planar_support",planar_support_pipeline),("G11_native_emitter",native_triangle_emitter),("G11_source_lineage",triangle_source_lineage),("G11_quad_cycle_witness",quad_cycle_witness),("G11_quad_diagonal_witness",quad_diagonal_witness),("G11_forced_quad_symmetry",forced_quad_symmetry),("G11_native_beauty_witness",native_beauty_witness),("G11_actual_mapped_reflection",actual_mapped_reflection),("G11_native_quad_plan",native_quad_symmetry_plan),("G11_alternate_parity",alternate_parity_witness),("G11_regular_strip",regular_strip_witness),("G11_strip_components",lambda:regular_strip_witness(True)),("G11_strip_graph",lambda:regular_strip_witness(True,True))]:
+                ("G04_five_point_seed",five_point_seed),("G01_size_modes",size_modes),("G04_G05_guide_pair",guides),("G04_scope_guard",guide_scope),("G08_single_plane_cut",single_plane_cut),("G04_profile_field",profile_field),("G04_chord_field",chord_field),("G04_PCR",pcr_fixture),("G04_general_guide",general_guides),("G04_G05_unified_guide",unified_guides),("G06_automatic_mapping",automatic_mapping),("G06_straight_margins",straight_margins),("G08_axis_repeat",repeated_axis_cuts),("G08_axis_frame_experiment",axis_frame_experiment),("G09_deformed_meshes",deformed_meshes),("G07_cut_plan_contract",cut_plan_contract),("G07_G08_G09_pipeline",cut_plan_pipeline),("G08_G12_island_pipeline",island_pipeline),("G06_manual_fixed",manual_fixed),("G06_G09_manual_pipeline",manual_cut_pipeline),("G06_snap_straights",snapped_margins),("G06_fit_snap_manual",fit_snap_manual),("G06_G09_fit_snap_pipeline",fit_snap_cut_pipeline),("G06_G09_exterior_snap",exterior_snap_manual),("G06_G09_fixed_snap_extended",fixed_snap_extended),("G06_G09_exact_request_witness",exact_request_witness),("G07_follow_cut_union",follow_union_contract),("G07_G09_follow_profile",follow_profile_pipeline),("G08_planar_triangle",planar_triangle_cut),("G10_planar_support",planar_support_pipeline),("G11_native_emitter",native_triangle_emitter),("G11_source_lineage",triangle_source_lineage),("G11_quad_cycle_witness",quad_cycle_witness),("G11_quad_diagonal_witness",quad_diagonal_witness),("G11_forced_quad_symmetry",forced_quad_symmetry),("G11_native_beauty_witness",native_beauty_witness),("G11_actual_mapped_reflection",actual_mapped_reflection),("G11_native_quad_plan",native_quad_symmetry_plan),("G11_alternate_parity",alternate_parity_witness),("G11_regular_strip",regular_strip_witness),("G11_strip_components",lambda:regular_strip_witness(True)),("G11_strip_graph",lambda:regular_strip_witness(True,True)),("G11_alternate_emission",actual_alternate_emission),("G11_ngon_api_inventory",native_ngon_api_inventory)]:
     run(case,fn)
-report=dict(schema=1,suite="ZB_GENERATOR_CHECKPOINT_31",version=list(bpy.app.version),
+report=dict(schema=1,suite="ZB_GENERATOR_CHECKPOINT_32",version=list(bpy.app.version),
             build_hash=bpy.app.build_hash.decode() if isinstance(bpy.app.build_hash,bytes) else bpy.app.build_hash,
             source_sha256=sha256((ROOT/"z_bend.py").read_bytes()).hexdigest(),
             fixtures_sha256=sha256(Path(__file__).read_bytes()).hexdigest(),
