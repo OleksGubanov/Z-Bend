@@ -3117,6 +3117,74 @@ def build_general_cycle_witness(bpy):
     return g
 
 
+TRI_CONVEX_SCOPE = "Z_Bend_ConvexScope"
+
+
+def build_general_convex_witness(bpy):
+    """Strict convex planar polygon certification on actual final CORNERs.
+
+    For a nonzero actual oriented FACE normal, all nonincident vertices
+    must lie strictly on the positive side of each oriented boundary edge.
+    This simultaneously excludes concavity, repeated corners, collinearity,
+    and a self-crossing boundary. Plane-distance input remains diagnostic.
+    A negative witness is not a proof that triangulation is impossible.
+    """
+    g,i,o=stage(bpy,"D11 General strictly convex polygon witness",
+        (("geo","Actual post-support geometry","GEO"),("tol","Diagnostic plane tolerance","FLOAT")),
+        (("mesh","Actual convex-domain evidence","GEO"),))
+    src=i["geo"];ix=g.output(g.node("Actual domain index","GeometryNodeInputIndex"),"Index")
+    count=g.output(g.node("Actual polygon corner count","GeometryNodeInputMeshFaceNeighbors"),"Vertex Count")
+    pos=g.output(g.node("Actual final vertex positions","GeometryNodeInputPosition"),"Position")
+    normal=g.output(g.node("Actual polygon normal","GeometryNodeInputNormal"),"Normal")
+    fc=g.node("Actual FACE of CORNER","GeometryNodeFaceOfCorner");g.wire(fc,Corner_Index=ix)
+    face=g.output(fc,"Face Index")
+    def first(key,f):
+        n=g.node(key,"GeometryNodeCornersOfFace");g.wire(n,Face_Index=f,Weights=ix,Sort_Index=0);return g.output(n,"Corner Index")
+    def sample(key,domain,kind,value,address):
+        n=g.node(key,"GeometryNodeSampleIndex",domain=domain,data_type=kind,clamp=False);g.wire(n,Geometry=src,Value=value,Index=address)
+        return g.output(n,"Value")
+    size=g.node("Actual mesh address range","GeometryNodeAttributeDomainSize",component="MESH");g.wire(size,Geometry=src)
+    scope=and_all(g,"Initial actual planar convex scope",
+        g.compare("Finite private address range","LESS_EQUAL",g.output(size,"Face Corner Count"),8388608,"INT"),
+        g.compare("Actual polygon has at least three corners","GREATER_EQUAL",count,3,"INT"),
+        g.compare("Usable actual oriented normal","GREATER_THAN",vlength(g,"Face normal length",normal),0.),
+        g.compare("Nonnegative diagnostic plane bound","GREATER_EQUAL",i["tol"],0.))
+    initial=store_face(g,"Initialize strict polygon scope",src,TRI_CONVEX_SCOPE,scope)
+    stat=g.node("Largest actual boundary length","GeometryNodeAttributeStatistic",domain="FACE",data_type="FLOAT")
+    g.wire(stat,Geometry=src,Attribute=count)
+    ri,ro,prev=repeat_geo(g,"Every actual boundary vertex",g.output(stat,"Max"),initial)
+    j=g.output(ri,"Iteration");start=first("Actual first corner per FACE",face)
+    c=sample("Actual FACE boundary count","FACE","INT",count,face)
+    A=pos;next_corner=g.node("Next actual boundary corner","GeometryNodeOffsetCornerInFace")
+    g.wire(next_corner,Corner_Index=ix,Offset=1)
+    next_index=g.output(next_corner,"Corner Index")
+    B=sample("Actual oriented next corner","CORNER","FLOAT_VECTOR",pos,next_index)
+    at=g.math("Candidate actual CORNER address","ADD",start,j)
+    P=sample("Candidate actual boundary vertex","CORNER","FLOAT_VECTOR",pos,at)
+    N=sample("Actual oriented FACE normal on corner","FACE","FLOAT_VECTOR",normal,face)
+    base=sample("Actual first boundary position","CORNER","FLOAT_VECTOR",pos,start)
+    plane=g.math("Absolute distance to actual polygon plane","ABSOLUTE",vdot(g,"Signed planar distance",
+        g.vector_math("Vertex relative to actual face origin","SUBTRACT",P,base),N))
+    edge=g.vector_math("Current actual oriented edge","SUBTRACT",B,A)
+    offset=g.vector_math("Candidate relative to current edge","SUBTRACT",P,A)
+    side=vdot(g,"Strict actual oriented edge halfspace",g.vector_math("Actual edge and vertex cross","CROSS_PRODUCT",edge,offset),N)
+    incident=g.boolean("Candidate is either edge endpoint","OR",g.compare("Candidate is current endpoint","EQUAL",at,ix,"INT"),
+        g.compare("Candidate is next endpoint","EQUAL",at,next_index,"INT"))
+    good=and_all(g,"All actual boundary vertices in strict plane/halfspace",
+        g.compare("Within diagnostic plane tolerance","LESS_EQUAL",plane,i["tol"]),
+        g.boolean("Incident or strict positive side","OR",incident,g.compare("Strictly in positive halfspace","GREATER_THAN",side,0.)))
+    bad=and_all(g,"Only inspect real local candidate vertices",g.compare("Candidate within actual polygon","LESS_THAN",j,c,"INT"),
+        g.boolean("Invalid actual plane or convexity","NOT",good))
+    acc=g.node("Actual polygon bad-corner count","GeometryNodeAccumulateField",domain="CORNER",data_type="INT")
+    g.wire(acc,Value=bad,Group_ID=face)
+    n=sample("Actual per-face violations this iteration","CORNER","INT",g.output(acc,"Total"),first("Actual first corner field",ix))
+    old=read_point(g,"Previous strict convex scope",TRI_CONVEX_SCOPE,"INT")
+    valid=and_all(g,"Maintain only certified convex polygons",old,g.compare("No bad actual corners","EQUAL",n,0,"INT"))
+    out=store_face(g,"Update actual strict convex scope",prev,TRI_CONVEX_SCOPE,valid)
+    g.wire(ro,Geometry=out);g.put(g.ins(o,"mesh"),g.output(ro,"Geometry"))
+    return g
+
+
 TRI_DIAG_SCOPE = "Z_Bend_DiagonalScope"
 TRI_DIAG_MASK = "Z_Bend_DiagonalMask"
 TRI_COMMON_MASK = "Z_Bend_CommonMask"
@@ -3198,10 +3266,10 @@ def build_quad_diagonal_witness(bpy):
     return g
 
 
-def triangulate_native(g,key,geometry,selection,quad_method):
+def triangulate_native(g,key,geometry,selection,quad_method,*,ngon_method="BEAUTY"):
     """Native emitter only, never a Python topology edit or fallback solver."""
     n=g.node(key,"GeometryNodeTriangulate")
-    for prop,label,value in (("quad_method","Quad Method",quad_method),("ngon_method","N-gon Method","BEAUTY")):
+    for prop,label,value in (("quad_method","Quad Method",quad_method),("ngon_method","N-gon Method",ngon_method)):
         if hasattr(n,prop):
             try:
                 setattr(n,prop,value)
@@ -3378,6 +3446,114 @@ def build_forced_quad_symmetry(bpy,pairing,feasibility,emitter):
     planned=store_face(g,"Assign actual native diagonal choice",geo,TRI_PLAN,code)
     result=g.call("Native certified diagonal emission",emitter,geo=planned,valid_in=i["valid_in"],enabled=True,method=1,plan_valid=certified)
     g.put(g.ins(o,"mesh"),result["mesh"]);g.put(g.ins(o,"valid"),result["valid"])
+    return g
+
+
+TRI_NGON_NATIVE_OK = "Z_Bend_NgonNativeOK"
+TRI_NGON_CHILD_HITS = "Z_Bend_NgonChildHits"
+TRI_NGON_CHILD_SCOPE = "Z_Bend_NgonChildScope"
+
+
+def build_ngon_native_witness(bpy, *, ngon_method="BEAUTY"):
+    """Actual reflected native n-gon triangles on certified convex domain.
+
+    Record original FACE and CORNER identities prior to native operation.
+    Every emitted triangle must match exactly one triangle on the actual
+    reciprocal polygon after reversing its original corner ordinals.
+    Verify counts n-2 and complete child evidence on both parents.
+    Native incompatibility is not a proof of impossible triangulation.
+    """
+    g,i,o=stage(bpy,"D11 Actual n-gon "+ngon_method+" compatibility witness",
+        (("geo","Actual general cycles and convex certificates","GEO"),),
+        (("mesh","Original FACE with native compatibility evidence","GEO"),("native","Actual diagnostic triangles","GEO")))
+    src=i["geo"];ix=g.output(g.node("Actual domain index","GeometryNodeInputIndex"),"Index")
+    count=g.output(g.node("Actual polygon corner count","GeometryNodeInputMeshFaceNeighbors"),"Vertex Count")
+    fc=g.node("Actual parent of each original corner","GeometryNodeFaceOfCorner");g.wire(fc,Corner_Index=ix)
+    def first(key,f):
+        n=g.node(key,"GeometryNodeCornersOfFace");g.wire(n,Face_Index=f,Weights=ix,Sort_Index=0);return g.output(n,"Corner Index")
+    ordinal=g.math("Original actual cyclic corner ordinal","SUBTRACT",ix,first("First original CORNER of parent",g.output(fc,"Face Index")))
+    parent=store_face(g,"Capture actual original FACE identity",src,TRI_BEAUTY_PARENT,ix)
+    n=g.node("Capture actual cyclic CORNER ordinal","GeometryNodeStoreNamedAttribute",domain="CORNER",data_type="INT")
+    marked=g.output(g.wire(n,Geometry=parent,Name=TRI_BEAUTY_CORNER,Value=ordinal))
+    polygon=g.compare("Only polygons of four or more corners","GREATER_EQUAL",count,4,"INT")
+    native=triangulate_native(g,"Actual native "+ngon_method,marked,polygon,"BEAUTY",ngon_method=ngon_method)
+    size=g.node("Actual triangulated mesh sizes","GeometryNodeAttributeDomainSize",component="MESH");g.wire(size,Geometry=native)
+    F=g.output(size,"Face Count")
+    def sample(key,geo,domain,kind,value,address):
+        n=g.node(key,"GeometryNodeSampleIndex",domain=domain,data_type=kind,clamp=False)
+        g.wire(n,Geometry=geo,Value=value,Index=address);return g.output(n,"Value")
+    own_parent=read_point(g,"Actual original parent on native child",TRI_BEAUTY_PARENT,"INT")
+    own_ord=read_point(g,"Actual native child corner ordinal",TRI_BEAUTY_CORNER,"INT")
+    n_original=sample("Original actual parent size",src,"FACE","INT",count,own_parent)
+    mate=sample("Original actual parent mirror address",src,"FACE","INT",read_point(g,"Original reciprocal face",TRI_MATCH_FACE,"INT"),own_parent)
+    shift=sample("Original actual parent reversal shift",src,"FACE","INT",read_point(g,"Original actual reversal",TRI_MATCH_SHIFT,"INT"),own_parent)
+    own_ok=sample("Original parent reciprocal and convex scope",src,"FACE","INT",
+        and_all(g,"Original pair is certified convex",read_point(g,"Actual general context",TRI_GENERAL_SCOPE,"INT"),
+            read_point(g,"Actual reciprocal general pair",TRI_MATCH_RECIPROCAL,"INT"),read_point(g,"Actual strict convex certificate",TRI_CONVEX_SCOPE,"INT")),own_parent)
+    def corner(key,face,k):
+        n=g.node(key+" actual corner","GeometryNodeCornersOfFace");g.wire(n,Face_Index=face,Weights=ix,Sort_Index=k)
+        return sample(key+" actual inherited ordinal",native,"CORNER","INT",own_ord,g.output(n,"Corner Index"))
+    A=[corner("Actual child A "+str(k),ix,k) for k in range(3)]
+    valid_child=and_all(g,"Actual valid child ordinal set",g.compare("Native child exactly triangle","EQUAL",count,3,"INT"),
+        *(g.compare("Original ordinal nonnegative "+str(k),"GREATER_EQUAL",a,0,"INT") for k,a in enumerate(A)),
+        *(g.compare("Original ordinal inside boundary "+str(k),"LESS_THAN",a,n_original,"INT") for k,a in enumerate(A)),
+        *(g.compare("Distinct ordinal "+str(k),"NOT_EQUAL",A[k],A[(k+1)%3],"INT") for k in range(3)))
+    C=[g.math("Reflect original ordinal "+str(k),"MODULO",g.math("Positive reversal offset "+str(k),"SUBTRACT",
+         g.math("Shift plus original count "+str(k),"ADD",shift,n_original),a),g.math("Safe original size "+str(k),"MAXIMUM",n_original,1.))
+       for k,a in enumerate(A)]
+    initial=store_face(g,"Initialize native child hit count",native,TRI_NGON_CHILD_HITS,0)
+    initial=store_face(g,"Record actual child ordinal certification",initial,TRI_NGON_CHILD_SCOPE,valid_child)
+    ri,ro,prev=repeat_geo(g,"Every actual native triangle candidate",F,initial)
+    B=g.output(ri,"Iteration")
+    candidate_parent=sample("Actual candidate original FACE",native,"FACE","INT",own_parent,B)
+    candidate_count=sample("Actual candidate boundary count",native,"FACE","INT",count,B)
+    Q=[corner("Actual candidate B "+str(k),B,k) for k in range(3)]
+    matches=[]
+    for k,c in enumerate(C):
+        same=False
+        for l,q in enumerate(Q):same=g.boolean(f"Compare reflected {k} to candidate {l}","OR",same,g.compare(f"Ordinal equality {k} {l}","EQUAL",c,q,"INT"))
+        matches.append(same)
+    hit=and_all(g,"Actual reflected child set present",own_ok,valid_child,
+        g.compare("Candidate is actual mate FACE child","EQUAL",mate,candidate_parent,"INT"),
+        g.compare("Candidate is triangle","EQUAL",candidate_count,3,"INT"),*matches)
+    old=read_point(g,"Previous native child hit count",TRI_NGON_CHILD_HITS,"INT")
+    out=store_face(g,"Accumulate actual reflected native child hit",prev,TRI_NGON_CHILD_HITS,g.math("Add native child match","ADD",old,hit))
+    g.wire(ro,Geometry=out);witness=g.output(ro,"Geometry")
+    g.put(g.ins(o,"native"),witness)
+    orig_size=g.node("Actual original FACE count","GeometryNodeAttributeDomainSize",component="MESH");g.wire(orig_size,Geometry=src)
+    initial=store_face(g,"Initialize original native compatible evidence",src,TRI_NGON_NATIVE_OK,0)
+    ri,ro,prev=repeat_geo(g,"Verify actual native children per original FACE",g.output(orig_size,"Face Count"),initial)
+    j=g.output(ri,"Iteration")
+    own=read_point(g,"Actual native child parent identity",TRI_BEAUTY_PARENT,"INT")
+    selection=g.compare("Child of current original FACE","EQUAL",own,j,"INT")
+    ok=and_all(g,"Actual child origin and unique reflected match",read_point(g,"Actual child scope",TRI_NGON_CHILD_SCOPE,"INT"),
+        g.compare("One actual reflected native triangle","EQUAL",read_point(g,"Completed native child hits",TRI_NGON_CHILD_HITS,"INT"),1,"INT"))
+    def stat(key,value):
+        n=g.node(key,"GeometryNodeAttributeStatistic",domain="FACE",data_type="FLOAT");g.wire(n,Geometry=witness,Selection=selection,Attribute=value)
+        return g.output(n,"Sum")
+    total=stat("Number of actual native triangles for parent",1.)
+    good=stat("Number of unique actual reflected child triangles",ok)
+    nverts=sample("Actual current original polygon size",src,"FACE","INT",count,j)
+    expected=g.math("Expected original triangle count","SUBTRACT",nverts,2.)
+    complete=and_all(g,"Every actual original child triangle is uniquely mirrored",g.compare("Expected native child count","EQUAL",total,expected),
+        g.compare("Every child certified","EQUAL",total,good))
+    old=read_point(g,"Previous original native compatibility",TRI_NGON_NATIVE_OK,"INT")
+    out=store_face(g,"Store parent actual child-set compatibility",prev,TRI_NGON_NATIVE_OK,
+        g.switch("Update only current original FACE","INT",g.compare("Current FACE address","EQUAL",ix,j,"INT"),old,complete))
+    g.wire(ro,Geometry=out)
+    result=g.output(ro,"Geometry")
+    own=read_point(g,"Actual own complete native child set",TRI_NGON_NATIVE_OK,"INT")
+    mate=read_point(g,"Actual original reciprocal mate",TRI_MATCH_FACE,"INT")
+    remote=sample("Actual mate complete native child set",result,"FACE","INT",own,mate)
+    own_scope=and_all(g,"Both certified convex actual reciprocal parents",
+        read_point(g,"Actual general cycle context",TRI_GENERAL_SCOPE,"INT"),read_point(g,"Actual reciprocal cycle",TRI_MATCH_RECIPROCAL,"INT"),
+        read_point(g,"Actual own convex certificate",TRI_CONVEX_SCOPE,"INT"),
+        sample("Actual mate convex certificate",src,"FACE","INT",read_point(g,"Actual mate convex flag",TRI_CONVEX_SCOPE,"INT"),mate))
+    # -1: unproved scope, 0: valid convex scope but native mismatch, 1:
+    # actual native triangles match; no general product quality policy.
+    result=store_face(g,"Store reciprocal native n-gon compatibility class",result,TRI_NGON_NATIVE_OK,
+        g.switch("Actual native class or unknown scope","INT",own_scope,-1,g.boolean("Both actual native child sets compatible","AND",own,remote)))
+    g.put(g.ins(o,"mesh"),result)
     return g
 
 
