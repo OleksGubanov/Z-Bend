@@ -1,4 +1,4 @@
-"""Z-Bend — internal generator checkpoint 26, Blender 5.3.x ONLY.
+"""Z-Bend — internal generator checkpoint 27, Blender 5.3.x ONLY.
 
 Creates a new, disabled, visibly incomplete modifier and real GN stage groups.
 D01-D05 are scoped implementation candidates. D08 per-original-island axis cut and D12 Finish are isolated; no incomplete stage is called a Result.
@@ -12,7 +12,7 @@ from math import pi
 import json
 import time
 
-CHECKPOINT = "G3-26"
+CHECKPOINT = "G3-27"
 EPS_MERGE = 1e-6
 EPS_GUIDE = 1e-5
 MIN_ZERO_SPAN = 1e-4
@@ -3280,6 +3280,77 @@ def build_forced_quad_symmetry(bpy,pairing,feasibility,emitter):
     return g
 
 
+TRI_CHOICE_STATUS = "Z_Bend_TriChoiceStatus"
+
+
+def build_quad_symmetry_plan(bpy,pairing,feasibility,beauty):
+    """Experimental D11 classification on the certified planar quad domain.
+
+    0 existing triangle; 1 forced common diagonal; 2 mutually compatible
+    native Beauty choice; 3 authorized unmatched/ambiguous native Beauty;
+    4 proven no common planar diagonal; -1 unresolved. Native compatible
+    choices are witnessed per evaluation, not a proof of stable quality ties.
+    A trusted actual plane and complete source reference are prerequisites.
+    """
+    g,i,o=stage(bpy,"D11 Quad symmetric plan witness",
+        (("geo","Actual post-support geometry","GEO"),("valid_in","Trusted upstream and reflection context","BOOL"),
+         ("source_sum","Source interval a+b","FLOAT"),("origin","Actual reflection origin","VECTOR"),
+         ("normal","Actual reflection normal","VECTOR"),("match_tol","Experimental match distance","FLOAT"),
+         ("plane_tol","Experimental plane distance","FLOAT")),
+        (("mesh","Actual FACE classification","GEO"),("valid","All face classes certified in scope","BOOL")))
+    pair=g.call("Reciprocal face cycle",pairing,geo=i["geo"],source_sum=i["source_sum"],origin=i["origin"],normal=i["normal"],tol=i["match_tol"])
+    mask=g.call("Actual common and invariant diagonals",feasibility,geo=pair["mesh"],tol=i["plane_tol"])
+    B=g.call("Witness actual native Beauty choice",beauty,geo=mask["mesh"])
+    src=B["mesh"]
+    ix=g.output(g.node("Current face address","GeometryNodeInputIndex"),"Index")
+    count=g.output(g.node("Actual polygon corner count","GeometryNodeInputMeshFaceNeighbors"),"Vertex Count")
+    quad=g.compare("Quad boundary","EQUAL",count,4,"INT")
+    triangle=g.compare("Preserve existing triangle","EQUAL",count,3,"INT")
+    mate=read_point(g,"Read actual paired face",TRI_MATCH_FACE,"INT")
+    shift=read_point(g,"Read actual cyclic reversal",TRI_MATCH_SHIFT,"INT")
+    paired=read_point(g,"Read unique reciprocal witness",TRI_MATCH_RECIPROCAL,"INT")
+    scope=read_point(g,"Read proven planar domain",TRI_DIAG_SCOPE,"INT")
+    common=read_point(g,"Read common valid diagonal mask",TRI_COMMON_MASK,"INT")
+    inv=read_point(g,"Read central invariant mask",TRI_SELF_MASK,"INT")
+    code=read_point(g,"Read observed native choice",TRI_BEAUTY_CODE,"INT")
+    ref=g.node("Required actual source CORNER reference","GeometryNodeInputNamedAttribute",data_type="FLOAT_VECTOR");g.wire(ref,Name=TRI_SOURCE)
+    context=and_all(g,"Defined trusted diagnostic reflection",i["valid_in"],
+        g.compare("Nonzero final plane normal","GREATER_THAN",vlength(g,"Final normal length",i["normal"]),0.),
+        g.compare("Nonnegative match distance","GREATER_EQUAL",i["match_tol"],0.),
+        g.compare("Nonnegative plane distance","GREATER_EQUAL",i["plane_tol"],0.))
+    usable=and_all(g,"Complete source reference on planar quad",quad,scope,g.output(ref,"Exists"),context)
+    self_pair=g.compare("Actual central self pair","EQUAL",ix,mate,"INT")
+    candidate=g.switch("Central polygon uses invariant feasibility","INT",self_pair,common,inv)
+    B0=g.compare("Only first admissible","EQUAL",candidate,1,"INT");B1=g.compare("Only second admissible","EQUAL",candidate,2,"INT")
+    forced=and_all(g,"Geometrically forced mirror class",usable,paired,g.boolean("Exactly one geometric choice","OR",B0,B1))
+    def other(key,val):
+        n=g.node(key,"GeometryNodeSampleIndex",data_type="INT",domain="FACE",clamp=False)
+        g.wire(n,Geometry=src,Value=val,Index=mate);return g.output(n,"Value")
+    remote=other("Mate native code",code)
+    odd=g.compare("Reflection swaps diagonal parity","EQUAL",g.math("Actual reversal parity","MODULO",shift,2.),1.)
+    target=g.switch("Native code reflected by cyclic parity","INT",odd,code,g.math("Other native diagonal code","SUBTRACT",3.,code))
+    native_ok=and_all(g,"Known native diagonal",g.compare("Native code at least one","GREATER_EQUAL",code,1,"INT"),
+        g.compare("Native code at most two","LESS_EQUAL",code,2,"INT"))
+    compatible=and_all(g,"Both observed native choices satisfy reflection",usable,paired,native_ok,
+        g.compare("Both geometric choices valid","EQUAL",candidate,3,"INT"),g.compare("Remote native is reflected local","EQUAL",remote,target,"INT"))
+    unmatched=and_all(g,"Genuine missing or ambiguous reciprocal pair",usable,g.boolean("No unique reciprocal witness","NOT",paired))
+    no_common=and_all(g,"Distinct pair proved no common planar diagonal",usable,paired,
+        g.boolean("Not central self polygon","NOT",self_pair),other("Mate planar scope",scope),
+        g.compare("No jointly valid planar diagonal","EQUAL",common,0,"INT"))
+    status=-1;plan=-1
+    for tag,condition,kind,value in (("Unmatched",unmatched,3,3),("No common",no_common,4,3),
+            ("Compatible native",compatible,2,code),("Forced",forced,1,candidate),("Existing triangle",triangle,0,0)):
+        status=g.switch(tag+" diagnostic class","INT",condition,status,kind)
+        plan=g.switch(tag+" emitter plan","INT",condition,plan,value)
+    marked=store_face(g,"Store witnessed plan class",src,TRI_PLAN,plan)
+    marked=store_face(g,"Store diagnostic reason per FACE",marked,TRI_CHOICE_STATUS,status)
+    stat=g.node("Any unsupported FACE classification","GeometryNodeAttributeStatistic",data_type="FLOAT",domain="FACE")
+    g.wire(stat,Geometry=marked,Attribute=g.switch("Unclassified face indicator","FLOAT",g.compare("Class unresolved","LESS_THAN",status,0,"INT"),0.,1.))
+    valid=and_all(g,"All witnessed classes valid",context,g.compare("No unsupported face","EQUAL",g.output(stat,"Max"),0.))
+    g.put(g.ins(o,"mesh"),marked);g.put(g.ins(o,"valid"),valid)
+    return g
+
+
 def build_finish(bpy):
     """D12 selected result only: canonical J then T^T (R22), winding and R18 cleanup.
     R02 all-False exact bypass; no welding or cleanup of bypass.
@@ -3317,7 +3388,7 @@ def generate(obj=None):
     mod=obj.modifiers.new("Z-Bend [INTERNAL - INCOMPLETE]","NODES")
     mod.show_viewport=False;mod.show_render=False
     try:
-        root=Graph(bpy,"Z-Bend | INTERNAL G3-26","ROOT")
+        root=Graph(bpy,"Z-Bend | INTERNAL G3-27","ROOT")
         groups.append(root);mod.node_group=root.tree
         root.tree.description="INCOMPLETE; not for user testing. Reserved attributes Z_Bend_*. Preview replaces Result (Render/Apply)."
         root.interface("geo","Geometry","GEO")

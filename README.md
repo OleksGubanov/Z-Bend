@@ -127,5 +127,9 @@ Initial run [45902619139](https://github.com/OleksGubanov/Z-Bend/actions/runs/45
 [Native Beauty diagonal witness](docs/IMPLEMENTATION_25.md): inspect actual native diagonal choice on diagnostic branch, retaining original topology. Native Blender 5.3.0: 38/39 generator categories; 136/136 quad witnesses in 4/4 native trials, 18/18 host. No quality policy or Result routing change.
 
 
-## G3-26 — candidate (27.11.2026)
-[Actual mapped reflection witness](docs/IMPLEMENTATION_26.md): plane from actual mapped endpoints and breakpoint checks of D09 function, separate actual post-support face pairing. Native evidence pending. No product tolerance or Result routing.
+## G3-26 — first evidence (27.11.2026)
+[Actual mapped reflection witness](docs/IMPLEMENTATION_26.md): plane from actual mapped endpoints and breakpoint checks of D09 function, separate actual post-support face pairing. Native 5.3.0: 7/8 trials PASS, real partial correspondence 4/7; invalid expectation for width=-100 with two Freeze sides retained and corrected with an independent known-invalid fixture in G3-27. 38/40 generator categories; no product tolerance or Result routing.
+
+
+## G3-27 — candidate (27.11.2026)
+[Compatible native quad plan](docs/IMPLEMENTATION_27.md): forced and mutually compatible native choices, genuine proven unmatched/ambiguous and no-common fallbacks in scoped geometry, unresolved guards. Repeat corrected reflection fixtures. Native evidence pending.
