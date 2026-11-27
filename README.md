@@ -152,5 +152,8 @@ Initial run [45902619139](https://github.com/OleksGubanov/Z-Bend/actions/runs/45
 ## G3-34 — confirmed checkpoint (27.11.2026)
 [Strict convex polygon domain and native modes](docs/IMPLEMENTATION_34.md): actual boundary certification, native Beauty/Clip reciprocal triangle set witness. Native 5.3.0: 4/4 trials, 49 actual face outcomes, Beauty compatible 23/37 and Clip 5/37 certified convex reciprocal faces. 48/49 generator categories, 18/18 host. No arbitrary diagonal emitter or product routing.
 
-## G3-35 — candidate (27.11.2026)
-[Simple planar and common interval feasibility](docs/IMPLEMENTATION_35.md): actual segment boundary certificate and native interval DP for distinct reciprocal polygons, independent exhaustive triangle oracle. No arbitrary n-gon plan emission.
+## G3-35 — initial native attempt (27.11.2026)
+[Simple planar and common interval feasibility](docs/IMPLEMENTATION_35.md): actual segment boundary certificate and native interval DP for distinct reciprocal polygons, independent exhaustive triangle oracle. Initial native build blocked by Blender node-name truncation; 48/50 categories, no geometry evaluation. Corrective candidate in G3-36. No arbitrary n-gon plan emission.
+
+## G3-36 — candidate (27.11.2026)
+[Selected-polygon proxy emission experiment](docs/IMPLEMENTATION_36.md): native selected FACE triangulation from independently supplied proxy boundaries followed by exact point restoration, no separation, weld or layer reconstruction. Native evidence pending; arbitrary proxy generation not solved.

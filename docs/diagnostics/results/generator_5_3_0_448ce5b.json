@@ -1,0 +1,827 @@
+{
+  "schema": 1,
+  "suite": "ZB_GENERATOR_CHECKPOINT_35",
+  "version": [
+    5,
+    3,
+    0
+  ],
+  "build_hash": "02f0899d78e3",
+  "source_sha256": "6189c724748f5fbc5a00df392f4e63c560a6d91a0d9cd652ac547181ef383f09",
+  "fixtures_sha256": "17b70b9a69dc8b0d98ebbefb6d532ccfdf98934ba55ce324b6c6ecb48ad0975e",
+  "cases": [
+    {
+      "case": "G01_public_build",
+      "status": "PASS",
+      "details": {
+        "inputs": 41,
+        "groups": [
+          {
+            "stage": "ROOT",
+            "nodes": 66,
+            "links": 174,
+            "layout": "initial estimate; not viewport verified"
+          },
+          {
+            "stage": "D02 Selective",
+            "nodes": 27,
+            "links": 45,
+            "layout": "initial estimate; not viewport verified"
+          },
+          {
+            "stage": "D03 Prepare",
+            "nodes": 54,
+            "links": 106,
+            "layout": "initial estimate; not viewport verified"
+          },
+          {
+            "stage": "D01 Effective Setbacks",
+            "nodes": 49,
+            "links": 95,
+            "layout": "initial estimate; not viewport verified"
+          },
+          {
+            "stage": "D04 Five Point Seed",
+            "nodes": 30,
+            "links": 46,
+            "layout": "initial estimate; not viewport verified"
+          },
+          {
+            "stage": "D04 Native Bent Guide Candidate",
+            "nodes": 193,
+            "links": 306,
+            "layout": "initial estimate; not viewport verified"
+          },
+          {
+            "stage": "D04 Profile field",
+            "nodes": 82,
+            "links": 133,
+            "layout": "initial estimate; not viewport verified"
+          },
+          {
+            "stage": "D04 PCR tridiagonal",
+            "nodes": 76,
+            "links": 117,
+            "layout": "initial estimate; not viewport verified"
+          },
+          {
+            "stage": "D04 Profile chord field",
+            "nodes": 59,
+            "links": 94,
+            "layout": "initial estimate; not viewport verified"
+          },
+          {
+            "stage": "D04 Equal chord candidate",
+            "nodes": 187,
+            "links": 390,
+            "layout": "initial estimate; not viewport verified"
+          },
+          {
+            "stage": "D04 General profile candidate",
+            "nodes": 80,
+            "links": 141,
+            "layout": "initial estimate; not viewport verified"
+          },
+          {
+            "stage": "D04 Exact profile cases",
+            "nodes": 171,
+            "links": 291,
+            "layout": "initial estimate; not viewport verified"
+          },
+          {
+            "stage": "D05 Ordered semantic guide pair",
+            "nodes": 65,
+            "links": 103,
+            "layout": "initial estimate; not viewport verified"
+          },
+          {
+            "stage": "D04 D05 Unified guide candidate",
+            "nodes": 17,
+            "links": 50,
+            "layout": "initial estimate; not viewport verified"
+          },
+          {
+            "stage": "D06 Before Margins pair rank",
+            "nodes": 156,
+            "links": 279,
+            "layout": "initial estimate; not viewport verified"
+          },
+          {
+            "stage": "D06 Straight Margins candidate",
+            "nodes": 252,
+            "links": 489,
+            "layout": "initial estimate; not viewport verified"
+          },
+          {
+            "stage": "D06 Piecewise affine field",
+            "nodes": 36,
+            "links": 75,
+            "layout": "initial estimate; not viewport verified"
+          },
+          {
+            "stage": "D06 Automatic mapping candidate",
+            "nodes": 215,
+            "links": 367,
+            "layout": "initial estimate; not viewport verified"
+          },
+          {
+            "stage": "D06 Paired knot field",
+            "nodes": 47,
+            "links": 92,
+            "layout": "initial estimate; not viewport verified"
+          },
+          {
+            "stage": "D06 Fixed placement Manual allocation",
+            "nodes": 159,
+            "links": 291,
+            "layout": "initial estimate; not viewport verified"
+          },
+          {
+            "stage": "D06 Fit Freeze pair rank",
+            "nodes": 156,
+            "links": 279,
+            "layout": "initial estimate; not viewport verified"
+          },
+          {
+            "stage": "D06 Fit Guide joint Snap Freeze Manual candidate",
+            "nodes": 61,
+            "links": 132,
+            "layout": "initial estimate; not viewport verified"
+          },
+          {
+            "stage": "D06 Fixed exterior Freeze pair rank",
+            "nodes": 157,
+            "links": 282,
+            "layout": "initial estimate; not viewport verified"
+          },
+          {
+            "stage": "D06 Fixed placement joint Snap extended",
+            "nodes": 135,
+            "links": 277,
+            "layout": "initial estimate; not viewport verified"
+          },
+          {
+            "stage": "D08 Single Island X Cut",
+            "nodes": 41,
+            "links": 55,
+            "layout": "initial estimate; not viewport verified"
+          },
+          {
+            "stage": "D08 Single Island X Repeat",
+            "nodes": 11,
+            "links": 15,
+            "layout": "initial estimate; not viewport verified"
+          },
+          {
+            "stage": "D09 Reference section table",
+            "nodes": 110,
+            "links": 179,
+            "layout": "initial estimate; not viewport verified"
+          },
+          {
+            "stage": "D09 Deform sliced mesh",
+            "nodes": 74,
+            "links": 137,
+            "layout": "initial estimate; not viewport verified"
+          },
+          {
+            "stage": "D07 Ordered source cut plan",
+            "nodes": 125,
+            "links": 212,
+            "layout": "initial estimate; not viewport verified"
+          },
+          {
+            "stage": "D08 Original island dispatch",
+            "nodes": 17,
+            "links": 33,
+            "layout": "initial estimate; not viewport verified"
+          },
+          {
+            "stage": "D10 Support reference stations",
+            "nodes": 76,
+            "links": 121,
+            "layout": "initial estimate; not viewport verified"
+          },
+          {
+            "stage": "D07 Follow Profile cut union",
+            "nodes": 44,
+            "links": 62,
+            "layout": "initial estimate; not viewport verified"
+          },
+          {
+            "stage": "D07 Ordered Follow Profile plan",
+            "nodes": 4,
+            "links": 15,
+            "layout": "initial estimate; not viewport verified"
+          },
+          {
+            "stage": "D10 Planar support plane records",
+            "nodes": 63,
+            "links": 105,
+            "layout": "initial estimate; not viewport verified"
+          },
+          {
+            "stage": "D08 Single Island Planar Cut",
+            "nodes": 52,
+            "links": 74,
+            "layout": "initial estimate; not viewport verified"
+          },
+          {
+            "stage": "D10 Planar cuts one original island",
+            "nodes": 30,
+            "links": 44,
+            "layout": "initial estimate; not viewport verified"
+          },
+          {
+            "stage": "D08 D10 Original island pipeline",
+            "nodes": 29,
+            "links": 65,
+            "layout": "initial estimate; not viewport verified"
+          },
+          {
+            "stage": "D06 D10 Support candidate",
+            "nodes": 19,
+            "links": 67,
+            "layout": "initial estimate; not viewport verified"
+          },
+          {
+            "stage": "D11 Native triangulation emitter",
+            "nodes": 41,
+            "links": 65,
+            "layout": "initial estimate; not viewport verified"
+          },
+          {
+            "stage": "D12 Restore and join",
+            "nodes": 22,
+            "links": 38,
+            "layout": "initial estimate; not viewport verified"
+          }
+        ],
+        "manual_qa_ready": false
+      }
+    },
+    {
+      "case": "G02_selective",
+      "status": "PASS",
+      "details": {
+        "selected_faces": 1,
+        "bypass_faces": 1,
+        "bypass_edges": 7
+      }
+    },
+    {
+      "case": "G03_axis_mirror",
+      "status": "PASS",
+      "details": {
+        "axis_mirror_cases": 24
+      }
+    },
+    {
+      "case": "G04_five_point_seed",
+      "status": "PASS",
+      "details": {
+        "angles_degrees": [
+          90,
+          -90,
+          180,
+          -180
+        ],
+        "not_beveled": true
+      }
+    },
+    {
+      "case": "G01_size_modes",
+      "status": "PASS",
+      "details": {
+        "native_cases": 10,
+        "halfturn_exact": true
+      }
+    },
+    {
+      "case": "G04_G05_guide_pair",
+      "status": "PASS",
+      "details": {
+        "native_cases": 14,
+        "max_oracle_position_error": 1.844924156652125e-07,
+        "default_measured_length": 2.78413724899292
+      }
+    },
+    {
+      "case": "G04_scope_guard",
+      "status": "PASS",
+      "details": {
+        "rejected_candidate_requests": 6,
+        "full_D04_remains_open": true
+      }
+    },
+    {
+      "case": "G08_single_plane_cut",
+      "status": "PASS",
+      "details": {
+        "scale_cases": 3,
+        "scope": "one island, X plane, open quad"
+      }
+    },
+    {
+      "case": "G04_profile_field",
+      "status": "PASS",
+      "details": {
+        "points": 630,
+        "max_position_error": 2.0084010136896002e-07,
+        "max_derivative_error": 2.9804795789315034e-07
+      }
+    },
+    {
+      "case": "G04_chord_field",
+      "status": "PASS",
+      "details": {
+        "chords": 630,
+        "max_relative_error": 3.770690669428331e-07
+      }
+    },
+    {
+      "case": "G04_PCR",
+      "status": "PASS",
+      "details": {
+        "systems": 7,
+        "max_step_error": 2.966067000897965e-07
+      }
+    },
+    {
+      "case": "G04_general_guide",
+      "status": "PASS",
+      "details": {
+        "native_cases": 12,
+        "max_position_error": 2.1677251452427593e-07,
+        "max_relative_spread": 5.216206780931798e-06
+      }
+    },
+    {
+      "case": "G04_G05_unified_guide",
+      "status": "PASS",
+      "details": {
+        "native_cases": 33,
+        "expected_blocked": 5,
+        "overlapping_paths": 6,
+        "max_position_error": 1.1920928977282585e-07
+      }
+    },
+    {
+      "case": "G06_automatic_mapping",
+      "status": "PASS",
+      "details": {
+        "native_cases": 30,
+        "expected_blocked": 7,
+        "max_knot_error": 2.2172386682228762e-07,
+        "max_roundtrip_error": 2.378225326538086e-05,
+        "max_roundtrip_bound": 2.479555496395173e-05
+      }
+    },
+    {
+      "case": "G06_straight_margins",
+      "status": "PASS",
+      "details": {
+        "native_cases": 29,
+        "expected_blocked": 2,
+        "mapped_cases": 27,
+        "max_position_error": 1.5556610723951788e-07,
+        "max_station_error": 0.0,
+        "max_metric_error": 1.6589183826631881e-07
+      }
+    },
+    {
+      "case": "G08_axis_repeat",
+      "status": "FAIL",
+      "reason": "[(100.0, (-0.5, 0.5), '(100.0, (-0.5, 0.5), 3, 10)'), (100.0, (-0.75, 0.0, 0.75), '(100.0, (-0.75, 0.0, 0.75), 4, 12)')]",
+      "trace": "Traceback (most recent call last):\n  File \"/home/runner/work/Z-Bend/Z-Bend/tests/blender_53_generator.py\", line 20, in run\n    result=fn()\n  File \"/home/runner/work/Z-Bend/Z-Bend/tests/blender_53_generator.py\", line 214, in repeated_axis_cuts\n    assert not failures,[(e[\"scale\"],e[\"fractions\"],e[\"reason\"]) for e in failures]\n           ^^^^^^^^^^^^\nAssertionError: [(100.0, (-0.5, 0.5), '(100.0, (-0.5, 0.5), 3, 10)'), (100.0, (-0.75, 0.0, 0.75), '(100.0, (-0.75, 0.0, 0.75), 4, 12)')]\n"
+    },
+    {
+      "case": "G08_axis_frame_experiment",
+      "status": "PASS",
+      "details": {
+        "scope": "DIAGNOSTIC_ONLY",
+        "trials": 28,
+        "matches": {
+          "direct_circle": 5,
+          "local_circle": 2,
+          "direct_right_triangle": 5,
+          "local_right_triangle": 2
+        },
+        "fixtures": 7
+      }
+    },
+    {
+      "case": "G09_deformed_meshes",
+      "status": "PASS",
+      "details": {
+        "native_cases": 15,
+        "defined_meshes": 12,
+        "expected_blocked": 3,
+        "max_position_error": 5.312891481048673e-07,
+        "scope": "presliced closed trims, two positive shoulders, automatic Mapping only"
+      }
+    },
+    {
+      "case": "G07_cut_plan_contract",
+      "status": "PASS",
+      "details": {
+        "cases": 4,
+        "scope": "exact synthetic table roles, strict near-conflict guard and actual optimization"
+      }
+    },
+    {
+      "case": "G07_G08_G09_pipeline",
+      "status": "PASS",
+      "details": {
+        "native_cases": 8,
+        "max_position_error": 3.8358244153456356e-07,
+        "cut_counts": [
+          9,
+          9,
+          5,
+          5,
+          2,
+          1,
+          6,
+          7
+        ],
+        "scope": "single original open island, actual auto map/plan/FLOAT/deform"
+      }
+    },
+    {
+      "case": "G08_G12_island_pipeline",
+      "status": "PASS",
+      "details": {
+        "native_cases": 5,
+        "max_position_error": 3.5886748399412897e-07,
+        "scope": "multiple original islands, Selective, closed UV seam, Finish"
+      }
+    },
+    {
+      "case": "G06_manual_fixed",
+      "status": "PASS",
+      "details": {
+        "native_cases": 14,
+        "defined": 9,
+        "expected_scope_or_allocation_blocks": 5,
+        "max_error": 3.320390642436166e-07
+      }
+    },
+    {
+      "case": "G06_G09_manual_pipeline",
+      "status": "PASS",
+      "details": {
+        "native_cases": 8,
+        "defined": 7,
+        "expected_blocked": 1,
+        "max_position_error": 3.2343637902314516e-07
+      }
+    },
+    {
+      "case": "G06_snap_straights",
+      "status": "PASS",
+      "details": {
+        "native_cases": 22,
+        "partial_direction_cases": 2,
+        "unchanged_cases": 8,
+        "max_position_error": 1.6676150533751023e-07,
+        "scope": "finite exact represented station rank; near-symmetry and tolerance bands remain open"
+      }
+    },
+    {
+      "case": "G06_fit_snap_manual",
+      "status": "PASS",
+      "details": {
+        "native_cases": 21,
+        "defined": 13,
+        "expected_scope_blocks": 8,
+        "changed_after_margin_cases": 2,
+        "partial_direction_cases": 2,
+        "max_error": 2.384185791015625e-07,
+        "scope": "Fit q=0; no additional Manual anchor correction; physical saturation and continuous Original/Custom unresolved"
+      }
+    },
+    {
+      "case": "G06_G09_fit_snap_pipeline",
+      "status": "PASS",
+      "details": {
+        "native_cases": 13,
+        "defined": 11,
+        "expected_blocked": 2,
+        "max_position_error": 1.757923513860646e-07
+      }
+    },
+    {
+      "case": "G06_G09_exterior_snap",
+      "status": "PASS",
+      "details": {
+        "native_cases": 17,
+        "defined": 13,
+        "expected_blocked": 4,
+        "no_pair_cases": 1,
+        "max_error": 1.273805886924677e-07,
+        "scope": "Original/Custom exterior Origin only; no product fallback on missing pair or saturation"
+      }
+    },
+    {
+      "case": "G06_G09_fixed_snap_extended",
+      "status": "PASS",
+      "details": {
+        "native_cases": 13,
+        "defined": 10,
+        "expected_blocked": 3,
+        "proven_empty_fallback": 4,
+        "neutral_interior": 7,
+        "max_error": 2.7144660018040136e-07
+      }
+    },
+    {
+      "case": "G06_G09_exact_request_witness",
+      "status": "PASS",
+      "details": {
+        "native_cases": 10,
+        "defined": 7,
+        "expected_blocked": 3,
+        "max_error": 1.335546380638218e-07
+      }
+    },
+    {
+      "case": "G07_follow_cut_union",
+      "status": "PASS",
+      "details": {
+        "native_cases": 9,
+        "expected_blocked": 1
+      }
+    },
+    {
+      "case": "G07_G09_follow_profile",
+      "status": "PASS",
+      "details": {
+        "native_cases": 11,
+        "defined": 10,
+        "expected_blocked": 1,
+        "added_support_count": 10,
+        "max_error": 7.726794602074912e-08
+      }
+    },
+    {
+      "case": "G08_planar_triangle",
+      "status": "PASS",
+      "details": {
+        "native_cases": 8,
+        "actual_cuts": 5,
+        "unchanged_noops": 3,
+        "max_uv_error": 5.960464477539063e-08
+      }
+    },
+    {
+      "case": "G10_planar_support",
+      "status": "PASS",
+      "details": {
+        "native_cases": 11,
+        "defined": 10,
+        "expected_blocked": 1,
+        "max_uv_error": 1.8358230668980013e-07
+      }
+    },
+    {
+      "case": "G11_native_emitter",
+      "status": "PASS",
+      "details": {
+        "native_cases": 12,
+        "actual_triangle_emissions": 3,
+        "exact_bypasses": 2,
+        "expected_blocked": 7
+      }
+    },
+    {
+      "case": "G11_source_lineage",
+      "status": "PASS",
+      "details": {
+        "native_cases": 5,
+        "source_reference_domain": "CORNER",
+        "analytic_inverse_used": false
+      }
+    },
+    {
+      "case": "G11_quad_cycle_witness",
+      "status": "PASS",
+      "details": {
+        "native_cases": 2,
+        "faces": 19,
+        "diagnostic_tolerances_only": true,
+        "matched_plan_emitted": false
+      }
+    },
+    {
+      "case": "G11_quad_diagonal_witness",
+      "status": "PASS",
+      "details": {
+        "native_cases": 14,
+        "valid_planar_quads": 9,
+        "nonplanar_or_degenerate_not_classified": true,
+        "quality_policy_selected": false
+      }
+    },
+    {
+      "case": "G11_forced_quad_symmetry",
+      "status": "PASS",
+      "details": {
+        "native_cases": 11,
+        "actual_symmetric_emissions": 3,
+        "existing_triangle_only": 1,
+        "expected_scope_blocks": 7
+      }
+    },
+    {
+      "case": "G11_native_beauty_witness",
+      "status": "PASS",
+      "details": {
+        "native_cases": 4,
+        "quad_witnesses": 136,
+        "actual_codes": {
+          "2": 84,
+          "1": 52
+        },
+        "source_topology_changed": false
+      }
+    },
+    {
+      "case": "G11_actual_mapped_reflection",
+      "status": "PASS",
+      "details": {
+        "native_cases": 9,
+        "actual_pipeline": true,
+        "diagnostic_tolerance_only": true
+      }
+    },
+    {
+      "case": "G11_native_quad_plan",
+      "status": "PASS",
+      "details": {
+        "native_cases": 20,
+        "diagnostic_classes": {
+          "1": 4,
+          "2": 13,
+          "-1": 11,
+          "3": 4,
+          "0": 1,
+          "4": 2
+        },
+        "actual_emitted_meshes": 12,
+        "quality_tie_policy_final": false
+      }
+    },
+    {
+      "case": "G11_alternate_parity",
+      "status": "PASS",
+      "details": {
+        "native_cases": 3,
+        "components": 102,
+        "component_types": {
+          "0": 21,
+          "1": 37,
+          "2": 30,
+          "-2": 14
+        },
+        "actual_strip_extraction": false
+      }
+    },
+    {
+      "case": "G11_regular_strip",
+      "status": "PASS",
+      "details": {
+        "native_cases": 3,
+        "actual_edge_types": {
+          "0": 92,
+          "1": 4,
+          "2": 5,
+          "-1": 1,
+          "-2": 1
+        },
+        "full_strip_grouping": false
+      }
+    },
+    {
+      "case": "G11_strip_components",
+      "status": "PASS",
+      "details": {
+        "native_cases": 4,
+        "strip_components": 12,
+        "component_counts": [
+          7,
+          2,
+          0,
+          3
+        ],
+        "private_face_labels": true
+      }
+    },
+    {
+      "case": "G11_strip_graph",
+      "status": "PASS",
+      "details": {
+        "native_cases": 7,
+        "strip_vertices": 19,
+        "graph_edges": 9,
+        "component_reasons": {
+          "1": 1,
+          "0": 8,
+          "-2": 1,
+          "2": 1
+        },
+        "actual_quotient_graph": true,
+        "emission": false
+      }
+    },
+    {
+      "case": "G11_alternate_emission",
+      "status": "PASS",
+      "details": {
+        "native_cases": 6,
+        "actual_emissions": 3,
+        "face_status": {
+          "0": 18,
+          "1": 18,
+          "2": 4,
+          "-2": 14
+        },
+        "general_scope": false
+      }
+    },
+    {
+      "case": "G11_ngon_api_inventory",
+      "status": "PASS",
+      "details": {
+        "actual_node_types": 56,
+        "arbitrary_diagonal_emission_proven": false,
+        "float_intersecting_edges_enabled": false
+      }
+    },
+    {
+      "case": "G11_general_polygon_cycles",
+      "status": "PASS",
+      "details": {
+        "native_cases": 6,
+        "polygon_sizes": [
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12
+        ],
+        "face_results": {
+          "reciprocal": 26,
+          "unmatched": 13,
+          "ambiguous": 1,
+          "uncertified": 12
+        },
+        "triangulation_emitted": false
+      }
+    },
+    {
+      "case": "G11_ngon_convex_native",
+      "status": "PASS",
+      "details": {
+        "native_cases": 4,
+        "polygon_sizes": [
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12
+        ],
+        "mode_class_counts": {
+          "beauty": {
+            "-1": 12,
+            "0": 14,
+            "1": 23
+          },
+          "clip": {
+            "-1": 12,
+            "0": 32,
+            "1": 5
+          }
+        },
+        "arbitrary_emission": false
+      }
+    },
+    {
+      "case": "G11_ngon_common_feasibility",
+      "status": "FAIL",
+      "reason": "'Distinct certified reciprocal simple polygons in diagnostic tab'",
+      "trace": "Traceback (most recent call last):\n  File \"/home/runner/work/Z-Bend/Z-Bend/tests/blender_53_generator.py\", line 20, in run\n    result=fn()\n  File \"/home/runner/work/Z-Bend/Z-Bend/tests/blender_53_generator.py\", line 4170, in native_ngon_common_feasibility\n    cycles=z.build_general_cycle_witness(bpy);simple=z.build_general_simple_witness(bpy);dp=z.build_ngon_common_feasibility(bpy)\n                                                                                            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^\n  File \"/home/runner/work/Z-Bend/Z-Bend/z_bend.py\", line 3319, in build_ngon_common_feasibility\n    context=and_all(g,\"Distinct certified reciprocal simple polygons in diagnostic table range\",\n        read(\"Current actual correspondence certificate\",\"FACE\",\"INT\",read_point(g,\"Actual general scope\",TRI_GENERAL_SCOPE,\"INT\"),j),\n    ...<4 lines>...\n        g.compare(\"Actual polygon has three or more corners\",\"GREATER_EQUAL\",n,3,\"INT\"),\n        g.compare(\"Diagnostic table size only\",\"LESS_EQUAL\",n,32,\"INT\"))\n  File \"/home/runner/work/Z-Bend/Z-Bend/z_bend.py\", line 420, in and_all\n    result=g.boolean(key+\" \"+str(j),\"AND\",result,c)\n  File \"/home/runner/work/Z-Bend/Z-Bend/z_bend.py\", line 202, in boolean\n    self.put(n.inputs[0],a)\n    ~~~~~~~~^^^^^^^^^^^^^^^\n  File \"/home/runner/work/Z-Bend/Z-Bend/z_bend.py\", line 183, in put\n    self.depth[target.node.name]=max(self.depth[target.node.name],self.depth[value.node.name]+1)\n                                     ~~~~~~~~~~^^^^^^^^^^^^^^^^^^\nKeyError: 'Distinct certified reciprocal simple polygons in diagnostic tab'\n"
+    }
+  ],
+  "manual_qa_ready": false
+}

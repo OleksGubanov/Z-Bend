@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from math import pi
+from hashlib import sha256
 import json
 import time
 
@@ -165,11 +166,17 @@ class Graph:
     def node(self,key,typ,**properties):
         if key in self.nodes:raise BuildError(f"duplicate node ID {key}")
         n=self.tree.nodes.new(typ)
-        n.name=key;n.label=key.replace("_"," ")
+        # Blender stores node names in a bounded UTF-8 buffer. Preserve the
+        # full logical key, but give long names a stable distinct physical
+        # ID, rather than letting Blender silently truncate it. Layout depth
+        # and routes use the actual read-back physical name.
+        raw=key.encode("utf-8")
+        physical=key if len(raw)<=63 else raw[:46].decode("utf-8",errors="ignore")+"_"+sha256(raw).hexdigest()[:16]
+        n.name=physical;n.label=key.replace("_"," ")
         for k,v in properties.items():
             setattr(n,k,v)
             if getattr(n,k)!=v:raise BuildError(f"{key}: {k} not set")
-        self.nodes[key]=n;self.depth[key]=0
+        self.nodes[key]=n;self.depth[n.name]=0
         return n
 
     def ins(self,n,key):return socket(n.inputs,self.io[key].identifier,True)
@@ -259,7 +266,7 @@ class Graph:
     def finish(self):
         # Topological columns; conservative initial spacing, not viewport-certified.
         for key,n in self.nodes.items():
-            d=self.depth[key];r=self.counts.get(d,0);self.counts[d]=r+1
+            d=self.depth[n.name];r=self.counts.get(d,0);self.counts[d]=r+1
             n.location=(d*250,-r*460);n.width=200
             if n.bl_idname=="NodeGroupInput":n.hide=True
         invalid=[(l.from_node.name,l.to_node.name) for l in self.tree.links if not l.is_valid]
@@ -3742,6 +3749,63 @@ def build_ngon_native_witness(bpy, *, ngon_method="BEAUTY"):
     result=store_face(g,"Store reciprocal native n-gon compatibility class",result,TRI_NGON_NATIVE_OK,
         g.switch("Actual native class or unknown scope","INT",own_scope,-1,g.boolean("Both actual native child sets compatible","AND",own,remote)))
     g.put(g.ins(o,"mesh"),result)
+    return g
+
+
+TRI_PROXY_ORIGINAL_POINT = "Z_Bend_ProxyOriginalPoint"
+
+
+def build_native_polygon_proxy_witness(bpy, *, ngon_method="CLIP"):
+    """Diagnostic only: native one-face triangulation via a supplied proxy.
+
+    Snapshot exact POINT positions on the original mesh. Temporarily set
+    the vertices of one actual polygon to a private proxy boundary with
+    identical cyclic vertex correspondence. Native Triangulate selection
+    is ONLY that FACE. Restore every original position from its native
+    carried POINT field. No separation/rejoin, weld, new vertex or custom
+    UV/material transfer. Proxy construction and arbitrary-plan control
+    are NOT implemented in this marked witness.
+    """
+    g,i,o=stage(bpy,"D11 Native one-polygon proxy "+ngon_method,
+        (("geo","Actual connected mesh","GEO"),("proxy","Private ordered proxy boundary points","GEO"),("face","Actual selected polygon address","INT"),
+         ("valid_in","Independently certified proxy and original plan","BOOL")),
+        (("mesh","Restored actual native topology","GEO"),("posed","Diagnostic temporary proxy pose","GEO"),("valid","Scoped witness valid","BOOL")))
+    src=i["geo"];proxy=i["proxy"];target=i["face"];ix=g.output(g.node("Actual domain index","GeometryNodeInputIndex"),"Index")
+    pos=g.output(g.node("Actual POINT Position","GeometryNodeInputPosition"),"Position")
+    size=g.node("Actual original mesh sizes","GeometryNodeAttributeDomainSize",component="MESH");g.wire(size,Geometry=src)
+    qs=g.node("Actual proxy boundary size","GeometryNodeAttributeDomainSize",component="MESH");g.wire(qs,Geometry=proxy)
+    count=g.output(g.node("Actual original boundary count","GeometryNodeInputMeshFaceNeighbors"),"Vertex Count")
+    def sample(key,geo,domain,kind,v,addr):
+        n=g.node(key,"GeometryNodeSampleIndex",domain=domain,data_type=kind,clamp=False);g.wire(n,Geometry=geo,Value=v,Index=addr);return g.output(n,"Value")
+    n=sample("Actual selected boundary length",src,"FACE","INT",count,target)
+    qn=g.output(qs,"Point Count")
+    valid=and_all(g,"Explicit certified proxy scope",i["valid_in"],
+        g.compare("Actual target face nonnegative","GREATER_EQUAL",target,0,"INT"),
+        g.compare("Actual target face within mesh","LESS_THAN",target,g.output(size,"Face Count"),"INT"),
+        g.compare("Only n-gon trial","GREATER_EQUAL",n,5,"INT"),
+        g.compare("Actual proxy boundary length equals source","EQUAL",n,qn,"INT"))
+    original=store_point(g,"Snapshot exact original POINT positions",src,TRI_PROXY_ORIGINAL_POINT,"FLOAT_VECTOR",pos)
+    fc=g.node("Actual incident FACE of CORNER","GeometryNodeFaceOfCorner");g.wire(fc,Corner_Index=ix)
+    face=g.output(fc,"Face Index")
+    ordinal=g.output(fc,"Index in Face")
+    cv=g.node("Choose incident corner of the target actual polygon","GeometryNodeCornersOfVertex")
+    is_target=g.compare("Corner belongs to target polygon","EQUAL",face,target,"INT")
+    # The actual selected polygon's incident corner receives lowest weight.
+    g.wire(cv,Vertex_Index=ix,Weights=g.switch("Prefer target actual incident corner","FLOAT",is_target,1.,0.),Sort_Index=0)
+    corner=g.output(cv,"Corner Index")
+    has=g.compare("Actual point has incident corner","GREATER_THAN",g.output(cv,"Total"),0,"INT")
+    f=sample("Read selected actual incident face",src,"CORNER","INT",face,corner)
+    k=sample("Read actual selected cyclic ordinal",src,"CORNER","INT",ordinal,corner)
+    on=and_all(g,"This POINT belongs to selected actual polygon",has,g.compare("Actual incident selected FACE","EQUAL",f,target,"INT"))
+    Q=sample("Corresponding private proxy point",proxy,"POINT","FLOAT_VECTOR",pos,k)
+    posed=g.set_position("Temporarily pose only selected polygon vertices",original,g.switch("Other positions unchanged","VECTOR",on,pos,Q))
+    g.put(g.ins(o,"posed"),empty_when(g,"Only certified temporary diagnostic pose",valid,posed))
+    selected=g.compare("Only actual selected FACE triangulated","EQUAL",ix,target,"INT")
+    tri=triangulate_native(g,"Native single selected polygon triangulation",posed,selected,"BEAUTY",ngon_method=ngon_method)
+    saved=read_point(g,"Exact native carried original POINT positions",TRI_PROXY_ORIGINAL_POINT,"FLOAT_VECTOR")
+    restored=g.set_position("Restore original point positions exactly",tri,saved)
+    g.put(g.ins(o,"mesh"),empty_when(g,"No invalid proxy output",valid,restored))
+    g.put(g.ins(o,"valid"),valid)
     return g
 
 
