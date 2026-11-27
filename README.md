@@ -131,5 +131,8 @@ Initial run [45902619139](https://github.com/OleksGubanov/Z-Bend/actions/runs/45
 [Actual mapped reflection witness](docs/IMPLEMENTATION_26.md): plane from actual mapped endpoints and breakpoint checks of D09 function, separate actual post-support face pairing. Native 5.3.0: 7/8 trials PASS, real partial correspondence 4/7; invalid expectation for width=-100 with two Freeze sides retained and corrected with an independent known-invalid fixture in G3-27. 38/40 generator categories; no product tolerance or Result routing.
 
 
-## G3-27 — candidate (27.11.2026)
-[Compatible native quad plan](docs/IMPLEMENTATION_27.md): forced and mutually compatible native choices, genuine proven unmatched/ambiguous and no-common fallbacks in scoped geometry, unresolved guards. Repeat corrected reflection fixtures. Native evidence pending.
+## G3-27 — confirmed checkpoint (27.11.2026)
+[Compatible native quad plan](docs/IMPLEMENTATION_27.md): forced and mutually compatible native choices, genuine proven unmatched/ambiguous and no-common fallbacks in scoped geometry, unresolved guards. Native Blender 5.3.0: 20/20 quad plan and 9/9 corrected actual reflection trials; 40/41 generator categories, 18/18 host. Stable geometric quality tie and unresolved general topology remain open.
+
+## G3-28/29 — combined candidate (27.11.2026)
+[Native Alternate parity](docs/IMPLEMENTATION_28.md) and [actual regular strip topology witness](docs/IMPLEMENTATION_29.md): certified graph component phase solver and actual mesh edge incidence classification, independently scoped diagnostics. Native evidence pending; strip graph construction and Result remain unimplemented.

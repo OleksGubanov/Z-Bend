@@ -1,4 +1,4 @@
-"""Z-Bend — internal generator checkpoint 27, Blender 5.3.x ONLY.
+"""Z-Bend — internal generator checkpoint 29, Blender 5.3.x ONLY.
 
 Creates a new, disabled, visibly incomplete modifier and real GN stage groups.
 D01-D05 are scoped implementation candidates. D08 per-original-island axis cut and D12 Finish are isolated; no incomplete stage is called a Result.
@@ -12,7 +12,7 @@ from math import pi
 import json
 import time
 
-CHECKPOINT = "G3-27"
+CHECKPOINT = "G3-29"
 EPS_MERGE = 1e-6
 EPS_GUIDE = 1e-5
 MIN_ZERO_SPAN = 1e-4
@@ -3351,6 +3351,219 @@ def build_quad_symmetry_plan(bpy,pairing,feasibility,beauty):
     return g
 
 
+ALT_ROOT = "Z_Bend_AltRoot"
+ALT_ALLOWED = "Z_Bend_AltAllowed"
+ALT_PHASE = "Z_Bend_AltPhase"
+ALT_CONFLICT = "Z_Bend_AltConflict"
+
+
+def build_alternate_parity_witness(bpy):
+    """R27 solve a certified strip adjacency graph, not actual strip extraction.
+
+    Vertices stand for strips, mesh edges are certified actual neighboring
+    strips; one geometrically identified root per component. Allowed mask
+    bit0/bit1 is a common valid phase. Shortest unit edge distance from root
+    yields candidate parity; all edges must satisfy opposite phase. If
+    compatible, exactly two global phase possibilities exist per component.
+    Class -1 means component must use ordinary Symmetric under R27; -2
+    means input certification is incomplete, not mathematical conflict.
+    """
+    g,i,o=stage(bpy,"D11 Alternate component parity witness",
+        (("geo","Certified adjacency graph of strips","GEO"),("valid_in","Actual strip graph certified","BOOL")),
+        (("mesh","Per-strip phase evidence","GEO"),))
+    src=i["geo"]
+    root=g.node("Read uniquely identified geometric roots","GeometryNodeInputNamedAttribute",data_type="BOOLEAN")
+    g.wire(root,Name=ALT_ROOT)
+    mask=g.node("Read certified allowed phase mask","GeometryNodeInputNamedAttribute",data_type="INT")
+    g.wire(mask,Name=ALT_ALLOWED)
+    allowed=g.output(mask,"Attribute")
+    island=g.node("Connected component of strip graph","GeometryNodeInputMeshIsland")
+    island_id=g.output(island,"Island Index")
+    N=sample_point(g,"Read component count",src,g.output(island,"Island Count"),0,"INT")
+    path=g.node("Unit cost distance from component roots","GeometryNodeInputShortestEdgePaths")
+    g.wire(path,End_Vertex=g.output(root,"Attribute"),Edge_Cost=1.)
+    dist=g.output(path,"Total Cost")
+    parity=g.math("Distance parity from geometric root","MODULO",dist,2.)
+    is0=g.compare("At even root distance","EQUAL",parity,0.)
+    only0=g.compare("Phase zero allowed","EQUAL",allowed,1,"INT")
+    only1=g.compare("Phase one allowed","EQUAL",allowed,2,"INT")
+    either=g.compare("Both phases allowed","EQUAL",allowed,3,"INT")
+    # mask zero is a meaningful forced-masks conflict, not bad input.
+    known=and_all(g,"Certified input mask exists",g.output(root,"Exists"),g.output(mask,"Exists"),
+        g.compare("Mask not negative","GREATER_EQUAL",allowed,0,"INT"),g.compare("Mask within bits","LESS_EQUAL",allowed,3,"INT"))
+    first=g.boolean("Base parity compatible","OR",either,g.switch("Phase mask by base parity","BOOLEAN",is0,only1,only0))
+    second=g.boolean("Flipped parity compatible","OR",either,g.switch("Phase mask by inverse parity","BOOLEAN",is0,only0,only1))
+    E=g.node("Actual strip adjacency edge endpoints","GeometryNodeInputMeshEdgeVertices")
+    p=sample_point(g,"First strip distance parity",src,parity,g.output(E,"Vertex Index 1"),"FLOAT")
+    q=sample_point(g,"Second strip distance parity",src,parity,g.output(E,"Vertex Index 2"),"FLOAT")
+    edge_conflict=g.compare("Adjacent strips have identical parity","EQUAL",p,q)
+    initial=store_point(g,"Initialize unresolved strip phase",src,ALT_PHASE,"INT",-2)
+    initial=store_point(g,"Initialize unresolved strip reason",initial,ALT_CONFLICT,"INT",-2)
+    ri,ro,previous=repeat_geo(g,"Solve independent strip components",N,initial)
+    select=g.compare("Current connected component","EQUAL",island_id,g.output(ri,"Iteration"),"INT")
+    def stat(key,domain,field):
+        n=g.node(key,"GeometryNodeAttributeStatistic",domain=domain,data_type="FLOAT")
+        g.wire(n,Geometry=src,Selection=select,Attribute=field);return g.output(n,"Sum")
+    roots=stat("Count roots in current component","POINT",g.switch("Root as number","FLOAT",g.output(root,"Attribute"),0.,1.))
+    invalid=stat("Unknown phase records in component","POINT",g.switch("Unknown record as number","FLOAT",known,1.,0.))
+    valid=and_all(g,"Certified graph and unique geometric root",i["valid_in"],g.compare("Exactly one root","EQUAL",roots,1.),
+        g.compare("All phase records known","EQUAL",invalid,0.))
+    odd=stat("Count actual conflicting adjacency edges","EDGE",g.switch("Conflict edge indicator","FLOAT",edge_conflict,0.,1.))
+    phase0=stat("Count incompatible base phases","POINT",g.switch("Base phase invalid","FLOAT",first,1.,0.))
+    phase1=stat("Count incompatible flipped phases","POINT",g.switch("Flipped phase invalid","FLOAT",second,1.,0.))
+    edge_ok=g.compare("Every edge has opposite parity","EQUAL",odd,0.)
+    ok0=g.compare("Base phase satisfies every strip","EQUAL",phase0,0.)
+    ok1=g.compare("Flipped phase satisfies every strip","EQUAL",phase1,0.)
+    solvable=and_all(g,"Entire component has a feasible phase",edge_ok,g.boolean("At least one phase compatible","OR",ok0,ok1))
+    # Diagnostic root phase zero preferred when both choices possible.
+    phase=g.switch("Choose certified root phase","INT",ok0,g.math("Flip root phase","SUBTRACT",1.,parity),parity)
+    phase=g.switch("Conflict uses ordinary Symmetric outside solver","INT",solvable,-1,phase)
+    phase=g.switch("Uncertified is distinct from conflict","INT",valid,-2,phase)
+    reason=g.switch("Forced mask or no conflict","INT",g.boolean("At least one phase","OR",ok0,ok1),2,0)
+    reason=g.switch("Odd edge conflict takes precedence","INT",edge_ok,1,reason)
+    reason=g.switch("Uncertified graph is not R27 conflict","INT",valid,-2,reason)
+    old=read_point(g,"Previously solved phase",ALT_PHASE,"INT")
+    why=read_point(g,"Previously solved reason",ALT_CONFLICT,"INT")
+    result=store_point(g,"Store actual component phase",previous,ALT_PHASE,"INT",g.switch("Modify only current component phase","INT",select,old,phase))
+    result=store_point(g,"Store actual component conflict",result,ALT_CONFLICT,"INT",g.switch("Modify only current component reason","INT",select,why,reason))
+    g.wire(ro,Geometry=result)
+    g.put(g.ins(o,"mesh"),g.output(ro,"Geometry"))
+    return g
+
+
+ALT_ELIGIBLE = "Z_Bend_AltEligible"
+ALT_LO = "Z_Bend_AltSourceLo"
+ALT_HI = "Z_Bend_AltSourceHi"
+ALT_CODE0 = "Z_Bend_AltCode0"
+ALT_ADJ_TYPE = "Z_Bend_AltEdgeType"
+ALT_ADJ_A = "Z_Bend_AltFaceA"
+ALT_ADJ_B = "Z_Bend_AltFaceB"
+ALT_ADJ_COUNT = "Z_Bend_AltEdgeIncidence"
+
+
+def build_regular_strip_witness(bpy):
+    """R27 actual regular quad and shared edge extraction witness.
+
+    Canonical positive source half only, two exact X stations per quad;
+    actual reciprocal pair and planar common mask prerequisites. The
+    transverse lexicographic phase orientation is diagnostic, not approved
+    quality tie policy. Actual edge incidences classify longitudinal same
+    strip vs transverse adjacent strips. No grouping by coordinates alone.
+    """
+    g,i,o=stage(bpy,"D11 Regular source strip edge witness",
+        (("geo","Actual paired quad mesh","GEO"),("source_sum","Source interval a+b","FLOAT")),
+        (("mesh","Actual regular FACE and EDGE records","GEO"),))
+    src=i["geo"];ix=g.output(g.node("Actual domain index","GeometryNodeInputIndex"),"Index")
+    mid=g.math("Source interval midpoint","MULTIPLY",i["source_sum"],.5)
+    ref=g.node("Per-corner prepared source reference","GeometryNodeInputNamedAttribute",data_type="FLOAT_VECTOR");g.wire(ref,Name=TRI_SOURCE)
+    refpos=g.output(ref,"Attribute")
+    vertex=g.node("Actual vertex address of corner","GeometryNodeVertexOfCorner");g.wire(vertex,Corner_Index=ix)
+    vindex=g.output(vertex,"Vertex Index")
+    count=g.output(g.node("Actual face corner count","GeometryNodeInputMeshFaceNeighbors"),"Vertex Count")
+    def sample(key,geo,domain,kind,value,index):
+        n=g.node(key,"GeometryNodeSampleIndex",domain=domain,data_type=kind,clamp=False)
+        g.wire(n,Geometry=geo,Value=value,Index=index);return g.output(n,"Value")
+    ps=[]
+    for j in range(4):
+        c=g.node("Actual source corner "+str(j),"GeometryNodeCornersOfFace")
+        g.wire(c,Face_Index=ix,Weights=ix,Sort_Index=j)
+        ps.append(g.xyz("Source reference components "+str(j),sample("Read source corner "+str(j),src,"CORNER","FLOAT_VECTOR",refpos,g.output(c,"Corner Index"))))
+    x=[p[0] for p in ps]
+    lo=x[0];hi=x[0]
+    for j in range(1,4):
+        lo=g.math("Minimum station "+str(j),"MINIMUM",lo,x[j]);hi=g.math("Maximum station "+str(j),"MAXIMUM",hi,x[j])
+    low=[g.compare("Corner at lower station "+str(j),"EQUAL",x[j],lo) for j in range(4)]
+    high=[g.compare("Corner at upper station "+str(j),"EQUAL",x[j],hi) for j in range(4)]
+    def sum_bits(key,flags):
+        result=0
+        for j,b in enumerate(flags):result=g.math(key+" "+str(j),"ADD",result,b)
+        return result
+    nlo=sum_bits("Count lower station",low);nhi=sum_bits("Count upper station",high)
+    adjacent=False
+    for j in range(4):
+        adjacent=g.boolean("Adjacent lower pair "+str(j),"OR",adjacent,g.boolean("Lower pair "+str(j),"AND",low[j],low[(j+1)%4]))
+    def lex(key,j,k):
+        _,y,z=ps[j];_,Y,Z=ps[k]
+        return g.boolean(key+" less Y or Z tie","OR",g.compare(key+" less Y","LESS_THAN",y,Y),
+            and_all(g,key+" Z tie",g.compare(key+" equal Y","EQUAL",y,Y),g.compare(key+" less Z","LESS_THAN",z,Z)))
+    choose=[]
+    for j in range(4):
+        choose.append(and_all(g,"Canonical lower corner "+str(j),low[j],*(g.boolean(f"Other low {j} {k} resolved","OR",
+            g.boolean(f"Other not lower {j} {k}","NOT",low[k]),lex(f"Lex {j} {k}",j,k)) for k in range(4) if k!=j)))
+    code=0
+    for j,b in enumerate(choose):code=g.switch("Geometric phase code "+str(j),"INT",b,code,1+j%2)
+    reciprocal=read_point(g,"Actual reciprocal source pair",TRI_MATCH_RECIPROCAL,"INT")
+    common=read_point(g,"Actual shared valid diagonal mask",TRI_COMMON_MASK,"INT")
+    regular=and_all(g,"Regular canonical half quad",g.output(ref,"Exists"),reciprocal,
+        g.compare("Some valid common diagonal","GREATER_THAN",common,0,"INT"),
+        g.compare("Quad count","EQUAL",count,4,"INT"),g.compare("Positive station span","GREATER_THAN",hi,lo),
+        g.compare("Two lower station vertices","EQUAL",nlo,2.),g.compare("Two upper station vertices","EQUAL",nhi,2.),adjacent,
+        g.compare("On canonical half","GREATER_EQUAL",lo,mid),g.compare("Unique transverse orientation","EQUAL",sum_bits("Unique lower chosen",choose),1.))
+    # Actual face attributes; no change in topology.
+    out=src
+    for name,kind,value in ((ALT_LO,"FLOAT",lo),(ALT_HI,"FLOAT",hi),(ALT_ELIGIBLE,"INT",regular),
+                            (ALT_CODE0,"INT",g.switch("Outside regular scope no phase","INT",regular,0,code))):
+        n=g.node("Record "+name,"GeometryNodeStoreNamedAttribute",domain="FACE",data_type=kind);out=g.output(g.wire(n,Geometry=out,Name=name,Value=value))
+    # Actual edge incidence, sample the two corners of the edge and their
+    # FACE indices; no same-coordinate neighbor test.
+    edge=g.node("Current actual edge vertex addresses","GeometryNodeInputMeshEdgeVertices")
+    v0=g.output(edge,"Vertex Index 1");v1=g.output(edge,"Vertex Index 2")
+    fc=g.node("Actual face address of corner","GeometryNodeFaceOfCorner");g.wire(fc,Corner_Index=ix)
+    corners=[];faces=[]
+    for j in range(2):
+        n=g.node("Actual incident edge corner "+str(j),"GeometryNodeCornersOfEdge")
+        g.wire(n,Edge_Index=ix,Weights=ix,Sort_Index=j)
+        corners.append(g.output(n,"Corner Index"))
+        if j==0:incidence=g.output(n,"Total")
+        faces.append(sample("Incident FACE address "+str(j),src,"CORNER","INT",g.output(fc,"Face Index"),corners[-1]))
+    def face_value(key,name,kind,face):return sample(key,out,"FACE",kind,read_point(g,key+" field",name,kind),face)
+    A,B=faces
+    e0=face_value("Eligible side A",ALT_ELIGIBLE,"INT",A);e1=face_value("Eligible side B",ALT_ELIGIBLE,"INT",B)
+    alo=face_value("Source low A",ALT_LO,"FLOAT",A);ahi=face_value("Source high A",ALT_HI,"FLOAT",A)
+    blo=face_value("Source low B",ALT_LO,"FLOAT",B);bhi=face_value("Source high B",ALT_HI,"FLOAT",B)
+    two=g.compare("Exactly two actual incident corners","EQUAL",incidence,2,"INT")
+    relevant=and_all(g,"Both adjacent actual regular faces",two,e0,e1,g.compare("Distinct actual face addresses","NOT_EQUAL",A,B,"INT"))
+    # Recover both edge endpoint reference records on each actual face.
+    # Validate next/previous corner against the original edge vertex IDs.
+    records=[];edge_ok=[]
+    for j,c in enumerate(corners):
+        tag=f"Side {j}"
+        a=sample(tag+" incident vertex",src,"CORNER","INT",vindex,c)
+        is0=g.compare(tag+" corner is first edge vertex","EQUAL",a,v0,"INT")
+        is1=g.compare(tag+" corner is second edge vertex","EQUAL",a,v1,"INT")
+        other=g.switch(tag+" opposite edge endpoint","INT",is0,v0,v1)
+        around=[]
+        for offset,suf in ((1,"next"),(-1,"previous")):
+            n=g.node(tag+" "+suf+" in boundary","GeometryNodeOffsetCornerInFace");g.wire(n,Corner_Index=c,Offset=offset)
+            k=g.output(n,"Corner Index")
+            around.append((k,g.compare(tag+" "+suf+" is other endpoint","EQUAL",sample(tag+" "+suf+" vertex",src,"CORNER","INT",vindex,k),other,"INT")))
+        corner=g.switch(tag+" verified opposite corner","INT",around[0][1],around[1][0],around[0][0])
+        ok=and_all(g,tag+" actual edge endpoint evidence",g.boolean(tag+" incident vertex valid","OR",is0,is1),
+            g.boolean(tag+" exactly one neighbor","XOR",around[0][1],around[1][1]))
+        edge_ok.append(ok)
+        P=sample(tag+" base source reference",src,"CORNER","FLOAT_VECTOR",refpos,c)
+        Q=sample(tag+" other source reference",src,"CORNER","FLOAT_VECTOR",refpos,corner)
+        records.append((g.switch(tag+" ordered first endpoint","VECTOR",is0,Q,P),g.switch(tag+" ordered second endpoint","VECTOR",is0,P,Q)))
+    same_ref=and_all(g,"Both edge endpoint source references agree exactly",*edge_ok,
+        *(g.compare("Shared source endpoint "+str(j),"EQUAL",vdist(g,"Shared endpoint difference "+str(j),records[0][j],records[1][j]),0.) for j in range(2)))
+    u=g.xyz("First shared endpoint source X",records[0][0])[0];v=g.xyz("Second shared endpoint source X",records[0][1])[0]
+    same_station=g.compare("Actual edge lies at one station","EQUAL",u,v)
+    longitudinal=and_all(g,"Actual longitudinal same strip adjacency",relevant,same_ref,
+        g.boolean("Spans two stations","NOT",same_station),g.compare("Identical lower station","EQUAL",alo,blo),g.compare("Identical upper station","EQUAL",ahi,bhi))
+    abutting=g.boolean("Intervals meet at actual shared endpoint","OR",
+        and_all(g,"A high B low",g.compare("A upper equals B lower","EQUAL",ahi,blo),g.compare("Actual shared station A high","EQUAL",u,ahi)),
+        and_all(g,"B high A low",g.compare("B upper equals A lower","EQUAL",bhi,alo),g.compare("Actual shared station B high","EQUAL",u,bhi)))
+    transverse=and_all(g,"Actual transverse adjacent strips",relevant,same_ref,same_station,abutting)
+    edge_type=g.switch("Unsupported eligible adjacency","INT",relevant,0,-1)
+    edge_type=g.switch("Longitudinal class","INT",longitudinal,edge_type,1)
+    edge_type=g.switch("Transverse class","INT",transverse,edge_type,2)
+    edge_type=g.switch("Nonmanifold diagnostic class","INT",g.compare("More than two incidences","GREATER_THAN",incidence,2,"INT"),edge_type,-2)
+    for name,value in ((ALT_ADJ_TYPE,edge_type),(ALT_ADJ_COUNT,incidence),(ALT_ADJ_A,A),(ALT_ADJ_B,B)):
+        n=g.node("Record edge "+name,"GeometryNodeStoreNamedAttribute",domain="EDGE",data_type="INT");out=g.output(g.wire(n,Geometry=out,Name=name,Value=value))
+    g.put(g.ins(o,"mesh"),out)
+    return g
+
+
 def build_finish(bpy):
     """D12 selected result only: canonical J then T^T (R22), winding and R18 cleanup.
     R02 all-False exact bypass; no welding or cleanup of bypass.
@@ -3388,7 +3601,7 @@ def generate(obj=None):
     mod=obj.modifiers.new("Z-Bend [INTERNAL - INCOMPLETE]","NODES")
     mod.show_viewport=False;mod.show_render=False
     try:
-        root=Graph(bpy,"Z-Bend | INTERNAL G3-27","ROOT")
+        root=Graph(bpy,"Z-Bend | INTERNAL G3-29","ROOT")
         groups.append(root);mod.node_group=root.tree
         root.tree.description="INCOMPLETE; not for user testing. Reserved attributes Z_Bend_*. Preview replaces Result (Render/Apply)."
         root.interface("geo","Geometry","GEO")
