@@ -1,4 +1,4 @@
-"""Z-Bend — internal generator checkpoint 06, Blender 5.3.x ONLY.
+"""Z-Bend — internal generator checkpoint 07, Blender 5.3.x ONLY.
 
 Creates a new, disabled, visibly incomplete modifier and real GN stage groups.
 D01-D05 are scoped implementation candidates. D08's reusable
@@ -13,7 +13,7 @@ from math import pi
 import json
 import time
 
-CHECKPOINT = "G3-06"
+CHECKPOINT = "G3-07"
 EPS_MERGE = 1e-6
 EPS_GUIDE = 1e-5
 MIN_ZERO_SPAN = 1e-4
@@ -1670,6 +1670,29 @@ def build_axis_cut(bpy):
     return g
 
 
+def build_axis_repeat(bpy,cut):
+    """D08 candidate: one original island, validated ordered X cut-plan mesh.
+    Plan point X is the cut coordinate; no independent cuts or sorting here.
+    Each repeat uses the *previous* cleaned and welded result as its only source.
+    Upstream D07 and per-island isolation are still required.
+    """
+    g,i,o=stage(bpy,"D08 Single Island X Repeat",
+        (("geo","Original island","GEO"),("plan","Validated ordered cut plan","GEO"),
+         ("plan_valid","Cut plan valid","BOOL")),
+        (("cut","Sliced island","GEO"),))
+    size=g.node("Count cut plan points","GeometryNodeAttributeDomainSize",component="MESH")
+    g.wire(size,Geometry=i["plan"])
+    count=g.switch("Do not iterate invalid plan","INT",i["plan_valid"],0,g.output(size,"Point Count"))
+    ri,ro,previous=repeat_geo(g,"Apply each cut in order",count,i["geo"])
+    pos=g.output(g.node("Cut plan position","GeometryNodeInputPosition"),"Position")
+    station=sample_point(g,"Read immutable cut plan point",i["plan"],pos,g.output(ri,"Iteration"),"FLOAT_VECTOR")
+    x,_,_=g.xyz("Current cut X",station)
+    result=g.call("Cut previous iteration mesh",cut,geo=previous,x=x)["cut"]
+    g.wire(ro,Geometry=result)
+    g.put(g.ins(o,"cut"),empty_when(g,"Only valid plan result",i["plan_valid"],g.output(ro,"Geometry")))
+    return g
+
+
 def generate(obj=None):
     """Build a NEW independent disabled modifier. Returns (modifier, report).
     No data mutation before target check. Preserves incomplete graphs for diagnosis.
@@ -1683,7 +1706,7 @@ def generate(obj=None):
     mod=obj.modifiers.new("Z-Bend [INTERNAL - INCOMPLETE]","NODES")
     mod.show_viewport=False;mod.show_render=False
     try:
-        root=Graph(bpy,"Z-Bend | INTERNAL G3-06","ROOT")
+        root=Graph(bpy,"Z-Bend | INTERNAL G3-07","ROOT")
         groups.append(root);mod.node_group=root.tree
         root.tree.description="INCOMPLETE; not for user testing. Reserved attributes Z_Bend_*. Preview replaces Result (Render/Apply)."
         root.interface("geo","Geometry","GEO")
@@ -1737,7 +1760,8 @@ def generate(obj=None):
                   manual=values["manual"],snap=values["snap_freeze"],m0=0.,m1=0.)
         cut=build_axis_cut(bpy);groups.append(cut)
         # D08 is not routed until D06/D07/island isolation exist.
-        holder=root.node("D08 isolated primitive - NOT ROUTED","GeometryNodeGroup");holder.node_tree=cut.tree
+        repeat=build_axis_repeat(bpy,cut);groups.append(repeat)
+        holder=root.node("D08 isolated ordered repeat - NOT ROUTED","GeometryNodeGroup");holder.node_tree=repeat.tree
         warning=root.node("INCOMPLETE - selected branch unavailable","GeometryNodeWarning")
         root.wire(warning,Show=True,Message="Z-Bend internal checkpoint: deformation not implemented. Result contains bypass only; do not enable on production geometry.")
         # No silent raw mesh fallback. Genuine all-False/bypass only (R02/R17).

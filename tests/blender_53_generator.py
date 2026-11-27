@@ -147,6 +147,64 @@ def single_plane_cut():
             assert not(min(xs)<-1e-6 and max(xs)>1e-6),out
     return {"scale_cases":3,"scope":"one island, X plane, open quad"}
 
+def repeated_axis_cuts():
+    """Native ordered repeat with independent rectangular-strip expectations.
+    Tests accumulated topology, plane locality and source FACE/CORNER data.
+    """
+    cut=z.build_axis_cut(bpy);g=z.build_axis_repeat(bpy,cut)
+    cases=0
+    for scale in (.001,1.,100.):
+        V=[(-scale,-scale,0),(scale,-scale,0),(scale,scale,0),(-scale,scale,0)]
+        for fractions in ((),(-.5,.5),(-.75,0.,.75)):
+            obj=mesh("Repeat facade",V,[(0,1,2,3)])
+            src=obj.data
+            uv=src.uv_layers.new(name="Repeat UV")
+            for f in src.polygons:
+                for j in f.loop_indices:
+                    p=src.vertices[src.loops[j].vertex_index].co
+                    uv.data[j].uv=((p.x/scale+1)*.5,(p.y/scale+1)*.5)
+            mat=bpy.data.materials.new("Repeat material");src.materials.append(mat)
+            marker=src.attributes.new("RepeatParent","INT","FACE");marker.data[0].value=51
+            positions=[scale*x for x in fractions]
+            def plan(h):
+                if not positions:return h.delete("Empty cut plan",h.output(h.node("Dummy point","GeometryNodeMeshLine"),"Mesh"),"POINT","ALL",True)
+                line=h.node("Explicit validated fixture plan","GeometryNodeMeshLine")
+                h.wire(line,Count=len(positions),Start_Location=(positions[0],0.,0.),
+                       Offset=((positions[1]-positions[0]) if len(positions)>1 else 0.,0.,0.))
+                return h.output(line,"Mesh")
+            h,i,o=z.stage(bpy,"Repeat fixture",(("geo","Geometry","GEO"),),(("out","Geometry","GEO"),))
+            out=h.call("Actual repeat group",g,geo=i["geo"],plan=plan(h),plan_valid=True)["cut"]
+            h.put(h.ins(o,"out"),out);g.finish();h.finish()
+            mod=obj.modifiers.new("Repeat fixture","NODES");mod.node_group=h.tree
+            try:
+                bpy.context.view_layer.update()
+                dg=bpy.context.evaluated_depsgraph_get();ev=obj.evaluated_get(dg)
+                m=ev.to_mesh(preserve_all_data_layers=True,depsgraph=dg)
+                try:
+                    n=len(positions)
+                    assert len(m.polygons)==n+1 and len(m.vertices)==2*(n+2),(scale,fractions,len(m.polygons),len(m.vertices))
+                    assert abs(sum(f.area for f in m.polygons)-4*scale*scale)<=max(1e-12,4*scale*scale*1e-4)
+                    for p in positions:
+                        assert sum(abs(v.co.x-p)<=z.EPS_MERGE for v in m.vertices)==2,(scale,p)
+                        for f in m.polygons:
+                            xs=[m.vertices[j].co.x-p for j in f.vertices]
+                            assert not(min(xs)<-z.EPS_MERGE and max(xs)>z.EPS_MERGE),(scale,p,xs)
+                    assert all(v.value==51 for v in m.attributes["RepeatParent"].data)
+                    assert all(f.material_index==0 for f in m.polygons)
+                    assert m.materials[0]==mat
+                    u=m.uv_layers["Repeat UV"]
+                    for loop in m.loops:
+                        p=m.vertices[loop.vertex_index].co
+                        target=((p.x/scale+1)*.5,(p.y/scale+1)*.5)
+                        assert math.dist(u.data[loop.index].uv,target)<2e-5,(scale,fractions,p[:],u.data[loop.index].uv[:],target)
+                finally:ev.to_mesh_clear()
+            finally:obj.modifiers.remove(mod)
+            bad=evaluate(obj,g,"cut",plan=plan,plan_valid=False)
+            assert not bad["verts"] and not bad["faces"],bad
+            cases+=1
+    return {"native_cases":cases,"invalid_plan_cases":cases,"scope":"one original island; ordered X cuts only"}
+
+
 def size_modes():
     """Test native size decode by emitting the two scalar outputs as one point."""
     stage=z.build_size(bpy)
@@ -922,9 +980,9 @@ def straight_margins():
 
 
 for case,fn in [("G01_public_build",public_build),("G02_selective",selective),("G03_axis_mirror",prepare),
-                ("G04_five_point_seed",five_point_seed),("G01_size_modes",size_modes),("G04_G05_guide_pair",guides),("G04_scope_guard",guide_scope),("G08_single_plane_cut",single_plane_cut),("G04_profile_field",profile_field),("G04_chord_field",chord_field),("G04_PCR",pcr_fixture),("G04_general_guide",general_guides),("G04_G05_unified_guide",unified_guides),("G06_automatic_mapping",automatic_mapping),("G06_straight_margins",straight_margins)]:
+                ("G04_five_point_seed",five_point_seed),("G01_size_modes",size_modes),("G04_G05_guide_pair",guides),("G04_scope_guard",guide_scope),("G08_single_plane_cut",single_plane_cut),("G04_profile_field",profile_field),("G04_chord_field",chord_field),("G04_PCR",pcr_fixture),("G04_general_guide",general_guides),("G04_G05_unified_guide",unified_guides),("G06_automatic_mapping",automatic_mapping),("G06_straight_margins",straight_margins),("G08_axis_repeat",repeated_axis_cuts)]:
     run(case,fn)
-report=dict(schema=1,suite="ZB_GENERATOR_CHECKPOINT_06",version=list(bpy.app.version),
+report=dict(schema=1,suite="ZB_GENERATOR_CHECKPOINT_07",version=list(bpy.app.version),
             build_hash=bpy.app.build_hash.decode() if isinstance(bpy.app.build_hash,bytes) else bpy.app.build_hash,
             source_sha256=sha256((ROOT/"z_bend.py").read_bytes()).hexdigest(),
             fixtures_sha256=sha256(Path(__file__).read_bytes()).hexdigest(),

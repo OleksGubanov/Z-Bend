@@ -42,3 +42,7 @@ D06 automatic Mapping candidate consumes unified GuidePair. [IMPLEMENTATION_05](
 
 ## G3-06
 [IMPLEMENTATION_06](docs/IMPLEMENTATION_06.md): preserve immutable before/after station semantics and all prior fixtures. Active Snap Straights is not silently substituted. No routing to Result.
+
+
+## G3-07
+[Implementation 07](docs/IMPLEMENTATION_07.md): independent D08 ordered X Repeat on one original island, only upstream validated plan. No Result routing, no new tolerance or alternate solver; preserve prior fixtures and separate product gate.
