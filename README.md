@@ -149,5 +149,8 @@ Initial run [45902619139](https://github.com/OleksGubanov/Z-Bend/actions/runs/45
 ## G3-33 — confirmed checkpoint (27.11.2026)
 [General polygon cycle witness](docs/IMPLEMENTATION_33.md): exact native variable boundary count and actual reciprocal cyclic correspondence, independent exhaustive mixed-polygon fixture oracles. Native 5.3.0: 6/6 trials, 52 face outcomes, 47/48 generator categories and 18/18 host. Still does not emit arbitrary n-gon plans.
 
-## G3-34 — candidate (27.11.2026)
-[Strict convex polygon domain and native modes](docs/IMPLEMENTATION_34.md): actual boundary certification, native Beauty/Clip reciprocal triangle set witness. Native verification pending. No arbitrary diagonal emitter or product routing.
+## G3-34 — confirmed checkpoint (27.11.2026)
+[Strict convex polygon domain and native modes](docs/IMPLEMENTATION_34.md): actual boundary certification, native Beauty/Clip reciprocal triangle set witness. Native 5.3.0: 4/4 trials, 49 actual face outcomes, Beauty compatible 23/37 and Clip 5/37 certified convex reciprocal faces. 48/49 generator categories, 18/18 host. No arbitrary diagonal emitter or product routing.
+
+## G3-35 — candidate (27.11.2026)
+[Simple planar and common interval feasibility](docs/IMPLEMENTATION_35.md): actual segment boundary certificate and native interval DP for distinct reciprocal polygons, independent exhaustive triangle oracle. No arbitrary n-gon plan emission.

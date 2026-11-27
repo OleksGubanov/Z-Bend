@@ -49,7 +49,7 @@ def evaluate(obj,child,output,**values):
                         edges=[tuple(e.vertices) for e in out.edges],
                         area=sum(f.area for f in out.polygons),
                         attrs={name:[tuple(a.vector) if out.attributes[name].data_type=="FLOAT_VECTOR" else a.value for a in out.attributes[name].data]
-                               for name in ("Z_Bend_Station","Z_Bend_Role","Z_Bend_S","Z_Bend_Tags","Z_Bend_X","Z_Bend_MapRole","Z_Bend_SupportRole","Z_Bend_SupportP","Z_Bend_SupportN",z.TRI_MATCH_COUNT,z.TRI_MATCH_FACE,z.TRI_MATCH_SHIFT,z.TRI_MATCH_RECIPROCAL,z.TRI_DIAG_SCOPE,z.TRI_DIAG_MASK,z.TRI_COMMON_MASK,z.TRI_SELF_MASK,z.TRI_BEAUTY_PARENT,z.TRI_BEAUTY_CORNER,z.TRI_BEAUTY_CODE,z.TRI_REFLECTION_ERROR,z.TRI_REFLECTION_ORIGIN,z.TRI_REFLECTION_NORMAL,z.TRI_PLAN,z.TRI_CHOICE_STATUS,z.ALT_PHASE,z.ALT_CONFLICT,z.ALT_ELIGIBLE,z.ALT_LO,z.ALT_HI,z.ALT_CODE0,z.ALT_ADJ_TYPE,z.ALT_ADJ_A,z.ALT_ADJ_B,z.ALT_ADJ_COUNT,z.ALT_STRIP_ID,z.ALT_GRAPH_LABEL,z.ALT_GRAPH_LO,z.ALT_GRAPH_HI,z.ALT_ALLOWED,z.ALT_ROOT,z.ALT_TRANSFER_STATUS,z.TRI_GENERAL_SCOPE,z.TRI_CONVEX_SCOPE,z.TRI_NGON_NATIVE_OK,z.TRI_NGON_CHILD_HITS,z.TRI_NGON_CHILD_SCOPE)
+                               for name in ("Z_Bend_Station","Z_Bend_Role","Z_Bend_S","Z_Bend_Tags","Z_Bend_X","Z_Bend_MapRole","Z_Bend_SupportRole","Z_Bend_SupportP","Z_Bend_SupportN",z.TRI_MATCH_COUNT,z.TRI_MATCH_FACE,z.TRI_MATCH_SHIFT,z.TRI_MATCH_RECIPROCAL,z.TRI_DIAG_SCOPE,z.TRI_DIAG_MASK,z.TRI_COMMON_MASK,z.TRI_SELF_MASK,z.TRI_BEAUTY_PARENT,z.TRI_BEAUTY_CORNER,z.TRI_BEAUTY_CODE,z.TRI_REFLECTION_ERROR,z.TRI_REFLECTION_ORIGIN,z.TRI_REFLECTION_NORMAL,z.TRI_PLAN,z.TRI_CHOICE_STATUS,z.ALT_PHASE,z.ALT_CONFLICT,z.ALT_ELIGIBLE,z.ALT_LO,z.ALT_HI,z.ALT_CODE0,z.ALT_ADJ_TYPE,z.ALT_ADJ_A,z.ALT_ADJ_B,z.ALT_ADJ_COUNT,z.ALT_STRIP_ID,z.ALT_GRAPH_LABEL,z.ALT_GRAPH_LO,z.ALT_GRAPH_HI,z.ALT_ALLOWED,z.ALT_ROOT,z.ALT_TRANSFER_STATUS,z.TRI_GENERAL_SCOPE,z.TRI_CONVEX_SCOPE,z.TRI_NGON_NATIVE_OK,z.TRI_NGON_CHILD_HITS,z.TRI_NGON_CHILD_SCOPE,z.TRI_SIMPLE_SCOPE,z.TRI_NGON_COMMON_FEASIBLE)
                                if name in out.attributes})
         finally:ev.to_mesh_clear()
     finally:obj.modifiers.remove(mod)
@@ -4164,10 +4164,135 @@ def native_ngon_convex_compatibility():
 
 
 
+def native_ngon_common_feasibility():
+    """Actual simple polygon certifier and common interval DP vs enumeration."""
+    from functools import lru_cache
+    cycles=z.build_general_cycle_witness(bpy);simple=z.build_general_simple_witness(bpy);dp=z.build_ngon_common_feasibility(bpy)
+    for c in (cycles,simple,dp):c.finish()
+    fail=[];stats=Counter();sizes=set()
+    def R(p):return (-p[0],p[1],p[2])
+    def project(P):
+        if len({p[2] for p in P})==1:return [(p[0],p[1]) for p in P]
+        if len({p[1] for p in P})==1:return [(p[0],p[2]) for p in P]
+        return None
+    def orient(a,b,c):return (b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0])
+    def sgn(a):return (a>0)-(a<0)
+    def area(P):return sum(a[0]*b[1]-a[1]*b[0] for a,b in zip(P,P[1:]+P[:1]))
+    def on(a,b,p):return orient(a,b,p)==0 and sum((p[i]-a[i])*(p[i]-b[i]) for i in range(2))<=0
+    def certify(P):
+        if P is None or len(set(P))!=len(P) or area(P)==0:return False
+        n=len(P)
+        for j in range(n):
+            a,b,c=P[j-1],P[j],P[(j+1)%n]
+            if orient(a,b,c)==0 and sum((b[i]-a[i])*(c[i]-b[i]) for i in range(2))<0:return False
+        for j in range(n):
+            a,b=P[j],P[(j+1)%n]
+            for k in range(j+1,n):
+                if k==j+1 or (j==0 and k==n-1):continue
+                c,d=P[k],P[(k+1)%n]
+                if (orient(a,b,c)*orient(a,b,d)<0 and orient(c,d,a)*orient(c,d,b)<0) or any(on(*x) for x in ((a,b,c),(a,b,d),(c,d,a),(c,d,b))):return False
+        return True
+    @lru_cache(None)
+    def triangulations(i,j):
+        if j-i<2:return ((),)
+        return tuple(a+b+((i,k,j),) for k in range(i+1,j) for a in triangulations(i,k) for b in triangulations(k,j))
+    def valid_set(P):
+        n=len(P);sign=sgn(area(P))
+        return {T for T in triangulations(0,n-1) if all(sign*orient(P[a],P[b],P[c])>0 for a,b,c in T)}
+    for trial in range(4):
+        rng=random.Random(53500+trial);V=[];S=[];F=[]
+        def add(P,source=None,reverse=False):
+            source=P if source is None else source
+            order=list(range(len(P)))
+            if reverse:order.reverse()
+            k=rng.randrange(len(P));order=order[k:]+order[:k]
+            off=len(V);V.extend(P);S.extend(source);F.append(tuple(off+j for j in order))
+        def xy(p,x=20.,y=0.):return [(x+a,y+b,0.) for a,b in p]
+        def exact(p,y=0.):
+            P=xy(p,y=y);add(P);add(list(map(R,P)),reverse=True)
+        def approx(p,q,y):
+            P=xy(p,y=y);Q=xy(q,y=y)
+            src=[(1000.+100*j,y*20+100.*j*j,0.) for j in range(len(P))]
+            add(P,src);add(list(map(R,Q)),list(map(R,src)),True)
+        tol=0.
+        if trial==0:
+            exact([(0,0),(4,0),(2,1),(4,4),(0,4)])
+            exact([(0,0),(2,0),(4,0),(4,4),(0,4)],10.)
+            exact([(0,0),(6,0),(6,2),(3,2),(3,5),(0,5)],20.)
+            exact([(0,0),(2,0),(0,2)],30.)
+        elif trial==1:
+            tol=20.
+            # Two indivually triangulatable concave boundaries with no shared
+            # combinatorial triangulation; same exact source correspondence.
+            approx([(6,0),(2,7),(-2,2),(-7,-4),(2,-8)],[(4,0),(2,1),(-5,6),(-1,-1),(3,-10)],0.)
+            approx([(6,0),(2,3),(-2,8),(-8,0),(-5,-6),(2,-7)],[(2,0),(5,9),(-1,1),(-9,0),(-4,-2),(3,-7)],100.)
+            approx([(0,0),(4,0),(2,1),(4,4),(0,4)],[(0,0),(4,0),(2,2),(4,5),(0,4)],200.)
+        elif trial==2:
+            exact([(0,0),(4,4),(0,4),(4,0),(5,1)])
+            exact([(0,0),(4,0),(2,0),(4,4),(0,4)],10.)  # adjacent reversal
+            exact([(0,0),(4,0),(4,4),(0,4),(4,0)],20.)  # repeated position
+            P=[(20.,30.,0.),(24.,30.,0.),(25.,32.,1.),(23.,34.,0.),(20.,33.,0.)]
+            add(P);add(list(map(R,P)),reverse=True)
+            add(xy([(0,0),(4,0),(4,4),(0,4)],y=40.)) # actual unmatched
+        else:
+            add([(-2.,0.,0.),(2.,0.,0.),(3.,2.,0.),(0.,4.,0.),(-3.,2.,0.)]) # actual self-pair only
+            P=[(20.,10.,0.),(24.,10.,0.),(24.,10.,4.),(22.,10.,2.),(20.,10.,4.)]
+            add(P);add(list(map(R,P)),reverse=True)
+            exact([(0,0),(5,0),(5,5),(4,5),(4,2),(1,2),(1,5),(0,5)],20.)
+        order=list(range(len(V)));rng.shuffle(order);remap={j:k for k,j in enumerate(order)}
+        fo=list(range(len(F)));rng.shuffle(fo)
+        obj=mesh("Native simple polygon DP "+str(trial),[V[j] for j in order],[tuple(remap[k] for k in F[j]) for j in fo]);m=obj.data
+        ref=m.attributes.new(z.TRI_SOURCE,"FLOAT_VECTOR","CORNER")
+        for f in m.polygons:
+            for j in f.loop_indices:ref.data[j].vector=S[order[m.loops[j].vertex_index]]
+        h,i,o=z.stage(bpy,"Actual common planar polygon existence",(("geo","Geometry","GEO"),),(("mesh","Mesh","GEO"),))
+        C=h.call("Actual general reciprocal cycles",cycles,geo=i["geo"],source_sum=0.,origin=(0.,0.,0.),normal=(1.,0.,0.),tol=tol)
+        Q=h.call("Actual simple planar certificates",simple,geo=C["mesh"],tol=0.)
+        D=h.call("Actual common interval feasibility",dp,geo=Q["mesh"])
+        h.put(h.ins(o,"mesh"),D["mesh"]);h.finish()
+        out=evaluate(obj,h,"mesh");A=out["attrs"]
+        P=[[tuple(m.vertices[k].co) for k in f.vertices] for f in m.polygons]
+        S0=[[tuple(ref.data[k].vector) for k in f.loop_indices] for f in m.polygons]
+        projected=list(map(project,P));certs=[certify(p) for p in projected]
+        hits=[]
+        for j,p in enumerate(P):
+            hs=[]
+            for k,q in enumerate(P):
+                if len(q)!=len(p):continue
+                for v in range(len(q)):
+                    if all(math.dist(R(S0[j][a]),S0[k][(v-a)%len(q)])<=tol and math.dist(R(p[a]),q[(v-a)%len(q)])<=tol for a in range(len(q))):hs.append((k,v))
+            hits.append(hs)
+        expected=[];counts=[]
+        for j,hs in enumerate(hits):
+            if len(hs)!=1 or hits[hs[0][0]]!=[(j,hs[0][1])] or not certs[j] or not certs[hs[0][0]] or hs[0][0]==j:expected.append(-1);counts.append(None);continue
+            k,v=hs[0];n=len(P[j])
+            # Align real mate to own order; orientation sign is independently
+            # computed from the aligned mate, not the GN reflection sign.
+            q=[projected[k][(v-a)%n] for a in range(n)]
+            X=valid_set(projected[j]);Y=valid_set(q);Z=X&Y
+            assert X and Y,(trial,j,X,Y)
+            expected.append(int(bool(Z)));counts.append((len(X),len(Y),len(Z)));sizes.add(n)
+        row=dict(trial=trial,face_count=len(F),expected_simple=certs,actual_simple=A.get(z.TRI_SIMPLE_SCOPE,[]),
+            expected_common=expected,actual_common=A.get(z.TRI_NGON_COMMON_FEASIBLE,[]),enumeration_counts=counts)
+        try:
+            assert out["verts"]==[tuple(v.co) for v in m.vertices] and out["faces"]==[tuple(f.vertices) for f in m.polygons]
+            assert out["edges"]==[tuple(e.vertices) for e in m.edges]
+            assert row["actual_simple"]==certs,row
+            assert row["actual_common"]==expected,row
+            stats.update(expected);row["status"]="PASS"
+        except (AssertionError,KeyError,ValueError,IndexError) as e:
+            row.update(status="FAIL",reason=str(e)[:3000],trace=traceback.format_exc(limit=4));fail.append(row)
+        print("ZB_NGON_COMMON_TRIAL "+json.dumps(row,allow_nan=False),flush=True)
+    assert not fail,[(r["trial"],r["reason"]) for r in fail]
+    assert all(stats[k]>0 for k in (-1,0,1)),stats
+    return dict(native_cases=4,face_class_counts=dict(stats),boundary_sizes=sorted(sizes),central_invariant=False,arbitrary_emission=False)
+
+
+
 for case,fn in [("G01_public_build",public_build),("G02_selective",selective),("G03_axis_mirror",prepare),
-                ("G04_five_point_seed",five_point_seed),("G01_size_modes",size_modes),("G04_G05_guide_pair",guides),("G04_scope_guard",guide_scope),("G08_single_plane_cut",single_plane_cut),("G04_profile_field",profile_field),("G04_chord_field",chord_field),("G04_PCR",pcr_fixture),("G04_general_guide",general_guides),("G04_G05_unified_guide",unified_guides),("G06_automatic_mapping",automatic_mapping),("G06_straight_margins",straight_margins),("G08_axis_repeat",repeated_axis_cuts),("G08_axis_frame_experiment",axis_frame_experiment),("G09_deformed_meshes",deformed_meshes),("G07_cut_plan_contract",cut_plan_contract),("G07_G08_G09_pipeline",cut_plan_pipeline),("G08_G12_island_pipeline",island_pipeline),("G06_manual_fixed",manual_fixed),("G06_G09_manual_pipeline",manual_cut_pipeline),("G06_snap_straights",snapped_margins),("G06_fit_snap_manual",fit_snap_manual),("G06_G09_fit_snap_pipeline",fit_snap_cut_pipeline),("G06_G09_exterior_snap",exterior_snap_manual),("G06_G09_fixed_snap_extended",fixed_snap_extended),("G06_G09_exact_request_witness",exact_request_witness),("G07_follow_cut_union",follow_union_contract),("G07_G09_follow_profile",follow_profile_pipeline),("G08_planar_triangle",planar_triangle_cut),("G10_planar_support",planar_support_pipeline),("G11_native_emitter",native_triangle_emitter),("G11_source_lineage",triangle_source_lineage),("G11_quad_cycle_witness",quad_cycle_witness),("G11_quad_diagonal_witness",quad_diagonal_witness),("G11_forced_quad_symmetry",forced_quad_symmetry),("G11_native_beauty_witness",native_beauty_witness),("G11_actual_mapped_reflection",actual_mapped_reflection),("G11_native_quad_plan",native_quad_symmetry_plan),("G11_alternate_parity",alternate_parity_witness),("G11_regular_strip",regular_strip_witness),("G11_strip_components",lambda:regular_strip_witness(True)),("G11_strip_graph",lambda:regular_strip_witness(True,True)),("G11_alternate_emission",actual_alternate_emission),("G11_ngon_api_inventory",native_ngon_api_inventory),("G11_general_polygon_cycles",general_polygon_cycle_witness),("G11_ngon_convex_native",native_ngon_convex_compatibility)]:
+                ("G04_five_point_seed",five_point_seed),("G01_size_modes",size_modes),("G04_G05_guide_pair",guides),("G04_scope_guard",guide_scope),("G08_single_plane_cut",single_plane_cut),("G04_profile_field",profile_field),("G04_chord_field",chord_field),("G04_PCR",pcr_fixture),("G04_general_guide",general_guides),("G04_G05_unified_guide",unified_guides),("G06_automatic_mapping",automatic_mapping),("G06_straight_margins",straight_margins),("G08_axis_repeat",repeated_axis_cuts),("G08_axis_frame_experiment",axis_frame_experiment),("G09_deformed_meshes",deformed_meshes),("G07_cut_plan_contract",cut_plan_contract),("G07_G08_G09_pipeline",cut_plan_pipeline),("G08_G12_island_pipeline",island_pipeline),("G06_manual_fixed",manual_fixed),("G06_G09_manual_pipeline",manual_cut_pipeline),("G06_snap_straights",snapped_margins),("G06_fit_snap_manual",fit_snap_manual),("G06_G09_fit_snap_pipeline",fit_snap_cut_pipeline),("G06_G09_exterior_snap",exterior_snap_manual),("G06_G09_fixed_snap_extended",fixed_snap_extended),("G06_G09_exact_request_witness",exact_request_witness),("G07_follow_cut_union",follow_union_contract),("G07_G09_follow_profile",follow_profile_pipeline),("G08_planar_triangle",planar_triangle_cut),("G10_planar_support",planar_support_pipeline),("G11_native_emitter",native_triangle_emitter),("G11_source_lineage",triangle_source_lineage),("G11_quad_cycle_witness",quad_cycle_witness),("G11_quad_diagonal_witness",quad_diagonal_witness),("G11_forced_quad_symmetry",forced_quad_symmetry),("G11_native_beauty_witness",native_beauty_witness),("G11_actual_mapped_reflection",actual_mapped_reflection),("G11_native_quad_plan",native_quad_symmetry_plan),("G11_alternate_parity",alternate_parity_witness),("G11_regular_strip",regular_strip_witness),("G11_strip_components",lambda:regular_strip_witness(True)),("G11_strip_graph",lambda:regular_strip_witness(True,True)),("G11_alternate_emission",actual_alternate_emission),("G11_ngon_api_inventory",native_ngon_api_inventory),("G11_general_polygon_cycles",general_polygon_cycle_witness),("G11_ngon_convex_native",native_ngon_convex_compatibility),("G11_ngon_common_feasibility",native_ngon_common_feasibility)]:
     run(case,fn)
-report=dict(schema=1,suite="ZB_GENERATOR_CHECKPOINT_34",version=list(bpy.app.version),
+report=dict(schema=1,suite="ZB_GENERATOR_CHECKPOINT_35",version=list(bpy.app.version),
             build_hash=bpy.app.build_hash.decode() if isinstance(bpy.app.build_hash,bytes) else bpy.app.build_hash,
             source_sha256=sha256((ROOT/"z_bend.py").read_bytes()).hexdigest(),
             fixtures_sha256=sha256(Path(__file__).read_bytes()).hexdigest(),

@@ -3185,6 +3185,194 @@ def build_general_convex_witness(bpy):
     return g
 
 
+TRI_SIMPLE_SCOPE = "Z_Bend_SimpleScope"
+
+
+def build_general_simple_witness(bpy):
+    """Actual simple planar polygon certificate, including concave polygons.
+
+    Require exact nonzero edges, positive actual area, no reversing
+    collinear consecutive edges, within supplied diagnostic plane bound,
+    and no crossing/touching between any nonincident boundary segments.
+    Straight collinear continuation is allowed, and is not a zero triangle
+    permission in the subsequent triangulation feasibility solver.
+    """
+    g,i,o=stage(bpy,"D11 General simple planar polygon witness",
+        (("geo","Actual post-support geometry","GEO"),("tol","Diagnostic plane tolerance","FLOAT")),
+        (("mesh","Actual simple polygon evidence","GEO"),))
+    src=i["geo"];ix=g.output(g.node("Actual domain index","GeometryNodeInputIndex"),"Index")
+    count=g.output(g.node("Actual polygon corner count","GeometryNodeInputMeshFaceNeighbors"),"Vertex Count")
+    pos=g.output(g.node("Actual final vertex positions","GeometryNodeInputPosition"),"Position")
+    normal=g.output(g.node("Actual polygon normal","GeometryNodeInputNormal"),"Normal")
+    area=g.output(g.node("Actual polygon area","GeometryNodeInputMeshFaceArea"),"Area")
+    fc=g.node("Actual FACE of CORNER","GeometryNodeFaceOfCorner");g.wire(fc,Corner_Index=ix);face=g.output(fc,"Face Index")
+    def corner(key,f):
+        n=g.node(key,"GeometryNodeCornersOfFace");g.wire(n,Face_Index=f,Weights=ix,Sort_Index=0);return g.output(n,"Corner Index")
+    def sample(key,domain,kind,v,addr):
+        n=g.node(key,"GeometryNodeSampleIndex",domain=domain,data_type=kind,clamp=False);g.wire(n,Geometry=src,Value=v,Index=addr)
+        return g.output(n,"Value")
+    def offset(key,addr,off):
+        n=g.node(key,"GeometryNodeOffsetCornerInFace");g.wire(n,Corner_Index=addr,Offset=off);return g.output(n,"Corner Index")
+    size=g.node("Actual source mesh size","GeometryNodeAttributeDomainSize",component="MESH");g.wire(size,Geometry=src)
+    cert=and_all(g,"Actual simple polygon initial domain",
+        g.compare("Private exact address range","LESS_EQUAL",g.output(size,"Face Corner Count"),8388608,"INT"),
+        g.compare("Actual polygon boundary count","GREATER_EQUAL",count,3,"INT"),g.compare("Nonzero actual FACE area","GREATER_THAN",area,0.),
+        g.compare("Usable actual normal","GREATER_THAN",vlength(g,"Actual normal magnitude",normal),0.),
+        g.compare("Diagnostic plane tolerance nonnegative","GREATER_EQUAL",i["tol"],0.))
+    initial=store_face(g,"Initialize actual simple polygon scope",src,TRI_SIMPLE_SCOPE,cert)
+    M=g.node("Actual maximum polygon boundary size","GeometryNodeAttributeStatistic",domain="FACE",data_type="FLOAT")
+    g.wire(M,Geometry=src,Attribute=count)
+    ri,ro,prev=repeat_geo(g,"Check every actual nonadjacent boundary segment",g.output(M,"Max"),initial)
+    j=g.output(ri,"Iteration");first=corner("Actual first corner of current face",face)
+    n=sample("Actual current face boundary count","FACE","INT",count,face)
+    N=sample("Actual oriented face normal on corner","FACE","FLOAT_VECTOR",normal,face)
+    bn=offset("Next actual corner",ix,1);ap=offset("Previous actual corner",ix,-1)
+    A=pos;B=sample("Actual next corner position","CORNER","FLOAT_VECTOR",pos,bn);W=sample("Actual previous corner position","CORNER","FLOAT_VECTOR",pos,ap)
+    ci=g.math("Candidate start ordinal","ADD",first,j)
+    di=offset("Candidate next corner",ci,1)
+    C=sample("Candidate actual edge start","CORNER","FLOAT_VECTOR",pos,ci);D=sample("Candidate actual edge end","CORNER","FLOAT_VECTOR",pos,di)
+    def sub(key,a,b):return g.vector_math(key,"SUBTRACT",a,b)
+    def orient(key,a,b,c):return vdot(g,key+" signed side",g.vector_math(key+" cross","CROSS_PRODUCT",sub(key+" AB",b,a),sub(key+" AC",c,a)),N)
+    def opposite(key,a,b):return g.boolean(key+" opposite strict signs","OR",
+        and_all(g,key+" positive negative",g.compare(key+" first positive","GREATER_THAN",a,0.),g.compare(key+" second negative","LESS_THAN",b,0.)),
+        and_all(g,key+" negative positive",g.compare(key+" first negative","LESS_THAN",a,0.),g.compare(key+" second positive","GREATER_THAN",b,0.)))
+    ABC=orient("ABC",A,B,C);ABD=orient("ABD",A,B,D);CDA=orient("CDA",C,D,A);CDB=orient("CDB",C,D,B)
+    proper=and_all(g,"Actual proper segment crossing",opposite("C-D against AB",ABC,ABD),opposite("A-B against CD",CDA,CDB))
+    def onseg(key,a,b,p,v):
+        return and_all(g,key+" actual inclusive segment",g.compare(key+" collinear","EQUAL",v,0.),
+            g.compare(key+" within endpoints","LESS_EQUAL",vdot(g,key+" endpoint relative dot",sub(key+" P-A",p,a),sub(key+" P-B",p,b)),0.))
+    touches=False
+    for key,a,b,p,v in (("C on AB",A,B,C,ABC),("D on AB",A,B,D,ABD),("A on CD",C,D,A,CDA),("B on CD",C,D,B,CDB)):
+        touches=g.boolean(key+" or prior touching","OR",touches,onseg(key,a,b,p,v))
+    shares=False
+    for k,x,y in (("AC",ix,ci),("AD",ix,di),("BC",bn,ci),("BD",bn,di)):
+        shares=g.boolean("Shared endpoint "+k,"OR",shares,g.compare("Same actual corner "+k,"EQUAL",x,y,"INT"))
+    intersect=and_all(g,"Nonincident actual edge intersection",
+        g.boolean("No shared boundary corner","NOT",shares),g.boolean("Crosses or touches","OR",proper,touches))
+    # At a shared endpoint, collinear reverse direction means overlapping
+    # adjacent edges and invalid polygon; collinear forward is permitted.
+    incoming=sub("Incoming actual edge",A,W);outgoing=sub("Outgoing actual edge",B,A)
+    turn=vdot(g,"Actual consecutive turn",g.vector_math("Actual consecutive edge cross","CROSS_PRODUCT",incoming,outgoing),N)
+    backtrack=and_all(g,"Collinear adjacent reversal",g.compare("No actual turn","EQUAL",turn,0.),
+        g.compare("Adjacent edges oppose","LESS_THAN",vdot(g,"Consecutive edge dot",incoming,outgoing),0.))
+    zero=g.compare("Zero actual boundary edge","EQUAL",vdist(g,"Actual edge length",A,B),0.)
+    O=sample("Actual first boundary position","CORNER","FLOAT_VECTOR",pos,first)
+    plane=g.math("Actual vertex absolute plane distance","ABSOLUTE",vdot(g,"Actual vertex plane signed distance",sub("Candidate relative to first",C,O),N))
+    offplane=g.compare("Actual vertex beyond diagnostic plane bound","GREATER_THAN",plane,i["tol"])
+    invalid=g.boolean("Any bad actual local condition","OR",g.boolean("Local topology invalid","OR",zero,backtrack),
+         and_all(g,"Candidate actual local address",g.compare("Actual candidate within same face","LESS_THAN",j,n,"INT"),g.boolean("Actual intersection or off plane","OR",intersect,offplane)))
+    acc=g.node("Count actual bad corners per FACE","GeometryNodeAccumulateField",data_type="INT",domain="CORNER")
+    g.wire(acc,Value=invalid,Group_ID=face)
+    num=sample("Actual current FACE failure count","CORNER","INT",g.output(acc,"Total"),corner("Actual first corner field",ix))
+    old=read_point(g,"Prior simple polygon certificate",TRI_SIMPLE_SCOPE,"INT")
+    out=store_face(g,"Retain only actual simple planar certificates",prev,TRI_SIMPLE_SCOPE,
+        and_all(g,"No actual boundary violations",old,g.compare("No bad actual corners","EQUAL",num,0,"INT")))
+    g.wire(ro,Geometry=out);g.put(g.ins(o,"mesh"),g.output(ro,"Geometry"))
+    return g
+
+
+TRI_NGON_COMMON_FEASIBLE = "Z_Bend_NgonCommonFeasible"
+
+
+def build_ngon_common_feasibility(bpy):
+    """Scoped interval DP of common planar triangulation existence.
+
+    Each private table cell (i,j) stores existence for the subchain i..j.
+    Base adjacent endpoints, then all increasing spans and pivots k.
+    Require positive oriented area triangle on both real reciprocal
+    boundaries, with actual reflection reversal on the mate. Because both
+    boundaries are certified simple and planar, summing the oriented
+    triangle chains yields their winding functions: all positive triangles
+    imply no overlap or exterior coverage. This proves common existence
+    without an arbitrary native emitter or product quality decision.
+    Central self-invariant cases are NOT solved by this witness.
+    """
+    g,i,o=stage(bpy,"D11 Native common polygon interval feasibility",
+        (("geo","Actual reciprocal simple polygon records","GEO"),),
+        (("mesh","Actual common triangulation feasibility evidence","GEO"),))
+    src=i["geo"];ix=g.output(g.node("Actual domain index","GeometryNodeInputIndex"),"Index")
+    Nface=g.output(g.node("Actual polygon corner count","GeometryNodeInputMeshFaceNeighbors"),"Vertex Count")
+    pos=g.output(g.node("Actual final corner position","GeometryNodeInputPosition"),"Position")
+    normal=g.output(g.node("Actual final polygon orientation","GeometryNodeInputNormal"),"Normal")
+    mate_field=read_point(g,"Actual reciprocal polygon index",TRI_MATCH_FACE,"INT")
+    shift_field=read_point(g,"Actual cyclic reverse shift",TRI_MATCH_SHIFT,"INT")
+    def sample(key,geo,domain,kind,v,addr):
+        n=g.node(key,"GeometryNodeSampleIndex",domain=domain,data_type=kind,clamp=False);g.wire(n,Geometry=geo,Value=v,Index=addr)
+        return g.output(n,"Value")
+    def read(key,domain,kind,v,addr):return sample(key,src,domain,kind,v,addr)
+    def first(key,f):
+        n=g.node(key,"GeometryNodeCornersOfFace");g.wire(n,Face_Index=f,Weights=ix,Sort_Index=0);return g.output(n,"Corner Index")
+    first_field=first("Actual first CORNER address on FACE",ix)
+    size=g.node("Actual source mesh domain size","GeometryNodeAttributeDomainSize",component="MESH");g.wire(size,Geometry=src)
+    F=g.output(size,"Face Count")
+    init=store_face(g,"Initialize unknown actual common feasibility",src,TRI_NGON_COMMON_FEASIBLE,-1)
+    ri,ro,prev=repeat_geo(g,"Solve each actual polygon correspondence",F,init)
+    j=g.output(ri,"Iteration")
+    mate=read("Current actual reciprocal FACE","FACE","INT",mate_field,j)
+    shift=read("Current actual reversal shift","FACE","INT",shift_field,j)
+    n=read("Current actual boundary count","FACE","INT",Nface,j)
+    a0=read("Current actual first corner","FACE","INT",first_field,j)
+    b0=read("Actual mate first corner","FACE","INT",first_field,mate)
+    A_N=read("Actual current oriented normal","FACE","FLOAT_VECTOR",normal,j)
+    B_N=read("Actual mate oriented normal","FACE","FLOAT_VECTOR",normal,mate)
+    simple=read_point(g,"Actual simple planar scope",TRI_SIMPLE_SCOPE,"INT")
+    context=and_all(g,"Distinct certified reciprocal simple polygons in diagnostic table range",
+        read("Current actual correspondence certificate","FACE","INT",read_point(g,"Actual general scope",TRI_GENERAL_SCOPE,"INT"),j),
+        read("Current actual reciprocal certificate","FACE","INT",read_point(g,"Actual reciprocal",TRI_MATCH_RECIPROCAL,"INT"),j),
+        read("Current polygon is actual simple","FACE","INT",simple,j),
+        read("Mate polygon is actual simple","FACE","INT",simple,mate),
+        g.compare("Distinct reciprocal polygon","NOT_EQUAL",mate,j,"INT"),
+        g.compare("Actual polygon has three or more corners","GREATER_EQUAL",n,3,"INT"),
+        g.compare("Diagnostic table size only","LESS_EQUAL",n,32,"INT"))
+    N=g.switch("Safe table size in supported scope","INT",context,3,n)
+    # Private point table, no changes to user topology. Contiguous address
+    # a*N+b is exact for the diagnostic N<=32 bound.
+    line=g.node("Private interval table vertices","GeometryNodeMeshLine");g.wire(line,Count=g.math("Private table size","MULTIPLY",N,N))
+    a=g.math("Table start ordinal","FLOOR",g.math("Table address divided by count","DIVIDE",ix,N))
+    b=g.math("Table end ordinal","MODULO",ix,N)
+    span=g.math("Table interval span","SUBTRACT",b,a)
+    base=and_all(g,"Digitally exact empty/adjacent interval cases",
+        g.compare("Nonnegative table interval","GREATER_EQUAL",span,0.),g.compare("At most one boundary edge","LESS_EQUAL",span,1.))
+    attr="Z_Bend_DPFeasible"
+    table=store_point(g,"Initialize private interval table",g.output(line,"Mesh"),attr,"INT",base)
+    si,so,prior_span=repeat_geo(g,"Increasing polygon subchain spans",g.math("Number of nontrivial spans","SUBTRACT",N,2.),table)
+    current_span=g.math("Current interval span","ADD",g.output(si,"Iteration"),2.)
+    ki,ko,prior_k=repeat_geo(g,"All internal triangle split ordinals",N,prior_span)
+    k=g.output(ki,"Iteration")
+    old=read_point(g,"Previously established interval feasibility",attr,"INT")
+    def cell(key,u,v):
+        address=g.math(key+" table address","ADD",g.math(key+" row","MULTIPLY",u,N),v)
+        return sample(key+" feasibility",prior_k,"POINT","INT",old,address)
+    left=cell("Left subinterval",a,k);right=cell("Right subinterval",k,b)
+    def pt(key,start,ordinal,reverse=False):
+        u=ordinal
+        if reverse:
+            u=g.math(key+" actual reversed ordinal","MODULO",g.math(key+" positive reversal offset","SUBTRACT",
+                g.math(key+" shift plus count","ADD",shift,N),ordinal),N)
+        return read(key+" real final corner","CORNER","FLOAT_VECTOR",pos,g.math(key+" actual corner address","ADD",start,u))
+    A,B,C=(pt(key,a0,v) for key,v in (("Own i",a),("Own k",k),("Own j",b)))
+    U,V,W=(pt(key,b0,v,True) for key,v in (("Mate i",a),("Mate k",k),("Mate j",b)))
+    def orient(key,p,q,r,norm):
+        return vdot(g,key+" oriented area",g.vector_math(key+" cross","CROSS_PRODUCT",
+            g.vector_math(key+" first vector","SUBTRACT",q,p),g.vector_math(key+" second vector","SUBTRACT",r,p)),norm)
+    own=orient("Own actual triangle",A,B,C,A_N);other=orient("Actual reversed mate triangle",U,W,V,B_N)
+    possible=and_all(g,"One common valid combinatorial triangle and both subchains",
+        g.compare("Current increasing interval span","EQUAL",span,current_span),
+        g.compare("Split after left endpoint","GREATER_THAN",k,a),
+        g.compare("Split before right endpoint","LESS_THAN",k,b),left,right,
+        g.compare("Strict positive own actual area","GREATER_THAN",own,0.),
+        g.compare("Strict positive reversed mate actual area","GREATER_THAN",other,0.))
+    out=store_point(g,"Record existence without selecting quality",prior_k,attr,"INT",g.boolean("Already feasible or current witness","OR",old,possible))
+    g.wire(ko,Geometry=out);g.wire(so,Geometry=g.output(ko,"Geometry"))
+    answer=sample("Root interval feasibility",g.output(so,"Geometry"),"POINT","INT",old,g.math("Root final corner index","SUBTRACT",N,1.))
+    result=g.switch("Uncertified is not impossible","INT",context,-1,answer)
+    old_answer=read_point(g,"Previously recorded polygon feasibility",TRI_NGON_COMMON_FEASIBLE,"INT")
+    out=store_face(g,"Write current actual reciprocal feasibility",prev,TRI_NGON_COMMON_FEASIBLE,
+        g.switch("Only current actual polygon","INT",g.compare("Current original FACE index","EQUAL",ix,j,"INT"),old_answer,result))
+    g.wire(ro,Geometry=out);g.put(g.ins(o,"mesh"),g.output(ro,"Geometry"))
+    return g
+
+
 TRI_DIAG_SCOPE = "Z_Bend_DiagonalScope"
 TRI_DIAG_MASK = "Z_Bend_DiagonalMask"
 TRI_COMMON_MASK = "Z_Bend_CommonMask"
