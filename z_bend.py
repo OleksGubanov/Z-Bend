@@ -1,4 +1,4 @@
-"""Z-Bend — internal generator checkpoint 08, Blender 5.3.x ONLY.
+"""Z-Bend — internal generator checkpoint 09, Blender 5.3.x ONLY.
 
 Creates a new, disabled, visibly incomplete modifier and real GN stage groups.
 D01-D05 are scoped implementation candidates. D08's reusable
@@ -13,13 +13,13 @@ from math import pi
 import json
 import time
 
-CHECKPOINT = "G3-08"
+CHECKPOINT = "G3-09"
 EPS_MERGE = 1e-6
 EPS_GUIDE = 1e-5
 MIN_ZERO_SPAN = 1e-4
 RESERVE = .02
 INCOMPLETE = ( "D04 full profile/asymmetric/equal-chord, D05 full dedup/roles, "
-              "D06 joint mapping, D07 cut plan, D08 island/plane Repeat, "
+              "D06 joint mapping, D07 full cut plan, D08 island/plane Repeat, "
               "D09 full deformation, D10 supports, D11 symmetry, D12 cleanup, "
               "D13 actual previews, M10/M11 and V01-V16 acceptance")
 
@@ -1873,6 +1873,106 @@ def build_deform_sections(bpy):
     return g
 
 
+def build_cut_plan(bpy):
+    """D07 candidate for one prepared island with validated D06/D09 tables.
+    Mandatory source knots + guide stations, no independent sampling grid.
+    Exact duplicates combine roles. Distinct near mandatory coordinates are
+    rejected rather than silently changing the deformation function.
+    Supports and the general joint Manual/Snap solution remain out of scope.
+    """
+    g,i,o=stage(bpy,"D07 Ordered source cut plan",
+        (("stations","Mapped guide stations","GEO"),("knots","Paired mapping knots","GEO"),
+         ("sections","Reference section table","GEO"),("valid_in","Validated input","BOOL"),
+         ("min_x","Actual island minimum X","FLOAT"),("max_x","Actual island maximum X","FLOAT"),("optimize","Optimize Cuts","BOOL")),
+        (("plan","Ordered cut plan","GEO"),("valid","Cut plan valid","BOOL")))
+    def count(key,geo):
+        node=g.node(key,"GeometryNodeAttributeDomainSize",component="MESH");g.wire(node,Geometry=geo);return g.output(node,"Point Count")
+    def not_(key,v):return g.boolean(key,"NOT",v)
+    def or_(key,a,b):return g.boolean(key,"OR",a,b)
+    stations=i["stations"];knots=i["knots"];sections=i["sections"]
+    idx=g.output(g.node("Point index","GeometryNodeInputIndex"),"Index")
+    x=read_point(g,"Stored source X",MAP_X,"FLOAT")
+    s=read_point(g,"Stored reference S",MAP_S,"FLOAT")
+    tags=read_point(g,"Guide semantic tags",GUIDE_TAG,"INT")
+    roles=read_point(g,"Mapping semantic roles",MAP_ROLE,"INT")
+    n=count("Mapped guide count",stations);nk=count("Mapping knot count",knots)
+    last=g.math("Last guide point","SUBTRACT",n,1.)
+    prev=g.math("Previous guide index","SUBTRACT",idx,1.)
+    nxt=g.math("Next guide index","ADD",idx,1.)
+    ds0=g.math("Previous reference step","SUBTRACT",s,sample_point(g,"Previous guide S",stations,s,prev,"FLOAT"))
+    ds1=g.math("Next reference step","SUBTRACT",sample_point(g,"Next guide S",stations,s,nxt,"FLOAT"),s)
+    P=read_point(g,"Section reference position",SECTION_P,"FLOAT_VECTOR")
+    M=read_point(g,"Section basis",SECTION_M,"FLOAT_VECTOR")
+    def unchanged(key,val):
+        p0=sample_point(g,key+" previous",sections,val,prev,"FLOAT_VECTOR")
+        p=sample_point(g,key+" current",sections,val,idx,"FLOAT_VECTOR")
+        p1=sample_point(g,key+" next",sections,val,nxt,"FLOAT_VECTOR")
+        left=vscale(g,key+" left weighted delta",g.vector_math(key+" left delta","SUBTRACT",p,p0),ds1)
+        right=vscale(g,key+" right weighted delta",g.vector_math(key+" right delta","SUBTRACT",p1,p),ds0)
+        # No new tolerance: prune only represented exactly equal cross products.
+        equality=g.vector_math(key+" represented difference","SUBTRACT",left,right)
+        ex,ey,ez=g.xyz(key+" difference components",equality)
+        return and_all(g,key+" unchanged",*[g.compare(key+" exact "+k,"EQUAL",v,0.) for k,v in zip("XYZ",(ex,ey,ez))])
+    redundant=and_all(g,"Proven redundant basic subdivision",i["optimize"],
+        g.compare("Has preceding station","GREATER_THAN",idx,0,"INT"),g.compare("Has next station","LESS_THAN",idx,last,"INT"),
+        g.compare("No semantic guide role","EQUAL",tags,0,"INT"),
+        g.compare("Previous S step positive","GREATER_THAN",ds0,0.),g.compare("Next S step positive","GREATER_THAN",ds1,0.),
+        unchanged("Position slope",P),unchanged("Basis slope",M))
+    # Any mapping discontinuity is retained separately in the knot table.
+    # Only basic subdivisions with unchanged P(S) and M(S) are removed.
+    rows=store_point(g,"Initialize guide row mapping role",stations,MAP_ROLE,"INT",0)
+    rows=g.delete("Optimize proved redundant subdivisions",rows,"POINT","ALL",redundant)
+    krows=store_point(g,"Initialize knot row guide role",knots,GUIDE_TAG,"INT",0)
+    joined=g.join("Union mapped guide and mandatory knots",rows,krows)
+    joined=g.set_position("Canonical source cut positions",joined,g.combine("Source X only",x,0.))
+    inside=and_all(g,"Strict actual occupied island interior",g.compare("After true minimum","GREATER_THAN",x,i["min_x"]),
+        g.compare("Before true maximum","LESS_THAN",x,i["max_x"]))
+    interior=g.delete("No cuts outside or at actual endpoints",joined,"POINT","ALL",not_("Not interior",inside))
+    sort=g.node("Sort by source X","GeometryNodeSortElements",domain="POINT")
+    g.wire(sort,Geometry=interior,Sort_Weight=x)
+    ordered=g.output(sort);nc=count("Sorted candidate count",ordered)
+    olast=g.math("Last sorted row","SUBTRACT",nc,1.)
+    xp=sample_point(g,"Sorted previous X",ordered,x,prev,"FLOAT")
+    xn=sample_point(g,"Sorted next X",ordered,x,nxt,"FLOAT")
+    has_prev=g.compare("Has previous sorted row","GREATER_THAN",idx,0,"INT")
+    has_next=g.compare("Has next sorted row","LESS_THAN",idx,olast,"INT")
+    equal_prev=and_all(g,"Duplicate preceding X",has_prev,g.compare("Same previous coordinate","EQUAL",x,xp))
+    equal_next=and_all(g,"Duplicate following X",has_next,g.compare("Same next coordinate","EQUAL",x,xn))
+    next_tags=sample_point(g,"Next guide tag",ordered,tags,nxt,"INT")
+    next_roles=sample_point(g,"Next mapping tag",ordered,roles,nxt,"INT")
+    next_s=sample_point(g,"Next target S",ordered,s,nxt,"FLOAT")
+    # Exactly one guide row and one mapping row at a coincident coordinate.
+    this_knot=g.compare("Current is knot","NOT_EQUAL",roles,0,"INT")
+    next_knot=g.compare("Next is knot","NOT_EQUAL",next_roles,0,"INT")
+    duplicate_ok=and_all(g,"Coincident rows agree",g.boolean("Different row classes","XOR",this_knot,next_knot),
+                      g.compare("Same represented target coordinate","EQUAL",s,next_s))
+    bad_pair=and_all(g,"Conflicting duplicate pair",equal_next,not_("Pair not proven coincident",duplicate_ok))
+    triple=and_all(g,"More than two equal rows",equal_prev,equal_next)
+    gap=g.math("Sorted next X gap","SUBTRACT",xn,x)
+    near_distinct=and_all(g,"Distinct near coordinates",has_next,g.compare("Strict positive gap","GREATER_THAN",gap,0.),
+        g.compare("Within guide dedup tolerance","LESS_EQUAL",gap,EPS_GUIDE))
+    conflict=or_("Any conflicting coordinates",or_("Duplicates invalid",bad_pair,triple),near_distinct)
+    bad=point_stat(g,"Any conflict on actual cut rows",ordered,g.switch("Conflict flag","FLOAT",conflict,0.,1.))
+    # Only equal coordinates with equal S are combined. Preserve both role
+    # bitsets (the two classes have disjoint namespaces).
+    t=g.math("Union guide tags","ADD",tags,g.switch("Take following guide role","INT",equal_next,0,next_tags))
+    r=g.math("Union mapping roles","ADD",roles,g.switch("Take following mapping role","INT",equal_next,0,next_roles))
+    merged=store_point(g,"Capture combined guide tags",ordered,GUIDE_TAG,"INT",t)
+    merged=store_point(g,"Capture combined mapping tags",merged,MAP_ROLE,"INT",r)
+    plan=g.delete("Drop duplicate trailing row",merged,"POINT","ALL",equal_prev)
+    matched_s=g.compare("Section corresponds to mapped station","EQUAL",s,sample_point(g,"Paired section S",sections,s,idx,"FLOAT"))
+    mismatches=point_stat(g,"Any mismatched reference S",stations,g.switch("Mismatch indicator","FLOAT",matched_s,1.,0.))
+    valid=and_all(g,"Valid ordered plan",i["valid_in"],g.compare("At least two stations","GREATER_EQUAL",n,2,"INT"),
+        g.compare("Section and station counts agree","EQUAL",count("Section count",sections),n,"INT"),
+        g.compare("At least two map knots","GREATER_EQUAL",nk,2,"INT"),
+        g.compare("Section correspondence verified","EQUAL",mismatches,0.),
+        g.compare("Actual interval positive","GREATER_THAN",i["max_x"],i["min_x"]),
+        g.compare("No unresolved dedup conflicts","EQUAL",bad,0.))
+    g.put(g.ins(o,"plan"),empty_when(g,"Only valid cut plan",valid,plan))
+    g.put(g.ins(o,"valid"),valid)
+    return g
+
+
 def generate(obj=None):
     """Build a NEW independent disabled modifier. Returns (modifier, report).
     No data mutation before target check. Preserves incomplete graphs for diagnosis.
@@ -1886,7 +1986,7 @@ def generate(obj=None):
     mod=obj.modifiers.new("Z-Bend [INTERNAL - INCOMPLETE]","NODES")
     mod.show_viewport=False;mod.show_render=False
     try:
-        root=Graph(bpy,"Z-Bend | INTERNAL G3-08","ROOT")
+        root=Graph(bpy,"Z-Bend | INTERNAL G3-09","ROOT")
         groups.append(root);mod.node_group=root.tree
         root.tree.description="INCOMPLETE; not for user testing. Reserved attributes Z_Bend_*. Preview replaces Result (Render/Apply)."
         root.interface("geo","Geometry","GEO")
@@ -1944,12 +2044,14 @@ def generate(obj=None):
         holder=root.node("D08 isolated ordered repeat - NOT ROUTED","GeometryNodeGroup");holder.node_tree=repeat.tree
         sections=build_section_table(bpy);groups.append(sections)
         deform=build_deform_sections(bpy);groups.append(deform)
+        plan=build_cut_plan(bpy);groups.append(plan)
+        holder=root.node("D07 isolated cut plan - NOT ROUTED","GeometryNodeGroup");holder.node_tree=plan.tree
         # D09 is assembled but NOT routed: standalone prototype needs full
         # D06/D07 section eligibility and D08 acceptance before integration.
         holder=root.node("D09 isolated sections - NOT ROUTED","GeometryNodeGroup");holder.node_tree=sections.tree
         holder=root.node("D09 isolated deformation - NOT ROUTED","GeometryNodeGroup");holder.node_tree=deform.tree
         warning=root.node("INCOMPLETE - selected branch unavailable","GeometryNodeWarning")
-        root.wire(warning,Show=True,Message="Z-Bend internal checkpoint: deformation not implemented. Result contains bypass only; do not enable on production geometry.")
+        root.wire(warning,Show=True,Message="Z-Bend internal checkpoint: selected pipeline not fully integrated. Result contains bypass only; do not enable on production geometry.")
         # No silent raw mesh fallback. Genuine all-False/bypass only (R02/R17).
         root.put(root.ins(o,"result"),split["bypass"])
         root.tree["Z_Bend_public_socket_ids"]=json.dumps({p.key:root.io[p.key].identifier for p in PARAMS},sort_keys=True)
