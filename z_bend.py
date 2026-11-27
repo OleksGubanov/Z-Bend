@@ -1,4 +1,4 @@
-"""Z-Bend — internal generator checkpoint 07, Blender 5.3.x ONLY.
+"""Z-Bend — internal generator checkpoint 08, Blender 5.3.x ONLY.
 
 Creates a new, disabled, visibly incomplete modifier and real GN stage groups.
 D01-D05 are scoped implementation candidates. D08's reusable
@@ -13,14 +13,14 @@ from math import pi
 import json
 import time
 
-CHECKPOINT = "G3-07"
+CHECKPOINT = "G3-08"
 EPS_MERGE = 1e-6
 EPS_GUIDE = 1e-5
 MIN_ZERO_SPAN = 1e-4
 RESERVE = .02
 INCOMPLETE = ( "D04 full profile/asymmetric/equal-chord, D05 full dedup/roles, "
               "D06 joint mapping, D07 cut plan, D08 island/plane Repeat, "
-              "D09 deformation, D10 supports, D11 symmetry, D12 cleanup, "
+              "D09 full deformation, D10 supports, D11 symmetry, D12 cleanup, "
               "D13 actual previews, M10/M11 and V01-V16 acceptance")
 
 
@@ -1724,6 +1724,155 @@ def build_axis_repeat(bpy,cut):
     return g
 
 
+# D09 uses reference distance S, not nearest spatial XY on a folded bend.
+SECTION_P="Z_Bend_SectionP"
+SECTION_M="Z_Bend_SectionM"
+SECTION_T="Z_Bend_SectionT"
+
+
+def build_section_table(bpy):
+    """Scoped M03: ordered planar guide with two positive straight shoulders.
+    Reject singular/undefined normals and unsupported full-round endpoints.
+    No modification of the guide itself; the lookup table is flattened by S.
+    """
+    g,i,o=stage(bpy,"D09 Reference section table",
+        (("guide","Final bent guide","GEO"),("guide_valid","Guide valid","BOOL"),("mode","Bend mode","INT")),
+        (("table","Sections by reference distance","GEO"),("valid","Section table valid","BOOL")))
+    geo=i["guide"]
+    size=g.node("Guide point count","GeometryNodeAttributeDomainSize",component="MESH");g.wire(size,Geometry=geo)
+    count=g.output(size,"Point Count");last=g.math("Last station","SUBTRACT",count,1.)
+    idx=g.output(g.node("Current ordered station","GeometryNodeInputIndex"),"Index")
+    pos=g.output(g.node("Reference position","GeometryNodeInputPosition"),"Position")
+    s=read_point(g,"Immutable reference distance",MAP_S,"FLOAT")
+    tags=read_point(g,"Reference roles",GUIDE_TAG,"INT")
+    def sample(key,field,j,kind="FLOAT_VECTOR"):
+        return sample_point(g,key,geo,field,j,kind)
+    prev=sample("Previous reference position",pos,g.math("Previous station","SUBTRACT",idx,1.))
+    nxt=sample("Next reference position",pos,g.math("Next station","ADD",idx,1.))
+    first=g.compare("At start","EQUAL",idx,0,"INT");end=g.compare("At end","EQUAL",idx,last,"INT")
+    incoming=g.vector_math("Incoming edge","SUBTRACT",pos,prev)
+    outgoing=g.vector_math("Outgoing edge","SUBTRACT",nxt,pos)
+    def normalized(key,v):
+        n=g.node(key,"ShaderNodeVectorMath",operation="NORMALIZE");g.put(n.inputs[0],v);return g.output(n,"Vector")
+    def normal(key,v):
+        x,y,_=g.xyz(key+" components",v)
+        return g.combine(key,g.math(key+" -Y","MULTIPLY",y,-1.),x)
+    before=normalized("Incoming unit tangent",g.switch("First incoming is outgoing","VECTOR",first,incoming,outgoing))
+    after=normalized("Outgoing unit tangent",g.switch("Last outgoing is incoming","VECTOR",end,outgoing,incoming))
+    n0=normal("Incoming left normal",before);n1=normal("Outgoing left normal",after)
+    def miter(key,n0,n1):
+        den=g.math(key+" denominator","ADD",1.,vdot(g,key+" normal dot",n0,n1))
+        good=g.compare(key+" denominator positive","GREATER_THAN",den,0.)
+        safe=g.switch(key+" safe denominator","FLOAT",good,1.,den)
+        m=vscale(g,key+" compensated miter",g.vector_math(key+" normal sum","ADD",n0,n1),
+            g.math(key+" reciprocal","DIVIDE",1.,safe))
+        return m,good
+    offset,offset_ok=miter("Local offset",n0,n1)
+    p0=sample("Start position",pos,0);p1=sample("Second position",pos,1)
+    pe=sample("End position",pos,last);pp=sample("Penultimate position",pos,g.math("Penultimate station","SUBTRACT",last,1.))
+    t0=normalized("Start shoulder tangent",g.vector_math("Start shoulder edge","SUBTRACT",p1,p0))
+    t1=normalized("End shoulder tangent",g.vector_math("End shoulder edge","SUBTRACT",pe,pp))
+    sn=normal("Start shoulder normal",t0);en=normal("End shoulder normal",t1)
+    uniform,uniform_ok=miter("Uniform bisector",sn,en)
+    tag_a=tag_flag(g,"Bend start",tags,TAG_A);tag_b=tag_flag(g,"Bend end",tags,TAG_B)
+    A=point_stat(g,"Bend start distance",geo,s,tag_a,"Max")
+    B=point_stat(g,"Bend end distance",geo,s,tag_b,"Max")
+    begin=sample("Start S",s,0,"FLOAT");finish=sample("End S",s,last,"FLOAT")
+    inside=and_all(g,"Within closed bend",g.compare("At or past A","GREATER_EQUAL",s,A),
+        g.compare("At or before B","LESS_EQUAL",s,B))
+    # With one edge on each straight shoulder, interpolation between its two
+    # endpoint sections is the exact affine normal-to-bisector transition.
+    uf=g.switch("After bend normal","VECTOR",g.compare("Before A","LESS_THAN",s,A),en,sn)
+    uf=g.switch("Uniform bend basis","VECTOR",inside,uf,uniform)
+    use_uniform=g.compare("Uniform mode","EQUAL",i["mode"],1,"INT")
+    basis=g.switch("Choose agreed bend mode","VECTOR",use_uniform,offset,uf)
+    ns=sample("Next distance",s,g.math("Next distance index","ADD",idx,1.),"FLOAT")
+    ds=g.math("Next distance gap","SUBTRACT",ns,s)
+    bad_local=g.math("Invalid offset section as number","SUBTRACT",1.,offset_ok)
+    # Scope deliberately excludes zero/full shoulders and unresolved reversals.
+    # No use of fictitious normal or substitute mode on a singular result.
+    offset_valid=g.compare("All local offsets defined","EQUAL",point_stat(g,"Maximum invalid local basis",geo,bad_local),0.)
+    good_mode=g.switch("Chosen basis defined","BOOLEAN",use_uniform,offset_valid,uniform_ok)
+    finite=g.compare("Finite section magnitude","LESS_EQUAL",point_stat(g,"Maximum basis magnitude",geo,vlength(g,"Basis length",basis)),3.402823e38)
+    valid=and_all(g,"Valid scoped section table",i["guide_valid"],
+        g.compare("At least two shoulders and bend","GREATER_EQUAL",count,3,"INT"),
+        g.compare("Supported mode","GREATER_EQUAL",i["mode"],0,"INT"),
+        g.compare("Known mode","LESS_EQUAL",i["mode"],1,"INT"),
+        g.compare("Positive start shoulder","GREATER_THAN",A,begin),
+        g.compare("Positive end shoulder","GREATER_THAN",finish,B),
+        g.compare("Ordered bend","GREATER_EQUAL",B,A),
+        g.compare("All reference gaps positive","GREATER_THAN",point_stat(g,"Minimum gap",geo,ds,g.boolean("Not last point","NOT",end),"Min"),0.),
+        good_mode,finite)
+    table=store_point(g,"Capture original reference position",geo,SECTION_P,"FLOAT_VECTOR",pos)
+    table=store_point(g,"Capture chosen section basis",table,SECTION_M,"FLOAT_VECTOR",basis)
+    # At endpoints the incoming/outgoing switch gives the real straight tail tangent.
+    table=store_point(g,"Capture tail tangent",table,SECTION_T,"FLOAT_VECTOR",after)
+    table=g.set_position("Index sections by monotone reference distance",table,g.combine("Reference lookup X",read_point(g,"Read reference S",MAP_S,"FLOAT"),0.))
+    g.put(g.ins(o,"table"),empty_when(g,"Only valid sections",valid,table))
+    g.put(g.ins(o,"valid"),valid)
+    return g
+
+
+def build_deform_sections(bpy):
+    """D09 isolated point deformation. Caller supplies already-sliced mesh,
+    validated section table and the actual D06 forward-mapped S field.
+    No slicing, remapping, UV/material operations, or topology changes here.
+    """
+    name="D09 Deform sliced mesh"
+    g=Graph(bpy,"Z-Bend | "+name,name)
+    fields=(("geo","Sliced source mesh","GEO"),("table","Section table","GEO"),("valid","Validated input","BOOL"),
+        ("s","Mapped reference distance","FLOAT"),("angle","Effective angle","ANGLE"),("depth","Curve depth","DIST"))
+    for k,label,kind in fields:g.interface(k,label,kind,field=(k=="s"))
+    g.interface("mesh","Deformed mesh","GEO","OUTPUT");g.interface("deform_valid","Deformation valid","BOOL","OUTPUT")
+    i0=g.inputs();o=g.outputs();i={k:g.outs(i0,k) for k,_,_ in fields}
+    table=i["table"];s=i["s"]
+    size=g.node("Section table count","GeometryNodeAttributeDomainSize",component="MESH");g.wire(size,Geometry=table)
+    last=g.math("Last section","SUBTRACT",g.output(size,"Point Count"),1.)
+    ds=read_point(g,"Reference S field",MAP_S,"FLOAT")
+    P=read_point(g,"Section point field",SECTION_P,"FLOAT_VECTOR")
+    M=read_point(g,"Section basis field",SECTION_M,"FLOAT_VECTOR")
+    T=read_point(g,"Tail tangent field",SECTION_T,"FLOAT_VECTOR")
+    def sample(key,value,index,kind="FLOAT_VECTOR"):
+        return sample_point(g,key,table,value,index,kind)
+    nearest=g.node("Nearest ordered distance","GeometryNodeSampleNearest",domain="POINT")
+    g.wire(nearest,Geometry=table,Sample_Position=g.combine("Mapped query in monotone table",s,0.))
+    near=g.output(nearest,"Index")
+    near_s=sample("Nearest S",ds,near,"FLOAT")
+    # Nearest can select either side on a tie. Select the unique bracketing
+    # segment by comparing S, not by spatial proximity to the folded guide.
+    lower=g.switch("Preceding interval","INT",g.compare("Query before nearest","LESS_THAN",s,near_s),
+                   near,g.math("Previous nearest index","SUBTRACT",near,1.))
+    lo=g.math("Clamp lower segment","MAXIMUM",0.,g.math("Clamp before last","MINIMUM",lower,g.math("Last interval","SUBTRACT",last,1.)))
+    hi=g.math("Next section","ADD",lo,1.)
+    a=sample("Segment start S",ds,lo,"FLOAT");b=sample("Segment end S",ds,hi,"FLOAT")
+    span=g.math("Segment S span","SUBTRACT",b,a)
+    safe=g.switch("Safe positive span","FLOAT",g.compare("Segment span positive","GREATER_THAN",span,0.),1.,span)
+    f=g.math("Fraction clamp high","MINIMUM",1.,g.math("Fraction clamp low","MAXIMUM",0.,g.math("Interpolate S","DIVIDE",g.math("S minus segment start","SUBTRACT",s,a),safe)))
+    def mix(key,v0,v1):
+        return g.vector_math(key+" interpolation","ADD",v0,vscale(g,key+" weighted delta",g.vector_math(key+" delta","SUBTRACT",v1,v0),f))
+    base=mix("Reference path",sample("Start section P",P,lo),sample("End section P",P,hi))
+    basis=mix("Section basis",sample("Start section M",M,lo),sample("End section M",M,hi))
+    for key,j,op in (("Before",0,"LESS_THAN"),("After",last,"GREATER_THAN")):
+        endpoint=sample(key+" endpoint S",ds,j,"FLOAT")
+        outside=g.compare(key+" guide",op,s,endpoint)
+        tail=g.vector_math(key+" linear tail","ADD",sample(key+" endpoint P",P,j),
+            vscale(g,key+" tangent extension",sample(key+" endpoint tangent",T,j),g.math(key+" signed distance","SUBTRACT",s,endpoint)))
+        base=g.switch(key+" reference path","VECTOR",outside,base,tail)
+        basis=g.switch(key+" constant normal","VECTOR",outside,basis,sample(key+" endpoint M",M,j))
+    p=g.output(g.node("Original sliced vertex","GeometryNodeInputPosition"),"Position")
+    _,y,z=g.xyz("Original vertex coordinates",p)
+    sign=g.math("Effective turn sign","SIGN",i["angle"])
+    depth=g.math("Effective depth","SUBTRACT",y,g.math("Signed Curve Depth","MULTIPLY",sign,i["depth"]))
+    shifted=g.vector_math("Apply cross-section displacement","ADD",base,vscale(g,"Depth times section basis",basis,depth))
+    xx,yy,_=g.xyz("Deformed planar coordinates",shifted)
+    outpos=g.combine("Preserve source height",xx,yy,z)
+    finite=g.compare("Finite represented output","LESS_EQUAL",point_stat(g,"Max output magnitude",i["geo"],vlength(g,"Output length",outpos)),3.402823e38)
+    valid=and_all(g,"Valid input and evaluated positions",i["valid"],g.compare("At least two sections","GREATER_EQUAL",g.output(size,"Point Count"),2,"INT"),finite)
+    out=g.set_position("Deform only sliced mesh positions",i["geo"],outpos)
+    g.put(g.ins(o,"mesh"),empty_when(g,"Only defined deformation",valid,out));g.put(g.ins(o,"deform_valid"),valid)
+    return g
+
+
 def generate(obj=None):
     """Build a NEW independent disabled modifier. Returns (modifier, report).
     No data mutation before target check. Preserves incomplete graphs for diagnosis.
@@ -1737,7 +1886,7 @@ def generate(obj=None):
     mod=obj.modifiers.new("Z-Bend [INTERNAL - INCOMPLETE]","NODES")
     mod.show_viewport=False;mod.show_render=False
     try:
-        root=Graph(bpy,"Z-Bend | INTERNAL G3-07","ROOT")
+        root=Graph(bpy,"Z-Bend | INTERNAL G3-08","ROOT")
         groups.append(root);mod.node_group=root.tree
         root.tree.description="INCOMPLETE; not for user testing. Reserved attributes Z_Bend_*. Preview replaces Result (Render/Apply)."
         root.interface("geo","Geometry","GEO")
@@ -1793,6 +1942,12 @@ def generate(obj=None):
         # D08 is not routed until D06/D07/island isolation exist.
         repeat=build_axis_repeat(bpy,cut);groups.append(repeat)
         holder=root.node("D08 isolated ordered repeat - NOT ROUTED","GeometryNodeGroup");holder.node_tree=repeat.tree
+        sections=build_section_table(bpy);groups.append(sections)
+        deform=build_deform_sections(bpy);groups.append(deform)
+        # D09 is assembled but NOT routed: standalone prototype needs full
+        # D06/D07 section eligibility and D08 acceptance before integration.
+        holder=root.node("D09 isolated sections - NOT ROUTED","GeometryNodeGroup");holder.node_tree=sections.tree
+        holder=root.node("D09 isolated deformation - NOT ROUTED","GeometryNodeGroup");holder.node_tree=deform.tree
         warning=root.node("INCOMPLETE - selected branch unavailable","GeometryNodeWarning")
         root.wire(warning,Show=True,Message="Z-Bend internal checkpoint: deformation not implemented. Result contains bypass only; do not enable on production geometry.")
         # No silent raw mesh fallback. Genuine all-False/bypass only (R02/R17).

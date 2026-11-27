@@ -1096,10 +1096,153 @@ def straight_margins():
 
 
 
+def deformation_fixture():
+    fields=(("geo","Presliced source","GEO"),("a","Source minimum","FLOAT"),("b","Source maximum","FLOAT"),
+        ("mode","Length mode","INT"),("custom","Custom length","DIST"),("alignment","Alignment","INT"),("offset","Offset","DIST"),
+        ("f0","Freeze start","DIST"),("f1","Freeze end","DIST"),("l0","Before length","DIST"),("l1","After length","DIST"),
+        ("s0","Before setback","DIST"),("s1","After setback","DIST"),("angle","Angle","ANGLE"),("profile","Profile","FLOAT"),
+        ("segments","Segments","INT"),("bend_mode","Bend mode","INT"),("depth","Curve depth","DIST"))
+    h,i,o=z.stage(bpy,"D09 deformation fixture",fields,(("mesh","Bent mesh","GEO"),("state","State","GEO")))
+    seed=z.build_seed(bpy);bevel=z.build_bent_guide(bpy);p=z.build_profile_field(bpy);delta=z.build_profile_delta(bpy);pcr=z.build_pcr(bpy)
+    solver=z.build_equal_chord(bpy,p,pcr,delta);general=z.build_general_guide(bpy,seed,bevel,p,solver)
+    special=z.build_special_guide(bpy,seed,bevel);pair=z.build_station_pair(bpy);unified=z.build_guide_pair_candidate(bpy,general,special,pair)
+    affine=z.build_affine_map_field(bpy);auto=z.build_auto_mapping(bpy,affine)
+    sections=z.build_section_table(bpy);deform=z.build_deform_sections(bpy)
+    G=h.call("Actual unified guide",unified,**{k:i[k] for k in ("l0","l1","s0","s1","angle","profile","segments")})
+    r=h.call("Actual automatic map",auto,guide=G["bent"],guide_valid=G["valid"],length=G["length"],selected=True,manual=False,snap=False,m0=0.,m1=0.,
+             **{k:i[k] for k in ("a","b","mode","custom","alignment","offset","f0","f1")})
+    section=h.call("Actual section table",sections,guide=G["bent"],guide_valid=G["valid"],mode=i["bend_mode"])
+    x,_,_=h.xyz("Prepared vertex X",h.output(h.node("Fixture source position","GeometryNodeInputPosition"),"Position"))
+    mapped=h.call("Actual forward mapping field",affine,x=x,a=i["a"],b=i["b"],q=r["q"],r=r["r"],f0=r["f0_out"],f1=r["f1_out"],center=r["center"],cx=0.,cy=r["anchor"])["value"]
+    valid=z.and_all(h,"Ready to deform",r["valid"],section["valid"])
+    result=h.call("Actual GN mesh deformation",deform,geo=i["geo"],table=section["table"],valid=valid,s=mapped,angle=i["angle"],depth=i["depth"])
+    h.put(h.ins(o,"mesh"),result["mesh"])
+    state=h.node("Diagnostic point","GeometryNodeMeshLine");h.wire(state,Count=1)
+    h.put(h.ins(o,"state"),h.set_position("Report validity only",h.output(state,"Mesh"),h.combine("State",r["valid"],section["valid"],result["deform_valid"])))
+    for g in (seed,bevel,p,delta,pcr,solver,general,special,pair,unified,affine,auto,sections,deform,h):g.finish()
+    return h
+
+
+def deformation_oracle(guide,bend_mode,angle,depth,forward):
+    """Independent complex-line intersection and piecewise section sampling.
+    No graph evaluation, no nearest-point lookup, no builder helper use.
+    """
+    points=[q for q,_ in guide];tags=[t for _,t in guide]
+    S=[0.]
+    for a,b in zip(points,points[1:]):S.append(S[-1]+abs(b-a))
+    tangents=[(b-a)/abs(b-a) for a,b in zip(points,points[1:])]
+    normals=[1j*t for t in tangents]
+    def intersect_normal(a,b):
+        # Solve two scalar equations for a point at unit signed offset.
+        # Parallel same-direction lines use their common unit normal.
+        det=a.real*b.imag-a.imag*b.real
+        if abs(det)<1e-12:
+            if (a.conjugate()*b).real<0:raise ValueError("Antiparallel section")
+            return a
+        return complex((b.imag-a.imag)/det,(a.real-b.real)/det)
+    if bend_mode==0:
+        M=[normals[0]]+[intersect_normal(a,b) for a,b in zip(normals,normals[1:])]+[normals[-1]]
+    else:
+        b=intersect_normal(normals[0],normals[-1])
+        A=next(j for j,t in enumerate(tags) if t&2);B=next(j for j,t in enumerate(tags) if t&4)
+        M=[normals[0] if j<A else normals[-1] if j>B else b for j in range(len(points))]
+    def evaluate(v):
+        x,y,zz=v;s=forward(x);d=y-((1 if angle>0 else -1) if angle else 0)*depth
+        Q=[p+d*m for p,m in zip(points,M)]
+        if s<=0:q=Q[0]+s*tangents[0]
+        elif s>=S[-1]:q=Q[-1]+(s-S[-1])*tangents[-1]
+        else:
+            j=next(j for j in range(len(S)-1) if S[j]<=s<=S[j+1])
+            t=(s-S[j])/(S[j+1]-S[j]);q=(1-t)*Q[j]+t*Q[j+1]
+        return (q.real,q.imag,zz)
+    return evaluate
+
+
+def deformed_meshes():
+    h=deformation_fixture()
+    base=dict(a=-.5,b=3.5,mode=0,custom=3.,alignment=2,offset=0.,f0=0.,f1=0.,l0=1.5,l1=1.7,s0=.5,s1=.5,
+              angle=math.pi/2,profile=.5,segments=8,bend_mode=0,depth=0.)
+    patches=[
+        {},dict(bend_mode=1),dict(angle=-math.pi/2,depth=.12),dict(angle=-math.pi/2,bend_mode=1,depth=-.12),
+        dict(angle=math.pi/3,profile=-.3,s0=.3,s1=.7,segments=5,depth=.18),
+        dict(angle=math.pi/3,profile=-.3,s0=.3,s1=.7,segments=5,depth=.18,bend_mode=1),
+        dict(profile=1.,segments=4,s1=.5,depth=.04),dict(profile=1.,segments=4,bend_mode=1,depth=.04),
+        dict(profile=0.,segments=6,mode=1,offset=-.4,f0=.3,f1=.4),
+        dict(profile=.65,mode=2,custom=4.8,offset=.5,bend_mode=1,f0=.2,f1=.4),
+        dict(angle=0.,profile=.5,depth=.4,mode=1),dict(angle=0.,bend_mode=1,depth=-.5),
+        dict(l0=.5),dict(angle=math.pi,bend_mode=1),dict(angle=math.pi,profile=-.5,bend_mode=0)]
+    maxerr=0.;blocked=0;passed=0;fail=[]
+    for num,patch in enumerate(patches):
+        i=dict(base,**patch)
+        guide=tagged_oracle(round(math.degrees(i["angle"]),10),i["profile"],i["segments"],i["l0"],i["l1"],i["s0"],i["s1"])
+        expect_block=num>=12
+        if expect_block:xs=[-.75,0.,1.,3.75]
+        else:
+            X,Y,roles,S,tags,_,_,_,forward,inverse=automatic_oracle(guide,i["a"],i["b"],i["mode"],i["custom"],i["alignment"],i["offset"],i["f0"],i["f1"])
+            # Explicit presliced independent fixture: each mapping/guide
+            # breakpoint, plus interior samples and tails. NOT D07 output.
+            candidates=sorted(X+[inverse(s) for s in S]+[inverse(-.25),inverse(S[-1]+.25)])
+            xs=[]
+            for x in candidates:
+                if not xs or x-xs[-1]>1e-6:xs.append(x)
+            xs=sorted(xs+[(a+b)/2 for a,b in zip(xs,xs[1:])])
+            oracle=deformation_oracle(guide,i["bend_mode"],i["angle"],i["depth"],forward)
+        yz=[(-.17,.0),(.17,.0),(.17,.7),(-.17,.7)]
+        V=[(x,y,zz) for x in xs for y,zz in yz]
+        F=[(3,2,1,0)]
+        for k in range(len(xs)-1):
+            for j in range(4):F.append((4*k+j,4*k+(j+1)%4,4*(k+1)+(j+1)%4,4*(k+1)+j))
+        F.append(tuple(range(len(V)-4,len(V))))
+        obj=mesh("Presliced closed modular trim "+str(num),V,F);src=obj.data
+        originals=[tuple(v.co) for v in src.vertices]
+        uv=src.uv_layers.new(name="Deform UV");marker=src.attributes.new("DeformParent","INT","FACE")
+        mats=[bpy.data.materials.new("ZB Deform material "+str(num)+" "+str(k)) for k in range(2)]
+        for mat in mats:src.materials.append(mat)
+        for face in src.polygons:
+            face.material_index=face.index%2;marker.data[face.index].value=face.index+37
+            for j in face.loop_indices:uv.data[j].uv=(j*.017,face.index*.023)
+        expected_uv=[tuple(q.uv) for q in uv.data];expected_edges=[tuple(e.vertices) for e in src.edges]
+        expected_faces=[tuple(f.vertices) for f in src.polygons]
+        state=evaluate(obj,h,"state",**i)["verts"]
+        w,wi,wo=z.stage(bpy,"Evaluate actual deform output",(("geo","Geometry","GEO"),),(("out","Geometry","GEO"),))
+        w.put(w.ins(wo,"out"),w.call("Deform actual mesh",h,geo=wi["geo"],**i)["mesh"]);w.finish()
+        mod=obj.modifiers.new("Deformation fixture","NODES");mod.node_group=w.tree
+        try:
+            bpy.context.view_layer.update()
+            dg=bpy.context.evaluated_depsgraph_get();ev=obj.evaluated_get(dg)
+            m=ev.to_mesh(preserve_all_data_layers=True,depsgraph=dg)
+            try:
+                try:
+                    if expect_block:
+                        assert state[0][2]==0. and not m.vertices and not m.polygons,(state,len(m.vertices))
+                        blocked+=1;err=0.
+                    else:
+                        assert state==[(1.,1.,1.)],state
+                        assert len(m.vertices)==len(V) and [tuple(e.vertices) for e in m.edges]==expected_edges
+                        assert [tuple(f.vertices) for f in m.polygons]==expected_faces
+                        assert all(tuple(v.co)[2]==p[2] for v,p in zip(m.vertices,originals))
+                        err=max(math.dist(tuple(v.co),oracle(p)) for v,p in zip(m.vertices,originals))
+                        assert err<3e-5,(num,err)
+                        assert [v.value for v in m.attributes["DeformParent"].data]==[k+37 for k in range(len(F))]
+                        assert [m.materials[f.material_index].name for f in m.polygons]==[mats[k%2].name for k in range(len(F))]
+                        assert [tuple(q.uv) for q in m.uv_layers["Deform UV"].data]==expected_uv
+                        passed+=1;maxerr=max(maxerr,err)
+                    print("ZB_DEFORM_TRIAL "+json.dumps(dict(trial=num,status="PASS",blocked=expect_block,max_position_error=err,
+                        vertices=len(m.vertices),faces=len(m.polygons)),allow_nan=False),flush=True)
+                except (AssertionError,KeyError,IndexError,ValueError) as exc:
+                    evidence=dict(trial=num,status="FAIL",patch=patch,reason=str(exc),state=state,actual=[tuple(v.co) for v in m.vertices][:12])
+                    fail.append(evidence);print("ZB_DEFORM_TRIAL "+json.dumps(evidence,allow_nan=False),flush=True)
+            finally:ev.to_mesh_clear()
+        finally:obj.modifiers.remove(mod)
+    assert not fail,[(v["trial"],v["reason"]) for v in fail]
+    return dict(native_cases=len(patches),defined_meshes=passed,expected_blocked=blocked,max_position_error=maxerr,
+                scope="presliced closed trims, two positive shoulders, automatic Mapping only")
+
+
 for case,fn in [("G01_public_build",public_build),("G02_selective",selective),("G03_axis_mirror",prepare),
-                ("G04_five_point_seed",five_point_seed),("G01_size_modes",size_modes),("G04_G05_guide_pair",guides),("G04_scope_guard",guide_scope),("G08_single_plane_cut",single_plane_cut),("G04_profile_field",profile_field),("G04_chord_field",chord_field),("G04_PCR",pcr_fixture),("G04_general_guide",general_guides),("G04_G05_unified_guide",unified_guides),("G06_automatic_mapping",automatic_mapping),("G06_straight_margins",straight_margins),("G08_axis_repeat",repeated_axis_cuts),("G08_axis_frame_experiment",axis_frame_experiment)]:
+                ("G04_five_point_seed",five_point_seed),("G01_size_modes",size_modes),("G04_G05_guide_pair",guides),("G04_scope_guard",guide_scope),("G08_single_plane_cut",single_plane_cut),("G04_profile_field",profile_field),("G04_chord_field",chord_field),("G04_PCR",pcr_fixture),("G04_general_guide",general_guides),("G04_G05_unified_guide",unified_guides),("G06_automatic_mapping",automatic_mapping),("G06_straight_margins",straight_margins),("G08_axis_repeat",repeated_axis_cuts),("G08_axis_frame_experiment",axis_frame_experiment),("G09_deformed_meshes",deformed_meshes)]:
     run(case,fn)
-report=dict(schema=1,suite="ZB_GENERATOR_CHECKPOINT_07",version=list(bpy.app.version),
+report=dict(schema=1,suite="ZB_GENERATOR_CHECKPOINT_08",version=list(bpy.app.version),
             build_hash=bpy.app.build_hash.decode() if isinstance(bpy.app.build_hash,bytes) else bpy.app.build_hash,
             source_sha256=sha256((ROOT/"z_bend.py").read_bytes()).hexdigest(),
             fixtures_sha256=sha256(Path(__file__).read_bytes()).hexdigest(),
