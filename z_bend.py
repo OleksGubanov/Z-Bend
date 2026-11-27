@@ -2344,6 +2344,42 @@ def build_island_slicing(bpy,plan,repeat):
     return g
 
 
+def build_paired_deform_pipeline(bpy,sections,plan,islands,paired,deform):
+    """D06/D07/D08/D09 shared candidate consuming ONE validated paired table.
+
+    The source is the prepared selected mesh, not presliced or joined bypass.
+    The same paired solution supplies both inverse guide stations and the
+    forward field after slicing. Per-island plans remain authoritative;
+    the whole-mesh plan output is diagnostic only (not a multi-island gate).
+    """
+    g,i,o=stage(bpy,"D06 D09 Paired mapping to actual selected mesh",
+        (("geo","Prepared selected mesh","GEO"),("guide","Actual After-Margins guide","GEO"),
+         ("guide_valid","Guide valid","BOOL"),("knots","Paired mapping knots","GEO"),
+         ("stations","Inverse mapped immutable guide","GEO"),("mapping_valid","Mapping valid","BOOL"),
+         ("bend_mode","Bend mode","INT"),("angle","Effective angle","ANGLE"),
+         ("depth","Curve Depth","DIST"),("optimize","Optimize Cuts","BOOL")),
+        (("mesh","Deformed selected mesh","GEO"),("sliced","Sliced selected mesh","GEO"),
+         ("plan","Whole-bounds diagnostic plan","GEO"),("mapping_sections_valid","Map and sections valid","BOOL"),
+         ("plan_valid","All original island plans valid","BOOL"),("valid","Deformation valid","BOOL")))
+    sec=g.call("After guide sections",sections,guide=i["guide"],guide_valid=i["guide_valid"],mode=i["bend_mode"])
+    ok=and_all(g,"Shared upstream validity",i["mapping_valid"],sec["valid"])
+    bounds=g.node("Prepared whole bounds","GeometryNodeBoundBox");g.wire(bounds,Geometry=i["geo"])
+    lo,_,_=g.xyz("Diagnostic whole minimum",g.output(bounds,"Min"))
+    hi,_,_=g.xyz("Diagnostic whole maximum",g.output(bounds,"Max"))
+    common=dict(stations=i["stations"],knots=i["knots"],sections=sec["table"],valid_in=ok,optimize=i["optimize"])
+    whole=g.call("Whole-bounds diagnostic plan",plan,min_x=lo,max_x=hi,**common)
+    sliced=g.call("Original island plans and FLOAT slicing",islands,geo=i["geo"],**common)
+    pos=g.output(g.node("Actual sliced position","GeometryNodeInputPosition"),"Position")
+    x,_,_=g.xyz("Actual sliced source X",pos)
+    mapped=g.call("Forward from the same paired table",paired,knots=i["knots"],x=x,inverse=False)["value"]
+    final=g.call("Actual selected deformation",deform,geo=sliced["cut"],table=sec["table"],valid=sliced["valid"],
+        s=mapped,angle=i["angle"],depth=i["depth"])
+    for k,v in (("mesh",final["mesh"]),("sliced",sliced["cut"]),("plan",whole["plan"]),
+        ("mapping_sections_valid",ok),("plan_valid",sliced["valid"]),("valid",final["deform_valid"])):
+        g.put(g.ins(o,k),v)
+    return g
+
+
 def build_finish(bpy):
     """D12 selected result only: canonical J then T^T (R22), winding and R18 cleanup.
     R02 all-False exact bypass; no welding or cleanup of bypass.
@@ -2439,7 +2475,7 @@ def generate(obj=None):
         holder=root.node("D06 fixed placement Manual - NOT ROUTED","GeometryNodeGroup");holder.node_tree=manual_fixed.tree
         freeze_rank=build_snap_straights(bpy,freeze_fit=True);groups.append(freeze_rank)
         fit_joint=build_fit_snap_manual(bpy,auto,freeze_rank,manual_fixed);groups.append(fit_joint)
-        root.call("D06 Fit Snap Freeze Manual - NOT ROUTED TO RESULT",fit_joint,
+        fit_solution=root.call("D06 Fit Snap Freeze Manual - NOT ROUTED TO RESULT",fit_joint,
                   guide=after["bent"],guide_valid=after["valid"],length=after["length"],selected=split["has_faces"],
                   a=ax,b=bx,mode=values["length_mode"],f0=pairs["freeze"][0],f1=pairs["freeze"][1],
                   snap=values["snap_freeze"],rule=values["snap_rule"],manual=values["manual"],width=values["width"],bias=values["bias"])
@@ -2454,6 +2490,12 @@ def generate(obj=None):
         holder=root.node("D07 isolated cut plan - NOT ROUTED","GeometryNodeGroup");holder.node_tree=plan.tree
         islands=build_island_slicing(bpy,plan,repeat);groups.append(islands)
         holder=root.node("D08 original island dispatch - NOT ROUTED","GeometryNodeGroup");holder.node_tree=islands.tree
+        paired_pipeline=build_paired_deform_pipeline(bpy,sections,plan,islands,paired_field,deform);groups.append(paired_pipeline)
+        root.call("D06 D09 Fit snapped selected candidate - NOT ROUTED TO RESULT",paired_pipeline,
+                  geo=prepared["geo_out"],guide=after["bent"],guide_valid=after["valid"],
+                  knots=fit_solution["knots"],stations=fit_solution["stations"],mapping_valid=fit_solution["valid"],
+                  bend_mode=values["bend_mode"],angle=values["angle"],depth=values["curve_depth"],optimize=values["optimize"])
+
         finish=build_finish(bpy);groups.append(finish)
         holder=root.node("D12 isolated finish - NOT ROUTED","GeometryNodeGroup");holder.node_tree=finish.tree
         # D09 is assembled but NOT routed: standalone prototype needs full
