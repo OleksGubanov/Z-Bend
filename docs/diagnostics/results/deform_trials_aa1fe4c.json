@@ -1,0 +1,132 @@
+{
+  "source": "aa1fe4c70942b08faeb7ecb1754cf8517f79aa4b",
+  "run": 45993514533,
+  "version": [
+    5,
+    3,
+    0
+  ],
+  "build_hash": "02f0899d78e3",
+  "trials": [
+    {
+      "trial": 0,
+      "status": "PASS",
+      "blocked": false,
+      "max_position_error": 2.9048298555773416e-7,
+      "vertices": 100,
+      "faces": 98
+    },
+    {
+      "trial": 1,
+      "status": "PASS",
+      "blocked": false,
+      "max_position_error": 3.0498865593813915e-7,
+      "vertices": 100,
+      "faces": 98
+    },
+    {
+      "trial": 2,
+      "status": "PASS",
+      "blocked": false,
+      "max_position_error": 3.577500155388012e-7,
+      "vertices": 100,
+      "faces": 98
+    },
+    {
+      "trial": 3,
+      "status": "PASS",
+      "blocked": false,
+      "max_position_error": 2.59469634993254e-7,
+      "vertices": 100,
+      "faces": 98
+    },
+    {
+      "trial": 4,
+      "status": "PASS",
+      "blocked": false,
+      "max_position_error": 2.711775105299116e-7,
+      "vertices": 76,
+      "faces": 74
+    },
+    {
+      "trial": 5,
+      "status": "PASS",
+      "blocked": false,
+      "max_position_error": 1.910852575670278e-7,
+      "vertices": 76,
+      "faces": 74
+    },
+    {
+      "trial": 6,
+      "status": "PASS",
+      "blocked": false,
+      "max_position_error": 1.820831659009905e-7,
+      "vertices": 68,
+      "faces": 66
+    },
+    {
+      "trial": 7,
+      "status": "PASS",
+      "blocked": false,
+      "max_position_error": 2.022269301218698e-7,
+      "vertices": 68,
+      "faces": 66
+    },
+    {
+      "trial": 8,
+      "status": "PASS",
+      "blocked": false,
+      "max_position_error": 3.7019536551582966e-7,
+      "vertices": 116,
+      "faces": 114
+    },
+    {
+      "trial": 9,
+      "status": "PASS",
+      "blocked": false,
+      "max_position_error": 5.312891481048673e-7,
+      "vertices": 132,
+      "faces": 130
+    },
+    {
+      "trial": 10,
+      "status": "PASS",
+      "blocked": false,
+      "max_position_error": 1.1920928955078125e-7,
+      "vertices": 52,
+      "faces": 50
+    },
+    {
+      "trial": 11,
+      "status": "PASS",
+      "blocked": false,
+      "max_position_error": 1.4305114737211966e-7,
+      "vertices": 36,
+      "faces": 34
+    },
+    {
+      "trial": 12,
+      "status": "PASS",
+      "blocked": true,
+      "max_position_error": 0,
+      "vertices": 0,
+      "faces": 0
+    },
+    {
+      "trial": 13,
+      "status": "PASS",
+      "blocked": true,
+      "max_position_error": 0,
+      "vertices": 0,
+      "faces": 0
+    },
+    {
+      "trial": 14,
+      "status": "PASS",
+      "blocked": true,
+      "max_position_error": 0,
+      "vertices": 0,
+      "faces": 0
+    }
+  ]
+}

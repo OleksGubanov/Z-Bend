@@ -62,3 +62,7 @@ Initial run [45902619139](https://github.com/OleksGubanov/Z-Bend/actions/runs/45
 
 ## G3-07 — текущий checkpoint (27.11.2026)
 [D08 ordered axis Repeat](docs/IMPLEMENTATION_07.md): single original island, validated order, no Result. G3-06 15/15 native checkpoint categories; G3-07 adds required repeat/attribute fixtures, large-scale seam topology currently FAIL. [Gate](docs/BLENDER_53_TEST_GATE.md). Manual/Snap D06 and remaining integration open; manual QA blocked.
+
+
+## G3-08 — current checkpoint (27.11.2026)
+[Isolated actual mesh deformation](docs/IMPLEMENTATION_08.md): Blender 5.3.0 native G09 15/15 outcomes (12 real deformed closed presliced meshes, 3 expected blocked), max positional error 5.313e-7 BU. Generator 17/18 categories including diagnostic collection; G08 still FAIL. Next D07 and first integrated path; Result disabled and manual QA blocked.
