@@ -12,7 +12,7 @@ from math import pi
 import json
 import time
 
-CHECKPOINT = "G3-18"
+CHECKPOINT = "G3-19"
 EPS_MERGE = 1e-6
 EPS_GUIDE = 1e-5
 MIN_ZERO_SPAN = 1e-4
@@ -2440,15 +2440,151 @@ def build_cut_plan(bpy):
     return g
 
 
-def build_island_slicing(bpy,plan,repeat):
+SUPPORT_ROLE="Z_Bend_SupportRole"
+
+
+def build_support_stations(bpy,paired):
+    """D10/Follow Profile: immutable After-Margins shoulder gap coordinates.
+    Gap inheritance is decoded upstream. Zero effective gap emits no new cut.
+    The inverse of the ONE validated paired map is used; no re-snap.
+    This table also provides S for later Planar support work.
+    """
+    g,i,o=stage(bpy,"D10 Support reference stations",
+        (("guide","After-Margins guide","GEO"),("guide_valid","Guide valid","BOOL"),
+         ("knots","Paired mapping knots","GEO"),("mapping_valid","Mapping valid","BOOL"),
+         ("start","Support Start","BOOL"),("end","Support End","BOOL"),
+         ("g0","Start gap request","FLOAT"),("g1","End gap request","FLOAT")),
+        (("rows","Active positive gap rows","GEO"),("valid","Support stations valid","BOOL"),
+         ("g0_out","Effective Start gap","FLOAT"),("g1_out","Effective End gap","FLOAT"),
+         ("clamp0","Start gap clamped","BOOL"),("clamp1","End gap clamped","BOOL")))
+    s=read_point(g,"Immutable guide reference S",MAP_S,"FLOAT")
+    tags=read_point(g,"Immutable guide semantic tags",GUIDE_TAG,"INT")
+    A=point_stat(g,"Actual bend start",i["guide"],s,tag_flag(g,"A role",tags,TAG_A))
+    B=point_stat(g,"Actual bend end",i["guide"],s,tag_flag(g,"B role",tags,TAG_B))
+    L=point_stat(g,"Actual guide end",i["guide"],s)
+    add=lambda k,x,y:g.math(k,"ADD",x,y)
+    sub=lambda k,x,y:g.math(k,"SUBTRACT",x,y)
+    eq=lambda k,x,y:g.compare(k,"EQUAL",x,y)
+    C=sub("Actual end shoulder length",L,B)
+    gaps=[];flags=[];enabled=[];checks=[]
+    for key,side,raw,upper in (("Start",i["start"],i["g0"],A),("End",i["end"],i["g1"],C)):
+        clamped=g.math(key+" upper bound","MINIMUM",upper,g.math(key+" lower bound","MAXIMUM",0.,raw))
+        effective=g.switch(key+" inactive gap","FLOAT",side,0.,clamped)
+        gaps.append(effective)
+        flags.append(and_all(g,key+" clamp diagnostic",side,g.compare(key+" request changed","NOT_EQUAL",raw,effective)))
+        enabled.append(and_all(g,key+" positive enabled gap",side,g.compare(key+" positive gap","GREATER_THAN",effective,0.)))
+        finite=g.compare(key+" finite request","LESS_EQUAL",g.math(key+" request magnitude","ABSOLUTE",raw),3.402823e38)
+        checks.append(g.boolean(key+" inactive or finite","OR",g.boolean(key+" inactive","NOT",side),finite))
+    t0=g.switch("Start exact endpoint","FLOAT",eq("Start reaches guide start",gaps[0],A),
+               sub("Start gap from bend",A,gaps[0]),0.)
+    t1=g.switch("End exact endpoint","FLOAT",eq("End reaches guide end",gaps[1],C),
+               add("End gap from bend",B,gaps[1]),L)
+    line=g.node("Two possible support rows","GeometryNodeMeshLine");g.wire(line,Count=2)
+    idx=g.output(g.node("Support row index","GeometryNodeInputIndex"),"Index")
+    end=g.compare("End row","EQUAL",idx,1,"INT")
+    target=g.switch("Support reference S","FLOAT",end,t0,t1)
+    keep=g.switch("Support row active","BOOLEAN",end,*enabled)
+    role=g.switch("Support role bit","INT",end,1,2)
+    rows=store_point(g,"Store support target",g.output(line,"Mesh"),MAP_S,"FLOAT",target)
+    rows=store_point(g,"Store support bit",rows,SUPPORT_ROLE,"INT",role)
+    rows=g.delete("Remove inactive or zero gap",rows,"POINT","ALL",g.boolean("Inactive support row","NOT",keep))
+    ss=read_point(g,"Stored support reference",MAP_S,"FLOAT")
+    inv=g.call("Inverse unchanged paired solution",paired,knots=i["knots"],x=ss,inverse=True)["value"]
+    rows=store_point(g,"Store support source",rows,MAP_X,"FLOAT",inv)
+    x=read_point(g,"Stored support X",MAP_X,"FLOAT")
+    rows=g.set_position("Support source positions",rows,g.combine("Source X",x,0.))
+    valid=and_all(g,"Valid support station table",i["guide_valid"],i["mapping_valid"],*checks,
+        g.compare("Guide A nonnegative","GREATER_EQUAL",A,0.),g.compare("Guide B after A","GREATER_EQUAL",B,A),
+        g.compare("Guide end after B","GREATER_EQUAL",L,B),g.compare("Finite guide length","LESS_EQUAL",L,3.402823e38),
+        g.compare("Finite support source rows","LESS_EQUAL",point_stat(g,"Max support X magnitude",rows,g.math("Support X magnitude","ABSOLUTE",x)),3.402823e38))
+    for key,value in (("rows",empty_when(g,"Only valid support rows",valid,rows)),("valid",valid),
+        ("g0_out",gaps[0]),("g1_out",gaps[1]),("clamp0",flags[0]),("clamp1",flags[1])):
+        g.put(g.ins(o,key),value)
+    return g
+
+
+def build_follow_cut_union(bpy):
+    """Merge active support rows with the already validated base cut plan.
+    R85 uses ordered adjacent coordinates, EPS_GUIDE, not EPS_MERGE.
+    One canonical retained base row has priority over support rows in an
+    adjacent cluster. Never replace two distinct retained base boundaries.
+    In a support-only cluster retain the first ordered support coordinate.
+    Support bits are disjoint and collected on the retained row.
+    """
+    g,i,o=stage(bpy,"D07 Follow Profile cut union",
+        (("plan","Validated base cut plan","GEO"),("base_valid","Base valid","BOOL"),
+         ("rows","Support station rows","GEO"),("support_valid","Supports valid","BOOL"),
+         ("min_x","Actual minimum X","FLOAT"),("max_x","Actual maximum X","FLOAT")),
+        (("plan","Combined ordered cut plan","GEO"),("valid","Combined plan valid","BOOL")))
+    base=store_point(g,"Zero support bits on base",i["plan"],SUPPORT_ROLE,"INT",0)
+    rows=store_point(g,"No mapping role on support",i["rows"],MAP_ROLE,"INT",0)
+    rows=store_point(g,"No guide role on support",rows,GUIDE_TAG,"INT",0)
+    x=read_point(g,"Row source X",MAP_X,"FLOAT")
+    roles=read_point(g,"Support role bits",SUPPORT_ROLE,"INT")
+    inside=and_all(g,"Actual island interior",
+        g.compare("After actual minimum","GREATER_THAN",x,i["min_x"]),
+        g.compare("Before actual maximum","LESS_THAN",x,i["max_x"]))
+    rows=g.delete("Ignore supports outside island",rows,"POINT","ALL",g.boolean("Not interior","NOT",inside))
+    merged=g.join("Union base and support rows",base,rows)
+    merged=g.set_position("Canonical row source positions",merged,g.combine("Source X only",x,0.))
+    sort=g.node("Sort all cut records by X","GeometryNodeSortElements",domain="POINT");g.wire(sort,Geometry=merged,Sort_Weight=x)
+    ordered=g.output(sort)
+    idx=g.output(g.node("Sorted row index","GeometryNodeInputIndex"),"Index")
+    prev=g.math("Previous row index","SUBTRACT",idx,1.)
+    xp=sample_point(g,"Previous sorted X",ordered,x,prev,"FLOAT")
+    is_first=g.compare("First row","EQUAL",idx,0,"INT")
+    gap=g.math("Previous adjacent gap","SUBTRACT",x,xp)
+    start=g.boolean("New adjacent cluster","OR",is_first,g.compare("Gap above dedup EPS","GREATER_THAN",gap,EPS_GUIDE))
+    def accumulate(key,val,group,output):
+        n=g.node(key,"GeometryNodeAccumulateField",data_type="INT",domain="POINT")
+        g.wire(n,Value=val,Group_ID=group)
+        return g.output(n,output)
+    group=accumulate("Adjacent cluster IDs",start,0,"Leading")
+    base_row=g.compare("Retained base row","EQUAL",roles,0,"INT")
+    base_count=accumulate("Base boundaries in cluster",base_row,group,"Total")
+    first_in_group=g.compare("First row in cluster","EQUAL",accumulate("Rows in cluster",1,group,"Leading"),1,"INT")
+    has_base=g.compare("Cluster contains base","GREATER_THAN",base_count,0,"INT")
+    keep=g.switch("Keep original base or first support","BOOLEAN",has_base,first_in_group,base_row)
+    conflict=g.compare("Multiple base boundaries","GREATER_THAN",base_count,1,"INT")
+    bad=point_stat(g,"Any unresolved boundary conflict",ordered,g.switch("Conflict indicator","FLOAT",conflict,0.,1.))
+    bits=accumulate("Support role union",roles,group,"Total")
+    combined=store_point(g,"Capture canonical row before bit union",ordered,"Z_Bend_InternalSupportKeep","BOOLEAN",keep)
+    combined=store_point(g,"Capture all cluster support bits",combined,SUPPORT_ROLE,"INT",bits)
+    retained=read_point(g,"Read captured canonical row","Z_Bend_InternalSupportKeep","BOOLEAN")
+    combined=g.delete("Remove noncanonical cut rows",combined,"POINT","ALL",g.boolean("Not canonical row","NOT",retained))
+    clean=g.node("Remove temporary plan bit","GeometryNodeRemoveAttribute")
+    g.wire(clean,Geometry=combined,Name="Z_Bend_InternalSupportKeep");combined=g.output(clean)
+    valid=and_all(g,"Valid support-augmented plan",i["base_valid"],i["support_valid"],
+        g.compare("No multi-base conflict","EQUAL",bad,0.))
+    g.put(g.ins(o,"plan"),empty_when(g,"Only valid augmented plan",valid,combined))
+    g.put(g.ins(o,"valid"),valid)
+    return g
+
+
+def build_follow_cut_plan(bpy,base,union):
+    fields=(("stations","Mapped guide stations","GEO"),("knots","Paired mapping knots","GEO"),
+        ("sections","Reference section table","GEO"),("valid_in","Validated input","BOOL"),
+        ("min_x","Actual island minimum X","FLOAT"),("max_x","Actual island maximum X","FLOAT"),("optimize","Optimize Cuts","BOOL"))
+    g,i,o=stage(bpy,"D07 Ordered Follow Profile plan",fields+(
+        ("support_rows","Support rows","GEO"),("support_valid","Support valid","BOOL")),
+        (("plan","Ordered cut plan","GEO"),("valid","Cut plan valid","BOOL")))
+    r=g.call("Base mandatory and basic cut plan",base,**{k:i[k] for k,_,_ in fields})
+    f=g.call("Union Follow Profile cuts",union,plan=r["plan"],base_valid=r["valid"],rows=i["support_rows"],
+        support_valid=i["support_valid"],min_x=i["min_x"],max_x=i["max_x"])
+    for key in ("plan","valid"):g.put(g.ins(o,key),f[key])
+    return g
+
+
+def build_island_slicing(bpy,plan,repeat, *, follow=False):
     """D07/D08: dispatch immutable original selected mesh islands independently.
     All islands use the same global mapping and section table. No Join weld.
     A zero-span island has an empty strict-interior cut plan, not a fallback.
     """
-    g,i,o=stage(bpy,"D08 Original island dispatch",
-        (("geo","Prepared selected mesh","GEO"),("stations","Mapped guide stations","GEO"),
+    fields=(("geo","Prepared selected mesh","GEO"),("stations","Mapped guide stations","GEO"),
          ("knots","Mapping knots","GEO"),("sections","Section table","GEO"),
-         ("valid_in","Upstream valid","BOOL"),("optimize","Optimize Cuts","BOOL")),
+         ("valid_in","Upstream valid","BOOL"),("optimize","Optimize Cuts","BOOL"))
+    if follow:fields+=(("support_rows","Support rows","GEO"),("support_valid","Supports valid","BOOL"))
+    g,i,o=stage(bpy,"D08 Island dispatch with Follow Profile" if follow else "D08 Original island dispatch",fields,
         (("cut","All original sliced islands","GEO"),("valid","All plans valid","BOOL")))
     island=g.node("Original mesh island field","GeometryNodeInputMeshIsland")
     src=i["geo"]
@@ -2466,8 +2602,9 @@ def build_island_slicing(bpy,plan,repeat):
     bounds=g.node("This island actual bounds","GeometryNodeBoundBox");g.wire(bounds,Geometry=component)
     lo,_,_=g.xyz("This island minimum X",g.output(bounds,"Min"))
     hi,_,_=g.xyz("This island maximum X",g.output(bounds,"Max"))
+    extra={k:i[k] for k in ("support_rows","support_valid")} if follow else {}
     p=g.call("Plan restricted to this original island",plan,stations=i["stations"],knots=i["knots"],
-        sections=i["sections"],valid_in=i["valid_in"],min_x=lo,max_x=hi,optimize=i["optimize"])
+        sections=i["sections"],valid_in=i["valid_in"],min_x=lo,max_x=hi,optimize=i["optimize"],**extra)
     result=g.call("Slice only this island",repeat,geo=component,plan=p["plan"],plan_valid=p["valid"])["cut"]
     valid=g.boolean("Accumulate every island validity","AND",g.output(ri,"AllValid"),p["valid"])
     joined=g.join("Accumulate without cross-island welding",g.output(ri),result)
@@ -2478,7 +2615,7 @@ def build_island_slicing(bpy,plan,repeat):
     return g
 
 
-def build_paired_deform_pipeline(bpy,sections,plan,islands,paired,deform):
+def build_paired_deform_pipeline(bpy,sections,plan,islands,paired,deform, *, supports=None):
     """D06/D07/D08/D09 shared candidate consuming ONE validated paired table.
 
     The source is the prepared selected mesh, not presliced or joined bypass.
@@ -2486,21 +2623,31 @@ def build_paired_deform_pipeline(bpy,sections,plan,islands,paired,deform):
     forward field after slicing. Per-island plans remain authoritative;
     the whole-mesh plan output is diagnostic only (not a multi-island gate).
     """
-    g,i,o=stage(bpy,"D06 D09 Paired mapping to actual selected mesh",
-        (("geo","Prepared selected mesh","GEO"),("guide","Actual After-Margins guide","GEO"),
-         ("guide_valid","Guide valid","BOOL"),("knots","Paired mapping knots","GEO"),
-         ("stations","Inverse mapped immutable guide","GEO"),("mapping_valid","Mapping valid","BOOL"),
+    fields=(("geo","Prepared selected mesh","GEO"),("guide","Actual After-Margins guide","GEO"),
+         ("guide_valid","Guide valid","BOOL"),("knots","Paired mapping knots","GEO"),("stations","Inverse mapped immutable guide","GEO"),("mapping_valid","Mapping valid","BOOL"),
          ("bend_mode","Bend mode","INT"),("angle","Effective angle","ANGLE"),
-         ("depth","Curve Depth","DIST"),("optimize","Optimize Cuts","BOOL")),
-        (("mesh","Deformed selected mesh","GEO"),("sliced","Sliced selected mesh","GEO"),
+         ("depth","Curve Depth","DIST"),("optimize","Optimize Cuts","BOOL"))
+    outputs=(("mesh","Deformed selected mesh","GEO"),("sliced","Sliced selected mesh","GEO"),
          ("plan","Whole-bounds diagnostic plan","GEO"),("mapping_sections_valid","Map and sections valid","BOOL"),
-         ("plan_valid","All original island plans valid","BOOL"),("valid","Deformation valid","BOOL")))
+         ("plan_valid","All original island plans valid","BOOL"),("valid","Deformation valid","BOOL"))
+    if supports:
+        fields+=(("start","Follow Profile Start","BOOL"),("end","Follow Profile End","BOOL"),("g0","Start gap","FLOAT"),("g1","End gap","FLOAT"))
+        outputs+=(("support_rows","Reference support rows","GEO"),("support_valid","Support stations valid","BOOL"),
+                  ("g0_out","Effective Start gap","FLOAT"),("g1_out","Effective End gap","FLOAT"),
+                  ("clamp0","Start gap clamped","BOOL"),("clamp1","End gap clamped","BOOL"))
+    g,i,o=stage(bpy,"D06 D09 Follow Profile candidate" if supports else "D06 D09 Paired mapping to actual selected mesh",fields,outputs)
     sec=g.call("After guide sections",sections,guide=i["guide"],guide_valid=i["guide_valid"],mode=i["bend_mode"])
     ok=and_all(g,"Shared upstream validity",i["mapping_valid"],sec["valid"])
     bounds=g.node("Prepared whole bounds","GeometryNodeBoundBox");g.wire(bounds,Geometry=i["geo"])
     lo,_,_=g.xyz("Diagnostic whole minimum",g.output(bounds,"Min"))
     hi,_,_=g.xyz("Diagnostic whole maximum",g.output(bounds,"Max"))
     common=dict(stations=i["stations"],knots=i["knots"],sections=sec["table"],valid_in=ok,optimize=i["optimize"])
+    if supports:
+        D=g.call("Reference support station resolver",supports,guide=i["guide"],guide_valid=i["guide_valid"],
+            knots=i["knots"],mapping_valid=i["mapping_valid"],**{k:i[k] for k in ("start","end","g0","g1")})
+        common.update(support_rows=D["rows"],support_valid=D["valid"])
+        for key,value in (("support_rows",D["rows"]),("support_valid",D["valid"]),*( (k,D[k]) for k in ("g0_out","g1_out","clamp0","clamp1"))):
+            g.put(g.ins(o,key),value)
     whole=g.call("Whole-bounds diagnostic plan",plan,min_x=lo,max_x=hi,**common)
     sliced=g.call("Original island plans and FLOAT slicing",islands,geo=i["geo"],**common)
     pos=g.output(g.node("Actual sliced position","GeometryNodeInputPosition"),"Position")
@@ -2551,7 +2698,7 @@ def generate(obj=None):
     mod=obj.modifiers.new("Z-Bend [INTERNAL - INCOMPLETE]","NODES")
     mod.show_viewport=False;mod.show_render=False
     try:
-        root=Graph(bpy,"Z-Bend | INTERNAL G3-13","ROOT")
+        root=Graph(bpy,"Z-Bend | INTERNAL G3-19","ROOT")
         groups.append(root);mod.node_group=root.tree
         root.tree.description="INCOMPLETE; not for user testing. Reserved attributes Z_Bend_*. Preview replaces Result (Render/Apply)."
         root.interface("geo","Geometry","GEO")
@@ -2631,16 +2778,24 @@ def generate(obj=None):
         holder=root.node("D07 isolated cut plan - NOT ROUTED","GeometryNodeGroup");holder.node_tree=plan.tree
         islands=build_island_slicing(bpy,plan,repeat);groups.append(islands)
         holder=root.node("D08 original island dispatch - NOT ROUTED","GeometryNodeGroup");holder.node_tree=islands.tree
-        paired_pipeline=build_paired_deform_pipeline(bpy,sections,plan,islands,paired_field,deform);groups.append(paired_pipeline)
+        support_stations=build_support_stations(bpy,paired_field);groups.append(support_stations)
+        follow_union=build_follow_cut_union(bpy);groups.append(follow_union)
+        follow_plan=build_follow_cut_plan(bpy,plan,follow_union);groups.append(follow_plan)
+        follow_islands=build_island_slicing(bpy,follow_plan,repeat,follow=True);groups.append(follow_islands)
+        paired_pipeline=build_paired_deform_pipeline(bpy,sections,follow_plan,follow_islands,paired_field,deform,supports=support_stations);groups.append(paired_pipeline)
+        follow=root.compare("Follow Profile selected","EQUAL",values["support_placement"],1,"INT")
+        support_args=dict(start=root.boolean("Active Follow Profile Start","AND",follow,values["support_start"]),
+            end=root.boolean("Active Follow Profile End","AND",follow,values["support_end"]),
+            g0=pairs["support_gap"][0],g1=pairs["support_gap"][1])
         root.call("D06 D09 Fit snapped selected candidate - NOT ROUTED TO RESULT",paired_pipeline,
                   geo=prepared["geo_out"],guide=after["bent"],guide_valid=after["valid"],
                   knots=fit_solution["knots"],stations=fit_solution["stations"],mapping_valid=fit_solution["valid"],
-                  bend_mode=values["bend_mode"],angle=values["angle"],depth=values["curve_depth"],optimize=values["optimize"])
+                  bend_mode=values["bend_mode"],angle=values["angle"],depth=values["curve_depth"],optimize=values["optimize"],**support_args)
 
         root.call("D06 D09 Exterior Snap - NOT ROUTED TO RESULT",paired_pipeline,
             geo=prepared["geo_out"],guide=after["bent"],guide_valid=after["valid"],knots=exterior_solution["knots"],
             stations=exterior_solution["stations"],mapping_valid=exterior_solution["valid"],bend_mode=values["bend_mode"],
-            angle=values["angle"],depth=values["curve_depth"],optimize=values["optimize"])
+            angle=values["angle"],depth=values["curve_depth"],optimize=values["optimize"],**support_args)
         finish=build_finish(bpy);groups.append(finish)
         holder=root.node("D12 isolated finish - NOT ROUTED","GeometryNodeGroup");holder.node_tree=finish.tree
         # D09 is assembled but NOT routed: standalone prototype needs full
