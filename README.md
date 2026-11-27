@@ -66,3 +66,7 @@ Initial run [45902619139](https://github.com/OleksGubanov/Z-Bend/actions/runs/45
 
 ## G3-08 — current checkpoint (27.11.2026)
 [Isolated actual mesh deformation](docs/IMPLEMENTATION_08.md): Blender 5.3.0 native G09 15/15 outcomes (12 real deformed closed presliced meshes, 3 expected blocked), max positional error 5.313e-7 BU. Generator 17/18 categories including diagnostic collection; G08 still FAIL. Next D07 and first integrated path; Result disabled and manual QA blocked.
+
+
+## G3-09 — current checkpoint (27.11.2026)
+[Cut Plan and real cut-to-bend pipeline](docs/IMPLEMENTATION_09.md): verified 5.3.0; 4/4 standalone D07, 8/8 unsliced original open-island integration, 19/20 generator categories incl. diagnostic collection. G08 large-scale issue remains; root disabled, manual QA blocked. Next per-island restoration/bypass integration and remaining contracts.
