@@ -100,3 +100,6 @@ Initial run [45902619139](https://github.com/OleksGubanov/Z-Bend/actions/runs/45
 
 ## G3-18 — current checkpoint (27.11.2026)
 [Exact request-distance witness](docs/IMPLEMENTATION_18.md): native Blender 5.3.0 28/29 generator categories, new scoped witness 10/10 (7 actual meshes; 3 guards), host 18/18. General joint continuous placement, R28 correction/saturation, D08 large-scale numerical failures, D10/D11 and final product acceptance remain open. Result disabled; no manual QA, release or merge. No changes based on UVPackmaster.
+
+## G3-19 — current checkpoint (27.11.2026)
+[Follow Profile Supports](docs/IMPLEMENTATION_19.md): actual Blender 5.3.0, 30/31 generator categories, 20/20 new scoped trial outcomes (10 actual sliced/deformed meshes, 8 defined plan cases, 2 expected guards), host 18/18. Planar Supports next; continuous D06/R28/saturation, large-scale precision, symmetry, final integration and mandatory V01–V16 remain open. Root Result is disabled/bypass-only; no manual QA, release or merge.
