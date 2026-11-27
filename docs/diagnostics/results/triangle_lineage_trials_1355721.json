@@ -1,0 +1,47 @@
+[
+  {
+    "trial": 0,
+    "name": "Planar positive",
+    "polygon_count": 8,
+    "triangle_count": 16,
+    "status": "PASS",
+    "max_source_reference_error": 1.1920928955078125e-07,
+    "nonidentity_corners": 45
+  },
+  {
+    "trial": 1,
+    "name": "Planar negative Uniform",
+    "polygon_count": 8,
+    "triangle_count": 16,
+    "status": "PASS",
+    "max_source_reference_error": 1.1920928955078125e-07,
+    "nonidentity_corners": 80
+  },
+  {
+    "trial": 2,
+    "name": "Follow Profile",
+    "polygon_count": 8,
+    "triangle_count": 16,
+    "status": "PASS",
+    "max_source_reference_error": 1.1920928955078125e-07,
+    "nonidentity_corners": 45
+  },
+  {
+    "trial": 3,
+    "name": "Two original islands",
+    "polygon_count": 16,
+    "triangle_count": 32,
+    "status": "PASS",
+    "max_source_reference_error": 4.470348358154297e-08,
+    "nonidentity_corners": 90
+  },
+  {
+    "trial": 4,
+    "name": "Supports off",
+    "polygon_count": 6,
+    "triangle_count": 12,
+    "status": "PASS",
+    "max_source_reference_error": 1.1920928955078125e-07,
+    "nonidentity_corners": 35
+  }
+]

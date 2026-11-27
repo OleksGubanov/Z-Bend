@@ -48,7 +48,7 @@ def evaluate(obj,child,output,**values):
                         edges=[tuple(e.vertices) for e in out.edges],
                         area=sum(f.area for f in out.polygons),
                         attrs={name:[tuple(a.vector) if out.attributes[name].data_type=="FLOAT_VECTOR" else a.value for a in out.attributes[name].data]
-                               for name in ("Z_Bend_Station","Z_Bend_Role","Z_Bend_S","Z_Bend_Tags","Z_Bend_X","Z_Bend_MapRole","Z_Bend_SupportRole","Z_Bend_SupportP","Z_Bend_SupportN")
+                               for name in ("Z_Bend_Station","Z_Bend_Role","Z_Bend_S","Z_Bend_Tags","Z_Bend_X","Z_Bend_MapRole","Z_Bend_SupportRole","Z_Bend_SupportP","Z_Bend_SupportN",z.TRI_MATCH_COUNT,z.TRI_MATCH_FACE,z.TRI_MATCH_SHIFT,z.TRI_MATCH_RECIPROCAL)
                                if name in out.attributes})
         finally:ev.to_mesh_clear()
     finally:obj.modifiers.remove(mod)
@@ -3004,10 +3004,96 @@ def triangle_source_lineage():
     return dict(native_cases=len(trials),source_reference_domain="CORNER",analytic_inverse_used=False)
 
 
+def quad_cycle_witness():
+    """Known geometric labels and independent exhaustive oracle by actual loop order."""
+    child=z.build_quad_cycle_witness(bpy);child.finish()
+    # A source plane X=2, independent final plane Y=-3.
+    def rs(p):return (4-p[0],p[1],p[2])
+    def rf(p):return (p[0],-6-p[1],p[2])
+    V=[];F=[];source=[];labels=[]
+    def append(label,pre,post,order):
+        off=len(V);V.extend(post);F.append(tuple(off+k for k in order));source.append(pre);labels.append(label)
+    # Inject nontrivial final corner ordering and source/final correspondence;
+    # labels are authored directly, not inferred from solver.
+    def pair(tag,z0,patch=None,dup=False):
+        pre=[(3,0,z0),(4,0,z0),(4,1,z0),(3,1,z0)]
+        post=[(0,-1,z0),(1,-1,z0),(2,0,z0),(0,0,z0)]
+        append(tag+" A",pre,post,(2,3,0,1))
+        P=[rs(p) for p in pre];Q=[rf(p) for p in post]
+        if patch=="source":P[0]=(P[0][0]+.1,P[0][1],P[0][2])
+        elif patch=="final":Q[0]=(Q[0][0]+.1,Q[0][1],Q[0][2])
+        elif patch=="wrong cycle":Q=Q[1:]+Q[:1]
+        elif patch=="jitter":Q[0]=(Q[0][0]+2e-6,Q[0][1],Q[0][2])
+        append(tag+" B",P,Q,(1,0,3,2))
+        if dup:append(tag+" duplicate",P,Q,(3,2,1,0))
+    pair("pair",0)
+    pair("final broken",1,"final")
+    pair("source broken",2,"source")
+    pair("joint reversal broken",3,"wrong cycle")
+    pair("duplicate target",4,dup=True)
+    pair("jitter",5,"jitter")
+    pre=[(1,0,6),(3,0,6),(3,1,6),(1,1,6)]
+    post=[(0,-4,6),(0,-2,6),(1,-2,6),(1,-4,6)]
+    append("central self",pre,post,(3,0,1,2))
+    # Same source/final coordinate sets but cyclic orientation not a reversal.
+    pre=[(3,0,7),(4,0,7),(4,1,7),(3,1,7)]
+    post=[(0,-1,7),(1,-1,7),(2,0,7),(0,0,7)]
+    append("same direction A",pre,post,(0,1,2,3))
+    append("same direction B",list(map(rs,pre)),list(map(rf,post)),(1,2,3,0))
+    append("triangle",[(3,0,8),(4,0,8),(4,1,8)],[(0,-1,8),(1,-1,8),(2,0,8)],(0,1,2))
+    o=mesh("Joint quad correspondence fixture",V,F)
+    m=o.data;ref=m.attributes.new(z.TRI_SOURCE,"FLOAT_VECTOR","CORNER")
+    # source corners follow actual final polygon indices, not any reordered face IDs
+    for f in m.polygons:
+        off=sum(len(q) for q in source[:f.index])
+        for k in f.loop_indices:ref.data[k].vector=source[f.index][m.loops[k].vertex_index-off]
+    A=[[(tuple(ref.data[k].vector),tuple(m.vertices[m.loops[k].vertex_index].co)) for k in f.loop_indices] for f in m.polygons]
+    fail=[]
+    for j,tol in enumerate((0.,1e-5)):
+        wanted=[]
+        for cycle in A:
+            matches=[]
+            if len(cycle)==4:
+                for b,other in enumerate(A):
+                    if len(other)!=4:continue
+                    for shift in range(4):
+                        if all(math.dist(rs(p),other[(shift-k)%4][0])<=tol and math.dist(rf(q),other[(shift-k)%4][1])<=tol
+                            for k,(p,q) in enumerate(cycle)):matches.append((b,shift))
+            wanted.append(matches)
+        out=evaluate(o,child,"mesh",source_sum=4.,origin=(0,-3,0),normal=(0,1,0),tol=tol)
+        attrs=out["attrs"]
+        rows=[]
+        try:
+            assert out["faces"]==[tuple(f.vertices) for f in m.polygons] and out["verts"]==[tuple(v.co) for v in m.vertices]
+            actual_counts=attrs[z.TRI_MATCH_COUNT];actual_faces=attrs[z.TRI_MATCH_FACE];actual_shift=attrs[z.TRI_MATCH_SHIFT];actual_recip=attrs[z.TRI_MATCH_RECIPROCAL]
+            assert len(actual_counts)==len(A)
+            for k,options in enumerate(wanted):
+                reciprocal=False
+                if len(options)==1:
+                    b,shift=options[0];reciprocal=wanted[b]==[(k,shift)]
+                row=dict(trial=j,tol=tol,face=k,label=labels[k],expected_matches=options,
+                    actual_count=actual_counts[k],actual_candidate=actual_faces[k],actual_shift=actual_shift[k],
+                    expected_reciprocal=reciprocal,actual_reciprocal=actual_recip[k])
+                rows.append(row)
+                assert actual_counts[k]==len(options) and bool(actual_recip[k])==reciprocal,row
+                if len(options)==1:assert (actual_faces[k],actual_shift[k])==options[0],row
+            # Labels independently authored to prevent an empty oracle passing.
+            assert bool(actual_recip[labels.index("pair A")])
+            assert bool(actual_recip[labels.index("central self")])
+            assert not bool(actual_recip[labels.index("duplicate target A")])
+            assert bool(actual_recip[labels.index("jitter A")])==(tol>0)
+            row=dict(trial=j,status="PASS",tol=tol,faces=rows)
+        except (AssertionError,KeyError,IndexError,ValueError) as exc:
+            row=dict(trial=j,status="FAIL",tol=tol,reason=str(exc),faces=rows,trace=traceback.format_exc(limit=4));fail.append(row)
+        print("ZB_QUAD_WITNESS_TRIAL "+json.dumps(row,allow_nan=False),flush=True)
+    assert not fail,[(r["trial"],r["reason"]) for r in fail]
+    return dict(native_cases=2,faces=len(A),diagnostic_tolerances_only=True,matched_plan_emitted=False)
+
+
 for case,fn in [("G01_public_build",public_build),("G02_selective",selective),("G03_axis_mirror",prepare),
-                ("G04_five_point_seed",five_point_seed),("G01_size_modes",size_modes),("G04_G05_guide_pair",guides),("G04_scope_guard",guide_scope),("G08_single_plane_cut",single_plane_cut),("G04_profile_field",profile_field),("G04_chord_field",chord_field),("G04_PCR",pcr_fixture),("G04_general_guide",general_guides),("G04_G05_unified_guide",unified_guides),("G06_automatic_mapping",automatic_mapping),("G06_straight_margins",straight_margins),("G08_axis_repeat",repeated_axis_cuts),("G08_axis_frame_experiment",axis_frame_experiment),("G09_deformed_meshes",deformed_meshes),("G07_cut_plan_contract",cut_plan_contract),("G07_G08_G09_pipeline",cut_plan_pipeline),("G08_G12_island_pipeline",island_pipeline),("G06_manual_fixed",manual_fixed),("G06_G09_manual_pipeline",manual_cut_pipeline),("G06_snap_straights",snapped_margins),("G06_fit_snap_manual",fit_snap_manual),("G06_G09_fit_snap_pipeline",fit_snap_cut_pipeline),("G06_G09_exterior_snap",exterior_snap_manual),("G06_G09_fixed_snap_extended",fixed_snap_extended),("G06_G09_exact_request_witness",exact_request_witness),("G07_follow_cut_union",follow_union_contract),("G07_G09_follow_profile",follow_profile_pipeline),("G08_planar_triangle",planar_triangle_cut),("G10_planar_support",planar_support_pipeline),("G11_native_emitter",native_triangle_emitter),("G11_source_lineage",triangle_source_lineage)]:
+                ("G04_five_point_seed",five_point_seed),("G01_size_modes",size_modes),("G04_G05_guide_pair",guides),("G04_scope_guard",guide_scope),("G08_single_plane_cut",single_plane_cut),("G04_profile_field",profile_field),("G04_chord_field",chord_field),("G04_PCR",pcr_fixture),("G04_general_guide",general_guides),("G04_G05_unified_guide",unified_guides),("G06_automatic_mapping",automatic_mapping),("G06_straight_margins",straight_margins),("G08_axis_repeat",repeated_axis_cuts),("G08_axis_frame_experiment",axis_frame_experiment),("G09_deformed_meshes",deformed_meshes),("G07_cut_plan_contract",cut_plan_contract),("G07_G08_G09_pipeline",cut_plan_pipeline),("G08_G12_island_pipeline",island_pipeline),("G06_manual_fixed",manual_fixed),("G06_G09_manual_pipeline",manual_cut_pipeline),("G06_snap_straights",snapped_margins),("G06_fit_snap_manual",fit_snap_manual),("G06_G09_fit_snap_pipeline",fit_snap_cut_pipeline),("G06_G09_exterior_snap",exterior_snap_manual),("G06_G09_fixed_snap_extended",fixed_snap_extended),("G06_G09_exact_request_witness",exact_request_witness),("G07_follow_cut_union",follow_union_contract),("G07_G09_follow_profile",follow_profile_pipeline),("G08_planar_triangle",planar_triangle_cut),("G10_planar_support",planar_support_pipeline),("G11_native_emitter",native_triangle_emitter),("G11_source_lineage",triangle_source_lineage),("G11_quad_cycle_witness",quad_cycle_witness)]:
     run(case,fn)
-report=dict(schema=1,suite="ZB_GENERATOR_CHECKPOINT_21",version=list(bpy.app.version),
+report=dict(schema=1,suite="ZB_GENERATOR_CHECKPOINT_22",version=list(bpy.app.version),
             build_hash=bpy.app.build_hash.decode() if isinstance(bpy.app.build_hash,bytes) else bpy.app.build_hash,
             source_sha256=sha256((ROOT/"z_bend.py").read_bytes()).hexdigest(),
             fixtures_sha256=sha256(Path(__file__).read_bytes()).hexdigest(),

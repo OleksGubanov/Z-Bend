@@ -1,4 +1,4 @@
-"""Z-Bend — internal generator checkpoint 21, Blender 5.3.x ONLY.
+"""Z-Bend — internal generator checkpoint 22, Blender 5.3.x ONLY.
 
 Creates a new, disabled, visibly incomplete modifier and real GN stage groups.
 D01-D05 are scoped implementation candidates. D08 per-original-island axis cut and D12 Finish are isolated; no incomplete stage is called a Result.
@@ -12,7 +12,7 @@ from math import pi
 import json
 import time
 
-CHECKPOINT = "G3-21"
+CHECKPOINT = "G3-22"
 EPS_MERGE = 1e-6
 EPS_GUIDE = 1e-5
 MIN_ZERO_SPAN = 1e-4
@@ -2828,6 +2828,112 @@ def build_paired_deform_pipeline(bpy,sections,plan,islands,paired,deform, *, sup
     return g
 
 
+TRI_MATCH_COUNT = "Z_Bend_MatchCount"
+TRI_MATCH_FACE = "Z_Bend_MatchFace"
+TRI_MATCH_SHIFT = "Z_Bend_MatchShift"
+TRI_MATCH_RECIPROCAL = "Z_Bend_MatchReciprocal"
+
+
+def build_quad_cycle_witness(bpy):
+    """D11 experimental exhaustive quad correspondence, no diagonal decision.
+
+    Both reflection planes and test tolerance are explicit inputs, not a new
+    product criterion. Compare ALL candidate face + cyclic reversal shifts
+    in both spaces, then check reciprocity. No nearest-face choice.
+    Nonquads remain out of scope, not "unmatched"/Beauty.
+    """
+    g,i,o=stage(bpy,"D11 Quad cycle witness",
+        (("geo","Post-support mesh","GEO"),("source_sum","Source interval a+b","FLOAT"),
+         ("origin","Independent final reflection origin","VECTOR"),("normal","Independent final reflection normal","VECTOR"),
+         ("tol","Diagnostic match distance","FLOAT")),
+        (("mesh","Actual FACE cycle evidence","GEO"),))
+    src=i["geo"]
+    size=g.node("Number of actual faces","GeometryNodeAttributeDomainSize",component="MESH");g.wire(size,Geometry=src)
+    face_idx=g.output(g.node("Current FACE index","GeometryNodeInputIndex"),"Index")
+    count=g.output(g.node("Actual face count field","GeometryNodeInputMeshFaceNeighbors"),"Vertex Count")
+    a_quad=g.compare("Current face is quad","EQUAL",count,4,"INT")
+    ref=g.node("Read preserved source corner vector","GeometryNodeInputNamedAttribute",data_type="FLOAT_VECTOR")
+    g.wire(ref,Name=TRI_SOURCE)
+    refpos=g.output(ref,"Attribute")
+    finalpos=g.output(g.node("Actual final corners Position","GeometryNodeInputPosition"),"Position")
+    normal_len=vlength(g,"Final plane normal length",i["normal"])
+    N=g.node("Normalize actual plane normal","ShaderNodeVectorMath",operation="NORMALIZE");g.put(N.inputs[0],i["normal"])
+    unit=g.output(N,"Vector")
+    valid=and_all(g,"Witness input validity",g.compare("Nonzero normal","GREATER_THAN",normal_len,0.),
+        g.compare("Nonnegative diagnostic tolerance","GREATER_EQUAL",i["tol"],0.))
+    def sample(domain,key,value,index,kind):
+        n=g.node(key,"GeometryNodeSampleIndex",data_type=kind,domain=domain,clamp=False)
+        g.wire(n,Geometry=src,Value=value,Index=index);return g.output(n,"Value")
+    def corner(key,index,j):
+        # Mesh loops are contiguous per face. Sorting on actual CORNER index
+        # rather than equal weights makes the native cyclic origin explicit.
+        n=g.node(key+" read corner","GeometryNodeCornersOfFace")
+        g.wire(n,Face_Index=index,Weights=face_idx,Sort_Index=j)
+        c=g.output(n,"Corner Index")
+        return (sample("CORNER",key+" source",refpos,c,"FLOAT_VECTOR"),sample("CORNER",key+" final",finalpos,c,"FLOAT_VECTOR"))
+    initial=src
+    for attr,v in ((TRI_MATCH_COUNT,0),(TRI_MATCH_FACE,-1),(TRI_MATCH_SHIFT,-1)):
+        initial=store_face(g,"Initialize "+attr,initial,attr,v)
+    ri,ro,previous=repeat_geo(g,"Exhaustive candidate face",g.output(size,"Face Count"),initial)
+    B=g.output(ri,"Iteration")
+    b_quad=g.compare("Candidate is quad","EQUAL",sample("FACE","Candidate actual corner count",count,B,"INT"),4,"INT")
+    ac=[corner("A"+str(j),face_idx,j) for j in range(4)]
+    bc=[corner("B"+str(j),B,j) for j in range(4)]
+    reflected=[]
+    for j,(a,p) in enumerate(ac):
+        tag="A"+str(j)
+        x,y,zz=g.xyz(tag+" source vector",a)
+        r=g.combine(tag+" source reflection",g.math(tag+" mirror X","SUBTRACT",i["source_sum"],x),y,zz)
+        rel=g.vector_math(tag+" plane relative","SUBTRACT",p,i["origin"])
+        d=vdot(g,tag+" signed distance",rel,unit)
+        offset=vscale(g,tag+" double normal offset",unit,g.math(tag+" twice distance","MULTIPLY",d,2.))
+        q=g.vector_math(tag+" final reflection","SUBTRACT",p,offset)
+        reflected.append((r,q))
+    pair_tests={}
+    for j,(a,p) in enumerate(reflected):
+        for k,(b,q) in enumerate(bc):
+            tag=f"Joint A{j} B{k}"
+            source_ok=g.compare(tag+" source match","LESS_EQUAL",vdist(g,tag+" source error",a,b),i["tol"])
+            final_ok=g.compare(tag+" final match","LESS_EQUAL",vdist(g,tag+" final error",p,q),i["tol"])
+            pair_tests[j,k]=g.boolean(tag+" both spaces","AND",source_ok,final_ok)
+    shifts=[]
+    for shift in range(4):
+        shifts.append(and_all(g,"Reverse cyclic shift "+str(shift),valid,a_quad,b_quad,g.output(ref,"Exists"),
+            *(pair_tests[j,(shift-j)%4] for j in range(4))))
+    # Accumulate all face+shift hits rather than selecting first/nearest.
+    match_n=0;match_shift=-1
+    for j,hit in enumerate(shifts):
+        match_n=g.math("Number of matching shifts "+str(j),"ADD",match_n,hit)
+        match_shift=g.switch("Latest matching shift "+str(j),"INT",hit,match_shift,j)
+    hit=g.compare("Any shift matches","GREATER_THAN",match_n,0.)
+    old_n=read_point(g,"Read previous count",TRI_MATCH_COUNT,"INT")
+    old_face=read_point(g,"Read previous face",TRI_MATCH_FACE,"INT")
+    old_shift=read_point(g,"Read previous shift",TRI_MATCH_SHIFT,"INT")
+    new_n=g.math("Accumulate all matching face shifts","ADD",old_n,match_n)
+    new_face=g.switch("Remember candidate index","INT",hit,old_face,B)
+    new_shift=g.switch("Remember reversal shift","INT",hit,old_shift,match_shift)
+    # Write all independent updated values to the same immutable topology.
+    out=store_face(g,"Accumulate count on FACE",previous,TRI_MATCH_COUNT,new_n)
+    out=store_face(g,"Keep candidate on FACE",out,TRI_MATCH_FACE,new_face)
+    out=store_face(g,"Keep shift on FACE",out,TRI_MATCH_SHIFT,new_shift)
+    g.wire(ro,Geometry=out)
+    all_hits=g.output(ro,"Geometry")
+    a_n=read_point(g,"Read completed match count",TRI_MATCH_COUNT,"INT")
+    a_match=read_point(g,"Read completed candidate",TRI_MATCH_FACE,"INT")
+    a_shift=read_point(g,"Read completed shift",TRI_MATCH_SHIFT,"INT")
+    def other(key,value):
+        node=g.node(key,"GeometryNodeSampleIndex",data_type="INT",domain="FACE",clamp=False)
+        g.wire(node,Geometry=all_hits,Value=value,Index=a_match)
+        return g.output(node,"Value")
+    reciprocal=and_all(g,"Unique reciprocal face and same reversal",g.compare("Current unique","EQUAL",a_n,1,"INT"),
+        g.compare("Other unique","EQUAL",other("Other count",a_n),1,"INT"),
+        g.compare("Other points back","EQUAL",other("Other reciprocal face",a_match),face_idx,"INT"),
+        g.compare("Inverse is same reversal shift","EQUAL",other("Other inverse shift",a_shift),a_shift,"INT"))
+    final=store_face(g,"Mark only reciprocal unique quad cycles",all_hits,TRI_MATCH_RECIPROCAL,reciprocal)
+    g.put(g.ins(o,"mesh"),final)
+    return g
+
+
 def triangulate_native(g,key,geometry,selection,quad_method):
     """Native emitter only, never a Python topology edit or fallback solver."""
     n=g.node(key,"GeometryNodeTriangulate")
@@ -2926,7 +3032,7 @@ def generate(obj=None):
     mod=obj.modifiers.new("Z-Bend [INTERNAL - INCOMPLETE]","NODES")
     mod.show_viewport=False;mod.show_render=False
     try:
-        root=Graph(bpy,"Z-Bend | INTERNAL G3-21","ROOT")
+        root=Graph(bpy,"Z-Bend | INTERNAL G3-22","ROOT")
         groups.append(root);mod.node_group=root.tree
         root.tree.description="INCOMPLETE; not for user testing. Reserved attributes Z_Bend_*. Preview replaces Result (Render/Apply)."
         root.interface("geo","Geometry","GEO")

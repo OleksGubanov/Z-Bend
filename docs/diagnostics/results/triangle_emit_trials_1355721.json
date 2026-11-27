@@ -1,0 +1,86 @@
+[
+  {
+    "trial": 0,
+    "name": "OFF exact",
+    "faces": 5,
+    "vertices": 18,
+    "status": "PASS"
+  },
+  {
+    "trial": 1,
+    "name": "OFF invalid method",
+    "faces": 5,
+    "vertices": 18,
+    "status": "PASS"
+  },
+  {
+    "trial": 2,
+    "name": "Beauty mixed polygons",
+    "faces": 10,
+    "vertices": 18,
+    "status": "PASS"
+  },
+  {
+    "trial": 3,
+    "name": "Symmetric certified emission",
+    "faces": 10,
+    "vertices": 18,
+    "status": "PASS"
+  },
+  {
+    "trial": 4,
+    "name": "Alternate certified emission",
+    "faces": 10,
+    "vertices": 18,
+    "status": "PASS"
+  },
+  {
+    "trial": 5,
+    "name": "Uncertified plan",
+    "faces": 0,
+    "vertices": 0,
+    "status": "PASS"
+  },
+  {
+    "trial": 6,
+    "name": "Unknown method",
+    "faces": 0,
+    "vertices": 0,
+    "status": "PASS"
+  },
+  {
+    "trial": 7,
+    "name": "Incomplete FACE class",
+    "faces": 0,
+    "vertices": 0,
+    "status": "PASS"
+  },
+  {
+    "trial": 8,
+    "name": "Invalid ngon diagonal",
+    "faces": 0,
+    "vertices": 0,
+    "status": "PASS"
+  },
+  {
+    "trial": 9,
+    "name": "Invalid triangle Beauty",
+    "faces": 0,
+    "vertices": 0,
+    "status": "PASS"
+  },
+  {
+    "trial": 10,
+    "name": "Invalid upstream",
+    "faces": 0,
+    "vertices": 0,
+    "status": "PASS"
+  },
+  {
+    "trial": 11,
+    "name": "Missing actual FACE class",
+    "faces": 0,
+    "vertices": 0,
+    "status": "PASS"
+  }
+]
