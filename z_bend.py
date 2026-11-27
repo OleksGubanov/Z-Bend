@@ -13,7 +13,7 @@ from math import pi
 import json
 import time
 
-CHECKPOINT = "G3-09"
+CHECKPOINT = "G3-10"
 EPS_MERGE = 1e-6
 EPS_GUIDE = 1e-5
 MIN_ZERO_SPAN = 1e-4
@@ -1966,10 +1966,71 @@ def build_cut_plan(bpy):
         g.compare("Section and station counts agree","EQUAL",count("Section count",sections),n,"INT"),
         g.compare("At least two map knots","GREATER_EQUAL",nk,2,"INT"),
         g.compare("Section correspondence verified","EQUAL",mismatches,0.),
-        g.compare("Actual interval positive","GREATER_THAN",i["max_x"],i["min_x"]),
+        g.compare("Actual interval nonnegative","GREATER_EQUAL",i["max_x"],i["min_x"]),
         g.compare("No unresolved dedup conflicts","EQUAL",bad,0.))
     g.put(g.ins(o,"plan"),empty_when(g,"Only valid cut plan",valid,plan))
     g.put(g.ins(o,"valid"),valid)
+    return g
+
+
+def build_island_slicing(bpy,plan,repeat):
+    """D07/D08: dispatch immutable original selected mesh islands independently.
+    All islands use the same global mapping and section table. No Join weld.
+    A zero-span island has an empty strict-interior cut plan, not a fallback.
+    """
+    g,i,o=stage(bpy,"D08 Original island dispatch",
+        (("geo","Prepared selected mesh","GEO"),("stations","Mapped guide stations","GEO"),
+         ("knots","Mapping knots","GEO"),("sections","Section table","GEO"),
+         ("valid_in","Upstream valid","BOOL"),("optimize","Optimize Cuts","BOOL")),
+        (("cut","All original sliced islands","GEO"),("valid","All plans valid","BOOL")))
+    island=g.node("Original mesh island field","GeometryNodeInputMeshIsland")
+    src=i["geo"]
+    count=sample_point(g,"Original island count",src,g.output(island,"Island Count"),0,"INT")
+    empty=g.delete("Empty original mesh accumulator",src,"POINT","ALL",True)
+    ri=g.node("Original islands input","GeometryNodeRepeatInput")
+    ro=g.node("Original islands output","GeometryNodeRepeatOutput")
+    ri.pair_with_output(ro)
+    ro.repeat_items.new("BOOLEAN","AllValid")
+    g.wire(ri,Iterations=count,Geometry=empty,AllValid=i["valid_in"])
+    select=g.compare("Read index on immutable original mesh","EQUAL",g.output(island,"Island Index"),g.output(ri,"Iteration"),"INT")
+    sep=g.node("Extract one original island","GeometryNodeSeparateGeometry",domain="POINT")
+    g.wire(sep,Geometry=src,Selection=select)
+    component=g.output(sep,"Selection")
+    bounds=g.node("This island actual bounds","GeometryNodeBoundBox");g.wire(bounds,Geometry=component)
+    lo,_,_=g.xyz("This island minimum X",g.output(bounds,"Min"))
+    hi,_,_=g.xyz("This island maximum X",g.output(bounds,"Max"))
+    p=g.call("Plan restricted to this original island",plan,stations=i["stations"],knots=i["knots"],
+        sections=i["sections"],valid_in=i["valid_in"],min_x=lo,max_x=hi,optimize=i["optimize"])
+    result=g.call("Slice only this island",repeat,geo=component,plan=p["plan"],plan_valid=p["valid"])["cut"]
+    valid=g.boolean("Accumulate every island validity","AND",g.output(ri,"AllValid"),p["valid"])
+    joined=g.join("Accumulate without cross-island welding",g.output(ri),result)
+    g.wire(ro,Geometry=joined,AllValid=valid)
+    valid=g.output(ro,"AllValid")
+    g.put(g.ins(o,"cut"),empty_when(g,"Refuse partial selected result",valid,g.output(ro)))
+    g.put(g.ins(o,"valid"),valid)
+    return g
+
+
+def build_finish(bpy):
+    """D12 selected result only: canonical J then T^T (R22), winding and R18 cleanup.
+    R02 all-False exact bypass; no welding or cleanup of bypass.
+    """
+    g,i,o=stage(bpy,"D12 Restore and join",
+        (("geo","Deformed selected result","GEO"),("bypass","Unchanged bypass","GEO"),("has_faces","Has selection","BOOL"),
+         ("axis","Original working axis","INT"),("invert","Invert Bend","BOOL")),
+        (("result","Restored result","GEO"),("selected","Restored selected","GEO")))
+    pos=g.output(g.node("Final canonical position","GeometryNodeInputPosition"),"Position")
+    x,y,z=g.xyz("Canonical components",pos)
+    x=g.switch("Independent Invert Length","FLOAT",i["invert"],x,g.math("Reflect canonical X","MULTIPLY",x,-1.))
+    p=axis_coordinates(g,g.combine("Canonical reflected position",x,y,z),i["axis"],inverse=True)
+    mesh=g.set_position("Restore local coordinates",i["geo"],p)
+    flip=g.node("Correct Invert winding","GeometryNodeFlipFaces");g.wire(flip,Mesh=mesh,Selection=i["invert"])
+    remove=g.node("Remove only reserved attributes on selected result","GeometryNodeRemoveAttribute",pattern_mode="PATTERN")
+    g.wire(remove,Geometry=g.output(flip,"Mesh"),Name="Z_Bend_*")
+    selected=g.output(remove)
+    final=g.join("Join selected and untouched bypass",selected,i["bypass"])
+    g.put(g.ins(o,"selected"),selected)
+    g.put(g.ins(o,"result"),g.switch("Exact all-False bypass","GEOMETRY",i["has_faces"],i["bypass"],final))
     return g
 
 
@@ -2046,6 +2107,10 @@ def generate(obj=None):
         deform=build_deform_sections(bpy);groups.append(deform)
         plan=build_cut_plan(bpy);groups.append(plan)
         holder=root.node("D07 isolated cut plan - NOT ROUTED","GeometryNodeGroup");holder.node_tree=plan.tree
+        islands=build_island_slicing(bpy,plan,repeat);groups.append(islands)
+        holder=root.node("D08 original island dispatch - NOT ROUTED","GeometryNodeGroup");holder.node_tree=islands.tree
+        finish=build_finish(bpy);groups.append(finish)
+        holder=root.node("D12 isolated finish - NOT ROUTED","GeometryNodeGroup");holder.node_tree=finish.tree
         # D09 is assembled but NOT routed: standalone prototype needs full
         # D06/D07 section eligibility and D08 acceptance before integration.
         holder=root.node("D09 isolated sections - NOT ROUTED","GeometryNodeGroup");holder.node_tree=sections.tree

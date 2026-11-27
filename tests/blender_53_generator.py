@@ -1239,7 +1239,7 @@ def deformed_meshes():
                 scope="presliced closed trims, two positive shoulders, automatic Mapping only")
 
 
-def cut_pipeline_fixture():
+def cut_pipeline_fixture(*, island_dispatch=False):
     """Actual GN stages on a single original open mesh, not a presliced input."""
     fields=(("geo","Original island","GEO"),("a","Source lower","FLOAT"),("b","Source upper","FLOAT"),
         ("mode","Length mode","INT"),("custom","Custom length","DIST"),("alignment","Alignment","INT"),("offset","Offset","DIST"),
@@ -1260,14 +1260,22 @@ def cut_pipeline_fixture():
     valid=z.and_all(h,"Valid mapping and sections",sec["valid"],r["valid"])
     cuts=h.call("Actual D07 plan",plan,stations=r["stations"],knots=r["knots"],sections=sec["table"],valid_in=valid,
                 min_x=ax,max_x=bx,optimize=i["optimize"])
-    sliced=h.call("Actual ordered FLOAT slicing",repeat,geo=i["geo"],plan=cuts["plan"],plan_valid=cuts["valid"])["cut"]
+    groups=[]
+    if island_dispatch:
+        islands=z.build_island_slicing(bpy,plan,repeat);groups.append(islands)
+        all_islands=h.call("Actual independent original islands",islands,geo=i["geo"],stations=r["stations"],knots=r["knots"],
+            sections=sec["table"],valid_in=valid,optimize=i["optimize"])
+        sliced=all_islands["cut"];plan_valid=all_islands["valid"]
+    else:
+        sliced=h.call("Actual ordered FLOAT slicing",repeat,geo=i["geo"],plan=cuts["plan"],plan_valid=cuts["valid"])["cut"]
+        plan_valid=cuts["valid"]
     x,_,_=h.xyz("Sliced vertex X",h.output(h.node("Source position","GeometryNodeInputPosition"),"Position"))
     mapped=h.call("Actual forward field",affine,x=x,a=i["a"],b=i["b"],q=r["q"],r=r["r"],f0=r["f0_out"],f1=r["f1_out"],center=r["center"],cx=0.,cy=r["anchor"])["value"]
-    out=h.call("Actual deformation",deform,geo=sliced,table=sec["table"],valid=cuts["valid"],s=mapped,angle=i["angle"],depth=i["depth"])
+    out=h.call("Actual deformation",deform,geo=sliced,table=sec["table"],valid=plan_valid,s=mapped,angle=i["angle"],depth=i["depth"])
     line=h.node("State point","GeometryNodeMeshLine");h.wire(line,Count=1)
-    state=h.set_position("Report validity",h.output(line,"Mesh"),h.combine("Validity",valid,cuts["valid"],out["deform_valid"]))
+    state=h.set_position("Report validity",h.output(line,"Mesh"),h.combine("Validity",valid,plan_valid,out["deform_valid"]))
     for k,v in (("plan",cuts["plan"]),("sliced",sliced),("mesh",out["mesh"]),("state",state)):h.put(h.ins(o,k),v)
-    for g in (seed,bevel,p,delta,pcr,solver,general,special,pair,unified,affine,auto,sections,plan,cut,repeat,deform,h):g.finish()
+    for g in (seed,bevel,p,delta,pcr,solver,general,special,pair,unified,affine,auto,sections,plan,cut,repeat,deform,*groups,h):g.finish()
     return h
 
 
@@ -1409,10 +1417,187 @@ def cut_plan_contract():
     return dict(cases=cases,scope="exact synthetic table roles, strict near-conflict guard and actual optimization")
 
 
+def island_pipeline_fixture():
+    pipeline=cut_pipeline_fixture(island_dispatch=True)
+    select=z.build_selective(bpy);prepare=z.build_prepare(bpy);finish=z.build_finish(bpy)
+    fields=(("geo","Geometry","GEO"),("axis","Axis","INT"),("mx","Mirror X","BOOL"),("my","Mirror Y","BOOL"),
+        ("mz","Mirror Z","BOOL"),("invert","Invert","BOOL"),("angle","Angle","ANGLE"),("bend_mode","Mode","INT"),
+        ("custom","Custom bounds","BOOL"))
+    h,i,o=z.stage(bpy,"Original island and Finish pipeline",fields,
+        (("sliced","Sliced","GEO"),("selected","Selected restored","GEO"),("result","Joined result","GEO"),("state","State","GEO")))
+    attr=h.node("Fixture FACE selection","GeometryNodeInputNamedAttribute",data_type="BOOLEAN");h.wire(attr,Name="ZB_TestSelect")
+    split=h.call("Actual Selective",select,geo=i["geo"],mask=h.output(attr,"Attribute"),realize=False)
+    prep=h.call("Actual Prepare",prepare,geo=split["selected"],axis=i["axis"],mx=i["mx"],my=i["my"],mz=i["mz"],
+        custom=i["custom"],min=(0.,-.25,-.25),max=(3.,.25,.25))
+    a,_,_=h.xyz("Effective global minimum",prep["eff_min"]);b,_,_=h.xyz("Effective global maximum",prep["eff_max"])
+    r=h.call("Actual multi-island bend",pipeline,geo=prep["geo_out"],a=a,b=b,mode=0,custom=3.,alignment=0,offset=0.,f0=0.,f1=0.,
+        angle=i["angle"],profile=.5,segments=8,bend_mode=i["bend_mode"],depth=0.,optimize=False)
+    final=h.call("Actual selected finish",finish,geo=r["mesh"],bypass=split["bypass"],has_faces=split["has_faces"],axis=i["axis"],invert=i["invert"])
+    for k,v in (("sliced",r["sliced"]),("selected",final["selected"]),("result",final["result"]),("state",r["state"])):h.put(h.ins(o,k),v)
+    for g in (select,prepare,finish,h):g.finish()
+    return h
+
+
+def evaluated_layers(obj,child,output,**values):
+    h,i,o=z.stage(bpy,"Inspect native layers",(("geo","Geometry","GEO"),),(("out","Geometry","GEO"),))
+    h.put(h.ins(o,"out"),h.call("Native stage",child,geo=i["geo"],**values)[output]);h.finish()
+    mod=obj.modifiers.new("Native layer test","NODES");mod.node_group=h.tree
+    try:
+        bpy.context.view_layer.update();dg=bpy.context.evaluated_depsgraph_get();ev=obj.evaluated_get(dg)
+        m=ev.to_mesh(preserve_all_data_layers=True,depsgraph=dg)
+        try:
+            return dict(verts=[tuple(v.co) for v in m.vertices],faces=[tuple(f.vertices) for f in m.polygons],
+                edges=[tuple(e.vertices) for e in m.edges],parent=[v.value for v in m.attributes["ZB_TestParent"].data] if "ZB_TestParent" in m.attributes else [],
+                temp=([v.value for v in m.attributes["Z_Bend_TestTemporary"].data] if "Z_Bend_TestTemporary" in m.attributes else None),
+                names=list(m.attributes.keys()),
+                materials=[m.materials[f.material_index].name for f in m.polygons],
+                uv=[tuple(tuple(m.uv_layers["Island UV"].data[j].uv) for j in f.loop_indices) for f in m.polygons])
+        finally:ev.to_mesh_clear()
+    finally:obj.modifiers.remove(mod)
+
+
+def components(out):
+    """Independent connectivity over the emitted edges (no GN Island Index oracle)."""
+    adj=[set() for _ in out["verts"]]
+    for a,b in out["edges"]:adj[a].add(b);adj[b].add(a)
+    unvisited=set(range(len(adj)));result=[]
+    while unvisited:
+        pending=[unvisited.pop()];group=set(pending)
+        while pending:
+            for nxt in adj[pending.pop()]&unvisited:
+                unvisited.remove(nxt);group.add(nxt);pending.append(nxt)
+        result.append(group)
+    return result
+
+
+def island_pipeline():
+    h=island_pipeline_fixture()
+    def restore(p,axis):
+        x,y,zz=p
+        return ((x,y,zz),(-y,x,zz),(-zz,y,x))[axis]
+    def cyclic(a,b):return len(a)==len(b) and any(a==b[j:]+b[:j] for j in range(len(b)))
+    def topo_rows(out):
+        return {k:[f for f,id_ in zip(out["faces"],out["parent"]) if id_==k] for k in set(out["parent"])}
+    cases=[
+        dict(name="near-coincident islands",axis=0,bits=0,invert=False,angle=90,closed=False),
+        dict(name="Y mirrored inverted",axis=1,bits=1,invert=True,angle=-90,closed=False),
+        dict(name="Z mirrored inverted",axis=2,bits=6,invert=True,angle=90,closed=False),
+        dict(name="closed seam trim",axis=0,bits=0,invert=False,angle=90,closed=True),
+        dict(name="all False exact bypass",axis=2,bits=7,invert=True,angle=-90,closed=False,off=True),
+    ]
+    fail=[];maxerr=0.
+    guide=tagged_oracle(90,.5,8,1.5,1.5,.5,.5)
+    X,_,_,S,_,_,_,_,_,inverse=automatic_oracle(guide,0.,3.,0,3.,0,0.,0.,0.)
+    cuts=[]
+    for x in sorted(X+[inverse(s) for s in S]):
+        if 0.<x<3. and (not cuts or x-cuts[-1]>1e-6):cuts.append(x)
+    for num,c in enumerate(cases):
+        axis=c["axis"];bits=c["bits"];invert=c["invert"];angle=math.radians(c["angle"])
+        mir=tuple(-1 if bits>>j&1 else 1 for j in range(3))
+        def source(p):return tuple(a*b for a,b in zip(restore(p,axis),mir))
+        V=[];F=[];P=[];selected=[]
+        def add(v,f,base,yes=True):
+            shift=len(V);V.extend(v)
+            for k,face in enumerate(f):
+                F.append(tuple(shift+j for j in face));P.append(base+k);selected.append(yes and not c.get("off",False))
+        def quad(a,b,z0,base):
+            add([(a,-.15,z0),(b,-.15,z0),(b,.15,z0),(a,.15,z0)],[(0,1,2,3)],base)
+        if c["closed"]:
+            add([(x,y,zz) for x in (0.,3.) for y,zz in ((-.15,-.1),(.15,-.1),(.15,.1),(-.15,.1))],
+                [(3,2,1,0),(4,5,6,7),(0,1,5,4),(1,2,6,5),(2,3,7,6),(3,0,4,7)],10)
+        else:
+            quad(0.,3.,0.,10);quad(0.,3.,.5*z.EPS_MERGE,20)
+            # Island with zero X span, and another entirely after design bounds.
+            add([(1.25,-.1,.5),(1.25,.1,.5),(1.25,.1,.7),(1.25,-.1,.7)],[(0,1,2,3)],30)
+            quad(4.,4.5,.3,40)
+        # False face shares spatial positions with selected mesh but has distinct topology.
+        add([(0.,-.15,0.),(3.,-.15,0.),(3.,-.35,0.),(0.,-.35,0.)],[(0,1,2,3)],90,False)
+        # Loose complement must remain unchanged even with Invert/Mirror.
+        V.extend([(5.,.5,0.),(5.2,.5,0.),(5.3,.6,0.)])
+        obj=mesh(c["name"],[source(p) for p in V],F,[(len(V)-3,len(V)-2)])
+        m=obj.data;mask=m.attributes.new("ZB_TestSelect","BOOLEAN","FACE");parent=m.attributes.new("ZB_TestParent","INT","FACE")
+        temp=m.attributes.new("Z_Bend_TestTemporary","INT","FACE")
+        uv=m.uv_layers.new(name="Island UV")
+        # Every original face has separate chart and material; no UV reconstruction in graph.
+        uvfun={}
+        for f,id_,yes in zip(m.polygons,P,selected):
+            mask.data[f.index].value=yes;parent.data[f.index].value=id_;temp.data[f.index].value=500+id_
+            mat=bpy.data.materials.new("Island %d parent %d"%(num,id_));m.materials.append(mat);f.material_index=len(m.materials)-1
+            # Nondegenerate source planar charts (X + Y or Z; caps use Y/Z).
+            pos=[V[j] for j in F[f.index]]
+            vary=[j for j in range(3) if max(q[j] for q in pos)>min(q[j] for q in pos)]
+            u,v=vary[:2];uvfun[id_]=(u,v)
+            for li in f.loop_indices:
+                q=V[m.loops[li].vertex_index];uv.data[li].uv=(q[u]+id_*.1,q[v]+id_*.2)
+        vals=dict(axis=axis,mx=mir[0]<0,my=mir[1]<0,mz=mir[2]<0,invert=invert,angle=angle,bend_mode=0,custom=True)
+        row=dict(trial=num,name=c["name"])
+        try:
+            result=evaluated_layers(obj,h,"result",**vals)
+            if c.get("off"):
+                assert result["verts"]==[tuple(v.co) for v in m.vertices] and result["faces"]==[tuple(f.vertices) for f in m.polygons]
+                assert result["parent"]==P and result["temp"]==[500+j for j in P]
+                assert result["uv"]==[tuple(tuple(uv.data[j].uv) for j in f.loop_indices) for f in m.polygons]
+                assert result["edges"]==[tuple(e.vertices) for e in m.edges]
+                assert result["materials"]==[m.materials[f.material_index].name for f in m.polygons]
+                row.update(status="PASS",exact_bypass=True)
+            else:
+                state=evaluate(obj,h,"state",**vals)["verts"];row["state"]=state
+                assert state==[(1.,1.,1.)],state
+                sliced=evaluated_layers(obj,h,"sliced",**vals);restored=evaluated_layers(obj,h,"selected",**vals)
+                row.update(sliced_vertices=len(sliced["verts"]),sliced_faces=len(sliced["faces"]),
+                           selected_components=len(components(sliced)),result_components=len(components(result)))
+                assert len(components(sliced))==(1 if c["closed"] else 4),row
+                assert len(components(result))==(4 if c["closed"] else 7),row
+                assert not any(n.startswith("Z_Bend_") for n in restored["names"]),restored["names"]
+                # Original parent IDs prove that a complete original island was
+                # processed once, including no-cut/zero-span tails.
+                expect={10:1,11:1,12:len(cuts)+1,13:len(cuts)+1,14:len(cuts)+1,15:len(cuts)+1} if c["closed"] else {10:len(cuts)+1,20:len(cuts)+1,30:1,40:1}
+                assert Counter(sliced["parent"])==expect,(Counter(sliced["parent"]),expect)
+                if c["closed"]:
+                    edge_faces=Counter(tuple(sorted((f[j-1],f[j]))) for f in sliced["faces"] for j in range(len(f)))
+                    assert len(sliced["verts"])==4*(len(cuts)+2) and set(edge_faces.values())=={2},(row,edge_faces)
+                else:assert len(sliced["verts"])==4*(len(cuts)+2)+8,row
+                assert len(restored["verts"])==len(sliced["verts"]) and restored["parent"]==sliced["parent"]
+                guide=tagged_oracle(c["angle"],.5,8,1.5,1.5,.5,.5)
+                *_,forward,inverse=automatic_oracle(guide,0.,3.,0,3.,0,0.,0.,0.)
+                oracle=deformation_oracle(guide,0,angle,0.,forward)
+                def target(q):
+                    x,y,zz=oracle(q);return restore((-x if invert else x,y,zz),axis)
+                err=max(math.dist(p,target(q)) for p,q in zip(restored["verts"],sliced["verts"]))
+                assert err<3e-5,err;maxerr=max(maxerr,err)
+                for j,(f,id_) in enumerate(zip(sliced["faces"],sliced["parent"])):
+                    want=list(reversed(f)) if invert else list(f)
+                    assert cyclic(list(restored["faces"][j]),want),(id_,f,restored["faces"][j])
+                    u,v=uvfun[id_]
+                    for vtx,tex in zip(f,sliced["uv"][j]):
+                        q=sliced["verts"][vtx];assert math.dist(tex,(q[u]+id_*.1,q[v]+id_*.2))<3e-5,(id_,q,tex)
+                    assert sliced["materials"][j]==restored["materials"][j]=="Island %d parent %d"%(num,id_)
+                    # Corner UV follows winding, not numerical loop index.
+                    before={k:t for k,t in zip(f,sliced["uv"][j])}
+                    assert all(t==before[k] for k,t in zip(restored["faces"][j],restored["uv"][j]))
+                fi=result["parent"].index(90);sf=m.polygons[P.index(90)]
+                assert result["parent"].count(90)==1
+                want=[tuple(m.vertices[k].co) for k in sf.vertices]
+                got=[result["verts"][k] for k in result["faces"][fi]]
+                assert cyclic(got,want),(got,want)
+                assert result["temp"][fi]==590 and all(t==0 for k,t in zip(result["parent"],result["temp"]) if k!=90)
+                uv_want=[tuple(uv.data[j].uv) for j in sf.loop_indices]
+                assert cyclic(list(result["uv"][fi]),uv_want)
+                assert result["materials"][fi]==m.materials[sf.material_index].name
+                loose={tuple(m.vertices[j].co) for j in range(len(V)-3,len(V))}
+                occupied=set().union(*(set(f) for f in result["faces"]))
+                assert {q for j,q in enumerate(result["verts"]) if j not in occupied}==loose
+                row.update(status="PASS",max_position_error=err)
+        except (AssertionError,KeyError,IndexError,ValueError,TypeError) as exc:
+            row.update(status="FAIL",reason=str(exc));fail.append(row)
+        print("ZB_ISLAND_PIPELINE_TRIAL "+json.dumps(row,allow_nan=False),flush=True)
+    assert not fail,[(r["name"],r["reason"]) for r in fail]
+    return dict(native_cases=len(cases),max_position_error=maxerr,scope="multiple original islands, Selective, closed UV seam, Finish")
+
 for case,fn in [("G01_public_build",public_build),("G02_selective",selective),("G03_axis_mirror",prepare),
-                ("G04_five_point_seed",five_point_seed),("G01_size_modes",size_modes),("G04_G05_guide_pair",guides),("G04_scope_guard",guide_scope),("G08_single_plane_cut",single_plane_cut),("G04_profile_field",profile_field),("G04_chord_field",chord_field),("G04_PCR",pcr_fixture),("G04_general_guide",general_guides),("G04_G05_unified_guide",unified_guides),("G06_automatic_mapping",automatic_mapping),("G06_straight_margins",straight_margins),("G08_axis_repeat",repeated_axis_cuts),("G08_axis_frame_experiment",axis_frame_experiment),("G09_deformed_meshes",deformed_meshes),("G07_cut_plan_contract",cut_plan_contract),("G07_G08_G09_pipeline",cut_plan_pipeline)]:
+                ("G04_five_point_seed",five_point_seed),("G01_size_modes",size_modes),("G04_G05_guide_pair",guides),("G04_scope_guard",guide_scope),("G08_single_plane_cut",single_plane_cut),("G04_profile_field",profile_field),("G04_chord_field",chord_field),("G04_PCR",pcr_fixture),("G04_general_guide",general_guides),("G04_G05_unified_guide",unified_guides),("G06_automatic_mapping",automatic_mapping),("G06_straight_margins",straight_margins),("G08_axis_repeat",repeated_axis_cuts),("G08_axis_frame_experiment",axis_frame_experiment),("G09_deformed_meshes",deformed_meshes),("G07_cut_plan_contract",cut_plan_contract),("G07_G08_G09_pipeline",cut_plan_pipeline),("G08_G12_island_pipeline",island_pipeline)]:
     run(case,fn)
-report=dict(schema=1,suite="ZB_GENERATOR_CHECKPOINT_09",version=list(bpy.app.version),
+report=dict(schema=1,suite="ZB_GENERATOR_CHECKPOINT_10",version=list(bpy.app.version),
             build_hash=bpy.app.build_hash.decode() if isinstance(bpy.app.build_hash,bytes) else bpy.app.build_hash,
             source_sha256=sha256((ROOT/"z_bend.py").read_bytes()).hexdigest(),
             fixtures_sha256=sha256(Path(__file__).read_bytes()).hexdigest(),
