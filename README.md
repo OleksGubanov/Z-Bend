@@ -134,5 +134,8 @@ Initial run [45902619139](https://github.com/OleksGubanov/Z-Bend/actions/runs/45
 ## G3-27 — confirmed checkpoint (27.11.2026)
 [Compatible native quad plan](docs/IMPLEMENTATION_27.md): forced and mutually compatible native choices, genuine proven unmatched/ambiguous and no-common fallbacks in scoped geometry, unresolved guards. Native Blender 5.3.0: 20/20 quad plan and 9/9 corrected actual reflection trials; 40/41 generator categories, 18/18 host. Stable geometric quality tie and unresolved general topology remain open.
 
-## G3-28/29 — combined candidate (27.11.2026)
-[Native Alternate parity](docs/IMPLEMENTATION_28.md) and [actual regular strip topology witness](docs/IMPLEMENTATION_29.md): certified graph component phase solver and actual mesh edge incidence classification, independently scoped diagnostics. Native evidence pending; strip graph construction and Result remain unimplemented.
+## G3-28/29 — confirmed checkpoint (27.11.2026)
+[Native Alternate parity](docs/IMPLEMENTATION_28.md) and [actual regular strip topology witness](docs/IMPLEMENTATION_29.md): certified graph component phase solver and actual mesh edge incidence classification, independently scoped diagnostics. Native Blender 5.3.0: 102/102 graph components, 3/3 actual edge incidence trials, 42/43 generator categories, 18/18 host. Strip graph construction and Result remain unimplemented.
+
+## G3-30 — candidate (27.11.2026)
+[Native longitudinal strip membership](docs/IMPLEMENTATION_30.md): synchronous exact integer label propagation across certified actual longitudinal edges; independent DFS fixture oracle. Native evidence pending. No root/quality tie chosen or public behavior change.

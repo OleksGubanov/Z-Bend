@@ -3564,6 +3564,60 @@ def build_regular_strip_witness(bpy):
     return g
 
 
+ALT_STRIP_ID = "Z_Bend_AltStripId"
+
+
+def build_strip_components_witness(bpy):
+    """Native connectivity on certified longitudinal FACE adjacency only.
+
+    Label propagation over actual shared edges. The integer label is a
+    private address of a representative face, NOT a geometric root or a
+    diagonal tie-break. The user's mesh topology remains unchanged.
+    After at most F-1 synchronous rounds all adjacent labels in the same
+    longitudinal component equal its minimum actual FACE address.
+    """
+    g,i,o=stage(bpy,"D11 Longitudinal connectivity witness",
+        (("geo","Actual regular FACE and EDGE records","GEO"),),
+        (("mesh","Actual mesh with strip membership","GEO"),))
+    src=i["geo"];ix=g.output(g.node("Actual domain index","GeometryNodeInputIndex"),"Index")
+    eligible=read_point(g,"Regular canonical FACE",ALT_ELIGIBLE,"INT")
+    size=g.node("Actual source FACE count","GeometryNodeAttributeDomainSize",component="MESH")
+    g.wire(size,Geometry=src);N=g.output(size,"Face Count")
+    initial=store_face(g,"One label per eligible FACE",src,ALT_STRIP_ID,
+        g.switch("Outside scope has no strip","INT",eligible,-1,ix))
+    ri,ro,prev=repeat_geo(g,"Propagate labels along actual longitudinal edges",N,initial)
+    old=read_point(g,"Previous synchronous strip labels",ALT_STRIP_ID,"INT")
+    kind=read_point(g,"Actual certified edge class",ALT_ADJ_TYPE,"INT")
+    fa=read_point(g,"Actual incident FACE A",ALT_ADJ_A,"INT")
+    fb=read_point(g,"Actual incident FACE B",ALT_ADJ_B,"INT")
+    def sample(key,domain,field,address):
+        n=g.node(key,"GeometryNodeSampleIndex",domain=domain,data_type="INT",clamp=False)
+        g.wire(n,Geometry=prev,Value=field,Index=address);return g.output(n,"Value")
+    label=old
+    for j in range(4):
+        key="Boundary side "+str(j)
+        c=g.node(key+" actual corner","GeometryNodeCornersOfFace")
+        g.wire(c,Face_Index=ix,Weights=ix,Sort_Index=j)
+        edge=g.node(key+" actual incident edge","GeometryNodeEdgesOfCorner")
+        g.wire(edge,Corner_Index=g.output(c,"Corner Index"))
+        e=g.output(edge,"Next Edge Index")
+        k=sample(key+" actual class","EDGE",kind,e)
+        A=sample(key+" actual face A","EDGE",fa,e)
+        B=sample(key+" actual face B","EDGE",fb,e)
+        isA=g.compare(key+" current face is A","EQUAL",A,ix,"INT")
+        isB=g.compare(key+" current face is B","EQUAL",B,ix,"INT")
+        other=g.switch(key+" neighboring face","INT",isA,A,B)
+        v=sample(key+" neighbor previous label","FACE",old,other)
+        use=and_all(g,key+" certified longitudinal adjacency",eligible,
+            g.compare(key+" longitudinal class","EQUAL",k,1,"INT"),g.boolean(key+" unique incidence","XOR",isA,isB),
+            g.compare(key+" eligible neighbor","GREATER_EQUAL",v,0,"INT"),
+            g.compare(key+" neighbor lower label","LESS_THAN",v,label,"INT"))
+        label=g.switch(key+" propagate only valid minimum","INT",use,label,v)
+    result=store_face(g,"Synchronous connected-strip labels",prev,ALT_STRIP_ID,label)
+    g.wire(ro,Geometry=result);g.put(g.ins(o,"mesh"),g.output(ro,"Geometry"))
+    return g
+
+
 def build_finish(bpy):
     """D12 selected result only: canonical J then T^T (R22), winding and R18 cleanup.
     R02 all-False exact bypass; no welding or cleanup of bypass.
