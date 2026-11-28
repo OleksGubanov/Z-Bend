@@ -10,7 +10,8 @@ Z-Bend — неразрушающий Geometry Nodes модификатор дл
 ## Контрольные снимки
 - [Pit Stop №1 — 25.11.2026](docs/PIT_STOP_01.md): согласованный функционал, архитектура, оставшаяся очередь и этапы готовности после раунда 17.
 - [Pit Stop №2 — 26.11.2026](docs/PIT_STOP_02.md): состояние после R29/аудита №11, критический путь и предложенные этапы первых внутренних тестовых скриптов; генератор не разрешён.
-- [Pit Stop №3 — 27.11.2026](docs/PIT_STOP_03.md): текущий аудит G3-07 по фактическому коду и проверкам Blender 5.3; карта D01–D13 и приоритеты до полной сборки.
+- [Pit Stop №3 — 27.11.2026](docs/PIT_STOP_03.md): аудит G3-07 по фактическому коду и проверкам Blender 5.3.
+- [Pit Stop №4 — 28.11.2026](docs/PIT_STOP_04.md): актуальный аудит G3-46, остаток реализации, критический путь и критерии допуска к ручной проверке.
 
 ## Документация
 
@@ -193,4 +194,4 @@ Initial run [45902619139](https://github.com/OleksGubanov/Z-Bend/actions/runs/45
 
 
 ## G3-46 — unsnapped active Freeze placement (28.11.2026)
-[Preserved placement with protected bend overlap](docs/IMPLEMENTATION_46.md): extend the interior anchor solver to effective Freeze intervals; use the complete requested bend width including frozen overlap and solve the piecewise linear/quadratic anchor equations, with exact positive classes, occupied length, Freeze spans and Origin. Same required test categories; host 18/18, native pending.
+[Preserved placement with protected bend overlap](docs/IMPLEMENTATION_46.md): extend the interior anchor solver to effective Freeze intervals; use the complete requested bend width including frozen overlap and solve the piecewise linear/quadratic anchor equations, with exact positive classes, occupied length, Freeze spans and Origin. Same required test categories; host 18/18, native 56/57 (G08 only); preserved Manual fixture 24/24, root 10/10.
