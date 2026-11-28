@@ -1,6 +1,6 @@
 # Z-Bend
 
-**Статус: G3-56 / TEST 07 — кандидат первой рабочей версии, сохранение геометрии при ошибке.** [Скрипт z_bend.py](z_bend.py) · [TEST 07](docs/IMPLEMENTATION_56.md) · [Инструкция запуска](docs/IMPLEMENTATION_50.md). Автор проверяет в Blender 5.3.x; агент не запускает Blender/CI до нового указания.
+**Статус: G3-58 / TEST 09 — кандидат первой рабочей версии: Straight Margins от концов и исправления TEST 06–08.** [Скрипт z_bend.py](z_bend.py) · [TEST 09](docs/IMPLEMENTATION_58.md) · [Инструкция запуска](docs/IMPLEMENTATION_50.md). Автор проверяет в Blender 5.3.x; агент не запускает Blender/CI до нового указания.
 
 Z-Bend — неразрушающий Geometry Nodes модификатор для преобразования прямых low-poly модулей в изогнутые. Исходный меш может иметь UV, материалы и текстуры, но они не обязательны. Модификатор работает с геометрией, а не с UV или материалами. Python нужен для автоматической сборки и организации нод; вычисление модификатора выполняется в GN.
 
@@ -230,3 +230,9 @@ Exact failed predicate on user's mesh is unknown: TEST 05 conflated D09/D10, pla
 
 ## G3-57 / TEST 08 — real symmetric triangulation (28.11.2026)
 Author corrected interpretation of TEST 05: Beauty worked; both Symmetric modes failed to triangulate normal geometry and showed an error. No Beauty substitution observed. TEST 08 directly solves actual reciprocal quad diagonals independently of Beauty, using canonical geometric ordering and validates reciprocal choices; Alternate uses private station tolerance and actual mirrored non-strip quads, preserving R27. Actual n-gon candidates are checked for reflected child sets before use; general prescribed n-gons and unresolved roots remain open. Native output acceptance now checks all triangles, expected face count and unchanged vertex count; R32 recovery is not success. No Blender/native CI run; 18 existing host-only checks and syntax PASS. Manual acceptance still pending. [Implementation 57](docs/IMPLEMENTATION_57.md).
+
+
+## G3-58 / TEST 09 — Straight Margins от внешнего конца (28.11.2026)
+R33 (Q139 A, прямое утверждение автора 28.11.2026): Straight Margins / Distance X/Y — минимальная запрошенная итоговая прямая длина от внешнего конца соответствующей исходной reference guide, не расстояние от края дуги. Из фактической immutable guide: `h0=A`, `h1=L-B`, `d0=max(0,X-h0)`, `d1=max(0,Y-h1)`. Нулевой дефицит оставляет сторону неизменной, включая Snap Next. Далее прежний proportional clamp с резервом 0.02 BU и Snap по исходным станциям применяются к дефицитам; ограничения/Snap могут изменить запрошенный минимум. Сохраняются длина guide, retained profile, касательные внутреннего сегмента, перерасчёт Mapping. Не менять Freeze, Supports, R26, R30–R32 или D11 TEST 08.
+G3-58 / TEST 09: endpoint conversion перед существующим D06 clamp/Snap; 42 sockets, defaults (0,0), независимые стороны сохранены. Синтаксис PASS; host 19/19, включая новую scalar expression regression (8 примеров). Исторические внутренние arc-distance fixtures явно используют прежний внутренний контракт; добавлены 14 endpoint native trials и проверка public RNA/Preview, нативно не запускались. Blender 5.3.x manual acceptance pending. TEST 06–08 исправления сохранены; draft only.
+[Implementation 58](docs/IMPLEMENTATION_58.md).

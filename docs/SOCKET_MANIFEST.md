@@ -33,8 +33,8 @@
 | Mapping / Allocation Bias | Float | 0 | Manual; -1..1 | П |
 | Freeze / Distance | 2D Distance | (0,0) | independently >=0; 0 inactive | П (128 A) |
 | Freeze / Snap Freeze | Boolean | OFF | хотя бы одна Distance >0 | П |
-| Straight Margins / Distance | 2D Distance | (0,0) | independently >=0; 0 inactive | П (128 A) |
-| Straight Margins / Snap Straights | Boolean | OFF | хотя бы одна Distance >0 | П |
+| Straight Margins / Distance | 2D Distance | (0,0) | independent endpoint minimum shoulder length; <= natural shoulder gives no conversion; reserve/Snap may limit | П (128 A, Q139 A / R33) |
+| Straight Margins / Snap Straights | Boolean | OFF | положительный дефицит хотя бы одного плеча после R33 | П |
 | Supports / Start, End | 2 Booleans | OFF/OFF | независимые | П |
 | Supports / Gap | 2D Distance | (0.02,0) | любая сторона ON; >=0 | П |
 | Supports / Placement | Menu Planar/Follow Profile | Planar | любая сторона ON | П default |
@@ -61,3 +61,9 @@ R31: 42 public logical sockets; R22 + Show Bounds. Advanced Preview теперь
 TEST 06: Straight Margins tooltip states distance into original arc, zero inactive; 42 sockets unchanged. Q139 open.
 
 R32: no new sockets. Separate warning messages for invalid guide/map/cut/deformation, Planar Supports and topology; source or latest complete bend visible; fix before Apply.
+
+
+## G3-58 / TEST 09 — Straight Margins от внешнего конца (28.11.2026)
+R33 (Q139 A, прямое утверждение автора 28.11.2026): Straight Margins / Distance X/Y — минимальная запрошенная итоговая прямая длина от внешнего конца соответствующей исходной reference guide, не расстояние от края дуги. Из фактической immutable guide: `h0=A`, `h1=L-B`, `d0=max(0,X-h0)`, `d1=max(0,Y-h1)`. Нулевой дефицит оставляет сторону неизменной, включая Snap Next. Далее прежний proportional clamp с резервом 0.02 BU и Snap по исходным станциям применяются к дефицитам; ограничения/Snap могут изменить запрошенный минимум. Сохраняются длина guide, retained profile, касательные внутреннего сегмента, перерасчёт Mapping. Не менять Freeze, Supports, R26, R30–R32 или D11 TEST 08.
+G3-58 / TEST 09: endpoint conversion перед существующим D06 clamp/Snap; 42 sockets, defaults (0,0), независимые стороны сохранены. Синтаксис PASS; host 19/19, включая новую scalar expression regression (8 примеров). Исторические внутренние arc-distance fixtures явно используют прежний внутренний контракт; добавлены 14 endpoint native trials и проверка public RNA/Preview, нативно не запускались. Blender 5.3.x manual acceptance pending. TEST 06–08 исправления сохранены; draft only.
+[Implementation 58](IMPLEMENTATION_58.md).

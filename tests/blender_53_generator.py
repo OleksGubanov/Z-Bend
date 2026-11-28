@@ -1010,7 +1010,7 @@ def automatic_mapping():
 
 
 
-def straight_margin_fixture(*, snap_candidate=False):
+def straight_margin_fixture(*, snap_candidate=False, endpoint_requests=False):
     fields=(("m0","Start margin","DIST"),("m1","End margin","DIST"),("snap_m","Snap Straight","BOOL"),
         ("l0","Length before","DIST"),("l1","Length after","DIST"),("s0","Before setback","DIST"),("s1","After setback","DIST"),
         ("angle","Angle","ANGLE"),("profile","Profile","FLOAT"),("segments","Segments","INT"),("mode","Length mode","INT"),
@@ -1025,7 +1025,7 @@ def straight_margin_fixture(*, snap_candidate=False):
     special=z.build_special_guide(bpy,seed,bevel);pair=z.build_station_pair(bpy);unified=z.build_guide_pair_candidate(bpy,general,special,pair)
     G=h.call("Real unified guide",unified,**{k:i[k] for k in ("l0","l1","s0","s1","angle","profile","segments")})
     snap=z.build_snap_straights(bpy) if snap_candidate else None
-    mg=z.build_straight_margins(bpy,snap);M=h.call("Straight margins",mg,before_bent=G["bent"],before_flat=G["flat"],before_length=G["length"],before_valid=G["valid"],m0=i["m0"],m1=i["m1"],snap=i["snap_m"],**({"rule":i["rule"]} if snap_candidate else {}))
+    mg=z.build_straight_margins(bpy,snap,arc_requests=not endpoint_requests);M=h.call("Straight margins",mg,before_bent=G["bent"],before_flat=G["flat"],before_length=G["length"],before_valid=G["valid"],m0=i["m0"],m1=i["m1"],snap=i["snap_m"],**({"rule":i["rule"]} if snap_candidate else {}))
     if snap_candidate:
         l=h.node("Snap diagnostic point","GeometryNodeMeshLine");h.wire(l,Count=1)
         h.put(h.ins(o,"snap_state"),h.set_position("Expose selected pair status",h.output(l,"Mesh"),h.combine("Snap status",M["snap_found"],M["violations"],M["sym_grid"])))
@@ -1341,7 +1341,7 @@ def cut_pipeline_fixture(*, island_dispatch=False, manual_path=False):
     G=h.call("Actual unified guide",unified,l0=1.5,l1=1.5,s0=.5,s1=.5,**{k:i[k] for k in ("angle","profile","segments")})
     groups=[]
     if manual_path:
-        margins=z.build_straight_margins(bpy);groups.append(margins)
+        margins=z.build_straight_margins(bpy,arc_requests=True);groups.append(margins)
         G=h.call("Actual Straight Margins",margins,before_bent=G["bent"],before_flat=G["flat"],before_length=G["length"],
             before_valid=G["valid"],m0=i["m0"],m1=i["m1"],snap=False)
     r=h.call("Actual automatic map",auto,guide=G["bent"],guide_valid=G["valid"],length=G["length"],selected=True,manual=False,snap=False,m0=0.,m1=0.,
@@ -2129,7 +2129,45 @@ def snapped_margins():
         print("ZB_SNAP_MARGIN_TRIAL "+json.dumps(row,allow_nan=False),flush=True)
     assert not fail,[(f["trial"],f["reason"]) for f in fail]
     assert partial>0 and zero>0,(partial,zero)
-    return dict(native_cases=len(patches),partial_direction_cases=partial,unchanged_cases=zero,max_position_error=maxerr,
+    # Q139: compare the public endpoint-distance group to the independently
+    # tested internal conversion metric on the same actual represented guide.
+    endpoint=straight_margin_fixture(snap_candidate=True,endpoint_requests=True)
+    from struct import pack,unpack
+    f32=lambda x:unpack("f",pack("f",x))[0]
+    endpoint_base=dict(base,l0=1.5,l1=2.,m0=0.,m1=0.)
+    base_guide=evaluate(obj,endpoint,"before",**endpoint_base)
+    S=base_guide["attrs"]["Z_Bend_S"];T=base_guide["attrs"]["Z_Bend_Tags"]
+    A=next(s for s,t in zip(S,T) if t&2);B=next(s for s,t in zip(S,T) if t&4)
+    H0,H1=A,f32(S[-1]-B)
+    endpoint_trials=[
+        (0.,0.,False,1),(.5*H0,.5*H1,False,1),
+        (H0,H1,True,2),(.5*H0,.5*H1,True,2),
+        (H0+.125,0.,False,1),(0.,H1+.125,False,1),
+        (H0+.125,H1+.25,False,1),(H0+.25,.5*H1,True,2),
+        (.5*H0,H1+.25,True,2),(H0+.22,H1+.24,True,0),
+        (H0+.22,H1+.24,True,1),(H0+.22,H1+.24,True,2),
+        (H0+10.,H1+20.,False,1),(H0+10.,H1+20.,True,2),
+    ]
+    for x,y,snap_enabled,rule in endpoint_trials:
+        x,y=f32(x),f32(y)
+        req=dict(endpoint_base,m0=x,m1=y,snap_m=snap_enabled,rule=rule)
+        d0,d1=max(0.,f32(x-H0)),max(0.,f32(y-H1))
+        reference=dict(req,m0=d0,m1=d1)
+        before=evaluate(obj,endpoint,"before",**req)
+        after=evaluate(obj,endpoint,"after",**req)
+        assert before==base_guide
+        assert after==evaluate(obj,h,"after",**reference),(req,d0,d1)
+        for out in ("state","snap_state","flat","mapping","mapped"):
+            assert evaluate(obj,endpoint,out,**req)==evaluate(obj,h,out,**reference),(out,req,d0,d1)
+        if not(d0 or d1):assert after==before,req
+        stations=after["attrs"]["Z_Bend_S"];tags=after["attrs"]["Z_Bend_Tags"]
+        start=next(s for s,t in zip(stations,tags) if t&2)
+        end=next(s for s,t in zip(stations,tags) if t&4)
+        assert start>=H0 and f32(stations[-1]-end)>=H1-2e-6,req
+        if d0 or d1:assert end-start>=.02-2e-6,req
+        if not snap_enabled and d0+d1<=B-A-.02:
+            assert abs(start-max(H0,x))<2e-6 and abs(stations[-1]-end-max(H1,y))<2e-6,req
+    return dict(native_cases=len(patches)+len(endpoint_trials),endpoint_distance_cases=len(endpoint_trials),partial_direction_cases=partial,unchanged_cases=zero,max_position_error=maxerr,
         scope="finite exact represented station rank; near-symmetry and tolerance bands remain open")
 
 
@@ -2164,7 +2202,7 @@ def fit_snap_fixture(*, integrated=False, exterior=False, extended=False, witnes
     solver=z.build_equal_chord(bpy,p,pcr,d);general=z.build_general_guide(bpy,seed,bevel,p,solver)
     special=z.build_special_guide(bpy,seed,bevel);pair=z.build_station_pair(bpy);unified=z.build_guide_pair_candidate(bpy,general,special,pair)
     G=h.call("Actual original guide",unified,l0=i["l0"],l1=i["l1"],s0=.5,s1=.5,angle=i["angle"],profile=i["profile"],segments=i["segments"] if integrated else 4)
-    snapm=z.build_snap_straights(bpy);mg=z.build_straight_margins(bpy,snapm)
+    snapm=z.build_snap_straights(bpy);mg=z.build_straight_margins(bpy,snapm,arc_requests=True)
     M=h.call("Actual margins before Freeze",mg,before_bent=G["bent"],before_flat=G["flat"],before_length=G["length"],before_valid=G["valid"],
         m0=i["m0"],m1=i["m1"],snap=i["snap_m"],rule=i["rule"])
     affine=z.build_affine_map_field(bpy);auto=z.build_auto_mapping(bpy,affine)
@@ -4900,6 +4938,19 @@ def native_automatic_root_candidate():
         assert len(beauty_mesh["verts"])==len(final["verts"]) and len(beauty_mesh["faces"])==2*len(final["faces"]),beauty_mesh
         assert all(len(face)==3 for face in beauty_mesh["faces"]),beauty_mesh
         set_input("triangulate",False)
+        # Q139: actual public Distance RNA path, no internal rewiring.
+        set_preview(1)
+        original_guide=eval_()
+        set_input("margins",(.5,.5))
+        set_input("snap_margins",True)
+        assert eval_()==original_guide, "Sub-shoulder Distance must not activate Snap"
+        set_input("snap_margins",False)
+        set_input("margins",(1.25,0.))
+        extended_guide=eval_()
+        assert abs(math.dist(extended_guide["verts"][0],extended_guide["verts"][1])-1.25)<3e-5,extended_guide
+        assert extended_guide["verts"][-1]==original_guide["verts"][-1],extended_guide
+        set_input("margins",(0.,0.))
+        assert eval_()==original_guide
         set_preview(2)
         set_input("manual",True)
         set_input("width",25.)

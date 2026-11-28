@@ -51,3 +51,24 @@ class GeneratorContract(unittest.TestCase):
 
     def test_distinct_technical_constants(self):
         self.assertEqual((z.EPS_MERGE,z.EPS_GUIDE,z.MIN_ZERO_SPAN,z.RESERVE),(1e-6,1e-5,1e-4,.02))
+
+    def test_endpoint_straight_margin_conversion(self):
+        # Execute the same expression builder with a scalar evaluator;
+        # proves the conversion, not Blender runtime or the Snap solver.
+        class ScalarGraph:
+            def math(self,key,op,a,b):
+                return {"MAXIMUM":max,"SUBTRACT":lambda x,y:x-y}[op](a,b)
+        for A,B,L,x,y,expected in (
+            (1.,3.,4.5,0.,0.,(0.,0.)),
+            (1.,3.,4.5,.5,1.5,(0.,0.)),
+            (1.,3.,4.5,1.,1.5,(0.,0.)),
+            (1.,3.,4.5,1.25,0.,(.25,0.)),
+            (1.,3.,4.5,.5,2.,(0.,.5)),
+            (1.,3.,4.5,1.25,2.,(.25,.5)),
+            (0.,2.,2.,.25,.5,(.25,.5)),
+            (1.,3.,4.5,10.,20.,(9.,18.5)),
+        ):
+            with self.subTest(A=A,B=B,L=L,x=x,y=y):
+                self.assertEqual(z.straight_margin_conversions(ScalarGraph(),A,B,L,x,y),expected)
+        self.assertEqual(z.BY_KEY["margins"].default,(0.,0.))
+        self.assertIn("outer endpoint",z.BY_KEY["margins"].description)

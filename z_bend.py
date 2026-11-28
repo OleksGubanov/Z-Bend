@@ -1,4 +1,4 @@
-"""Z-Bend — TEST 08 (G3-57), Blender 5.3.x ONLY.
+"""Z-Bend — TEST 09 (G3-58), Blender 5.3.x ONLY.
 
 Run Script on an active mesh in Object Mode. Builds a NEW independent GN
 modifier; enables it only after graph assembly and link checks succeed.
@@ -15,8 +15,8 @@ import json
 import time
 import traceback
 
-CHECKPOINT = "G3-57"
-TEST_BUILD = "TEST 08"
+CHECKPOINT = "G3-58"
+TEST_BUILD = "TEST 09"
 EPS_MERGE = 1e-6
 EPS_GUIDE = 1e-5
 # Private correspondence only; no weld or geometric drift.
@@ -82,7 +82,7 @@ PARAMS = (
     P("bias","Mapping","Allocation Bias","FLOAT",0.,(-1.,1.)),
     P("freeze","Freeze","Distance","PAIR",(0.,0.),(0.,None),description="Independent sides; second 0 is inactive."),
     P("snap_freeze","Freeze","Snap Freeze","BOOL",False),
-    P("margins","Straight Margins","Distance","PAIR",(0.,0.),(0.,None),description="Distance into the curve from its original start/end. Independent sides; 0 is inactive."),
+    P("margins","Straight Margins","Distance","PAIR",(0.,0.),(0.,None),description="Minimum straight reference shoulder length from its outer endpoint. Independent sides; 0 or a value at/below the existing shoulder leaves it unchanged. Reserve and Snap may limit the request."),
     P("snap_margins","Straight Margins","Snap Straights","BOOL",False),
     P("support_start","Supports","Start","BOOL",False),
     P("support_end","Supports","End","BOOL",False),
@@ -1533,8 +1533,21 @@ def build_snap_straights(bpy, *, freeze_fit=False, exterior=False):
     return g
 
 
-def build_straight_margins(bpy,selector=None):
-    """D06 pre-Mapping geometry, unsnapped only, one ordered wire table.
+def straight_margin_conversions(g,A,B,L,m0,m1):
+    """R33/Q139: convert endpoint minima to additional profile lengths."""
+    return (g.math("Start conversion beyond existing shoulder","MAXIMUM",0.,
+                   g.math("Requested minus original start shoulder","SUBTRACT",m0,A)),
+            g.math("End conversion beyond existing shoulder","MAXIMUM",0.,
+                   g.math("Requested minus original end shoulder","SUBTRACT",m1,
+                          g.math("Original end shoulder length","SUBTRACT",L,B))))
+
+
+def build_straight_margins(bpy,selector=None, *, arc_requests=False):
+    """D06 pre-Mapping geometry, one ordered wire table.
+
+    Public Distance is the minimum reference shoulder length from the
+    outer endpoint (R33). arc_requests is for historical internal stage
+    regression fixtures expressed directly in profile-conversion lengths.
 
     The reference S is preserved, not re-measured to move retained stations.
     Active shoulders are tangent extensions from the retained inner segment.
@@ -1561,22 +1574,23 @@ def build_straight_margins(bpy,selector=None):
     ai=point_stat(g,"Before A index",geo,idx,sel_a,"Max");bi=point_stat(g,"Before B index",geo,idx,sel_b,"Max")
     bend=g.math("Original bend length","SUBTRACT",B,A)
     capacity=g.math("Available conversion length","MAXIMUM",0.,g.math("Reserve remaining profile","SUBTRACT",bend,RESERVE))
-    request=g.math("Maximum margin request","MAXIMUM",i["m0"],i["m1"])
+    requested=(i["m0"],i["m1"]) if arc_requests else straight_margin_conversions(g,A,B,L,i["m0"],i["m1"])
+    request=g.math("Maximum margin conversion request","MAXIMUM",*requested)
     active=g.compare("Positive request","GREATER_THAN",request,0.)
     supported=g.boolean("No active Snap Straights","NOT",g.boolean("Active snapped margin request","AND",active,i["snap"]))
     div=g.switch("Safe request normalization","FLOAT",active,1.,request)
-    ratios=[g.math("Request ratio "+k,"DIVIDE",i[k],div) for k in ("m0","m1")]
+    ratios=[g.math("Request ratio "+k,"DIVIDE",v,div) for k,v in zip(("m0","m1"),requested)]
     normsum=g.math("Normalized request sum","ADD",*ratios)
     unit=g.math("Allowed maximum request","DIVIDE",capacity,g.switch("Safe normalized sum","FLOAT",active,1.,normsum))
     clamp=g.compare("Requests exceed capacity","GREATER_THAN",request,unit)
-    m0,m1=[g.switch("Effective "+k,"FLOAT",clamp,i[k],g.math("Proportional "+k,"MULTIPLY",ratio,unit)) for k,ratio in zip(("m0","m1"),ratios)]
+    m0,m1=[g.switch("Effective "+k,"FLOAT",clamp,v,g.math("Proportional "+k,"MULTIPLY",ratio,unit)) for k,ratio,v in zip(("m0","m1"),ratios,requested)]
     U=g.math("Retained start station","ADD",A,m0);V=g.math("Retained end station","SUBTRACT",B,m1)
     if selector is not None:
         snap_on=and_all(g,"Active Snap request",i["snap"],active,i["before_valid"])
         rule_ok=and_all(g,"Snap rule valid",g.compare("Rule lower","GREATER_EQUAL",i["rule"],0,"INT"),g.compare("Rule upper","LESS_EQUAL",i["rule"],2,"INT"))
         supported=g.boolean("Inactive Snap or supported rule","OR",g.boolean("Snap inactive","NOT",snap_on),rule_ok)
         r=g.call("Rank immutable before-margin stations",selector,guide=geo,A=A,B=B,length=L,ai=ai,bi=bi,m0=m0,m1=m1,
-            active0=g.compare("Raw start active","GREATER_THAN",i["m0"],0.),active1=g.compare("Raw end active","GREATER_THAN",i["m1"],0.),rule=i["rule"])
+            active0=g.compare("Start conversion requested","GREATER_THAN",requested[0],0.),active1=g.compare("End conversion requested","GREATER_THAN",requested[1],0.),rule=i["rule"])
         use=and_all(g,"Use valid snapped pair",snap_on,rule_ok,r["found"])
         # Boundaries use selected stored S directly, without ADD/SUBTRACT
         # reconstruction or another clamp after the Snap.
@@ -5307,16 +5321,16 @@ def generate(obj=None):
     if obj.mode!="OBJECT":raise BuildError("Run Z-Bend in Object Mode")
     t=time.monotonic();groups=[];report={"checkpoint":CHECKPOINT,"test_build":TEST_BUILD,
         "version":list(bpy.app.version),"status":"BUILDING","ready_for_manual_test":False,
-        "manual_qa_ready":False,"native_validation":"NOT_RUN_FOR_TEST_08",
+        "manual_qa_ready":False,"native_validation":"NOT_RUN_FOR_TEST_09",
         "open":INCOMPLETE,"stages":[],"errors":[]}
     mod=None;root=None
     try:
-        mod=obj.modifiers.new("Z-Bend [TEST 08 - building]","NODES")
+        mod=obj.modifiers.new("Z-Bend [TEST 09 - building]","NODES")
         mod.show_viewport=False;mod.show_render=False
-        root=Graph(bpy,"Z-Bend | TEST 08 G3-57","ROOT")
+        root=Graph(bpy,"Z-Bend | TEST 09 G3-58","ROOT")
         groups.append(root)
         # Do not bind an empty interface; construction changes its menu definitions and defaults.
-        root.tree.description="TEST 08; native acceptance pending. Reserved attributes Z_Bend_*. Preview replaces Result (Render/Apply)."
+        root.tree.description="TEST 09; native acceptance pending. Reserved attributes Z_Bend_*. Preview replaces Result (Render/Apply)."
         root.interface("geo","Geometry","GEO")
         for p in PARAMS:
             # Create panels lazily so Geometry and Selective precede all panels.
@@ -5502,9 +5516,9 @@ def generate(obj=None):
         # permanent INCOMPLETE warning. Unrelated preview stages stay usable.
         prior=and_all(root,"Result diagnostics active",not_setup,is_result,split["has_faces"])
         for label,valid,message in (
-            ("D04 D05",unified_out["valid"],"Guide construction undefined or outside TEST 08 scope."),
-            ("D06 margins",after["valid"],"Straight Margins request undefined or outside TEST 08 scope."),
-            ("D06 mapping",picked["valid"],"Requested Mapping/Freeze/Snap solution undefined or outside TEST 08 scope."),
+            ("D04 D05",unified_out["valid"],"Guide construction undefined or outside TEST 09 scope."),
+            ("D06 margins",after["valid"],"Straight Margins request undefined or outside TEST 09 scope."),
+            ("D06 mapping",picked["valid"],"Requested Mapping/Freeze/Snap solution undefined or outside TEST 09 scope."),
             ("D06 sections",candidate["mapping_sections_valid"],"Mapping or bend section table invalid."),
             ("D10 support stations",candidate["support_valid"],"Requested support stations invalid."),
             ("D07 flat guide",candidate["flat_valid"],"Finalized Flat Guide or cut plan invalid."),
@@ -5548,7 +5562,7 @@ def generate(obj=None):
         report["modifier_inputs"]=initialize_modifier_inputs(mod,ids)
         report["modifier_inputs_verified"]=len(report["modifier_inputs"])
         obj.update_tag()
-        mod.name="Z-Bend [TEST 08]"
+        mod.name="Z-Bend [TEST 09]"
         mod.show_render=True;mod.show_viewport=True
         report["status"]="TEST_ASSEMBLED_UNVERIFIED";report["ready_for_manual_test"]=True
     except Exception as exc:
@@ -5556,7 +5570,7 @@ def generate(obj=None):
         report["errors"].append(f"{type(exc).__name__}: {exc}")
         report["traceback"]=traceback.format_exc()
         if mod is not None:
-            mod.show_viewport=False;mod.show_render=False;mod.name="Z-Bend [TEST 08 - BUILD ERROR]"
+            mod.show_viewport=False;mod.show_render=False;mod.name="Z-Bend [TEST 09 - BUILD ERROR]"
             if root is not None and mod.node_group is None:
                 try:
                     mod.node_group=root.tree
@@ -5566,7 +5580,7 @@ def generate(obj=None):
     if root is not None:root.tree["Z_Bend_BuildReport"]=json.dumps(report,ensure_ascii=False,allow_nan=False)
     print("ZB_BUILD_REPORT "+json.dumps(report,ensure_ascii=False,allow_nan=False),flush=True)
     if report["ready_for_manual_test"]:
-        print("Z-Bend TEST 08 assembled (native verification pending). Preview replaces Render/Apply output.",flush=True)
+        print("Z-Bend TEST 09 assembled (native verification pending). Preview replaces Render/Apply output.",flush=True)
     else:
         print(report.get("traceback","Z-Bend build failed"),flush=True)
     return mod,report
