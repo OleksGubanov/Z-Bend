@@ -174,13 +174,16 @@ def run(output_dir, suite, generator):
         src = snapshot(data)
         baseline = {}
         for profile, options in (("bend", {}), ("supports_y", dict(axis="Y", support_start=True, support_end=True)),
+                                 ("supports_y_wide", dict(axis="Y", support_start=True, support_end=True,
+                                                         length=(3.5, 3.5), setback=(2.5, 2.5))),
                                  ("beauty", dict(triangulate=True, tri_method="Beauty")),
                                  ("symmetric", dict(triangulate=True, tri_method="Symmetric")),
                                  ("alternate", dict(triangulate=True, tri_method="Symmetric Alternate"))):
             if suite == "baseline" and profile != "bend":
                 continue
             def check(row):
-                set_values(axis="Z", triangulate=False, support_start=False, support_end=False, angle=math.pi/2)
+                set_values(axis="Z", triangulate=False, support_start=False, support_end=False,
+                           angle=math.pi/2, length=(1.5, 0.), setback=(.5, 0.))
                 set_values(**options)
                 out = evaluated(obj)
                 warnings=[w.message for w in mod.node_warnings]
@@ -195,7 +198,7 @@ def run(output_dir, suite, generator):
                         evaluated(obj)
                         times.append(perf_counter()-start)
                     row.update(update_seconds=times, median_update_seconds=median(times))
-                elif profile == "supports_y":
+                elif profile in {"supports_y", "supports_y_wide"}:
                     set_values(support_start=False, support_end=False)
                     off = evaluated(obj)
                     row["without_supports"] = summary(off)
@@ -210,7 +213,10 @@ def run(output_dir, suite, generator):
                     planes=((guide[1]-start*.02,start),(guide[-2]+end*.02,end))
                     crossings=[crossed_faces(off,p,n) for p,n in planes]
                     residual=[crossed_faces(out,p,n) for p,n in planes]
-                    row.update(crossed_faces_before=crossings,crossed_faces_after=residual)
+                    row.update(planes=[{"point": list(p), "normal": list(n)} for p,n in planes],
+                               crossed_faces_before=crossings,crossed_faces_after=residual)
+                    if profile == "supports_y_wide" and label == "wall_3m":
+                        assert all(crossings), "Control wall must cross both requested support planes"
                     assert not any(residual), ("Planar supports left crossed faces",crossings,residual)
                     if any(crossings):
                         assert len(out["faces"])>len(off["faces"]), "No cuts on crossing planes"

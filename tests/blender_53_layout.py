@@ -1,9 +1,12 @@
 """Draw each generated group in the Blender 5.3.0 node editor and measure actual bounds."""
 import bpy
+from array import array
 from collections import defaultdict
 from hashlib import sha256
 import json
 from pathlib import Path
+import shutil
+import subprocess
 import sys
 import traceback
 
@@ -74,6 +77,24 @@ def inspect(tree):
                 estimated_obstructed_links=obstructions)
 
 
+def capture_editor(path):
+    # Read the X display after drawing. The GL back buffer may be blank after a swap.
+    capture=shutil.which("import")
+    if capture:
+        subprocess.run([capture,"-window","root",str(path)],check=True,timeout=10)
+    else:
+        bpy.ops.screen.screenshot(filepath=str(path))
+    image=bpy.data.images.load(str(path),check_existing=False)
+    try:
+        pixels=array("f",[0.])*len(image.pixels)
+        image.pixels.foreach_get(pixels)
+        sample=pixels[::4*127]
+        if not sample or max(sample)-min(sample)<.04:
+            raise ValueError("Blank editor capture: "+path.name)
+    finally:
+        bpy.data.images.remove(image)
+
+
 def tick():
     try:
         if not state:
@@ -112,7 +133,7 @@ def tick():
                     raise RuntimeError("Editor could not measure "+tree.name)
                 REPORT["groups"].append(inspect(tree));save()
                 if tree["Z_Bend_stage"] in {"ROOT","Origin Anchor"}:
-                    bpy.ops.screen.screenshot(filepath=str((OUT/(tree["Z_Bend_stage"].replace(" ","-")+".png")).resolve()))
+                    capture_editor((OUT/(tree["Z_Bend_stage"].replace(" ","-")+".png")).resolve())
                 state.update(index=i+1,phase="select",retries=0)
         return .12
     except Exception:

@@ -4447,7 +4447,27 @@ def build_native_polygon_proxy_witness(bpy, *, ngon_method="CLIP"):
 TRI_CHOICE_STATUS = "Z_Bend_TriChoiceStatus"
 
 
-def build_quad_symmetry_plan(bpy,pairing,feasibility,beauty=None, *, runtime=False):
+def build_coordinate_order(bpy):
+    """Shared face-field comparator for geometric diagonal ties."""
+    g=Graph(bpy,"Z-Bend | Compare points","Compare points")
+    for key in ("a","b"):
+        g.interface(key,key.upper(),"VECTOR",field=True)
+    for key in ("less","greater","equal"):
+        g.interface(key,key.capitalize(),"BOOL","OUTPUT")
+    inputs=g.inputs();outputs=g.outputs()
+    a=g.outs(inputs,"a");b=g.outs(inputs,"b")
+    x,y,z=g.xyz("Point A",a);u,v,w=g.xyz("Point B",b)
+    same_x=g.compare("Same X","EQUAL",x,u);same_y=g.compare("Same Y","EQUAL",y,v)
+    for key,op in (("less","LESS_THAN"),("greater","GREATER_THAN")):
+        dx=g.compare(key+" X",op,x,u);dy=g.compare(key+" Y",op,y,v);dz=g.compare(key+" Z",op,z,w)
+        yz=g.boolean(key+" XY tie","AND",same_y,dz)
+        tied=g.boolean(key+" X tie","AND",same_x,g.boolean(key+" Y or Z","OR",dy,yz))
+        g.put(g.ins(outputs,key),g.boolean(key+" result","OR",dx,tied))
+    g.put(g.ins(outputs,"equal"),g.compare("Coincident","EQUAL",vdist(g,"Distance",a,b),0.))
+    return g
+
+
+def build_quad_symmetry_plan(bpy,pairing,feasibility,beauty=None, *, runtime=False, order=None):
     """Experimental D11 classification on the certified planar quad domain.
 
     0 existing triangle; 1 forced common diagonal; 2 mutually compatible
@@ -4523,23 +4543,24 @@ def build_quad_symmetry_plan(bpy,pairing,feasibility,beauty=None, *, runtime=Fal
                 n=g.node("Read choice "+key+" corner "+str(j),"GeometryNodeSampleIndex",data_type="FLOAT_VECTOR",domain="CORNER",clamp=False)
                 g.wire(n,Geometry=src,Value=value,Index=g.output(c,"Corner Index"))
                 table.append(g.output(n,"Value"))
-        def lex(key,p,q):
-            x,y,z=g.xyz(key+" lhs",p);X,Y,Z=g.xyz(key+" rhs",q)
-            return g.boolean(key+" less","OR",g.compare(key+" X","LESS_THAN",x,X),
-                and_all(g,key+" equal X",g.compare(key+" X equality","EQUAL",x,X),
-                    g.boolean(key+" YZ","OR",g.compare(key+" Y","LESS_THAN",y,Y),
-                        and_all(g,key+" equal Y",g.compare(key+" Y equality","EQUAL",y,Y),g.compare(key+" Z","LESS_THAN",z,Z)))))
-        def equal(key,p,q):
-            return g.compare(key,"EQUAL",vdist(g,key+" distance",p,q),0.)
-        # Tie the choice to geometry, not loop ordering. Source coordinates
-        # are primary; final coordinates break duplicate source-corner ties.
-        def less_corner(key,j,k):
-            return g.boolean(key+" order","OR",lex(key+" source",source_corners[j],source_corners[k]),
-                and_all(g,key+" equal source",equal(key+" same source",source_corners[j],source_corners[k]),
-                    lex(key+" final",final_corners[j],final_corners[k])))
+        if order is None:
+            order=build_coordinate_order(bpy)
+            order.finish()
+        def compare_points(key,a,b):
+            return g.call(key,order,a=a,b=b)
+        # Each unordered corner pair supplies both strict directions. Equality leaves
+        # neither corner uniquely least, even when the source cycles start differently.
+        less={}
+        for j in range(4):
+            for k in range(j+1,4):
+                src_order=compare_points(f"Source corners {j} and {k}",source_corners[j],source_corners[k])
+                final_order=compare_points(f"Bent corners {j} and {k}",final_corners[j],final_corners[k])
+                for left,right,key in ((j,k,"less"),(k,j,"greater")):
+                    less[left,right]=g.boolean(f"Corner {left} before {right}","OR",src_order[key],
+                        g.boolean(f"Bent tie {left} and {right}","AND",src_order["equal"],final_order[key]))
         tie_code=0
         for j in range(4):
-            smallest=and_all(g,"Unique least geometric corner "+str(j),*(less_corner(f"Corner order {j} {k}",j,k) for k in range(4) if k!=j))
+            smallest=and_all(g,"Least corner "+str(j),*(less[j,k] for k in range(4) if k!=j))
             tie_code=g.switch("Geometric diagonal code "+str(j),"INT",smallest,tie_code,1+j%2)
         d0=vdist(g,"Actual first diagonal length",final_corners[0],final_corners[2])
         d1=vdist(g,"Actual second diagonal length",final_corners[1],final_corners[3])
@@ -4553,16 +4574,17 @@ def build_quad_symmetry_plan(bpy,pairing,feasibility,beauty=None, *, runtime=Fal
         ordered=list(source_corners)
         for k,(j,l) in enumerate(((0,1),(2,3),(0,2),(1,3),(1,2))):
             p,q=ordered[j],ordered[l]
-            swap=lex("Canonical order sorting step "+str(k),q,p)
+            swap=compare_points("Sort corners "+str(k),q,p)["less"]
             ordered[j]=g.switch("Sorted source low "+str(k),"VECTOR",swap,p,q)
             ordered[l]=g.switch("Sorted source high "+str(k),"VECTOR",swap,q,p)
         before=False;after=False;same=True
         for j,p in enumerate(ordered):
             n=g.node("Mate sorted source corner "+str(j),"GeometryNodeSampleIndex",data_type="FLOAT_VECTOR",domain="FACE",clamp=False)
             g.wire(n,Geometry=src,Value=p,Index=mate);q=g.output(n,"Value")
-            before=g.boolean("Canonical earlier "+str(j),"OR",before,and_all(g,"First differing lower "+str(j),same,lex("Pair lower "+str(j),p,q)))
-            after=g.boolean("Canonical later "+str(j),"OR",after,and_all(g,"First differing higher "+str(j),same,lex("Pair higher "+str(j),q,p)))
-            same=and_all(g,"Equal source prefix "+str(j),same,equal("Pair equal source "+str(j),p,q))
+            pair_order=compare_points("Compare mirror corner "+str(j),p,q)
+            before=g.boolean("Canonical earlier "+str(j),"OR",before,and_all(g,"First differing lower "+str(j),same,pair_order["less"]))
+            after=g.boolean("Canonical later "+str(j),"OR",after,and_all(g,"First differing higher "+str(j),same,pair_order["greater"]))
+            same=and_all(g,"Equal source prefix "+str(j),same,pair_order["equal"])
         reflected_remote=g.switch("Reflect mate chosen diagonal","INT",odd,remote_preferred,g.math("Other mate direct diagonal","SUBTRACT",3.,remote_preferred))
         own_known=g.compare("Local direct diagonal known","GREATER_THAN",preferred,0,"INT")
         mate_known=g.compare("Mate direct diagonal known","GREATER_THAN",remote_preferred,0,"INT")
@@ -5585,7 +5607,8 @@ def generate(obj=None):
             angle=values["angle"],depth=values["curve_depth"],tol=0.)
         pairing=build_quad_cycle_witness(bpy);groups.append(pairing)
         feasibility=build_quad_diagonal_witness(bpy,runtime=True);groups.append(feasibility)
-        ordinary=build_quad_symmetry_plan(bpy,pairing,feasibility,runtime=True);groups.append(ordinary)
+        order=build_coordinate_order(bpy);groups.append(order)
+        ordinary=build_quad_symmetry_plan(bpy,pairing,feasibility,runtime=True,order=order);groups.append(ordinary)
         strip=build_regular_strip_witness(bpy,runtime=True);groups.append(strip)
         membership=build_strip_components_witness(bpy);groups.append(membership)
         graph=build_strip_graph_witness(bpy);groups.append(graph)
