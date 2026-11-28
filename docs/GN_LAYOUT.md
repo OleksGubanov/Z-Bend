@@ -37,3 +37,7 @@
 - Socket manifest M10, полные Bundle/group interfaces, role palette/naming, размещение Group Inputs, фактические размеры collapsed nodes (Blender 5.3 API), routing obstacles/clearance и детерминированность.
 - Статический численный тест layout на синтетических графах + реальный визуальный QA в Blender, включая плотные Repeat Zones, Bundle routes, node body overlap после collapse, сохранность links.
 - Не утверждать поддерживаемость Bundle/menu/collapse/Info API до сверки целевой версии. Код и Blender-тесты не начаты.
+
+## Изменения тестовой ветки
+
+В Manual Mapping четыре рамки разделяют исходные параметры, интервалы двух сторон и выбор решения. Вложенные Check interval и Positive root открываются в Node Editor. Две рамки в Positive root разделяют вычисление и проверку. В solver направляющей общая группа Check chord spacing принимает одну таблицу станций. Она выводит направления соседних хорд, остаток и результат проверки их длин. Группы исходной, текущей, пробной и финальной таблиц используют одну реализацию проверки. Широкий и узкий снимки и численные параметры разведены по версиям в [ночном журнале](NIGHTLY_STABILIZATION.md).

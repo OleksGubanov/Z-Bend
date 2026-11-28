@@ -1074,7 +1074,18 @@ def build_profile_delta(bpy):
     before=g.combine("Incoming delta",g.math("Before signed delta","MULTIPLY",g.math("Negative Before","MULTIPLY",i["s0"],-1.),a),0.)
     tangent=g.combine("Outgoing tangent",g.math("Cos theta","COSINE",i["angle"]),g.math("Sin theta","SINE",i["angle"]))
     after=vscale(g,"Outgoing delta",tangent,g.math("After scale","MULTIPLY",i["s1"],b))
-    g.put(g.ins(o,"delta"),g.vector_math("Actual analytic chord","ADD",before,after))
+    general=g.vector_math("Weighted chord","ADD",before,after)
+    # A circular chord has the direction of its midpoint tangent. Near a
+    # half-turn, summing nearly opposite arm vectors erases its small length.
+    circle=and_all(g,"Circular profile",g.compare("Equal setbacks","EQUAL",i["s0"],i["s1"]),
+                   g.compare("Round profile","EQUAL",i["p"],.5))
+    diameter=g.math("Twice setback","MULTIPLY",i["s0"],2.)
+    length=g.math("Circular chord length","MULTIPLY",delta_sin,
+                  g.math("Scaled diameter","MULTIPLY",diameter,g.math("Cos half turn","COSINE",h)))
+    heading=g.math("Midpoint heading","MULTIPLY",sumuv,g.math("Signed half angle","MULTIPLY",i["angle"],.5))
+    direction=g.combine("Midpoint tangent",g.math("Chord X","COSINE",heading),g.math("Chord Y","SINE",heading))
+    circular=vscale(g,"Circular chord",direction,length)
+    g.put(g.ins(o,"delta"),g.switch("Profile chord","VECTOR",circle,general,circular))
     return g
 
 
@@ -1179,15 +1190,19 @@ def build_pcr(bpy):
     return g
 
 
-def build_equal_chord(bpy,profile,pcr,delta):
-    """Candidate single-seed damped Newton/PCR numerical kernel.
-    Explicit residual/order acceptance, no implied proof of global feasibility.
-    """
-    fields=(("geo","Ordered mesh table","GEO"),("s0","Normalized before","FLOAT"),("s1","Normalized after","FLOAT"),
+CHORD_FIELDS=(("geo","Ordered mesh table","GEO"),("s0","Normalized before","FLOAT"),("s1","Normalized after","FLOAT"),
             ("angle","Angle","ANGLE"),("p","Magnitude","FLOAT"),("segments","Segments","INT"))
-    g,i,o=stage(bpy,"D04 Equal chord candidate",fields,(("geo_out","Last numerical table","GEO"),
-             ("valid","Converged and ordered","BOOL"),("spread","Relative chord spread","FLOAT")))
-    N=i["segments"];M=g.math("Total table points","ADD",N,3.)
+
+
+def build_chord_measure(bpy,profile,delta):
+    """Evaluate one immutable parameter table, including its equal-spacing proof."""
+    outputs=(("d","Derivative","VECTOR"),("left","Incoming chord","VECTOR"),("right","Outgoing chord","VECTOR"),
+             ("r","Squared length difference","FLOAT"),("cost","Residual cost","FLOAT"),
+             ("spread","Relative spread","FLOAT"),("valid","Ordered finite table","BOOL"),
+             ("converged","Equal chords","BOOL"))
+    g,i,o=stage(bpy,"Check chord spacing",CHORD_FIELDS,outputs)
+    geo=i["geo"]
+    N=i["segments"]
     idx=g.output(g.node("Table index","GeometryNodeInputIndex"),"Index")
     at_end=g.math("B index","ADD",N,1.)
     internal=and_all(g,"Unknown row",g.compare("After A","GREATER_THAN",idx,1,"INT"),
@@ -1195,38 +1210,69 @@ def build_equal_chord(bpy,profile,pcr,delta):
     chord_row=and_all(g,"Measured bend edge",g.compare("After or at A","GREATER_EQUAL",idx,1,"INT"),
                       g.compare("Before B edge","LESS_THAN",idx,at_end,"INT"))
     left_idx=g.math("Previous point","SUBTRACT",idx,1.);right_idx=g.math("Next point","ADD",idx,1.)
+    u=read_point(g,"Read u",SOLVER_U,"FLOAT")
+    result=g.call("Analytic profile",profile,u=u,s0=i["s0"],s1=i["s1"],angle=i["angle"],p=i["p"])
+    d=result["derivative"]
+    ul=sample_point(g,"Left u",geo,u,left_idx,"FLOAT")
+    ur=sample_point(g,"Right u",geo,u,right_idx,"FLOAT")
+    e0=g.call("Stable incoming chord",delta,u=ul,v=u,s0=i["s0"],s1=i["s1"],angle=i["angle"],p=i["p"])["delta"]
+    e1=g.call("Stable outgoing chord",delta,u=u,v=ur,s0=i["s0"],s1=i["s1"],angle=i["angle"],p=i["p"])["delta"]
+    r=g.math("Squared chord residual","SUBTRACT",vdot(g,"Left squared",e0,e0),vdot(g,"Right squared",e1,e1))
+    cost=point_stat(g,"Residual cost",geo,g.math("Residual square","MULTIPLY",r,r),internal,"Sum")
+    length=vlength(g,"Outgoing length",e1)
+    stats=g.node("Chord lengths","GeometryNodeAttributeStatistic",data_type="FLOAT",domain="POINT")
+    g.wire(stats,Geometry=geo,Selection=chord_row,Attribute=length)
+    maximum,minimum,mean=(g.output(stats,k) for k in ("Max","Min","Mean"))
+    gap=g.math("Parameter gap","SUBTRACT",ur,u)
+    order=g.compare("Strict order","GREATER_THAN",point_stat(g,"Smallest gap",geo,gap,chord_row,"Min"),0.)
+    positive=g.compare("Positive mean","GREATER_THAN",mean,0.)
+    denom=g.switch("Safe mean","FLOAT",positive,1.,mean)
+    spread=g.math("Spread","DIVIDE",g.math("Max minus min","SUBTRACT",maximum,minimum),denom)
+    valid=and_all(g,"Finite ordered",order,positive,
+        g.compare("Positive chords","GREATER_THAN",minimum,0.),
+        g.compare("Representable cost","LESS_EQUAL",cost,3.402823e38))
+    converged=and_all(g,"Converged",valid,g.compare("Research spread threshold","LESS_EQUAL",spread,2e-6))
+    for k,value in (("d",d),("left",e0),("right",e1),("r",r),("cost",cost),
+                    ("spread",spread),("valid",valid),("converged",converged)):
+        g.put(g.ins(o,k),value)
+    return g
+
+
+def build_equal_chord(bpy,profile,pcr,delta,*,check=None):
+    """Candidate single-seed damped Newton/PCR numerical kernel.
+    Explicit residual/order acceptance, no implied proof of global feasibility.
+    """
+    if check is None:
+        check=build_chord_measure(bpy,profile,delta)
+        check.finish()
+    g,i,o=stage(bpy,"D04 Equal chord candidate",CHORD_FIELDS,(("geo_out","Last numerical table","GEO"),
+             ("valid","Converged and ordered","BOOL"),("spread","Relative chord spread","FLOAT")))
+    N=i["segments"];M=g.math("Total table points","ADD",N,3.)
+    idx=g.output(g.node("Table index","GeometryNodeInputIndex"),"Index")
+    at_end=g.math("B index","ADD",N,1.)
+    internal=and_all(g,"Unknown row",g.compare("After A","GREATER_THAN",idx,1,"INT"),
+                     g.compare("Before B","LESS_THAN",idx,at_end,"INT"))
+    left_idx=g.math("Previous point","SUBTRACT",idx,1.);right_idx=g.math("Next point","ADD",idx,1.)
     u0=g.math("Initial normalized parameter","DIVIDE",g.math("Index minus A","SUBTRACT",idx,1.),g.math("Safe N","MAXIMUM",N,1.))
     u0=g.math("Clamp upper one","MINIMUM",g.math("Clamp lower zero","MAXIMUM",u0,0.),1.)
     table=store_point(g,"Initial ordered parameter",i["geo"],SOLVER_U,"FLOAT",u0)
     sym=g.compare("Symmetric setbacks","EQUAL",i["s0"],i["s1"])
-    def evaluate(key,geo):
-        u=read_point(g,key+" read u",SOLVER_U,"FLOAT")
-        result=g.call(key+" analytic profile",profile,u=u,s0=i["s0"],s1=i["s1"],angle=i["angle"],p=i["p"])
-        x=result["point"];d=result["derivative"]
-        ul=sample_point(g,key+" left u",geo,u,left_idx,"FLOAT")
-        ur=sample_point(g,key+" right u",geo,u,right_idx,"FLOAT")
-        e0=g.call(key+" stable incoming chord",delta,u=ul,v=u,s0=i["s0"],s1=i["s1"],angle=i["angle"],p=i["p"])["delta"]
-        e1=g.call(key+" stable outgoing chord",delta,u=u,v=ur,s0=i["s0"],s1=i["s1"],angle=i["angle"],p=i["p"])["delta"]
-        r=g.math(key+" squared chord residual","SUBTRACT",vdot(g,key+" left squared",e0,e0),vdot(g,key+" right squared",e1,e1))
-        cost=point_stat(g,key+" residual cost",geo,g.math(key+" residual square","MULTIPLY",r,r),internal,"Sum")
-        length=vlength(g,key+" outgoing length",e1)
-        maximum=point_stat(g,key+" max chord",geo,length,chord_row,"Max")
-        minimum=point_stat(g,key+" min chord",geo,length,chord_row,"Min")
-        mean=point_stat(g,key+" mean chord",geo,length,chord_row,"Mean")
-        gap=g.math(key+" parameter gap","SUBTRACT",ur,u)
-        order=g.compare(key+" strict order","GREATER_THAN",point_stat(g,key+" smallest gap",geo,gap,chord_row,"Min"),0.)
-        positive=g.compare(key+" positive mean","GREATER_THAN",mean,0.)
-        denom=g.switch(key+" safe mean","FLOAT",positive,1.,mean)
-        spread=g.math(key+" spread","DIVIDE",g.math(key+" max minus min","SUBTRACT",maximum,minimum),denom)
-        valid=and_all(g,key+" finite ordered",order,positive,
-            g.compare(key+" positive chords","GREATER_THAN",minimum,0.),
-            g.compare(key+" representable cost","LESS_EQUAL",cost,3.402823e38))
-        converged=and_all(g,key+" converged",valid,g.compare(key+" research spread threshold","LESS_EQUAL",spread,2e-6))
-        return u,x,d,e0,e1,r,cost,spread,valid,converged
+    def measure(key,geo):
+        return g.call(key,check,geo=geo,**{k:i[k] for k in ("s0","s1","angle","p","segments")})
+    # Uniform parameters give equal chords on a line or on a true circle.
+    # Only those classes pay for the initial check. Floating-point order and
+    # residuals must still pass the same test used after the numerical solve.
+    circular=and_all(g,"Circle",sym,g.compare("Round profile","EQUAL",i["p"],.5))
+    uniform=g.boolean("Uniform parameters","OR",circular,g.compare("Line","EQUAL",i["p"],0.))
+    initial=measure("Check starting table",table)
+    ready=g.switch("Validate uniform seed","BOOLEAN",uniform,False,initial["converged"])
+    steps=g.switch("Converged seed needs no iteration","INT",ready,24,0)
     # Research budget, not established product resource limit. A nonconvergent
     # single seed supplies an explicitly named diagnostic table only.
-    ri,ro,geo=repeat_geo(g,"Newton iteration",24,table)
-    u,x,d,e0,e1,r,cost,spread,valid,converged=evaluate("Current",geo)
+    ri,ro,geo=repeat_geo(g,"Newton iteration",steps,table)
+    current=measure("Check current table",geo)
+    d,e0,e1,r=(current[k] for k in ("d","left","right","r"))
+    valid,converged=current["valid"],current["converged"]
     dl=sample_point(g,"Previous derivative",geo,d,left_idx,"FLOAT_VECTOR")
     dr=sample_point(g,"Next derivative",geo,d,right_idx,"FLOAT_VECTOR")
     a=g.math("Jacobian lower","MULTIPLY",vdot(g,"Lower dot",e0,dl),-2.)
@@ -1254,10 +1300,12 @@ def build_equal_chord(bpy,profile,pcr,delta):
     trial_u=g.switch("Preserve symmetry where applicable","FLOAT",sym,trial_u,symmetric_u)
     trial_u=g.switch("Only free parameters","FLOAT",internal,orig,trial_u)
     candidate=store_point(g,"Trial parameter table",geo,SOLVER_U,"FLOAT",trial_u)
-    _,_,_,_,_,_,new_cost,_,new_valid,new_converged=evaluate("Trial",candidate)
+    trial=measure("Check trial table",candidate)
+    new_cost,new_valid,new_converged=trial["cost"],trial["valid"],trial["converged"]
     # Only strictly better valid candidates can replace accepted. Because
     # factors decrease, choose the best residual, not an unchecked update.
-    _,_,_,_,_,_,best_cost,_,_,best_converged=evaluate("Accepted",accepted)
+    best=measure("Check accepted table",accepted)
+    best_cost,best_converged=best["cost"],best["converged"]
     improve=and_all(g,"Accept valid improvement",reduced["valid"],new_valid,
                 g.boolean("Not already converged","NOT",best_converged),
                 g.boolean("Improvement or target","OR",new_converged,g.compare("Lower cost","LESS_THAN",new_cost,best_cost)))
@@ -1266,8 +1314,8 @@ def build_equal_chord(bpy,profile,pcr,delta):
     active=and_all(g,"Continue solving",valid,g.boolean("Not yet converged","NOT",converged))
     g.wire(ro,Geometry=g.switch("Retain converged or invalid state","GEOMETRY",active,geo,g.output(lo,"Geometry")))
     final=g.output(ro,"Geometry")
-    _,_,_,_,_,_,_,spread,_,converged=evaluate("Final",final)
-    g.put(g.ins(o,"geo_out"),final);g.put(g.ins(o,"valid"),converged);g.put(g.ins(o,"spread"),spread)
+    result=measure("Check final table",final)
+    g.put(g.ins(o,"geo_out"),final);g.put(g.ins(o,"valid"),result["converged"]);g.put(g.ins(o,"spread"),result["spread"])
     return g
 
 
@@ -5799,7 +5847,8 @@ def generate(obj=None):
         profile=build_profile_field(bpy);groups.append(profile)
         pcr=build_pcr(bpy);groups.append(pcr)
         delta=build_profile_delta(bpy);groups.append(delta)
-        solver=build_equal_chord(bpy,profile,pcr,delta);groups.append(solver)
+        measure=build_chord_measure(bpy,profile,delta);groups.append(measure)
+        solver=build_equal_chord(bpy,profile,pcr,delta,check=measure);groups.append(solver)
         general=build_general_guide(bpy,seed,bent,profile,solver);groups.append(general)
         special=build_special_guide(bpy,seed,bent);groups.append(special)
         station_pair=build_station_pair(bpy);groups.append(station_pair)
