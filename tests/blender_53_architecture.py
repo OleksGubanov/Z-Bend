@@ -6,6 +6,7 @@ import bpy
 from collections import Counter
 from hashlib import sha256
 import json
+from itertools import product
 import math
 from mathutils import Matrix, Vector
 from pathlib import Path
@@ -28,6 +29,7 @@ MODELS = {
     "cornice": ("modular-buildings/roof-flat-border-straight.glb", "as_authored"),
 }
 RAW_MARKER = "Z_Bend_RawFixture"
+EDGE_MARKER = "QA authored edge"
 
 
 def source_mesh(path, use):
@@ -57,6 +59,8 @@ def source_mesh(path, use):
         data.update()
         marker = data.attributes.new(RAW_MARKER, "INT", "FACE")
         marker.data.foreach_set("value", [173] * len(marker.data))
+        edge_marker = data.attributes.new(EDGE_MARKER, "INT", "EDGE")
+        edge_marker.data.foreach_set("value", range(1,len(data.edges)+1))
         return data
     finally:
         for obj in imported:
@@ -65,16 +69,22 @@ def source_mesh(path, use):
 
 def snapshot(mesh):
     vertices = [tuple(v.co) for v in mesh.vertices]
+    # FLOAT can reorder the edge array on identical reevaluations. Compare
+    # actual undirected edges and their associated values with multiplicity.
+    edge_attr=mesh.attributes.get(EDGE_MARKER)
+    edges=sorted((min(e.vertices),max(e.vertices),
+                  edge_attr.data[e.index].value if edge_attr else None) for e in mesh.edges)
     faces = [tuple(p.vertices) for p in mesh.polygons]
     uv = {layer.name: [tuple(item.uv) for item in layer.data] for layer in mesh.uv_layers}
     materials = [mesh.materials[p.material_index].name if mesh.materials and mesh.materials[p.material_index] else None
                  for p in mesh.polygons]
-    return dict(vertices=vertices, faces=faces, uv=uv, materials=materials, marker=RAW_MARKER in mesh.attributes)
+    return dict(vertices=vertices, edges=edges, faces=faces, uv=uv, materials=materials, marker=RAW_MARKER in mesh.attributes)
 
 
 def summary(mesh):
     return dict(points=len(mesh["vertices"]), faces=len(mesh["faces"]),
                 sides=dict(Counter(map(len, mesh["faces"]))), raw=mesh["marker"],
+                marked_edges=sum(value is not None and value>0 for _,_,value in mesh["edges"]),
                 uv=list(mesh["uv"]), materials=dict(Counter(mesh["materials"])))
 
 
@@ -94,6 +104,7 @@ def payload_valid(src, out):
     assert out["faces"] and out["vertices"], "Empty surface"
     assert all(math.isfinite(x) for p in out["vertices"] for x in p), "Invalid coordinates"
     assert not out["marker"], "Raw source returned instead of the requested bend"
+    assert any(value is not None and value>0 for _,_,value in out["edges"]), "Authored EDGE data lost"
     assert set(out["uv"]) == set(src["uv"]), "UV layer names changed"
     corners = sum(map(len, out["faces"]))
     for name, uv in out["uv"].items():
@@ -102,7 +113,7 @@ def payload_valid(src, out):
 
 
 def translated(reference, result, anchor):
-    assert result["faces"] == reference["faces"], "Anchor changed connectivity"
+    assert result["faces"] == reference["faces"] and result["edges"] == reference["edges"], "Anchor changed connectivity"
     assert result["uv"] == reference["uv"] and result["materials"] == reference["materials"], "Anchor changed corner or face data"
     assert len(result["vertices"]) == len(reference["vertices"]) and reference["vertices"], "Anchor changed vertex count"
     return max((Vector(p) - Vector(q) - anchor).length for p, q in zip(reference["vertices"], result["vertices"]))
@@ -235,7 +246,7 @@ def run(output_dir, suite, generator):
     obj.data = models["wall_3m"]
     set_values(triangulate=False, support_start=False, support_end=False, segments=5, length=(1.5, 2.25))
     for axis in ("Z", "Y", "X"):
-        for invert, degrees in ((False, 90), (True, -90)):
+        for invert, degrees in product((False, True), (-120, -90, 90, 120)):
             set_values(axis=axis, invert=invert, angle=math.radians(degrees), origin_anchor="Start", preview="Bent Guide")
             guide=evaluated(obj)
             set_values(preview="Result")
@@ -255,7 +266,7 @@ def run(output_dir, suite, generator):
                     row.update(anchor=list(offset), mesh_error=error, guide_error=guide_error)
                     assert max(error,guide_error)<3e-5, row
                     assert obj.matrix_world==original_matrix, "Object transform changed"
-                test("anchor/"+axis+"/"+str(degrees)+"/"+mode, check_anchor)
+                test("anchor/"+axis+"/"+str(degrees)+("/inverted/" if invert else "/forward/")+mode, check_anchor)
     return all(row["status"]=="PASS" for row in cases)
 
 

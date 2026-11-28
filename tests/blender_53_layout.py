@@ -30,14 +30,29 @@ def inside_edge(x, y, box):
 
 def inspect(tree):
     boxes={}
+    frames={}
+    parents={}
     for n in tree.nodes:
-        if n.type=="FRAME":
-            continue
         if min(n.dimensions)<=0 or n.width<=0:
             raise ValueError("Undrawn node "+n.name)
         scale=n.dimensions.x/n.width
         x,y=n.location_absolute
-        boxes[n.name]=(x, y-n.dimensions.y/scale, x+n.width, y)
+        box=(x, y-n.dimensions.y/scale, x+n.width, y)
+        if n.type=="FRAME":
+            frames[n.name]=box
+        else:
+            boxes[n.name]=box
+            parents[n.name]=n.parent.name if n.parent else None
+    def intersects(a,b):
+        return a[0]<b[2] and b[0]<a[2] and a[1]<b[3] and b[1]<a[3]
+    frame_collisions=[]
+    for title,frame in frames.items():
+        for name,box in boxes.items():
+            if parents[name]!=title and intersects(frame,box):
+                frame_collisions.append([title,name])
+        for other,box in frames.items():
+            if other>title and intersects(frame,box):
+                frame_collisions.append([title,other])
     overlaps=[]
     columns=defaultdict(list)
     for name,box in boxes.items():
@@ -72,6 +87,7 @@ def inspect(tree):
                 break
     return dict(stage=tree["Z_Bend_stage"],nodes=len(boxes),links=len(tree.links),
                 overlaps=len(overlaps),overlap_examples=overlaps[:12],
+                frames=len(frames),frame_collisions=len(frame_collisions),frame_examples=frame_collisions[:12],
                 backwards=len(reversed_links),backwards_examples=reversed_links[:12],
                 estimated_obstructed_links=obstructions)
 
@@ -117,6 +133,11 @@ def tick():
             space.pin=True
             region=next(r for r in area.regions if r.type=="WINDOW")
             groups=[mod.node_group]+[g for g in bpy.data.node_groups if g!=mod.node_group and "Z_Bend_stage" in g]
+            if "--focused" in sys.argv:
+                priority={"ROOT","Origin Anchor","Positive root","D06 Unsnapped preserved Manual placement",
+                          "D06 Straight Margins candidate","D04 Equal chord candidate"}
+                groups=[g for g in groups if g["Z_Bend_stage"] in priority]
+            REPORT["editor_region_pixels"]=[region.width,region.height]
             state.update(area=area,space=space,region=region,groups=groups,index=0,phase="select",retries=0)
             state["draw_handle"]=bpy.types.SpaceNodeEditor.draw_handler_add(capture_frame,(),"WINDOW","POST_PIXEL")
             return .25
@@ -135,7 +156,7 @@ def tick():
                 area.tag_redraw();state["phase"]="fit"
             elif state["phase"]=="fit":
                 bpy.ops.node.view_all()
-                if tree["Z_Bend_stage"] in {"ROOT","Origin Anchor"}:
+                if tree["Z_Bend_stage"] in {"ROOT","Origin Anchor","Positive root","D06 Unsnapped preserved Manual placement"}:
                     state["capture"]=(OUT/(tree["Z_Bend_stage"].replace(" ","-")+".png")).resolve()
                     state["capture_error"]=None
                 area.tag_redraw();state["phase"]="inspect"

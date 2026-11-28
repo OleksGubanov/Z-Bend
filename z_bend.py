@@ -257,6 +257,8 @@ class Graph:
         self.io_kind={}
         self.depth={}
         self.localized_inputs=False
+        self.frame_members={}
+        self.frames={}
 
     def interface(self,key,label,kind,direction="INPUT",default=None,panel=None,limits=(None,None),description="",field=False):
         if key in self.io:raise BuildError(f"{self.tree.name}: duplicate logical interface key {key}")
@@ -416,6 +418,50 @@ class Graph:
             self.routes=[routes.get(route,route) for route in self.routes]
         return bool(routes)
 
+    def frame_since(self,title,first):
+        """Mark a coherent block as it is built, including its helper operations."""
+        self.frame_members[title]=[node.name for node in list(self.nodes.values())[first:]]
+
+    def place_frames(self, columns, sizes, centers, edges):
+        """Give each named computation a horizontal lane, keeping dependency columns."""
+        owner={n:title for title,names in self.frame_members.items() for n in names}
+        by_name={n.name:n for n in self.nodes.values()}
+        neighbors={}
+        for source,target in edges:
+            if by_name[source].bl_idname=="NodeGroupInput":
+                neighbors.setdefault(source,set()).add(owner.get(target))
+        for source,titles in neighbors.items():
+            if len(titles)==1:
+                owner[source]=next(iter(titles))
+        # Size the lane for its densest column. Parent and independent nodes
+        # are positioned in the same units before Blender fits its frames.
+        top=0.
+        for title in (None,*self.frame_members):
+            bands=[[n for n in column if owner.get(n)==title] for column in columns]
+            if not any(bands):
+                continue
+            bands=[sorted(band,key=centers.__getitem__) for band in bands]
+            heights=[sum(sizes[n]+64 for n in band) for band in bands]
+            middle=top-max(heights)/2
+            frame=None
+            if title is not None:
+                frame=self.frames.get(title)
+                if frame is None:
+                    frame=self.frames[title]=self.tree.nodes.new("NodeFrame")
+                    frame.name=frame.label=title
+                    frame.label_size=24
+                    frame.shrink=True
+                    frame.select=False
+                frame.location=(0.,0.)
+            for depth,(band,height) in enumerate(zip(bands,heights)):
+                y=middle+height/2
+                for name in band:
+                    node=by_name[name]
+                    node.parent=frame
+                    node.location=(345*depth,y)
+                    y-=sizes[name]+64
+            top-=max(heights)+200
+
     def finish(self):
         by_name={node.name:node for node in self.nodes.values()}
         zones=[(n.name,n.paired_output.name) for n in by_name.values()
@@ -442,11 +488,13 @@ class Graph:
         for name,node in by_name.items():
             node.location=(self.depth[name]*345,sizes[name]/2-centers[name])
             node.select=False
+        if self.frame_members:
+            self.place_frames(columns,sizes,centers,edges)
         invalid=[(l.from_node.name,l.to_node.name) for l in self.tree.links if not l.is_valid]
         if invalid:raise BuildError(f"{self.tree.name}: invalid logical links {invalid}")
         if len(self.routes)!=len(self.tree.links):raise BuildError(f"{self.tree.name}: logical/physical mismatch")
         return dict(stage=self.tree["Z_Bend_stage"],nodes=len(self.nodes),
-                    links=len(self.routes),columns=len(columns),layout="dependency layers; socket-height estimate")
+                    links=len(self.routes),frames=len(self.frames),columns=len(columns),layout="dependency layers; socket-height estimate")
 
 
 def stage(bpy,name,inputs,outputs):
@@ -2133,7 +2181,78 @@ def build_manual_fixed(bpy,field):
 
 
 
-def build_manual_unsnapped(bpy,fixed):
+def build_checked_interval(bpy):
+    """Represent the occupied interval and its two protected lengths exactly."""
+    fields=(("q","Start","FLOAT"),("span","Length","FLOAT"),("free","Free length","FLOAT"),
+            ("f0","Start freeze","FLOAT"),("f1","End freeze","FLOAT"),("anchor","Anchor","FLOAT"),("domain","In range","BOOL"))
+    g,i,o=stage(bpy,"Check interval",fields,(("end","End","FLOAT"),("lo","Free start","FLOAT"),
+                                            ("hi","Free end","FLOAT"),("valid","Valid","BOOL")))
+    q,T0,T,f0,f1,H,domain=(i[k] for k in ("q","span","free","f0","f1","anchor","domain"))
+    add=lambda k,x,y:g.math(k,"ADD",x,y)
+    sub=lambda k,x,y:g.math(k,"SUBTRACT",x,y)
+    finite=lambda k,x:g.compare(k,"LESS_EQUAL",g.math(k+" magnitude","ABSOLUTE",x),3.402823e38)
+    eq=lambda k,x,y:g.compare(k,"EQUAL",x,y)
+    lt=lambda k,x,y:g.compare(k,"LESS_THAN",x,y)
+    r=add("occupied end",q,T0)
+    L=add("free start",q,f0);R=sub("free end",r,f1)
+    valid=and_all(g,"exact occupied and free intervals",domain,
+        finite("finite start",q),finite("finite end",r),
+        lt("free start before H",L,H),lt("free end after H",H,R),
+        eq("exact occupied length",sub("represented occupied length",r,q),T0),
+        eq("exact free length",sub("represented free length",R,L),T),
+        eq("exact Start Freeze",sub("Start Freeze span",L,q),f0),
+        eq("exact End Freeze",sub("End Freeze span",r,R),f1))
+    for key,v in (("end",r),("lo",L),("hi",R),("valid",valid)):
+        g.put(g.ins(o,key),v)
+    return g
+
+
+def build_positive_root(bpy):
+    """Positive solution of A*u²+B*u=C, with a stable branch for B >= 0."""
+    g,i,o=stage(bpy,"Positive root",(("a","A","FLOAT"),("b","B","FLOAT"),("c","C","FLOAT")),
+                (("value","Root","FLOAT"),("valid","Valid","BOOL")))
+    c2,c1,c=i["a"],i["b"],i["c"]
+    add=lambda k,x,y:g.math(k,"ADD",x,y)
+    sub=lambda k,x,y:g.math(k,"SUBTRACT",x,y)
+    mul=lambda k,x,y:g.math(k,"MULTIPLY",x,y)
+    finite=lambda k,x:g.compare(k,"LESS_EQUAL",g.math(k+" magnitude","ABSOLUTE",x),3.402823e38)
+    eq=lambda k,x,y:g.compare(k,"EQUAL",x,y)
+    lt=lambda k,x,y:g.compare(k,"LESS_THAN",x,y)
+    def div(k,x,y):
+        den=g.switch(k+" safe","FLOAT",g.compare(k+" positive denominator","GREATER_THAN",y,0.),1.,y)
+        return g.math(k,"DIVIDE",x,den)
+    # Solve c2*u^2+c1*u-c=0 for u>0, c>0, c2>=0.
+    # Stable positive branch avoids cancellation for c1>=0.
+    begin=len(g.nodes)
+    linear=eq("degree one",c2,0.)
+    disc=add("discriminant",mul("linear squared",c1,c1),
+        mul("four quadratic constant",mul("four quadratic",4.,c2),c))
+    root=g.math("discriminant root","SQRT",disc)
+    den=add("positive denominator",c1,root)
+    twice_a=mul("double quadratic",2.,c2)
+    nonnegative_b=g.compare("linear nonnegative","GREATER_EQUAL",c1,0.)
+    pos=div("positive linear radical",mul("double constant",2.,c),den)
+    neg=div("negative linear radical",sub("radical minus linear",root,c1),twice_a)
+    y=g.switch("stable quadratic root","FLOAT",nonnegative_b,neg,pos)
+    y=g.switch("degree selected","FLOAT",linear,y,div("linear root",c,c1))
+    g.frame_since("Solve A·u² + B·u = C",begin)
+    begin=len(g.nodes)
+    ok=and_all(g,"finite positive root",finite("coefficient A",c2),finite("coefficient B",c1),
+        finite("coefficient C",c),lt("positive constant",0.,c),finite("root",y),lt("root positive",0.,y),
+        g.switch("valid degree","BOOLEAN",linear,
+            and_all(g,"quadratic valid",lt("quadratic positive",0.,c2),finite("finite discriminant",disc),
+                lt("positive discriminant",0.,disc),
+                g.switch("radical denominator valid","BOOLEAN",nonnegative_b,
+                    finite("finite double quadratic",twice_a),
+                    and_all(g,"positive formula valid",finite("finite denominator",den),lt("denominator positive",0.,den)))),
+            lt("linear coefficient positive",0.,c1)))
+    g.frame_since("Check the solution",begin)
+    g.put(g.ins(o,"value"),y)
+    g.put(g.ins(o,"valid"),ok)
+    return g
+
+
+def build_manual_unsnapped(bpy,fixed,*,interval_check=None,positive_root=None):
     """Exact preserved interior placement specialization of R28.
 
     For an Origin strictly inside the free source interval and H inside
@@ -2145,6 +2264,12 @@ def build_manual_unsnapped(bpy,fixed):
     No correction,
     trial grid, saturation, epsilon or optimization of a different request.
     """
+    if interval_check is None:
+        interval_check=build_checked_interval(bpy)
+        interval_check.finish()
+    if positive_root is None:
+        positive_root=build_positive_root(bpy)
+        positive_root.finish()
     fields=(("guide","After margins guide","GEO"),("auto_valid","Automatic valid","BOOL"),
         ("a","Source start","FLOAT"),("b","Source end","FLOAT"),("q","Automatic occupied start","FLOAT"),
         ("r","Automatic occupied end","FLOAT"),("target_length","Requested occupied length","FLOAT"),
@@ -2154,6 +2279,7 @@ def build_manual_unsnapped(bpy,fixed):
         ("valid","Defined preserved solution","BOOL"),("supported","Preserved scope","BOOL"),("width_ok","Positive class allocation","BOOL"),
         ("q_out","Actual occupied start","FLOAT"),("r_out","Actual occupied end","FLOAT"))
     g,i,o=stage(bpy,"D06 Unsnapped preserved Manual placement",fields,outputs)
+    common_begin=len(g.nodes)
     common={k:i[k] for k in ("guide","auto_valid","a","b","f0","f1","fit","anchor","width","bias")}
     base=g.call("Exact fixed placement allocation",fixed,q=i["q"],r=i["r"],**common)
     add=lambda k,x,y:g.math(k,"ADD",x,y)
@@ -2198,49 +2324,25 @@ def build_manual_unsnapped(bpy,fixed):
         eq("Represented source Start Freeze",sub("Source start Freeze span",x0,a),f0),
         eq("Represented source End Freeze",sub("Source end Freeze span",b,x1),f1))
     def interval(label,q):
-        r=add(label+" occupied end",q,T0)
-        L=add(label+" free start",q,f0);R=sub(label+" free end",r,f1)
-        valid=and_all(g,label+" exact occupied and free intervals",domain,
-            finite(label+" finite start",q),finite(label+" finite end",r),
-            lt(label+" free start before H",L,H),lt(label+" free end after H",H,R),
-            eq(label+" exact occupied length",sub(label+" represented occupied length",r,q),T0),
-            eq(label+" exact free length",sub(label+" represented free length",R,L),T),
-            eq(label+" exact Start Freeze",sub(label+" Start Freeze span",L,q),f0),
-            eq(label+" exact End Freeze",sub(label+" End Freeze span",r,R),f1))
-        return r,L,R,valid
+        value=g.call(label+" interval",interval_check,q=q,span=T0,free=T,f0=f0,f1=f1,anchor=H,domain=domain)
+        return value["end"],value["lo"],value["hi"],value["valid"]
     candidates=[]
     rc,Lc,Rc,okc=interval("Both shoulders",qc)
     center=and_all(g,"Both shoulder root",okc,lt("Positive alpha",0.,alpha),lt("Alpha below one",alpha,1.),
         lt("Both shoulders free start before A",Lc,A),lt("Both shoulders free end after B",B,Rc))
     candidates.append(("Both shoulders",center,qc,rc))
     def quadratic(label,c2,c1,c):
-        # Solve c2*u^2+c1*u-c=0 for u>0, c>0, c2>=0.
-        # Stable positive branch avoids cancellation for c1>=0.
-        linear=eq(label+" degree one",c2,0.)
-        disc=add(label+" discriminant",mul(label+" linear squared",c1,c1),
-            mul(label+" four quadratic constant",mul(label+" four quadratic",4.,c2),c))
-        root=g.math(label+" discriminant root","SQRT",disc)
-        den=add(label+" positive denominator",c1,root)
-        pos=div(label+" positive linear radical",mul(label+" double constant",2.,c),den)
-        neg=div(label+" negative linear radical",sub(label+" radical minus linear",root,c1),mul(label+" double quadratic",2.,c2))
-        y=g.switch(label+" stable quadratic root","FLOAT",g.compare(label+" linear nonnegative","GREATER_EQUAL",c1,0.),neg,pos)
-        y=g.switch(label+" degree selected","FLOAT",linear,y,div(label+" linear root",c,c1))
-        ok=and_all(g,label+" finite positive root",finite(label+" coefficient A",c2),finite(label+" coefficient B",c1),
-            finite(label+" coefficient C",c),lt(label+" positive constant",0.,c),finite(label+" root",y),lt(label+" root positive",0.,y),
-            g.switch(label+" valid degree","BOOLEAN",linear,
-                and_all(g,label+" quadratic valid",lt(label+" quadratic positive",0.,c2),finite(label+" finite discriminant",disc),
-                    lt(label+" positive discriminant",0.,disc),
-                    g.switch(label+" radical denominator valid","BOOLEAN",g.compare(label+" choose positive formula","GREATER_EQUAL",c1,0.),
-                        finite(label+" finite double quadratic",mul(label+" double quadratic check",2.,c2)),
-                        and_all(g,label+" positive formula valid",finite(label+" finite denominator",den),lt(label+" denominator positive",0.,den)))),
-                lt(label+" linear coefficient positive",0.,c1)))
-        return y,ok
+        result=g.call(label,positive_root,a=c2,b=c1,c=c)
+        return result["value"],result["valid"]
     # Start+Bend: u=R-H, h=H-A, e=B-H, z=x1, F=f1.
     # Bend+End is its reflection: u=H-L, h=B-H, e=H-A, z=-x0, F=f0.
     # Required origin equation: z = k*u + p*min(F,e-u)*u/(h+u).
     h0=sub("Anchor beyond bend start",H,A);h1=sub("Anchor before bend end",B,H)
+    mirrored_start=sub("Mirrored source start",0.,x0)
+    g.frame_since("Source and shoulders",common_begin)
     for name,is_left,h,e,z,F in (("Start and bend",True,h0,h1,x1,f1),
-                                  ("Bend and end",False,h1,h0,sub("Origin before free end mirror",0.,x0),f0)):
+                                  ("Bend and end",False,h1,h0,mirrored_start,f0)):
+        branch_begin=len(g.nodes)
         simple=g.boolean(name+" no protected contribution","OR",eq(name+" neutral Width",p,0.),eq(name+" no relevant Freeze",F,0.))
         constant=mul(name+" quadratic constant",z,h)
         kh=mul(name+" bend slope times anchor offset",k,h)
@@ -2266,6 +2368,8 @@ def build_manual_unsnapped(bpy,fixed):
             event=True if typ=="Affine" else full if typ=="Full Freeze" else g.boolean(label+" clipped protection event","NOT",full)
             accepted=and_all(g,label+" unique regime candidate",ok,regime,root_ok,event)
             candidates.append((label,accepted,q,r))
+        g.frame_since(name,branch_begin)
+    selection_begin=len(g.nodes)
     count=0.;q=i["q"];r=i["r"]
     for label,accept,start,end in candidates:
         count=add(label+" cumulative root count",count,accept)
@@ -2282,6 +2386,7 @@ def build_manual_unsnapped(bpy,fixed):
         g.put(g.ins(o,k),g.switch("Selected preserved "+k,kind,choose,base[k],solved[k]))
     g.put(g.ins(o,"q_out"),g.switch("Selected occupied start","FLOAT",choose,i["q"],q))
     g.put(g.ins(o,"r_out"),g.switch("Selected occupied end","FLOAT",choose,i["r"],r))
+    g.frame_since("Choose placement",selection_begin)
     return g
 
 
@@ -5718,7 +5823,10 @@ def generate(obj=None):
         paired_field=build_paired_map_field(bpy);groups.append(paired_field)
         manual_fixed=build_manual_fixed(bpy,paired_field);groups.append(manual_fixed)
         fit_requested=root.compare("Fit Guide requested","EQUAL",values["length_mode"],0,"INT")
-        manual_unsnapped=build_manual_unsnapped(bpy,manual_fixed);groups.append(manual_unsnapped)
+        interval_check=build_checked_interval(bpy);groups.append(interval_check)
+        positive_root=build_positive_root(bpy);groups.append(positive_root)
+        manual_unsnapped=build_manual_unsnapped(bpy,manual_fixed,interval_check=interval_check,positive_root=positive_root)
+        groups.append(manual_unsnapped)
         manual_solution=root.call("D06 unsnapped preserved Manual",manual_unsnapped,guide=after["bent"],auto_valid=auto_solution["valid"],
             target_length=auto_solution["target_length"],
             a=ax,b=bx,q=auto_solution["q"],r=auto_solution["r"],f0=auto_solution["f0_out"],f1=auto_solution["f1_out"],
