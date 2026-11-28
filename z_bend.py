@@ -13,7 +13,7 @@ from hashlib import sha256
 import json
 import time
 
-CHECKPOINT = "G3-39"
+CHECKPOINT = "G3-40"
 EPS_MERGE = 1e-6
 EPS_GUIDE = 1e-5
 MIN_ZERO_SPAN = 1e-4
@@ -2756,6 +2756,67 @@ def build_follow_cut_plan(bpy,base,union):
     return g
 
 
+def build_finalized_flat_candidate(bpy,plan, *, follow=False):
+    """D07 full represented native row union and its one-to-one preview wire.
+
+    Uses the actual same cut-planning kernel over the entire finite range,
+    not a sampled independent grid. Keep this isolated until filtering the
+    canonical rows is proved equivalent to every per-island plan.
+    """
+    fields=(("stations","Immutable mapped guide","GEO"),("knots","Paired mapping knots","GEO"),
+        ("sections","Reference section table","GEO"),("valid_in","Validated input","BOOL"),("optimize","Optimize Cuts","BOOL"))
+    if follow:fields+=(("support_rows","Follow Profile rows","GEO"),("support_valid","Support rows valid","BOOL"))
+    g,i,o=stage(bpy,"D07 Full-domain finalized Flat Guide candidate",fields,
+        (("rows","Canonical complete row table","GEO"),("wire","Actual final Flat Guide wire","GEO"),("valid","Full row table valid","BOOL")))
+    result=g.call("Actual D07 full-domain canonical union",plan,min_x=-3.402823e38,max_x=3.402823e38,
+        **{k:i[k] for k,_,_ in fields})
+    rows=result["plan"]
+    size=g.node("Count canonical rows","GeometryNodeAttributeDomainSize",component="MESH")
+    g.wire(size,Geometry=rows);count=g.output(size,"Point Count")
+    # D07 supplies sorted unique source positions and exact role data.
+    # Audit the strict order rather than trusting the native sort by itself.
+    idx=g.output(g.node("Canonical row index","GeometryNodeInputIndex"),"Index")
+    x=read_point(g,"Actual canonical source X",MAP_X,"FLOAT")
+    previous=sample_point(g,"Previous actual row X",rows,x,g.math("Previous row index","SUBTRACT",idx,1.),"FLOAT")
+    ordered=g.boolean("First row or increasing source coordinate","OR",
+        g.compare("First row","EQUAL",idx,0,"INT"),g.compare("Strict order","GREATER_THAN",x,previous))
+    contradiction=point_stat(g,"Any unordered source row",rows,g.switch("Order failure indicator","FLOAT",ordered,1.,0.))
+    valid=and_all(g,"Defined full-domain row table",result["valid"],
+        g.compare("At least two distinct source stations","GREATER_EQUAL",count,2,"INT"),
+        g.compare("No ordering contradiction","EQUAL",contradiction,0.))
+    line=g.node("One vertex per actual canonical row","GeometryNodeMeshLine")
+    g.wire(line,Count=count)
+    P=g.output(g.node("Actual canonical row position","GeometryNodeInputPosition"),"Position")
+    wire=g.set_position("Exact canonical source coordinates",g.output(line,"Mesh"),
+        sample_point(g,"Read ordered row position verbatim",rows,P,idx,"FLOAT_VECTOR"))
+    # Copy only documented INTERNAL guide data, not user geometry/UV/materials.
+    attrs=[(MAP_X,"FLOAT"),(MAP_S,"FLOAT"),(MAP_ROLE,"INT"),(GUIDE_TAG,"INT")]
+    if follow:attrs.append((SUPPORT_ROLE,"INT"))
+    for attr,kind in attrs:
+        value=sample_point(g,"Read actual row "+attr,rows,read_point(g,"Row field "+attr,attr,kind),idx,kind)
+        wire=store_point(g,"Guide row metadata "+attr,wire,attr,kind,value)
+    g.put(g.ins(o,"rows"),empty_when(g,"Valid complete rows only",valid,rows))
+    g.put(g.ins(o,"wire"),empty_when(g,"Valid complete wire only",valid,wire))
+    g.put(g.ins(o,"valid"),valid)
+    return g
+
+
+def build_finalized_plan_filter(bpy):
+    """Filter already-finalized rows for one original island; no recompute."""
+    g,i,o=stage(bpy,"D07 Filter finalized rows for original island",
+        (("rows","Validated full-domain rows","GEO"),("valid_in","Valid full-domain table","BOOL"),
+         ("min_x","Actual island minimum X","FLOAT"),("max_x","Actual island maximum X","FLOAT")),
+        (("plan","Ordered actual island cuts","GEO"),("valid","Filtered plan valid","BOOL")))
+    x=read_point(g,"Canonical row X",MAP_X,"FLOAT")
+    interior=and_all(g,"Strict original island interior",g.compare("Above island lower","GREATER_THAN",x,i["min_x"]),
+        g.compare("Below island upper","LESS_THAN",x,i["max_x"]))
+    plan=g.delete("No cuts at or outside actual island ends",i["rows"],"POINT","ALL",g.boolean("Exclude exterior row","NOT",interior))
+    valid=and_all(g,"Defined island interval",i["valid_in"],g.compare("Ordered actual bounds","LESS_EQUAL",i["min_x"],i["max_x"]))
+    g.put(g.ins(o,"plan"),empty_when(g,"Valid filtered plan only",valid,plan))
+    g.put(g.ins(o,"valid"),valid)
+    return g
+
+
 TRI_SOURCE = "Z_Bend_SourcePosition"
 TRI_PLAN = "Z_Bend_TrianglePlan"
 
@@ -4629,7 +4690,7 @@ def generate(obj=None):
     mod=obj.modifiers.new("Z-Bend [INTERNAL - INCOMPLETE]","NODES")
     mod.show_viewport=False;mod.show_render=False
     try:
-        root=Graph(bpy,"Z-Bend | INTERNAL G3-39","ROOT")
+        root=Graph(bpy,"Z-Bend | INTERNAL G3-40","ROOT")
         groups.append(root);mod.node_group=root.tree
         root.tree.description="INCOMPLETE; not for user testing. Reserved attributes Z_Bend_*. Preview replaces Result (Render/Apply)."
         root.interface("geo","Geometry","GEO")

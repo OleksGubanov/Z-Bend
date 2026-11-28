@@ -1,0 +1,186 @@
+[
+  {
+    "scale": 0.001,
+    "cuts": [],
+    "raw_vertices": 4,
+    "raw_faces": 1,
+    "actual_crossed_faces": [],
+    "validity": [
+      [
+        1.0,
+        1.0,
+        0.0
+      ]
+    ],
+    "guarded_vertices": 4,
+    "guarded_faces": 1,
+    "status": "PASS"
+  },
+  {
+    "scale": 0.001,
+    "cuts": [
+      -0.0005,
+      0.0005
+    ],
+    "raw_vertices": 8,
+    "raw_faces": 3,
+    "actual_crossed_faces": [],
+    "validity": [
+      [
+        1.0,
+        1.0,
+        0.0
+      ]
+    ],
+    "guarded_vertices": 8,
+    "guarded_faces": 3,
+    "status": "PASS"
+  },
+  {
+    "scale": 0.001,
+    "cuts": [
+      -0.00075,
+      0.0,
+      0.00075
+    ],
+    "raw_vertices": 10,
+    "raw_faces": 4,
+    "actual_crossed_faces": [],
+    "validity": [
+      [
+        1.0,
+        1.0,
+        0.0
+      ]
+    ],
+    "guarded_vertices": 10,
+    "guarded_faces": 4,
+    "status": "PASS"
+  },
+  {
+    "scale": 1.0,
+    "cuts": [],
+    "raw_vertices": 4,
+    "raw_faces": 1,
+    "actual_crossed_faces": [],
+    "validity": [
+      [
+        1.0,
+        1.0,
+        0.0
+      ]
+    ],
+    "guarded_vertices": 4,
+    "guarded_faces": 1,
+    "status": "PASS"
+  },
+  {
+    "scale": 1.0,
+    "cuts": [
+      -0.5,
+      0.5
+    ],
+    "raw_vertices": 8,
+    "raw_faces": 3,
+    "actual_crossed_faces": [],
+    "validity": [
+      [
+        1.0,
+        1.0,
+        0.0
+      ]
+    ],
+    "guarded_vertices": 8,
+    "guarded_faces": 3,
+    "status": "PASS"
+  },
+  {
+    "scale": 1.0,
+    "cuts": [
+      -0.75,
+      0.0,
+      0.75
+    ],
+    "raw_vertices": 10,
+    "raw_faces": 4,
+    "actual_crossed_faces": [],
+    "validity": [
+      [
+        1.0,
+        1.0,
+        0.0
+      ]
+    ],
+    "guarded_vertices": 10,
+    "guarded_faces": 4,
+    "status": "PASS"
+  },
+  {
+    "scale": 100.0,
+    "cuts": [],
+    "raw_vertices": 4,
+    "raw_faces": 1,
+    "actual_crossed_faces": [],
+    "validity": [
+      [
+        1.0,
+        1.0,
+        0.0
+      ]
+    ],
+    "guarded_vertices": 4,
+    "guarded_faces": 1,
+    "status": "PASS"
+  },
+  {
+    "scale": 100.0,
+    "cuts": [
+      -50.0,
+      50.0
+    ],
+    "raw_vertices": 10,
+    "raw_faces": 3,
+    "actual_crossed_faces": [
+      [
+        50.0,
+        1
+      ]
+    ],
+    "validity": [
+      [
+        0.0,
+        0.0,
+        0.0
+      ]
+    ],
+    "guarded_vertices": 0,
+    "guarded_faces": 0,
+    "status": "PASS"
+  },
+  {
+    "scale": 100.0,
+    "cuts": [
+      -75.0,
+      0.0,
+      75.0
+    ],
+    "raw_vertices": 12,
+    "raw_faces": 4,
+    "actual_crossed_faces": [
+      [
+        0.0,
+        2
+      ]
+    ],
+    "validity": [
+      [
+        0.0,
+        0.0,
+        0.0
+      ]
+    ],
+    "guarded_vertices": 0,
+    "guarded_faces": 0,
+    "status": "PASS"
+  }
+]

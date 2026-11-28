@@ -1512,6 +1512,105 @@ def cut_plan_contract():
     return dict(cases=cases,scope="exact synthetic table roles, strict near-conflict guard and actual optimization")
 
 
+def finalized_flat_plan_contract():
+    """Compare the isolated canonical full guide to the native island planner.
+    Boundary-sensitive support clustering is recorded, not silently reconciled.
+    """
+    base=z.build_cut_plan(bpy);base.finish()
+    union=z.build_follow_cut_union(bpy);union.finish()
+    follow_plan=z.build_follow_cut_plan(bpy,base,union);follow_plan.finish()
+    filt=z.build_finalized_plan_filter(bpy);filt.finish()
+    ordinary=z.build_finalized_flat_candidate(bpy,base);ordinary.finish()
+    follow=z.build_finalized_flat_candidate(bpy,follow_plan,follow=True);follow.finish()
+    cases=0;boundary_witnesses=0
+    trials=[
+        (False,False,0.,4.,False,[0.,1.,2.,3.,4.],[1.,2.,3.]),
+        (False,True,.5,2.5,False,[0.,2.,4.],[2.]),
+        (False,False,2.,2.,False,[0.,1.,2.,3.,4.],[]),
+        (False,True,-1.,5.,False,[0.,2.,4.],[0.,2.,4.]),
+        (True,False,0.,4.,False,[0.,.5,1.,2.,3.,3.25,4.],[.5,1.,2.,3.,3.25]),
+        (True,True,.5,3.25,False,[0.,.5,2.,3.25,4.],[2.]),
+        (True,False,1.,4.,True,[0.,1.,2.,3.,3.25,4.],[2.,3.,3.25]),
+        (False,False,0.,4.,False,[],[]),
+    ]
+    for j,(has_support,opt,lo,hi,near,expected,interior) in enumerate(trials):
+        h,i,o=z.stage(bpy,"Canonical guide fixture "+str(j),(("geo","Unused","GEO"),),
+            (("wire","Wire","GEO"),("rows","Rows","GEO"),("local","Local","GEO"),
+             ("filtered","Filtered","GEO"),("state","Validity","GEO")))
+        def line(key,n,start,step):
+            l=h.node(key,"GeometryNodeMeshLine")
+            h.wire(l,Count=n,Start_Location=(start,0.,0.),Offset=(step,0.,0.))
+            return h.output(l,"Mesh")
+        idx=h.output(h.node("Row index","GeometryNodeInputIndex"),"Index")
+        stations=line("Known guide positions",5,0.,1.)
+        stations=z.store_point(h,"Guide X",stations,z.MAP_X,"FLOAT",idx)
+        stations=z.store_point(h,"Guide S",stations,z.MAP_S,"FLOAT",idx)
+        tags=h.switch("First tag","INT",h.compare("First","EQUAL",idx,0,"INT"),0,3)
+        tags=h.switch("Last tag","INT",h.compare("Last","EQUAL",idx,4,"INT"),tags,12)
+        stations=z.store_point(h,"Guide tags",stations,z.GUIDE_TAG,"INT",tags)
+        sections=z.store_point(h,"Reference P",stations,z.SECTION_P,"FLOAT_VECTOR",h.combine("Linear P",idx,0.))
+        sections=z.store_point(h,"Reference M",sections,z.SECTION_M,"FLOAT_VECTOR",(0.,1.,0.))
+        knots=line("Known knots",3,0.,2.)
+        twice=h.math("Exact knot coordinate","MULTIPLY",idx,2.)
+        knots=z.store_point(h,"Knot X",knots,z.MAP_X,"FLOAT",twice)
+        knots=z.store_point(h,"Knot S",knots,z.MAP_S,"FLOAT",twice)
+        role=h.switch("Start or center","INT",h.compare("Center","EQUAL",idx,1,"INT"),1,2)
+        role=h.switch("Last knot role","INT",h.compare("Last knot","EQUAL",idx,2,"INT"),role,8)
+        knots=z.store_point(h,"Knot role",knots,z.MAP_ROLE,"INT",role)
+        valid_input=bool(expected)
+        values=dict(stations=stations,knots=knots,sections=sections,valid_in=valid_input,optimize=opt)
+        if has_support:
+            coords=(1.000004 if near else .5,3.25)
+            parts=[]
+            for n,x in enumerate(coords):
+                row=line("Support "+str(n),1,x,0.)
+                row=z.store_point(h,"Support X "+str(n),row,z.MAP_X,"FLOAT",x)
+                row=z.store_point(h,"Support S "+str(n),row,z.MAP_S,"FLOAT",x)
+                row=z.store_point(h,"Support bit "+str(n),row,z.SUPPORT_ROLE,"INT",1<<n)
+                parts.append(row)
+            values.update(support_rows=h.join("Support rows",*parts),support_valid=True)
+        full=h.call("Actual full finalized guide",follow if has_support else ordinary,**values)
+        local=h.call("Existing restricted planner",follow_plan if has_support else base,min_x=lo,max_x=hi,**values)
+        cut=h.call("Filter full rows",filt,rows=full["rows"],valid_in=full["valid"],min_x=lo,max_x=hi)
+        for key,v in (("wire",full["wire"]),("rows",full["rows"]),("local",local["plan"]),("filtered",cut["plan"])):h.put(h.ins(o,key),v)
+        state=h.combine("Validity XYZ",full["valid"],local["valid"],cut["valid"])
+        h.put(h.ins(o,"state"),h.set_position("Encode valid bits",line("Validity row",1,0.,0.),state))
+        h.finish()
+        obj=mesh("Canonical guide fixture "+str(j),[(0.,0.,0.)])
+        results={key:evaluate(obj,h,key) for key in ("wire","rows","local","filtered","state")}
+        W,R,L,F=(results[key] for key in ("wire","rows","local","filtered"))
+        assert results["state"]["verts"]==[(float(valid_input),)*3],results["state"]
+        if not valid_input:
+            assert all(not q["verts"] and not q["faces"] and not q["edges"] for q in (W,R,L,F)),results
+            cases+=1
+            continue
+        def xs(out):return [p[0] for p in out["verts"]]
+        assert xs(W)==xs(R)==expected,(j,xs(W),xs(R),expected)
+        assert not W["faces"] and {tuple(sorted(e)) for e in W["edges"]}=={(k,k+1) for k in range(len(expected)-1)},W
+        keys=[z.MAP_X,z.MAP_S,z.MAP_ROLE,z.GUIDE_TAG]+([z.SUPPORT_ROLE] if has_support else [])
+        for k in keys:
+            assert W["attrs"][k]==R["attrs"][k],(j,k,W,R)
+        assert W["attrs"][z.MAP_X]==W["attrs"][z.MAP_S]==expected,W
+        assert W["attrs"][z.MAP_ROLE][0]==1 and W["attrs"][z.MAP_ROLE][-1]==8,W
+        assert W["attrs"][z.GUIDE_TAG][0]==3 and W["attrs"][z.GUIDE_TAG][-1]==12,W
+        assert xs(F)==interior,(j,xs(F),interior)
+        if near:
+            # A support just above the bound is coalesced to a base coordinate
+            # at the bound in the full-domain union. The old restricted
+            # planner instead emits the interior support. Do not route either
+            # interpretation until this boundary difference is resolved.
+            assert len(L["verts"])==len(F["verts"])+1 and 1.<xs(L)[0]<1.+z.EPS_GUIDE,(L,F)
+            assert xs(L)[1:]==xs(F), (L,F)
+            boundary_witnesses+=1
+        else:
+            assert xs(L)==xs(F),(j,xs(L),xs(F))
+            for k in keys:
+                assert L["attrs"].get(k,[])==F["attrs"].get(k,[]),(j,k,L,F)
+        print("ZB_FINALIZED_FLAT_TRIAL "+json.dumps(dict(trial=j,wire=xs(W),filtered=xs(F),legacy=xs(L),boundary_difference=near),allow_nan=False),flush=True)
+        cases+=1
+    return dict(native_cases=cases,known_boundary_differences=boundary_witnesses,root_routed=False)
+
+
 def island_pipeline_fixture():
     pipeline=cut_pipeline_fixture(island_dispatch=True)
     select=z.build_selective(bpy);prepare=z.build_prepare(bpy);finish=z.build_finish(bpy)
@@ -4689,9 +4788,9 @@ def native_automatic_root_candidate():
 
 
 for case,fn in [("G01_public_build",public_build),("G02_selective",selective),("G03_axis_mirror",prepare),
-                ("G04_five_point_seed",five_point_seed),("G01_size_modes",size_modes),("G04_G05_guide_pair",guides),("G04_scope_guard",guide_scope),("G08_single_plane_cut",single_plane_cut),("G04_profile_field",profile_field),("G04_chord_field",chord_field),("G04_PCR",pcr_fixture),("G04_general_guide",general_guides),("G04_G05_unified_guide",unified_guides),("G06_automatic_mapping",automatic_mapping),("G06_straight_margins",straight_margins),("G08_axis_repeat",repeated_axis_cuts),("G08_axis_frame_experiment",axis_frame_experiment),("G08_axis_repeat_postcondition",axis_repeat_postcondition),("G09_deformed_meshes",deformed_meshes),("G07_cut_plan_contract",cut_plan_contract),("G07_G08_G09_pipeline",cut_plan_pipeline),("G08_G12_island_pipeline",island_pipeline),("G06_manual_fixed",manual_fixed),("G06_G09_manual_pipeline",manual_cut_pipeline),("G06_snap_straights",snapped_margins),("G06_fit_snap_manual",fit_snap_manual),("G06_G09_fit_snap_pipeline",fit_snap_cut_pipeline),("G06_G09_exterior_snap",exterior_snap_manual),("G06_G09_fixed_snap_extended",fixed_snap_extended),("G06_G09_exact_request_witness",exact_request_witness),("G07_follow_cut_union",follow_union_contract),("G07_G09_follow_profile",follow_profile_pipeline),("G08_planar_triangle",planar_triangle_cut),("G10_planar_support",planar_support_pipeline),("G11_native_emitter",native_triangle_emitter),("G11_source_lineage",triangle_source_lineage),("G11_quad_cycle_witness",quad_cycle_witness),("G11_quad_diagonal_witness",quad_diagonal_witness),("G11_forced_quad_symmetry",forced_quad_symmetry),("G11_native_beauty_witness",native_beauty_witness),("G11_actual_mapped_reflection",actual_mapped_reflection),("G11_native_quad_plan",native_quad_symmetry_plan),("G11_alternate_parity",alternate_parity_witness),("G11_regular_strip",regular_strip_witness),("G11_strip_components",lambda:regular_strip_witness(True)),("G11_strip_graph",lambda:regular_strip_witness(True,True)),("G11_alternate_emission",actual_alternate_emission),("G11_ngon_api_inventory",native_ngon_api_inventory),("G11_general_polygon_cycles",general_polygon_cycle_witness),("G11_ngon_convex_native",native_ngon_convex_compatibility),("G11_ngon_common_feasibility",native_ngon_common_feasibility),("G11_ngon_proxy_emission",native_polygon_proxy_emission),("G01_long_node_ids",native_graph_builder_name_limit),("G11_proxy_atlas_lookup",native_proxy_atlas_lookup),("G13_preview_selector",native_preview_selector),("G13_automatic_root_candidate",native_automatic_root_candidate)]:
+                ("G04_five_point_seed",five_point_seed),("G01_size_modes",size_modes),("G04_G05_guide_pair",guides),("G04_scope_guard",guide_scope),("G08_single_plane_cut",single_plane_cut),("G04_profile_field",profile_field),("G04_chord_field",chord_field),("G04_PCR",pcr_fixture),("G04_general_guide",general_guides),("G04_G05_unified_guide",unified_guides),("G06_automatic_mapping",automatic_mapping),("G06_straight_margins",straight_margins),("G08_axis_repeat",repeated_axis_cuts),("G08_axis_frame_experiment",axis_frame_experiment),("G08_axis_repeat_postcondition",axis_repeat_postcondition),("G09_deformed_meshes",deformed_meshes),("G07_cut_plan_contract",cut_plan_contract),("G07_finalized_flat_candidate",finalized_flat_plan_contract),("G07_G08_G09_pipeline",cut_plan_pipeline),("G08_G12_island_pipeline",island_pipeline),("G06_manual_fixed",manual_fixed),("G06_G09_manual_pipeline",manual_cut_pipeline),("G06_snap_straights",snapped_margins),("G06_fit_snap_manual",fit_snap_manual),("G06_G09_fit_snap_pipeline",fit_snap_cut_pipeline),("G06_G09_exterior_snap",exterior_snap_manual),("G06_G09_fixed_snap_extended",fixed_snap_extended),("G06_G09_exact_request_witness",exact_request_witness),("G07_follow_cut_union",follow_union_contract),("G07_G09_follow_profile",follow_profile_pipeline),("G08_planar_triangle",planar_triangle_cut),("G10_planar_support",planar_support_pipeline),("G11_native_emitter",native_triangle_emitter),("G11_source_lineage",triangle_source_lineage),("G11_quad_cycle_witness",quad_cycle_witness),("G11_quad_diagonal_witness",quad_diagonal_witness),("G11_forced_quad_symmetry",forced_quad_symmetry),("G11_native_beauty_witness",native_beauty_witness),("G11_actual_mapped_reflection",actual_mapped_reflection),("G11_native_quad_plan",native_quad_symmetry_plan),("G11_alternate_parity",alternate_parity_witness),("G11_regular_strip",regular_strip_witness),("G11_strip_components",lambda:regular_strip_witness(True)),("G11_strip_graph",lambda:regular_strip_witness(True,True)),("G11_alternate_emission",actual_alternate_emission),("G11_ngon_api_inventory",native_ngon_api_inventory),("G11_general_polygon_cycles",general_polygon_cycle_witness),("G11_ngon_convex_native",native_ngon_convex_compatibility),("G11_ngon_common_feasibility",native_ngon_common_feasibility),("G11_ngon_proxy_emission",native_polygon_proxy_emission),("G01_long_node_ids",native_graph_builder_name_limit),("G11_proxy_atlas_lookup",native_proxy_atlas_lookup),("G13_preview_selector",native_preview_selector),("G13_automatic_root_candidate",native_automatic_root_candidate)]:
     run(case,fn)
-report=dict(schema=1,suite="ZB_GENERATOR_CHECKPOINT_39",version=list(bpy.app.version),
+report=dict(schema=1,suite="ZB_GENERATOR_CHECKPOINT_40",version=list(bpy.app.version),
             build_hash=bpy.app.build_hash.decode() if isinstance(bpy.app.build_hash,bytes) else bpy.app.build_hash,
             source_sha256=sha256((ROOT/"z_bend.py").read_bytes()).hexdigest(),
             fixtures_sha256=sha256(Path(__file__).read_bytes()).hexdigest(),
