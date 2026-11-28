@@ -1,4 +1,4 @@
-"""Z-Bend — internal generator checkpoint 41, Blender 5.3.x ONLY.
+"""Z-Bend — internal generator checkpoint 42, Blender 5.3.x ONLY.
 
 Creates a new, disabled, visibly incomplete modifier and real GN stage groups.
 D01-D05 are scoped implementation candidates. D08 per-original-island axis cut and D12 Finish are isolated; no incomplete stage is called a Result.
@@ -13,7 +13,7 @@ from hashlib import sha256
 import json
 import time
 
-CHECKPOINT = "G3-41"
+CHECKPOINT = "G3-42"
 EPS_MERGE = 1e-6
 EPS_GUIDE = 1e-5
 MIN_ZERO_SPAN = 1e-4
@@ -21,7 +21,7 @@ RESERVE = .02
 INCOMPLETE = ( "D04 full profile/asymmetric/equal-chord, D05 full dedup/roles, "
               "D06 joint mapping, D07 full cut plan, D08 full native plane/topology/precision, "
               "D09 full deformation, D10 full support acceptance, D11 actual symmetry matching/Alternate, D12 full integration/cleanup, "
-              "D13 actual Bounds and complete preview routing, M10/M11 and V01-V16 acceptance")
+              "D13 Bounds visual certification and complete preview acceptance, M10/M11 and V01-V16 acceptance")
 
 
 @dataclass(frozen=True)
@@ -375,6 +375,52 @@ def build_prepare(bpy):
         hi.append(g.switch("Effective upper "+k,"FLOAT",zero,c,g.math("Pad upper "+k,"ADD",c,MIN_ZERO_SPAN/2)))
     for k,v in dict(geo_out=prepared,actual_min=amin,actual_max=amax,design_min=dmin,design_max=dmax,
                     eff_min=g.combine("Effective Min",*lo),eff_max=g.combine("Effective Max",*hi)).items():g.put(g.ins(o,k),v)
+    return g
+
+
+def build_bounds_preview(bpy):
+    """D03/D13 wire reference of actual, design and global cutter envelope.
+
+    Uses the actual Prepare outputs, without recomputing source bounds or
+    padding the authored mesh. The envelope is the conservative global
+    source-frame cover; each axial/Planar cutter still computes its local
+    island projection rather than depicting individual triangles here.
+    """
+    fields=tuple((k,k.replace("_"," ").title(),"VECTOR") for k in
+        ("actual_min","actual_max","design_min","design_max","eff_min","eff_max"))+(("has_faces","Has selected faces","BOOL"),)
+    g,i,o=stage(bpy,"D13 Source bounds reference",fields,(("wire","Actual Design Envelope wires","GEO"),("valid","Bounds valid","BOOL")))
+    coords={k:g.xyz(k,i[k]) for k,_,kind in fields if kind=="VECTOR"}
+    lo=[g.math("Envelope min "+k,"MINIMUM",a,b) for k,a,b in zip("XYZ",coords["actual_min"],coords["eff_min"])]
+    hi=[g.math("Envelope max "+k,"MAXIMUM",a,b) for k,a,b in zip("XYZ",coords["actual_max"],coords["eff_max"])]
+    spans=[g.math("Envelope span "+k,"SUBTRACT",b,a) for k,a,b in zip("XYZ",lo,hi)]
+    pad=g.math("Source envelope padding","MAXIMUM",.01,g.math("Two percent transverse span","MULTIPLY",.02,
+        g.math("Largest transverse span","MAXIMUM",spans[1],spans[2])))
+    env_lo=[lo[0]]+[g.math("Padded lower "+k,"SUBTRACT",v,pad) for k,v in zip("YZ",lo[1:])]
+    env_hi=[hi[0]]+[g.math("Padded upper "+k,"ADD",v,pad) for k,v in zip("YZ",hi[1:])]
+    def box(label,lower,upper):
+        # Positive/negative cube corner coordinates provide stable box
+        # topology even when the actual/design interval is exactly flat.
+        cube=g.node(label+" unit cube","GeometryNodeMeshCube")
+        g.wire(cube,Size=(2.,2.,2.),Vertices_X=2,Vertices_Y=2,Vertices_Z=2)
+        pos=g.output(g.node(label+" corner position","GeometryNodeInputPosition"),"Position")
+        p=g.xyz(label+" corner signs",pos)
+        values=[g.switch(label+" endpoint "+k,"FLOAT",g.compare(label+" positive "+k,"GREATER_THAN",v,0.),a,b)
+                for k,v,a,b in zip("XYZ",p,lower,upper)]
+        wire=g.delete(label+" edges only",g.output(cube,"Mesh"),"FACE","ONLY_FACE",True)
+        return g.set_position(label+" exact extrema",wire,g.combine(label+" corner",*values))
+    actual=box("Actual",coords["actual_min"],coords["actual_max"])
+    design=box("Design",coords["design_min"],coords["design_max"])
+    envelope=box("Envelope",env_lo,env_hi)
+    valid=[i["has_faces"]]
+    for key,lower,upper in (("Actual",coords["actual_min"],coords["actual_max"]),
+                             ("Design",coords["design_min"],coords["design_max"]),("Envelope",env_lo,env_hi)):
+        for k,a,b in zip("XYZ",lower,upper):
+            valid.extend((g.compare(key+" ordered "+k,"LESS_EQUAL",a,b),
+                g.compare(key+" finite lower "+k,"LESS_EQUAL",g.math(key+" absolute lower "+k,"ABSOLUTE",a),3.402823e38),
+                g.compare(key+" finite upper "+k,"LESS_EQUAL",g.math(key+" absolute upper "+k,"ABSOLUTE",b),3.402823e38)))
+    ok=and_all(g,"Defined selected bounds",*valid)
+    g.put(g.ins(o,"wire"),empty_when(g,"Valid standalone bounds only",ok,g.join("Actual, design and envelope",actual,design,envelope)))
+    g.put(g.ins(o,"valid"),ok)
     return g
 
 
@@ -4619,6 +4665,54 @@ def build_alt_transfer_witness(bpy):
     return g
 
 
+def build_symmetric_topology(bpy,ordinary,strip,membership,graph,roots,solve,transfer,emitter):
+    """Shared D11 exact-scope native plan/emission, with no fallback on failure.
+
+    The caller must separately certify the reflection context. Incomplete
+    curved/tolerant correspondence, general n-gons and uncertified tie/root
+    policies stay outside the current candidate. R27 is handled by transfer.
+    """
+    fields=(("geo","Post-support mesh","GEO"),("valid_in","Upstream valid","BOOL"),
+        ("enabled","Triangulate","BOOL"),("method","Method index","INT"),
+        ("context","Certified reflection context","BOOL"),("source_sum","Source interval sum","FLOAT"),
+        ("origin","Actual reflection origin","VECTOR"),("normal","Actual reflection normal","VECTOR"),
+        ("match_tol","Diagnostic match distance","FLOAT"),("plane_tol","Diagnostic plane distance","FLOAT"))
+    g,i,o=stage(bpy,"D11 Requested native topology",fields,
+        (("mesh","Triangulated candidate","GEO"),("valid","Triangulation valid","BOOL"),("plan","Requested FACE plan","GEO")))
+    ctx=and_all(g,"Upstream and exact reflection context",i["valid_in"],i["context"])
+    P=g.call("Actual reciprocal symmetric plan",ordinary,geo=i["geo"],valid_in=ctx,
+        **{k:i[k] for k in ("source_sum","origin","normal","match_tol","plane_tol")})
+    T=g.call("Actual eligible strip faces and edges",strip,geo=P["mesh"],source_sum=i["source_sum"])
+    C=g.call("Actual strip components",membership,geo=T["mesh"])
+    G=g.call("Actual strip quotient graph",graph,geo=C["mesh"])
+    Q=g.call("Actual geometric roots",roots,geo=G["graph"])
+    A=g.call("Actual component phase solve",solve,geo=Q["mesh"],valid_in=G["valid"])
+    B=g.call("Actual reflected Alternate plan",transfer,geo=C["mesh"],graph=A["mesh"],valid_in=ctx)
+    alt=g.compare("Alternate explicitly requested","EQUAL",i["method"],2,"INT")
+    plan=g.switch("Choose only requested symmetric plan","GEOMETRY",alt,P["mesh"],B["mesh"])
+    valid=g.switch("Requested symmetric plan validity","BOOLEAN",alt,P["valid"],B["valid"])
+    plan=g.switch("No correspondence work outside certified context","GEOMETRY",ctx,i["geo"],plan)
+    valid=g.switch("No certified plan outside context","BOOLEAN",ctx,False,valid)
+    beauty=g.compare("Beauty explicitly requested","EQUAL",i["method"],0,"INT")
+    bypass=g.boolean("Beauty or triangulate disabled","OR",beauty,g.boolean("Triangulate disabled","NOT",i["enabled"]))
+    geo=g.switch("No diagnostic planning on Beauty or disabled","GEOMETRY",bypass,plan,i["geo"])
+    # Existing triangles already satisfy every mode without reflection or
+    # topology edits. This is not a fallback for failed nontriangle plans.
+    count=g.output(g.node("Actual face corner count","GeometryNodeInputMeshFaceNeighbors"),"Vertex Count")
+    stat=g.node("Any nontriangle face","GeometryNodeAttributeStatistic",domain="FACE",data_type="FLOAT")
+    g.wire(stat,Geometry=i["geo"],Attribute=g.switch("Nontriangle indicator","FLOAT",
+        g.compare("Already triangle","EQUAL",count,3,"INT"),1.,0.))
+    all_triangles=g.compare("All faces already triangles","EQUAL",g.output(stat,"Max"),0.)
+    identity=store_face(g,"Existing triangle plan",i["geo"],TRI_PLAN,0)
+    needs_identity=and_all(g,"Triangular input needs identity only for requested symmetric mode",all_triangles,g.boolean("Symmetric requested","NOT",bypass))
+    geo=g.switch("Already triangular needs no correspondence","GEOMETRY",needs_identity,geo,identity)
+    valid=g.switch("Already triangles need no computed plan","BOOLEAN",all_triangles,valid,True)
+    valid=g.switch("Only symmetric requests need planning","BOOLEAN",bypass,valid,True)
+    E=g.call("Native requested emission",emitter,geo=geo,valid_in=i["valid_in"],enabled=i["enabled"],method=i["method"],plan_valid=valid)
+    g.put(g.ins(o,"mesh"),E["mesh"]);g.put(g.ins(o,"valid"),E["valid"]);g.put(g.ins(o,"plan"),plan)
+    return g
+
+
 def build_finish(bpy):
     """D12 selected result only: canonical J then T^T (R22), winding and R18 cleanup.
     R02 all-False exact bypass; no welding or cleanup of bypass.
@@ -4711,7 +4805,7 @@ def generate(obj=None):
     mod=obj.modifiers.new("Z-Bend [INTERNAL - INCOMPLETE]","NODES")
     mod.show_viewport=False;mod.show_render=False
     try:
-        root=Graph(bpy,"Z-Bend | INTERNAL G3-41","ROOT")
+        root=Graph(bpy,"Z-Bend | INTERNAL G3-42","ROOT")
         groups.append(root);mod.node_group=root.tree
         root.tree.description="INCOMPLETE; not for user testing. Reserved attributes Z_Bend_*. Preview replaces Result (Render/Apply)."
         root.interface("geo","Geometry","GEO")
@@ -4819,22 +4913,46 @@ def generate(obj=None):
             stations=picked["stations"],mapping_valid=picked["valid"],bend_mode=values["bend_mode"],
             angle=values["angle"],depth=values["curve_depth"],optimize=values["optimize"],**support_args)
         tri=build_triangulation(bpy);groups.append(tri)
-        # Symmetric/Alternate emission remains gated. No alternate solver.
-        triangulated=root.call("D11 Requested candidate - NOT ROUTED",tri,geo=candidate["mesh"],
-            valid_in=candidate["valid"],enabled=values["triangulate"],method=values["tri_method"],plan_valid=False)
+        reflection=build_reflection_witness(bpy,sections,paired_field,deform);groups.append(reflection)
+        ref=root.call("D11 Actual mapping reflection context",reflection,guide=after["bent"],knots=picked["knots"],
+            stations=picked["stations"],valid_in=candidate["valid"],a=ax,b=bx,mode=values["bend_mode"],
+            angle=values["angle"],depth=values["curve_depth"],tol=0.)
+        pairing=build_quad_cycle_witness(bpy);groups.append(pairing)
+        feasibility=build_quad_diagonal_witness(bpy);groups.append(feasibility)
+        beauty=build_quad_beauty_witness(bpy);groups.append(beauty)
+        ordinary=build_quad_symmetry_plan(bpy,pairing,feasibility,beauty);groups.append(ordinary)
+        strip=build_regular_strip_witness(bpy);groups.append(strip)
+        membership=build_strip_components_witness(bpy);groups.append(membership)
+        graph=build_strip_graph_witness(bpy);groups.append(graph)
+        roots=build_strip_root_witness(bpy);groups.append(roots)
+        solve=build_alternate_parity_witness(bpy);groups.append(solve)
+        transfer=build_alt_transfer_witness(bpy);groups.append(transfer)
+        topology=build_symmetric_topology(bpy,ordinary,strip,membership,graph,roots,solve,transfer,tri);groups.append(topology)
+        # Exact represented straight scope only; the nonzero-angle numerical
+        # matching tolerance and partial symmetry remain product blockers.
+        # Do not reinterpret the diagnostic zero tolerance as a final policy.
+        context=and_all(root,"Exact straight reflection candidate",ref["valid"],
+            root.compare("Straight angle only","EQUAL",values["angle"],0.))
+        triangulated=root.call("D11 Requested candidate - NOT ROUTED",topology,geo=candidate["mesh"],
+            valid_in=candidate["valid"],enabled=values["triangulate"],method=values["tri_method"],
+            context=context,source_sum=root.math("Calculated source interval sum","ADD",ax,bx),
+            origin=ref["origin"],normal=ref["normal"],match_tol=0.,plane_tol=0.)
         finish=build_finish(bpy);groups.append(finish)
         finished=root.call("D12 Requested candidate - NOT ROUTED",finish,geo=triangulated["mesh"],bypass=split["bypass"],
             has_faces=split["has_faces"],axis=values["axis"],invert=values["invert"])
         result_valid=root.boolean("Exact all-False or valid scoped candidate","OR",
             root.boolean("No selected faces","NOT",split["has_faces"]),triangulated["valid"])
+        bounds=build_bounds_preview(bpy);groups.append(bounds)
+        bound_preview=root.call("D13 Actual Design Envelope reference",bounds,has_faces=split["has_faces"],
+            **{k:prepared[k] for k in ("actual_min","actual_max","design_min","design_max","eff_min","eff_max")})
         preview=build_preview_candidate(bpy);groups.append(preview)
         root.call("D13 Requested preview candidate - NOT ROUTED",preview,mode=values["preview"],
             axis=values["axis"],invert=values["invert"],radius=values["point_size"],
-            result=finished["result"],result_valid=result_valid,bounds_valid=False,
+            result=finished["result"],result_valid=result_valid,bounds=bound_preview["wire"],bounds_valid=bound_preview["valid"],
             bent=after["bent"],bent_valid=after["valid"],flat=candidate["flat"],flat_valid=candidate["flat_valid"],
             prepared=prepared["geo_out"],prepared_valid=split["has_faces"],
             sliced=candidate["sliced"],sliced_valid=candidate["plan_valid"])
-        # Bounds and missing D06/D11 scopes remain explicitly incomplete.
+        # Bounds visual acceptance and missing D06/D11 scopes remain incomplete.
         # Public Group Output is untouched until mandatory acceptance.
         warning=root.node("INCOMPLETE - selected branch unavailable","GeometryNodeWarning")
         root.wire(warning,Show=True,Message="Z-Bend internal checkpoint: selected pipeline not fully integrated. Result contains bypass only; do not enable on production geometry.")

@@ -3979,7 +3979,8 @@ def actual_alternate_emission():
     ordinary=z.build_quad_symmetry_plan(bpy,pair,feas,beauty);strip=z.build_regular_strip_witness(bpy)
     membership=z.build_strip_components_witness(bpy);graph=z.build_strip_graph_witness(bpy);roots=z.build_strip_root_witness(bpy)
     solve=z.build_alternate_parity_witness(bpy);transfer=z.build_alt_transfer_witness(bpy);emit=z.build_triangulation(bpy)
-    for c in (pair,feas,beauty,ordinary,strip,membership,graph,roots,solve,transfer,emit):c.finish()
+    topology=z.build_symmetric_topology(bpy,ordinary,strip,membership,graph,roots,solve,transfer,emit)
+    for c in (pair,feas,beauty,ordinary,strip,membership,graph,roots,solve,transfer,emit,topology):c.finish()
     fail=[];outcomes=Counter();emissions=0
     def R(p):return (-p[0],p[1],p[2])
     def e(p,q):return tuple(sorted((tuple(p),tuple(q))))
@@ -4051,16 +4052,22 @@ def actual_alternate_emission():
                 v=m.loops[j].vertex_index;x,y,zz=m.vertices[v].co
                 uv.data[j].uv=(x+k*.25,y-k*.125);ref.data[j].vector=S[order[v]]
         h,i,o=z.stage(bpy,"Actual Alternate complete diagnostic pipeline",(("geo","Geometry","GEO"),),(("plan","Plan","GEO"),("mesh","Output","GEO")))
-        P=h.call("Ordinary scoped symmetry records",ordinary,geo=i["geo"],valid_in=True,source_sum=0.,origin=(0.,0.,0.),normal=(1.,0.,0.),match_tol=0.,plane_tol=0.)
-        T=h.call("Actual eligible and edge records",strip,geo=P["mesh"],source_sum=0.)
-        C=h.call("Actual strip membership",membership,geo=T["mesh"])
-        G=h.call("Actual quotient graph",graph,geo=C["mesh"])
-        Q=h.call("Actual geometric roots",roots,geo=G["graph"])
-        A=h.call("Actual component phases",solve,geo=Q["mesh"],valid_in=G["valid"])
-        graph_input=z.empty_when(h,"Explicit missing graph fixture",trial!=5,A["mesh"])
-        B=h.call("Actual reflected Alternate plan",transfer,geo=C["mesh"],graph=graph_input,valid_in=True)
-        O=h.call("Actual native triangulation",emit,geo=B["mesh"],valid_in=True,enabled=True,method=2,plan_valid=B["valid"])
-        h.put(h.ins(o,"plan"),B["mesh"]);h.put(h.ins(o,"mesh"),O["mesh"]);h.finish()
+        if trial!=5:
+            O=h.call("Actual shared D11 requested topology",topology,geo=i["geo"],valid_in=True,
+                enabled=True,method=2,context=True,source_sum=0.,origin=(0.,0.,0.),normal=(1.,0.,0.),match_tol=0.,plane_tol=0.)
+            h.put(h.ins(o,"plan"),O["plan"]);h.put(h.ins(o,"mesh"),O["mesh"]);h.finish()
+        else:
+            # Retain the explicit missing-graph negative regression.
+            P=h.call("Ordinary scoped symmetry records",ordinary,geo=i["geo"],valid_in=True,source_sum=0.,origin=(0.,0.,0.),normal=(1.,0.,0.),match_tol=0.,plane_tol=0.)
+            T=h.call("Actual eligible and edge records",strip,geo=P["mesh"],source_sum=0.)
+            C=h.call("Actual strip membership",membership,geo=T["mesh"])
+            G=h.call("Actual quotient graph",graph,geo=C["mesh"])
+            Q=h.call("Actual geometric roots",roots,geo=G["graph"])
+            A=h.call("Actual component phases",solve,geo=Q["mesh"],valid_in=G["valid"])
+            graph_input=z.empty_when(h,"Explicit missing graph fixture",trial!=5,A["mesh"])
+            B=h.call("Actual reflected Alternate plan",transfer,geo=C["mesh"],graph=graph_input,valid_in=True)
+            O=h.call("Actual native triangulation",emit,geo=B["mesh"],valid_in=True,enabled=True,method=2,plan_valid=B["valid"])
+            h.put(h.ins(o,"plan"),B["mesh"]);h.put(h.ins(o,"mesh"),O["mesh"]);h.finish()
         marked=evaluate(obj,h,"plan");out=evaluated_layers(obj,h,"mesh")
         M=marked["attrs"];want=trial<3
         row=dict(trial=trial,expected_status=expected,actual_status=M.get(z.ALT_TRANSFER_STATUS,[]),expected_mesh=want,faces=len(out["faces"]))
@@ -4779,6 +4786,22 @@ def native_automatic_root_candidate():
             for l in list(source.links):h.links.remove(l)
             for target in targets:target.default_value=value
             return targets
+        mode.default_value=0
+        tri_targets=override("triangulate",True)
+        # The default Symmetric request on a curved strip is not certified;
+        # it cannot silently become Beauty or untriangulated Result.
+        unsupported=eval_()
+        assert not unsupported["verts"] and not unsupported["faces"],unsupported
+        # Decode the actual method output in the private fixture only.
+        decoder=h.nodes["Decode tri_method"]
+        tri_link=next(iter(decoder.outputs[0].links))
+        tri_socket=tri_link.to_socket
+        h.links.remove(tri_link);tri_socket.default_value=0
+        beauty_mesh=eval_()
+        assert len(beauty_mesh["verts"])==len(final["verts"]) and len(beauty_mesh["faces"])==2*len(final["faces"]),beauty_mesh
+        assert all(len(face)==3 for face in beauty_mesh["faces"]),beauty_mesh
+        for target in tri_targets:target.default_value=False
+        mode.default_value=3
         override("manual",True)
         width_targets=override("width",25.)
         A=next(s for s,(_,t) in zip(S,guide) if t&2)
@@ -4797,10 +4820,15 @@ def native_automatic_root_candidate():
         for target in width_targets:target.default_value=-100.
         blocked=eval_()
         assert not blocked["verts"] and not blocked["faces"],blocked
-        # Unimplemented Bounds must not substitute Result or source.
+        # Bounds is independent of an invalid Mapping request. Actual and
+        # Auto Design are exactly flat; envelope is padded transversely,
+        # including the effective zero-span Z extension.
         mode.default_value=1
-        blocked=eval_()
-        assert not blocked["verts"] and not blocked["faces"],blocked
+        bounds=eval_()
+        assert not bounds["faces"] and len(bounds["verts"])==24 and len(bounds["edges"])==36,bounds
+        extrema=[(min(v[k] for v in bounds["verts"]),max(v[k] for v in bounds["verts"])) for k in range(3)]
+        want_bounds=[(0.,3.),(-.135,.135),(-.01005,.01005)]
+        assert all(math.dist(a,b)<2e-7 for a,b in zip(extrema,want_bounds)),(extrema,want_bounds)
         # All-False Result must preserve exact original data even with
         # an otherwise invalid requested selected pipeline.
         mode.default_value=0
@@ -4815,8 +4843,8 @@ def native_automatic_root_candidate():
         assert bypass["parent"]==[37] and bypass["materials"]==[mat.name]
         assert bypass["uv"]==[tuple(q.uv) for q in uv.data]
         assert not mod.show_viewport and not mod.show_render and root!=h
-        return dict(native_cases=8,output_vertices=len(final["verts"]),output_faces=len(final["faces"]),max_position_error=err,
-            exact_bypass=True,blocked_modes=["Bounds"],canonical_flat=True,manual_dispatch=True,invalid_manual_blocked=True,public_result_routed=False)
+        return dict(native_cases=10,output_vertices=len(final["verts"]),output_faces=len(final["faces"]),max_position_error=err,
+            exact_bypass=True,blocked_modes=[],bounds_routed=True,canonical_flat=True,manual_dispatch=True,invalid_manual_blocked=True,beauty_routed=True,unresolved_symmetry_blocked=True,public_result_routed=False)
     finally:
         obj.modifiers.remove(fixture)
         bpy.data.node_groups.remove(h)
@@ -4825,7 +4853,7 @@ def native_automatic_root_candidate():
 for case,fn in [("G01_public_build",public_build),("G02_selective",selective),("G03_axis_mirror",prepare),
                 ("G04_five_point_seed",five_point_seed),("G01_size_modes",size_modes),("G04_G05_guide_pair",guides),("G04_scope_guard",guide_scope),("G08_single_plane_cut",single_plane_cut),("G04_profile_field",profile_field),("G04_chord_field",chord_field),("G04_PCR",pcr_fixture),("G04_general_guide",general_guides),("G04_G05_unified_guide",unified_guides),("G06_automatic_mapping",automatic_mapping),("G06_straight_margins",straight_margins),("G08_axis_repeat",repeated_axis_cuts),("G08_axis_frame_experiment",axis_frame_experiment),("G08_axis_repeat_postcondition",axis_repeat_postcondition),("G09_deformed_meshes",deformed_meshes),("G07_cut_plan_contract",cut_plan_contract),("G07_finalized_flat_candidate",finalized_flat_plan_contract),("G07_G08_G09_pipeline",cut_plan_pipeline),("G08_G12_island_pipeline",island_pipeline),("G06_manual_fixed",manual_fixed),("G06_G09_manual_pipeline",manual_cut_pipeline),("G06_snap_straights",snapped_margins),("G06_fit_snap_manual",fit_snap_manual),("G06_G09_fit_snap_pipeline",fit_snap_cut_pipeline),("G06_G09_exterior_snap",exterior_snap_manual),("G06_G09_fixed_snap_extended",fixed_snap_extended),("G06_G09_exact_request_witness",exact_request_witness),("G07_follow_cut_union",follow_union_contract),("G07_G09_follow_profile",follow_profile_pipeline),("G08_planar_triangle",planar_triangle_cut),("G10_planar_support",planar_support_pipeline),("G11_native_emitter",native_triangle_emitter),("G11_source_lineage",triangle_source_lineage),("G11_quad_cycle_witness",quad_cycle_witness),("G11_quad_diagonal_witness",quad_diagonal_witness),("G11_forced_quad_symmetry",forced_quad_symmetry),("G11_native_beauty_witness",native_beauty_witness),("G11_actual_mapped_reflection",actual_mapped_reflection),("G11_native_quad_plan",native_quad_symmetry_plan),("G11_alternate_parity",alternate_parity_witness),("G11_regular_strip",regular_strip_witness),("G11_strip_components",lambda:regular_strip_witness(True)),("G11_strip_graph",lambda:regular_strip_witness(True,True)),("G11_alternate_emission",actual_alternate_emission),("G11_ngon_api_inventory",native_ngon_api_inventory),("G11_general_polygon_cycles",general_polygon_cycle_witness),("G11_ngon_convex_native",native_ngon_convex_compatibility),("G11_ngon_common_feasibility",native_ngon_common_feasibility),("G11_ngon_proxy_emission",native_polygon_proxy_emission),("G01_long_node_ids",native_graph_builder_name_limit),("G11_proxy_atlas_lookup",native_proxy_atlas_lookup),("G13_preview_selector",native_preview_selector),("G13_automatic_root_candidate",native_automatic_root_candidate)]:
     run(case,fn)
-report=dict(schema=1,suite="ZB_GENERATOR_CHECKPOINT_41",version=list(bpy.app.version),
+report=dict(schema=1,suite="ZB_GENERATOR_CHECKPOINT_42",version=list(bpy.app.version),
             build_hash=bpy.app.build_hash.decode() if isinstance(bpy.app.build_hash,bytes) else bpy.app.build_hash,
             source_sha256=sha256((ROOT/"z_bend.py").read_bytes()).hexdigest(),
             fixtures_sha256=sha256(Path(__file__).read_bytes()).hexdigest(),
