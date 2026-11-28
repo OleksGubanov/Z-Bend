@@ -59,3 +59,5 @@ R22: 41 public logical sockets без Geometry input/output, включая Sele
 R31: 42 public logical sockets; R22 + Show Bounds. Advanced Preview теперь пять modes; исторический Bounds entry удалён.
 
 TEST 06: Straight Margins tooltip states distance into original arc, zero inactive; 42 sockets unchanged. Q139 open.
+
+R32: no new sockets. Separate warning messages for invalid guide/map/cut/deformation, Planar Supports and topology; source or latest complete bend visible; fix before Apply.

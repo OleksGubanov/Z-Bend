@@ -4907,7 +4907,16 @@ def native_automatic_root_candidate():
         set_preview(0)
         set_input("width",-100.)
         blocked=eval_()
-        assert not blocked["verts"] and not blocked["faces"],blocked
+        # Invalid mapping aborts the computation, but the public modifier
+        # displays the exact source, including attributes and material.
+        assert blocked["verts"]==V and blocked["faces"]==[(0,1,2,3)],blocked
+        assert blocked["parent"]==[37] and blocked["materials"]==[mat.name]
+        assert blocked["uv"]==[tuple(q.uv) for q in uv.data]
+        assert "Z_Bend_Station" in blocked["attrs"]
+        set_preview(4)
+        invalid_preview=eval_()
+        assert invalid_preview==blocked,invalid_preview
+        set_preview(0)
         # Show Bounds must display the original mesh plus exactly eight
         # box vertices and twelve edges, even with an invalid Mapping request.
         set_input("bounds_mode","Custom")
@@ -4934,7 +4943,7 @@ def native_automatic_root_candidate():
         assert bypass["uv"]==[tuple(q.uv) for q in uv.data]
         assert mod.show_viewport and mod.show_render and root==h
         return dict(native_cases=12,output_vertices=len(final["verts"]),output_faces=len(final["faces"]),max_position_error=err,
-            exact_bypass=True,blocked_modes=[],bounds_routed=True,canonical_flat=True,manual_dispatch=True,invalid_manual_blocked=True,beauty_routed=True,unresolved_symmetry_blocked=True,public_result_routed=True,public_axis_cases=3,public_RNA_inputs=True)
+            exact_bypass=True,blocked_modes=[],bounds_routed=True,canonical_flat=True,manual_dispatch=True,invalid_manual_source_visible=True,beauty_routed=True,curved_symmetry_routed=True,public_result_routed=True,public_axis_cases=3,public_RNA_inputs=True)
     finally:
         obj.modifiers.remove(mod)
         bpy.data.node_groups.remove(h)

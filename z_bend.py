@@ -1,4 +1,4 @@
-"""Z-Bend — TEST 06 (G3-55), Blender 5.3.x ONLY.
+"""Z-Bend — TEST 07 (G3-56), Blender 5.3.x ONLY.
 
 Run Script on an active mesh in Object Mode. Builds a NEW independent GN
 modifier; enables it only after graph assembly and link checks succeed.
@@ -15,8 +15,8 @@ import json
 import time
 import traceback
 
-CHECKPOINT = "G3-55"
-TEST_BUILD = "TEST 06"
+CHECKPOINT = "G3-56"
+TEST_BUILD = "TEST 07"
 EPS_MERGE = 1e-6
 EPS_GUIDE = 1e-5
 # Private correspondence only; no weld or geometric drift.
@@ -3097,7 +3097,8 @@ def build_island_slicing(bpy,plan,repeat, *, follow=False, post=None, canonical=
     outputs=(("cut","All original sliced islands","GEO"),("valid","All plans valid","BOOL"))
     if post:
         fields+=(("planes","Post-deform planes","GEO"),("planes_valid","Planes valid","BOOL"),("angle","Angle","ANGLE"),("depth","Curve Depth","DIST"))
-        outputs+=(("mesh","All original deformed islands","GEO"),("final_valid","Final islands valid","BOOL"))
+        outputs+=(("mesh","All original deformed islands with Planar supports","GEO"),("final_valid","Final islands valid","BOOL"),
+                  ("bent","All islands before Planar cuts","GEO"),("deform_valid","All islands deformed","BOOL"))
     g,i,o=stage(bpy,"D08 D10 Original island pipeline" if post else "D08 Island dispatch with Follow Profile" if follow else "D08 Original island dispatch",fields,outputs)
     island=g.node("Original mesh island field","GeometryNodeInputMeshIsland")
     src=i["geo"]
@@ -3110,8 +3111,10 @@ def build_island_slicing(bpy,plan,repeat, *, follow=False, post=None, canonical=
     if post:
         ro.repeat_items.new("GEOMETRY","FinalMesh")
         ro.repeat_items.new("BOOLEAN","AllFinalValid")
+        ro.repeat_items.new("GEOMETRY","BentMesh")
+        ro.repeat_items.new("BOOLEAN","AllDeformValid")
     g.wire(ri,Iterations=count,Geometry=empty,AllValid=i["valid_in"])
-    if post:g.wire(ri,FinalMesh=empty,AllFinalValid=i["planes_valid"])
+    if post:g.wire(ri,FinalMesh=empty,AllFinalValid=i["planes_valid"],BentMesh=empty,AllDeformValid=i["valid_in"])
     select=g.compare("Read index on immutable original mesh","EQUAL",g.output(island,"Island Index"),g.output(ri,"Iteration"),"INT")
     sep=g.node("Extract one original island","GeometryNodeSeparateGeometry",domain="POINT")
     g.wire(sep,Geometry=src,Selection=select)
@@ -3139,7 +3142,16 @@ def build_island_slicing(bpy,plan,repeat, *, follow=False, post=None, canonical=
         mapped=g.call("Forward per-original-island map",paired,knots=i["knots"],x=x,inverse=False)["value"]
         D=g.call("Actual original island deformation",deform,geo=capture_triangle_source(g,result),table=i["sections"],valid=island_valid,
             s=mapped,angle=i["angle"],depth=i["depth"])
-        post_ok=and_all(g,"All upstream island stages valid",D["deform_valid"],i["planes_valid"])
+        # Preserve a separate complete D09 checkpoint before optional Planar
+        # cuts. A single failed support must never discard a valid bend.
+        bent_size=g.node("Bent island face count","GeometryNodeAttributeDomainSize",component="MESH")
+        g.wire(bent_size,Geometry=D["mesh"])
+        d_ok=and_all(g,"Defined nonempty deformed island",D["deform_valid"],
+            g.compare("Bent island retains faces","GREATER_THAN",g.output(bent_size,"Face Count"),0,"INT"))
+        bent_all=g.boolean("Accumulate all island deformation validity","AND",g.output(ri,"AllDeformValid"),d_ok)
+        bent_join=g.join("Keep complete bend before Planar supports",g.output(ri,"BentMesh"),D["mesh"])
+        g.wire(ro,BentMesh=bent_join,AllDeformValid=bent_all)
+        post_ok=and_all(g,"All upstream island stages valid",d_ok,i["planes_valid"])
         F=g.call("Post-deform cut original island",planar_repeat,geo=D["mesh"],planes=i["planes"],valid_in=post_ok)
         final_valid=g.boolean("Accumulate original island final validity","AND",g.output(ri,"AllFinalValid"),F["valid"])
         final_join=g.join("No weld between original islands",g.output(ri,"FinalMesh"),F["mesh"])
@@ -3147,13 +3159,16 @@ def build_island_slicing(bpy,plan,repeat, *, follow=False, post=None, canonical=
         passed=and_all(g,"No partial final result",g.output(ro,"AllValid"),g.output(ro,"AllFinalValid"))
         g.put(g.ins(o,"mesh"),empty_when(g,"Only valid original islands",passed,g.output(ro,"FinalMesh")))
         g.put(g.ins(o,"final_valid"),passed)
+        bend_passed=and_all(g,"All original islands deformed",g.output(ro,"AllValid"),g.output(ro,"AllDeformValid"))
+        g.put(g.ins(o,"bent"),empty_when(g,"Only complete checkpoint bend",bend_passed,g.output(ro,"BentMesh")))
+        g.put(g.ins(o,"deform_valid"),bend_passed)
     valid=g.output(ro,"AllValid")
     g.put(g.ins(o,"cut"),empty_when(g,"Refuse partial selected result",valid,g.output(ro)))
     g.put(g.ins(o,"valid"),valid)
     return g
 
 
-def build_paired_deform_pipeline(bpy,sections,plan,islands,paired,deform, *, supports=None, planar=None, finalized=None):
+def build_paired_deform_pipeline(bpy,sections,plan,islands,paired,deform, *, supports=None, planar=None, finalized=None, recover=False):
     """D06/D07/D08/D09 shared candidate consuming ONE validated paired table.
 
     The source is the prepared selected mesh, not presliced or joined bypass.
@@ -3179,6 +3194,8 @@ def build_paired_deform_pipeline(bpy,sections,plan,islands,paired,deform, *, sup
         if not supports:raise ValueError("Planar requires the support resolver")
         fields+=(("placement","Support placement","INT"),)
         outputs+=(("planes","Planar support planes","GEO"),)
+        if recover:
+            outputs+=(("planar_valid","All Planar cuts valid","BOOL"),)
     g,i,o=stage(bpy,"D06 D10 Support candidate" if planar else "D06 D09 Follow Profile candidate" if supports else "D06 D09 Paired mapping to actual selected mesh",fields,outputs)
     sec=g.call("After guide sections",sections,guide=i["guide"],guide_valid=i["guide_valid"],mode=i["bend_mode"])
     ok=and_all(g,"Shared upstream validity",i["mapping_valid"],sec["valid"])
@@ -3216,8 +3233,15 @@ def build_paired_deform_pipeline(bpy,sections,plan,islands,paired,deform, *, sup
     post_args=dict(planes=plane["planes"],planes_valid=plane["valid"],angle=i["angle"],depth=i["depth"]) if planar else {}
     sliced=g.call("Original island plans and FLOAT slicing",islands,geo=i["geo"],**slice_args,**post_args)
     if planar:
-        for k,v in (("mesh",sliced["mesh"]),("sliced",sliced["cut"]),("plan",whole["plan"]),
-            ("mapping_sections_valid",ok),("plan_valid",sliced["valid"]),("valid",sliced["final_valid"])):
+        geometry=sliced["mesh"];valid=sliced["final_valid"]
+        if recover:
+            # Transaction: either all requested Planar cuts are valid or
+            # show the whole pre-Planar bend. Never publish partial islands.
+            geometry=g.switch("Planar complete or complete pre-support bend","GEOMETRY",sliced["final_valid"],sliced["bent"],sliced["mesh"])
+            valid=sliced["deform_valid"]
+            g.put(g.ins(o,"planar_valid"),sliced["final_valid"])
+        for k,v in (("mesh",geometry),("sliced",sliced["cut"]),("plan",whole["plan"]),
+            ("mapping_sections_valid",ok),("plan_valid",sliced["valid"]),("valid",valid)):
             g.put(g.ins(o,k),v)
         return g
     pos=g.output(g.node("Actual sliced position","GeometryNodeInputPosition"),"Position")
@@ -5211,16 +5235,16 @@ def generate(obj=None):
     if obj.mode!="OBJECT":raise BuildError("Run Z-Bend in Object Mode")
     t=time.monotonic();groups=[];report={"checkpoint":CHECKPOINT,"test_build":TEST_BUILD,
         "version":list(bpy.app.version),"status":"BUILDING","ready_for_manual_test":False,
-        "manual_qa_ready":False,"native_validation":"NOT_RUN_FOR_TEST_06",
+        "manual_qa_ready":False,"native_validation":"NOT_RUN_FOR_TEST_07",
         "open":INCOMPLETE,"stages":[],"errors":[]}
     mod=None;root=None
     try:
-        mod=obj.modifiers.new("Z-Bend [TEST 06 - building]","NODES")
+        mod=obj.modifiers.new("Z-Bend [TEST 07 - building]","NODES")
         mod.show_viewport=False;mod.show_render=False
-        root=Graph(bpy,"Z-Bend | TEST 06 G3-55","ROOT")
+        root=Graph(bpy,"Z-Bend | TEST 07 G3-56","ROOT")
         groups.append(root)
         # Do not bind an empty interface; construction changes its menu definitions and defaults.
-        root.tree.description="TEST 06; native acceptance pending. Reserved attributes Z_Bend_*. Preview replaces Result (Render/Apply)."
+        root.tree.description="TEST 07; native acceptance pending. Reserved attributes Z_Bend_*. Preview replaces Result (Render/Apply)."
         root.interface("geo","Geometry","GEO")
         for p in PARAMS:
             # Create panels lazily so Geometry and Selective precede all panels.
@@ -5323,7 +5347,7 @@ def generate(obj=None):
         planar_repeat=build_planar_support_repeat(bpy,planar_cut);groups.append(planar_repeat)
         islands=build_island_slicing(bpy,filter_plan,repeat,canonical=True,post=(paired_field,deform,planar_repeat));groups.append(islands)
         paired_pipeline=build_paired_deform_pipeline(bpy,sections,filter_plan,islands,paired_field,deform,
-            supports=support_stations,planar=planar_rows,finalized=finalized);groups.append(paired_pipeline)
+            supports=support_stations,planar=planar_rows,finalized=finalized,recover=True);groups.append(paired_pipeline)
         support_args=dict(start=values["support_start"],end=values["support_end"],placement=values["support_placement"],
             g0=pairs["support_gap"][0],g1=pairs["support_gap"][1])
         candidate=root.call("D06 D10 Requested selected pipeline",paired_pipeline,
@@ -5361,12 +5385,17 @@ def generate(obj=None):
             context=context,source_sum=root.math("Calculated source interval sum","ADD",ax,bx),
             origin=ref["origin"],normal=ref["normal"],match_tol=TRI_MATCH_EPS,plane_tol=TRI_MATCH_EPS)
         finish=build_finish(bpy);groups.append(finish)
-        # Only the optional final topology pass may be omitted on error:
-        # explicitly show the already-valid bent mesh, not a false Symmetric
-        # result or the undeformed source. Upstream failures still abort.
+        # Optional Planar supports and triangulation may fail independently
+        # of a valid bend. Keep the last complete valid stage with a warning.
+        # If no complete bend is available, the PUBLIC output returns the
+        # unchanged incoming geometry (not a partially generated mesh).
         selected_ok=and_all(root,"Valid bent selected branch only",split["has_faces"],candidate["valid"])
+        tri_size=root.node("Triangulation output face count","GeometryNodeAttributeDomainSize",component="MESH")
+        root.wire(tri_size,Geometry=triangulated["mesh"])
+        tri_ok=and_all(root,"Complete nonempty selected topology",triangulated["valid"],
+            root.compare("Selected topology retains faces","GREATER_THAN",root.output(tri_size,"Face Count"),0,"INT"))
         selected_mesh=root.switch("Show valid bent mesh if optional topology fails","GEOMETRY",
-            triangulated["valid"],candidate["mesh"],triangulated["mesh"])
+            tri_ok,candidate["mesh"],triangulated["mesh"])
         finished=root.call("D12 Restore selected and preserve bypass",finish,
             geo=empty_when(root,"Invalid selected geometry is empty",selected_ok,selected_mesh),bypass=split["bypass"],
             has_faces=selected_ok,axis=values["axis"],invert=values["invert"])
@@ -5389,6 +5418,8 @@ def generate(obj=None):
         # to see the raw mesh and its design bounds.
         is_result=root.compare("Public Result selected","EQUAL",values["preview"],0,"INT")
         normal_output=root.switch("Public Result or requested Preview","GEOMETRY",is_result,preview_out["preview"],finished["result"])
+        output_valid=root.switch("Requested public output valid","BOOLEAN",is_result,preview_out["valid"],result_valid)
+        normal_output=root.switch("Invalid stage shows exact incoming geometry","GEOMETRY",output_valid,root.outs(i,"geo"),normal_output)
         viewport=root.output(root.node("Is viewport setup","GeometryNodeIsViewport"),"Is Viewport")
         setup_active=and_all(root,"Show Bounds in viewport only",values["show_bounds"],viewport)
         output=root.switch("Bounds setup or normal output","GEOMETRY",setup_active,normal_output,bound_preview["setup"])
@@ -5398,28 +5429,32 @@ def generate(obj=None):
         # permanent INCOMPLETE warning. Unrelated preview stages stay usable.
         prior=and_all(root,"Result diagnostics active",not_setup,is_result,split["has_faces"])
         for label,valid,message in (
-            ("D04 D05",unified_out["valid"],"Guide construction undefined or outside TEST 06 scope."),
-            ("D06 margins",after["valid"],"Straight Margins request undefined or outside TEST 06 scope."),
-            ("D06 mapping",picked["valid"],"Requested Mapping/Freeze/Snap solution undefined or outside TEST 06 scope."),
+            ("D04 D05",unified_out["valid"],"Guide construction undefined or outside TEST 07 scope."),
+            ("D06 margins",after["valid"],"Straight Margins request undefined or outside TEST 07 scope."),
+            ("D06 mapping",picked["valid"],"Requested Mapping/Freeze/Snap solution undefined or outside TEST 07 scope."),
             ("D06 sections",candidate["mapping_sections_valid"],"Mapping or bend section table invalid."),
             ("D10 support stations",candidate["support_valid"],"Requested support stations invalid."),
             ("D07 flat guide",candidate["flat_valid"],"Finalized Flat Guide or cut plan invalid."),
             ("D08 slicing",candidate["plan_valid"],"Island slicing invalid; possible FLOAT cut precision failure."),
-            ("D09 D10 deformation",candidate["valid"],"Deformation or Planar supports invalid."),
+            ("D09 deformation",candidate["valid"],"Could not calculate a complete bend."),
         ):
             failed=and_all(root,label+" first failure",prior,root.boolean(label+" invalid","NOT",valid))
             warning=root.node(label+" warning","GeometryNodeWarning")
-            root.wire(warning,Show=failed,Message="Z-Bend "+label+": "+message+" Selected Result omitted; bypass preserved.")
+            root.wire(warning,Show=failed,Message="Z-Bend "+label+": "+message+" Original geometry shown; adjust settings or disable Z-Bend.")
             prior=and_all(root,label+" passed",prior,valid)
+        warning=root.node("Planar support cuts incomplete warning","GeometryNodeWarning")
+        root.wire(warning,Show=and_all(root,"Valid bend but optional Planar cuts failed",not_setup,is_result,
+            split["has_faces"],candidate["valid"],root.boolean("Planar cut transaction failed","NOT",candidate["planar_valid"])),
+            Message="Z-Bend: Planar supports could not be cut. Showing bend without Planar supports. Try Follow Profile or disable Supports.")
         warning=root.node("Optional topology incomplete warning","GeometryNodeWarning")
         root.wire(warning,Show=and_all(root,"Requested topology not completed",not_setup,is_result,
             split["has_faces"],candidate["valid"],values["triangulate"],
-            root.boolean("Topology plan failed","NOT",triangulated["valid"])),
+            root.boolean("Topology plan failed","NOT",tri_ok)),
             Message="Z-Bend D11: requested triangulation incomplete. Showing untriangulated bend; choose Beauty or disable Triangulate.")
         warning=root.node("Requested preview invalid warning","GeometryNodeWarning")
         root.wire(warning,Show=and_all(root,"Unavailable non-Result preview",
             not_setup,root.boolean("Standalone preview","NOT",is_result),root.boolean("Preview stage invalid","NOT",preview_out["valid"])),
-            Message="Z-Bend: requested Preview unavailable. Choose an earlier valid stage to inspect; no substitute.")
+            Message="Z-Bend: requested Preview unavailable. Original geometry shown; choose an earlier valid stage.")
         warning=root.node("Bounds setup undefined","GeometryNodeWarning")
         root.wire(warning,Show=and_all(root,"Requested bounds unavailable",setup_active,root.boolean("Bounds invalid","NOT",bound_preview["valid"])),
             Message="Z-Bend: no defined active bounds. Original mesh shown for setup only.")
@@ -5440,7 +5475,7 @@ def generate(obj=None):
         report["modifier_inputs"]=initialize_modifier_inputs(mod,ids)
         report["modifier_inputs_verified"]=len(report["modifier_inputs"])
         obj.update_tag()
-        mod.name="Z-Bend [TEST 06]"
+        mod.name="Z-Bend [TEST 07]"
         mod.show_render=True;mod.show_viewport=True
         report["status"]="TEST_ASSEMBLED_UNVERIFIED";report["ready_for_manual_test"]=True
     except Exception as exc:
@@ -5448,7 +5483,7 @@ def generate(obj=None):
         report["errors"].append(f"{type(exc).__name__}: {exc}")
         report["traceback"]=traceback.format_exc()
         if mod is not None:
-            mod.show_viewport=False;mod.show_render=False;mod.name="Z-Bend [TEST 06 - BUILD ERROR]"
+            mod.show_viewport=False;mod.show_render=False;mod.name="Z-Bend [TEST 07 - BUILD ERROR]"
             if root is not None and mod.node_group is None:
                 try:
                     mod.node_group=root.tree
@@ -5458,7 +5493,7 @@ def generate(obj=None):
     if root is not None:root.tree["Z_Bend_BuildReport"]=json.dumps(report,ensure_ascii=False,allow_nan=False)
     print("ZB_BUILD_REPORT "+json.dumps(report,ensure_ascii=False,allow_nan=False),flush=True)
     if report["ready_for_manual_test"]:
-        print("Z-Bend TEST 06 assembled (native verification pending). Preview replaces Render/Apply output.",flush=True)
+        print("Z-Bend TEST 07 assembled (native verification pending). Preview replaces Render/Apply output.",flush=True)
     else:
         print(report.get("traceback","Z-Bend build failed"),flush=True)
     return mod,report
