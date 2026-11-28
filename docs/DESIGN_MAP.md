@@ -176,3 +176,6 @@ D04 regular signed/asymmetric field + equal-chord candidate actual 5.3.0 12/12 s
 
 ## G3-52 / TEST 03
 D03/D12/D13 share the corrected R30 axis basis; all other stages and scopes unchanged. [Implementation 52](IMPLEMENTATION_52.md).
+
+## G3-53 / TEST 04
+D08: restored analytical bounding triangle (4.0.9 rev2 / 5.1.0) using Mesh Circle(3)/N-Gon and Set Position; after proven cutter FACE removal and Join, remove all face-less edges then face-less points from D02's guaranteed surface-only selected branch; perform R26 current-plane Merge (1e-6) within each Repeat, and repeat incidence cleanup after Merge. Existing original loose geometry is isolated in unchanged bypass. Shared Planar support cutter receives the same fix. No collinear dissolve, UV restoration, global weld, new solver or tolerance. [Implementation 53](IMPLEMENTATION_53.md).

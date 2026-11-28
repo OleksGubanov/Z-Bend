@@ -1,4 +1,4 @@
-"""Z-Bend — TEST 03 (G3-52), Blender 5.3.x ONLY.
+"""Z-Bend — TEST 04 (G3-53), Blender 5.3.x ONLY.
 
 Run Script on an active mesh in Object Mode. Builds a NEW independent GN
 modifier; enables it only after graph assembly and link checks succeed.
@@ -15,8 +15,8 @@ import json
 import time
 import traceback
 
-CHECKPOINT = "G3-52"
-TEST_BUILD = "TEST 03"
+CHECKPOINT = "G3-53"
+TEST_BUILD = "TEST 04"
 EPS_MERGE = 1e-6
 EPS_GUIDE = 1e-5
 MIN_ZERO_SPAN = 1e-4
@@ -2305,15 +2305,32 @@ def store_face(g,key,geom,name,value):
     return g.output(g.wire(n,Geometry=geom,Name=name,Value=value))
 
 
-def build_axis_cut(bpy, *, diagnostic_local_x=False, diagnostic_right_triangle=False, diagnostic_dyadic_triangle=False, planar=False):
+def strip_boolean_remnants(g,key,mesh):
+    """The selected slicer input has only faces; the original loose mesh
+    already belongs to D02's untouched bypass. Any face-less edge or point
+    produced by the Boolean pair is therefore not an authored loose element.
+    Delete edges first, keeping their endpoints until face incidence is read.
+    This also removes a loose edge whose two endpoints still belong to faces.
+    """
+    edge=g.node(key+" edge face incidence","GeometryNodeInputMeshEdgeNeighbors")
+    no_face=g.compare(key+" edge has no faces","EQUAL",g.output(edge,"Face Count"),0,"INT")
+    mesh=g.delete(key+" remove face-less edges",mesh,"EDGE","EDGE_FACE",no_face)
+    vert=g.node(key+" point face incidence","GeometryNodeInputMeshVertexNeighbors")
+    no_face=g.compare(key+" point has no faces","EQUAL",g.output(vert,"Face Count"),0,"INT")
+    return g.delete(key+" remove face-less points",mesh,"POINT","ALL",no_face)
+
+
+def build_axis_cut(bpy, *, diagnostic_local_x=False, diagnostic_right_triangle=False, diagnostic_dyadic_triangle=False, diagnostic_circle=False, planar=False):
     """D08 primitive: ONE original island, ONE plane X=cut; not full Slicer.
     No rotation: coordinate permutation makes cutter X exactly equal to CutX.
-    Caller must supply island isolation and a validated cut plan.
+    Caller must supply a face-only original island and a validated cut plan.
+    Production uses the legacy analytical bounding triangle and removes
+    generated face-less edges/points before the next Boolean iteration.
     Diagnostic switches are private, test-only, never selected by generate().
     They are separate numerical experiments, not an automatic recovery path.
     """
-    if planar and (diagnostic_local_x or diagnostic_right_triangle or diagnostic_dyadic_triangle):raise ValueError("Diagnostic X variants only")
-    if diagnostic_dyadic_triangle and (diagnostic_local_x or diagnostic_right_triangle):raise ValueError("Separate dyadic experiment")
+    if planar and (diagnostic_local_x or diagnostic_right_triangle or diagnostic_dyadic_triangle or diagnostic_circle):raise ValueError("Diagnostic X variants only")
+    if diagnostic_dyadic_triangle and (diagnostic_local_x or diagnostic_right_triangle or diagnostic_circle):raise ValueError("Separate dyadic experiment")
     fields=(("geo","Island","GEO"),)+((("p","Plane origin","VECTOR"),("n","Unit plane normal","VECTOR")) if planar else (("x","Cut X","DIST"),))
     g,i,o=stage(bpy,"D08 Single Island Planar Cut" if planar else "D08 Single Island X Cut",fields,(("cut","Cut mesh","GEO"),("valid","Necessary partition checks pass","BOOL")))
     mark="Z_Bend_CutterOrigin"
@@ -2341,14 +2358,15 @@ def build_axis_cut(bpy, *, diagnostic_local_x=False, diagnostic_right_triangle=F
         _,y0,z0=g.xyz("Lower bound",g.output(b,"Min"));_,y1,z1=g.xyz("Upper bound",g.output(b,"Max"))
     sy=g.math("Y span","SUBTRACT",y1,y0);sz=g.math("Z span","SUBTRACT",z1,z0)
     cy=g.math("Y center","ADD",y0,g.math("Y halfspan","MULTIPLY",sy,.5))
-    cz=g.math("Z center","ADD",z0,g.math("Z halfspan","MULTIPLY",sz,.5))
-    # Conservative enclosing triangle: inradius R/2. Half diagonal <= (sy+sz)/2.
     pad=g.math("Padding min 0.01","MAXIMUM",.01,g.math("Padding 2 percent","MULTIPLY",.02,g.math("Max span","MAXIMUM",sy,sz)))
-    radius=g.math("Covering triangle radius","ADD",g.math("Span sum","ADD",sy,sz),g.math("Double padding","MULTIPLY",pad,2.))
     circ=g.node("Triangle from Mesh Circle","GeometryNodeMeshCircle",fill_type="NGON")
+    # The production cutter is exactly one filled triangle; Set Position
+    # determines all three corners analytically (legacy 4.0.9 / 5.1).
+    circle_variant=diagnostic_circle or diagnostic_local_x
+    radius=1.
+    if circle_variant:
+        radius=g.math("Covering triangle radius","ADD",g.math("Span sum","ADD",sy,sz),g.math("Double padding","MULTIPLY",pad,2.))
     g.wire(circ,Vertices=3,Radius=radius)
-    p=g.output(g.node("Circle local position","GeometryNodeInputPosition"),"Position")
-    u,v,_=g.xyz("Circle XY",p)
     if diagnostic_dyadic_triangle:
         # Test an exact axis-aligned FLOAT cutter plane independently of
         # source transforms: equal power-of-two legs, hence exact cross-axis
@@ -2381,7 +2399,30 @@ def build_axis_cut(bpy, *, diagnostic_local_x=False, diagnostic_right_triangle=F
         Z=g.switch("Experimental triangle Z","FLOAT",g.compare("Triangle third point","EQUAL",idx,2,"INT"),lo_z,far("Z",lo_z,sz))
         xyz=g.combine("Exact right triangle X plane",cut_x,Y,Z)
     else:
-        U=g.math("Center cutter Y","ADD",u,cy);Z=g.math("Center cutter Z","ADD",v,cz)
+        if circle_variant:
+            # Preserve historical numerical circle experiment, not a fallback.
+            cz=g.math("Z center","ADD",z0,g.math("Z halfspan","MULTIPLY",sz,.5))
+            p=g.output(g.node("Circle local position","GeometryNodeInputPosition"),"Position")
+            u,v,_=g.xyz("Circle XY",p)
+            U=g.math("Center cutter Y","ADD",u,cy);Z=g.math("Center cutter Z","ADD",v,cz)
+        else:
+            # Legacy triangle: A=(yc, zmax+m+H), B=(yc-W,zmin-m),
+            # C=(yc+W,zmin-m). W/H are padded transverse spans.
+            # At padded top, the triangle covers [yc-W/2,yc+W/2].
+            # Actual source bounds lie strictly inside; winding A,B,C
+            # gives normal +X (or +n in the planar support frame).
+            double_pad=g.math("Twice envelope padding","MULTIPLY",pad,2.)
+            W=g.math("Padded transverse width","ADD",sy,double_pad)
+            H=g.math("Padded transverse height","ADD",sz,double_pad)
+            bottom=g.math("Triangle bottom","SUBTRACT",z0,pad)
+            top=g.math("Triangle apex","ADD",g.math("Padded upper height","ADD",z1,pad),H)
+            left=g.math("Triangle left","SUBTRACT",cy,W)
+            right=g.math("Triangle right","ADD",cy,W)
+            idx=g.output(g.node("Triangle vertex index","GeometryNodeInputIndex"),"Index")
+            first=g.compare("Triangle apex index","EQUAL",idx,0,"INT")
+            second=g.compare("Triangle left index","EQUAL",idx,1,"INT")
+            U=g.switch("Triangle Y by vertex","FLOAT",first,g.switch("Triangle base Y","FLOAT",second,right,left),cy)
+            Z=g.switch("Triangle Z by vertex","FLOAT",first,bottom,top)
         if planar:
             planar_offset=g.vector_math("In-plane triangle offset","ADD",vscale(g,"Transverse offset",uaxis,U),g.combine("Height offset",0.,0.,Z))
             xyz=g.vector_math("Place Planar triangle","ADD",i["p"],planar_offset)
@@ -2400,6 +2441,10 @@ def build_axis_cut(bpy, *, diagnostic_local_x=False, diagnostic_right_triangle=F
         is_cutter=g.compare(op+" Cutter marker","EQUAL",g.output(a,"Attribute"),2,"INT")
         result.append(g.delete(op+" Remove cutter faces",g.output(n,"Mesh"),"FACE","ALL",is_cutter))
     j=g.join("Join both FLOAT partitions",*result)
+    # Cutter FACE provenance alone cannot remove edges or points that FLOAT
+    # emits without any adjacent face. Exclude them BEFORE welding and before
+    # the next Repeat step recomputes its bounds from the surface.
+    j=strip_boolean_remnants(g,"After Boolean pair",j)
     pos=g.output(g.node("Cut mesh position","GeometryNodeInputPosition"),"Position")
     if planar:signed=vdot(g,"Signed distance to Planar cut",g.vector_math("Relative output position","SUBTRACT",pos,i["p"]),i["n"])
     else:
@@ -2411,7 +2456,7 @@ def build_axis_cut(bpy, *, diagnostic_local_x=False, diagnostic_right_triangle=F
     # Do not use node.mode and do not change the solver or EPS.
     g.wire(merge,Geometry=j,Selection=on,Distance=EPS_MERGE)
     set_menu(merge,"Mode","ALL","All")
-    out=g.output(merge)
+    out=strip_boolean_remnants(g,"After local merge",g.output(merge))
     # Necessary (not sufficient) partition witness. Read the actual output
     # positions in CORNER context at the same plane and EPS as R26. A retained
     # face whose corners straddle the plane outside EPS proves a missed or
@@ -5095,16 +5140,16 @@ def generate(obj=None):
     if obj.mode!="OBJECT":raise BuildError("Run Z-Bend in Object Mode")
     t=time.monotonic();groups=[];report={"checkpoint":CHECKPOINT,"test_build":TEST_BUILD,
         "version":list(bpy.app.version),"status":"BUILDING","ready_for_manual_test":False,
-        "manual_qa_ready":False,"native_validation":"NOT_RUN_FOR_TEST_03",
+        "manual_qa_ready":False,"native_validation":"NOT_RUN_FOR_TEST_04",
         "open":INCOMPLETE,"stages":[],"errors":[]}
     mod=None;root=None
     try:
-        mod=obj.modifiers.new("Z-Bend [TEST 03 - building]","NODES")
+        mod=obj.modifiers.new("Z-Bend [TEST 04 - building]","NODES")
         mod.show_viewport=False;mod.show_render=False
-        root=Graph(bpy,"Z-Bend | TEST 03 G3-52","ROOT")
+        root=Graph(bpy,"Z-Bend | TEST 04 G3-53","ROOT")
         groups.append(root)
         # Do not bind an empty interface; construction changes its menu definitions and defaults.
-        root.tree.description="TEST 03; native acceptance pending. Reserved attributes Z_Bend_*. Preview replaces Result (Render/Apply)."
+        root.tree.description="TEST 04; native acceptance pending. Reserved attributes Z_Bend_*. Preview replaces Result (Render/Apply)."
         root.interface("geo","Geometry","GEO")
         for p in PARAMS:
             # Create panels lazily so Geometry and Selective precede all panels.
@@ -5271,9 +5316,9 @@ def generate(obj=None):
         # permanent INCOMPLETE warning. Unrelated preview stages stay usable.
         prior=and_all(root,"Result diagnostics active",is_result,split["has_faces"])
         for label,valid,message in (
-            ("D04 D05",unified_out["valid"],"Guide construction undefined or outside TEST 03 scope."),
-            ("D06 margins",after["valid"],"Straight Margins request undefined or outside TEST 03 scope."),
-            ("D06 mapping",picked["valid"],"Requested Mapping/Freeze/Snap solution undefined or outside TEST 03 scope."),
+            ("D04 D05",unified_out["valid"],"Guide construction undefined or outside TEST 04 scope."),
+            ("D06 margins",after["valid"],"Straight Margins request undefined or outside TEST 04 scope."),
+            ("D06 mapping",picked["valid"],"Requested Mapping/Freeze/Snap solution undefined or outside TEST 04 scope."),
             ("D06 sections",candidate["mapping_sections_valid"],"Mapping or bend section table invalid."),
             ("D10 support stations",candidate["support_valid"],"Requested support stations invalid."),
             ("D07 flat guide",candidate["flat_valid"],"Finalized Flat Guide or cut plan invalid."),
@@ -5306,7 +5351,7 @@ def generate(obj=None):
         report["modifier_inputs"]=initialize_modifier_inputs(mod,ids)
         report["modifier_inputs_verified"]=len(report["modifier_inputs"])
         obj.update_tag()
-        mod.name="Z-Bend [TEST 03]"
+        mod.name="Z-Bend [TEST 04]"
         mod.show_render=True;mod.show_viewport=True
         report["status"]="TEST_ASSEMBLED_UNVERIFIED";report["ready_for_manual_test"]=True
     except Exception as exc:
@@ -5314,7 +5359,7 @@ def generate(obj=None):
         report["errors"].append(f"{type(exc).__name__}: {exc}")
         report["traceback"]=traceback.format_exc()
         if mod is not None:
-            mod.show_viewport=False;mod.show_render=False;mod.name="Z-Bend [TEST 03 - BUILD ERROR]"
+            mod.show_viewport=False;mod.show_render=False;mod.name="Z-Bend [TEST 04 - BUILD ERROR]"
             if root is not None and mod.node_group is None:
                 try:
                     mod.node_group=root.tree
@@ -5324,7 +5369,7 @@ def generate(obj=None):
     if root is not None:root.tree["Z_Bend_BuildReport"]=json.dumps(report,ensure_ascii=False,allow_nan=False)
     print("ZB_BUILD_REPORT "+json.dumps(report,ensure_ascii=False,allow_nan=False),flush=True)
     if report["ready_for_manual_test"]:
-        print("Z-Bend TEST 03 assembled (native verification pending). Preview replaces Render/Apply output.",flush=True)
+        print("Z-Bend TEST 04 assembled (native verification pending). Preview replaces Render/Apply output.",flush=True)
     else:
         print(report.get("traceback","Z-Bend build failed"),flush=True)
     return mod,report

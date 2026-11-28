@@ -70,7 +70,7 @@
 
 ## R10. Triangle Slicer
 - Mesh Circle(3), N-Gon, Set Position; одна плоская треугольная грань. Аналитически покрыть все углы Cutter Envelope, запас max(2% максимального поперечного размера, 0.01 BU).
-- Для каждого исходного острова выбранного mesh отдельно: Repeat по уникальным необходимым позициям Cut Plan. Одна входная геометрия текущей итерации для двух FLOAT Boolean: Difference и Intersect. Удалить только доказанные фрагменты cutter, Join, Merge by Distance только текущей плоскости внутри Repeat. Результат — вход следующей итерации.
+- Для каждого исходного острова выбранного mesh отдельно: Repeat по уникальным необходимым позициям Cut Plan. Одна входная геометрия текущей итерации для двух FLOAT Boolean: Difference и Intersect. Удалить только доказанные фрагменты cutter, Join, удалить сгенерированные рёбра и точки без смежных faces из surface-only ветки (исходные loose уже в обходной ветке D02), Merge by Distance только текущей плоскости внутри Repeat, затем исключить оставшиеся face-less элементы. Свободные исходные рёбра/точки никогда не попадают в эту очистку. Результат — вход следующей итерации.
 - EPS = 0.000001 BU для геометрических сравнений и Merge. Не смешивать с резервом 0.02 или запасом cutter. Не обещать изменение внутренней точности solver.
 - Для прямого cut фильтровать abs(X-CutX) <= EPS; для произвольной Planar плоскости — расстояние до плоскости (кандидаты реализации). Не выполнять глобальный weld. Проверить риск слияния уже существующих близких вершин и точную идентификацию cutter.
 
@@ -237,3 +237,7 @@ R28 действует, проверено exact mathematical fixed-q allocation
 
 ## R30. Уточнение автора после TEST 02 — локальная ось вращения (28.11.2026)
 28.11.2026, прямая обратная связь TEST 02: Bend Axis — ось вращения в локальной системе объекта, не продольная ось. X должен давать прежний TEST 02 Z, Z — прежний X, Y восстановить из 3.3.1 Fix14.5/Fix14.6 и 4.0.9 rev2. Working (Length, Depth, Height): X=(+Z,+Y,-X), Y=(+X,+Z,-Y), Z=(+X,+Y,+Z); default Z. Положительный Angle по-прежнему от +Length к +Depth; T^T для возврата, J и Mirror независимы. Это заменяет таблицу 40Б в R02; не менять другие требования. Blender-приемка всех осей ожидает ручной тест автора.
+
+## Подтверждение R30 и уточнение реализации R10 (28.11.2026)
+28.11.2026: автор подтвердил корректность трёх осей TEST 03. На его modular wall в Sliced Mesh и Result видны длинные паразитные рёбра; при 66 faces наблюдались 2108 points и 1169 edges. Не считать другие функции принятыми. Оси R30 не изменять.
+D08: restored analytical bounding triangle (4.0.9 rev2 / 5.1.0) using Mesh Circle(3)/N-Gon and Set Position; after proven cutter FACE removal and Join, remove all face-less edges then face-less points from D02's guaranteed surface-only selected branch; perform R26 current-plane Merge (1e-6) within each Repeat, and repeat incidence cleanup after Merge. Existing original loose geometry is isolated in unchanged bypass. Shared Planar support cutter receives the same fix. No collinear dissolve, UV restoration, global weld, new solver or tolerance.

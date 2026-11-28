@@ -192,6 +192,10 @@ def repeated_axis_cuts():
                     try:
                         n=len(positions)
                         assert len(m.polygons)==n+1 and len(m.vertices)==2*(n+2),(scale,fractions,len(m.polygons),len(m.vertices))
+                        used_vertices={v for f in m.polygons for v in f.vertices}
+                        used_edges={m.loops[j].edge_index for f in m.polygons for j in f.loop_indices}
+                        assert len(used_vertices)==len(m.vertices) and len(used_edges)==len(m.edges),("Boolean remnants",scale,fractions)
+
                         assert abs(sum(f.area for f in m.polygons)-4*scale*scale)<=max(1e-12,4*scale*scale*1e-4)
                         for p in positions:
                             assert sum(abs(v.co.x-p)<=z.EPS_MERGE for v in m.vertices)==2,(scale,p)
@@ -243,7 +247,7 @@ def axis_frame_experiment():
     for name,local,right,dyadic in (("direct_circle",False,False,False),("local_circle",True,False,False),
                              ("direct_right_triangle",False,True,False),("local_right_triangle",True,True,False),
                              ("direct_dyadic_triangle",False,False,True)):
-        cut=z.build_axis_cut(bpy,diagnostic_local_x=local,diagnostic_right_triangle=right,diagnostic_dyadic_triangle=dyadic)
+        cut=z.build_axis_cut(bpy,diagnostic_local_x=local,diagnostic_right_triangle=right,diagnostic_dyadic_triangle=dyadic,diagnostic_circle=name=="direct_circle")
         g=z.build_axis_repeat(bpy,cut)
         cut.finish();g.finish()
         for label,xs,positions,y0,y1,z0 in specs:
@@ -338,7 +342,7 @@ def axis_repeat_postcondition():
     known off-plane seam defects are detected, not hidden by a new tolerance.
     A rejected fixture is *not* a successful partition.
     """
-    cut=z.build_axis_cut(bpy)
+    cut=z.build_axis_cut(bpy,diagnostic_circle=True)
     raw=z.build_axis_repeat(bpy,cut)
     guarded=z.build_axis_repeat(bpy,cut,guard=True)
     for g in (cut,raw,guarded):g.finish()
@@ -4831,6 +4835,12 @@ def native_automatic_root_candidate():
         set_preview(5)
         sliced=eval_()
         assert len(sliced["verts"])==len(final["verts"]) and len(sliced["faces"])==len(final["faces"]), (sliced,final)
+        for stage_result in (sliced,final):
+            face_verts={v for f in stage_result["faces"] for v in f}
+            face_edges={frozenset((f[j],f[(j+1)%len(f)])) for f in stage_result["faces"] for j in range(len(f))}
+            assert len(face_verts)==len(stage_result["verts"]),("Loose points",stage_result)
+            assert {frozenset(e) for e in stage_result["edges"]}==face_edges,("Loose edges",stage_result)
+
         guide=tagged_oracle(90,.5,8,1.5,1.5,.5,.5)
         X,_,_,S,_,_,_,_,forward,inverse=automatic_oracle(guide,0.,3.,0,4.,0,0.,0.,0.)
         oracle=deformation_oracle(guide,0,math.pi/2,0.,forward)

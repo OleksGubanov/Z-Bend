@@ -257,3 +257,6 @@ Initial run [45902619139](https://github.com/OleksGubanov/Z-Bend/actions/runs/45
 
 ## TEST 03 — проверка ориентации
 R30 исправляет прежнюю таблицу 40Б по прямой обратной связи TEST 02. Семантика закрыта; ручная проверка X/Y/Z, Invert Bend и Preview ожидается. Прочие функции TEST 02 автор ещё не проверял; не считать принятыми по скриншотам меню.
+
+## TEST 04 — Triangle Slicer
+28.11.2026: автор подтвердил корректность трёх осей TEST 03. На его modular wall в Sliced Mesh и Result видны длинные паразитные рёбра; при 66 faces наблюдались 2108 points и 1169 edges. Не считать другие функции принятыми. Оси R30 не изменять. Sliced Mesh artifact cleanup fixed in code; verify same modular asset in Blender, then confirm real cuts, seam connectivity and material/UV preservation. Existing FLOAT precision and other scope blockers remain open.
