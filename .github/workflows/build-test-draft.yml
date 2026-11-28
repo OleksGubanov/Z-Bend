@@ -1,0 +1,112 @@
+name: Package Z-Bend manual TEST draft
+
+on:
+  push:
+    branches: ['impl/test-releases']
+    paths:
+      - '.github/workflows/build-test-draft.yml'
+      - '.github/test-release.json'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: z-bend-test-draft
+  cancel-in-progress: false
+
+jobs:
+  draft:
+    if: github.ref == 'refs/heads/impl/test-releases'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Read immutable test request
+        id: request
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, os, re
+          from pathlib import Path
+          p = json.loads(Path(".github/test-release.json").read_text())
+          assert re.fullmatch(r"[0-9a-f]{40}", p["source_commit"])
+          assert re.fullmatch(r"G3-\d+", p["checkpoint"])
+          assert re.fullmatch(r"\d{2,}", p["test"])
+          assert isinstance(p["notes"], str) and p["notes"].strip()
+          tag = "z-bend-test-" + p["test"]
+          title = f'Z-Bend TEST {p["test"]} ({p["checkpoint"]})'
+          with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+              for key, value in [("source", p["source_commit"]), ("tag", tag),
+                                 ("title", title), ("test", p["test"]),
+                                 ("checkpoint", p["checkpoint"])]:
+                  out.write(f"{key}={value}\n")
+          PY
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.request.outputs.source }}
+          path: source
+          persist-credentials: false
+      - name: Stage exact standalone script and notes
+        shell: bash
+        env:
+          SOURCE: ${{ steps.request.outputs.source }}
+          TEST: ${{ steps.request.outputs.test }}
+          CHECKPOINT: ${{ steps.request.outputs.checkpoint }}
+        run: |
+          set -euo pipefail
+          test "$(git -C source rev-parse HEAD)" = "$SOURCE"
+          mkdir -p dist
+          cp source/z_bend.py dist/z_bend.py
+          python3 - <<'PY'
+          import ast, hashlib, json, os
+          from pathlib import Path
+          script = Path("dist/z_bend.py")
+          values = {}
+          for node in ast.parse(script.read_text(encoding="utf-8")).body:
+              if isinstance(node, ast.Assign) and isinstance(node.value, ast.Constant):
+                  for target in node.targets:
+                      if isinstance(target, ast.Name):
+                          values[target.id] = node.value.value
+          assert values["TEST_BUILD"] == "TEST " + os.environ["TEST"]
+          assert values["CHECKPOINT"] == os.environ["CHECKPOINT"]
+          p = json.loads(Path(".github/test-release.json").read_text())
+          digest = hashlib.sha256(script.read_bytes()).hexdigest()
+          Path("dist/RELEASE_NOTES.md").write_text(
+              "## Internal manual test only\n\n"
+              "Blender 5.3.x. Native acceptance pending. No Blender/native geometry tests run for packaging.\n\n"
+              f'Source commit: {p["source_commit"]}\n\n'
+              f'SHA-256 (z_bend.py): \x60{digest}\x60\n\n'
+              + p["notes"] + "\n\n"
+              "Open z_bend.py in Blender Text Editor, select a mesh in Object Mode, and Run Script. "
+              "Disable previous Z-Bend test modifiers first. Do not Apply or overwrite production files.\n",
+              encoding="utf-8")
+          PY
+      - name: Create immutable draft and verify attached script (never publish)
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.request.outputs.tag }}
+          TITLE: ${{ steps.request.outputs.title }}
+          SOURCE: ${{ steps.request.outputs.source }}
+        run: |
+          set -euo pipefail
+          gh api --paginate "repos/$GITHUB_REPOSITORY/releases" --jq '.[].tag_name' > releases.txt
+          gh api --paginate "repos/$GITHUB_REPOSITORY/tags" --jq '.[].name' > tags.txt
+          if grep -Fxq "$TAG" releases.txt || grep -Fxq "$TAG" tags.txt; then
+            echo "Version $TAG already exists; refusing to replace it." >&2
+            exit 1
+          fi
+          gh release create "$TAG" dist/z_bend.py \
+            --draft --target "$SOURCE" --title "$TITLE" \
+            --notes-file dist/RELEASE_NOTES.md
+          gh api --paginate "repos/$GITHUB_REPOSITORY/releases" --jq ".[] | select(.tag_name == \"$TAG\")" > draft.json
+          size="$(wc -c < dist/z_bend.py)"
+          jq -e --arg source "$SOURCE" --argjson size "$size" \
+            '.draft == true and .target_commitish == $source and ([.assets[] | select(.name == "z_bend.py" and .state == "uploaded" and .size == $size)] | length) == 1' \
+            draft.json
+          echo "Verified unpublished draft $TAG with z_bend.py from $SOURCE." >> "$GITHUB_STEP_SUMMARY"
