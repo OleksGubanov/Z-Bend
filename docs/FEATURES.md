@@ -12,7 +12,7 @@
 | F04 | Mirror Input | Утверждены три независимых Boolean X/Y/Z; отражение выбранного mesh относительно Object Origin до bounds, после отражения Flip Faces только при нечетном числе активных осей (1 или 3). |
 | F05 | Mirror Output | Окончательно исключен (32Г). |
 | F06 | Auto/Custom Bounds, Min/Max | Единая design-коробка для разных модулей; не обрезает меш. Custom Min/Max в рабочем локальном пространстве после Mirror/оси; Auto fit по Actual, Custom fit по Design; хвосты не обрезать (51–52 A). |
-| F07 | Preview Bounds | Утвержден в общем меню Preview (33). Поведение Render/Apply еще согласовать. |
+| F07 | Show Bounds | R31: отдельный Boolean в Bounds, OFF; исходный mesh + единственный каркас активных Design Bounds, только viewport. Выключить перед Apply. |
 | F08 | Origin Anchor | Размещение результата относительно origin: Start/Center/End/Corner. |
 | F09 | Mesh Offset | Финальная локальная трансляция, независимая от mapping. |
 | F10 | Curve Depth / Depth Origin | Curve Depth утвержден: позволяет сместить опорную линию по глубине и менять форму изгиба (в т.ч. расширять профиль). Утверждены default 0, положительный знак расширяет профиль, отрицательный сужает; точные формулы открыты. 45 A: действует в обоих Bend Mode; точная формула открыта. |
@@ -80,7 +80,7 @@
 |---|---|---|
 | F53 | Debug View / Show Diagnostics | Краткие текстовые статусы внизу, точки направляющих вместо трубок, эффективные значения; developer-only. |
 | F54 | Temporary Attributes | Зарезервированный префикс Z_Bend_; примечание в модификаторе; Remove Named Attribute Pattern Z_Bend_* только для обработанной ветки. 67 C: финальная очистка; точная позиция относительно Group Output/Join/Preview требует уточнения, False неизменна. |
-| F55 | Preview | Result / Bounds / Bent Guide / Finalized Flat Guide / Prepared Mesh / Sliced Mesh, одно меню Advanced. Guides: mesh + Mesh to Points + Join, регулируемый размер точек. 68–69 A: Result default; Preview является выходом и может попасть в Render/Apply, предупреждать. |
+| F55 | Preview | Result / Bent Guide / Finalized Flat Guide / Prepared Mesh / Sliced Mesh, одно меню Advanced (R31; Bounds отдельно F07). Guides: mesh + Mesh to Points + Join, регулируемый размер точек. 68–69 A: Result default; Preview является выходом и может попасть в Render/Apply, предупреждать. |
 | F56 | Conditional controls | Неактивные параметры скрываются/отключаются без потери пользовательских значений. Панели по рабочим сценариям, а не внутреннему порядку. 70 A: скрывать неактивные параметры без потери значений. |
 | F57 | Generator layout | Semantic groups, frames, straight buses, local inputs, Bundles; Z Node Director как возможная независимая библиотека. 71 D: layout/Bundles/зависимость отложены; возможный оркестратор — отдельный addon/repo (73 C). |
 | F58 | Install lifecycle | Новая независимая группа на запуск против старого upgrade/reuse; формат доставки и миграция открыты. 72 A: каждый запуск новая группа, без auto upgrade. 73 C: поставка только Python script. |

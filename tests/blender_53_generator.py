@@ -62,11 +62,11 @@ def public_build():
     assert report["status"]=="TEST_ASSEMBLED_UNVERIFIED",report
     assert report["build_graph"]=="ASSEMBLED_UNVERIFIED",report
     assert report["ready_for_manual_test"] and not report["manual_qa_ready"] and mod.show_viewport and mod.show_render
-    assert report["modifier_inputs_verified"]==41,report
+    assert report["modifier_inputs_verified"]==42,report
     tree=mod.node_group
     ids=json.loads(tree["Z_Bend_public_socket_ids"])
     sockets=[s for s in tree.interface.items_tree if s.item_type=="SOCKET" and s.in_out=="INPUT"]
-    assert len(sockets)==42,[(s.name,s.identifier) for s in sockets]
+    assert len(sockets)==43,[(s.name,s.identifier) for s in sockets]
     assert [s.identifier for s in sockets[1:]]==[ids[p.key] for p in z.PARAMS]
     for p in z.PARAMS:
         s=next(s for s in sockets if s.identifier==ids[p.key])
@@ -82,7 +82,7 @@ def public_build():
         if p.key=="selective":assert prop.type=="VALUE"
     assert o.modifiers[-1].show_viewport
     output=next(n for n in tree.nodes if n.bl_idname=="NodeGroupOutput")
-    assert z.socket(output.inputs,"Geometry").links[0].from_node.name=="Public Result or requested Preview"
+    assert z.socket(output.inputs,"Geometry").links[0].from_node.name=="Bounds setup or normal output"
     return {"inputs":len(sockets)-1,"groups":report["stages"],"manual_qa_ready":False}
 
 def selective():
@@ -4708,17 +4708,17 @@ def native_preview_selector():
     h,i,o=z.stage(bpy,"D13 preview native fixture",fields,
         (("mesh","Preview mesh component","GEO"),("points","Preview point component","GEO"),("state","Validity","GEO")))
     # Distinct native payloads: exact source face for Result, translated
-    # source face for the three non-guide stages, real wire for both guides.
+    # source face for the two non-guide stages, real wire for both guides.
     p=h.output(h.node("Original fixture position","GeometryNodeInputPosition"),"Position")
     payload={"result":i["geo"]}
-    for mode,name in ((1,"bounds"),(4,"prepared"),(5,"sliced")):
+    for mode,name in ((3,"prepared"),(4,"sliced")):
         payload[name]=h.set_position("Distinct supplied "+name,i["geo"],
             h.vector_math("Offset "+name,"ADD",p,(mode*10.,0.,0.)))
-    for mode,name in ((2,"bent"),(3,"flat")):
+    for mode,name in ((1,"bent"),(2,"flat")):
         line=h.node("Actual "+name+" guide wire","GeometryNodeMeshLine")
         h.wire(line,Count=3,Start_Location=(mode*10.,1.,2.),Offset=(1.,.5,.25))
         payload[name]=z.store_point(h,"Private guide attribute "+name,h.output(line,"Mesh"),"Z_Bend_Station","INT",97)
-    for mode,name in enumerate(("result","bounds","bent","flat","prepared","sliced")):
+    for mode,name in enumerate(("result","bent","flat","prepared","sliced")):
         payload[name+"_valid"]=h.compare("Stage "+name+" is valid","NOT_EQUAL",i["invalid"],mode,"INT")
     result=h.call("Actual D13 candidate",child,mode=i["mode"],axis=i["axis"],invert=i["invert"],radius=i["radius"],**payload)
     parts=h.node("Read actual components","GeometryNodeSeparateComponents");h.wire(parts,Geometry=result["preview"])
@@ -4743,11 +4743,11 @@ def native_preview_selector():
         if invert:x=-x
         return ((-zz,y,x),(x,-zz,y),(x,y,zz))[axis]
     cases=[]
-    for mode in range(6):
+    for mode in range(5):
         for axis in range(3):cases.append((mode,axis,bool(axis%2),.025 if axis!=2 else 0.,-1,True))
-    cases.extend([(2,0,True,.1,-1,True),(3,0,True,-1.,-1,True),
-                  (0,9,True,.025,-1,True),(2,9,False,.025,-1,False),(-1,0,False,.025,-1,False),(6,0,False,.025,-1,False)])
-    cases.extend((mode,0,False,.025,mode,False) for mode in range(6))
+    cases.extend([(1,0,True,.1,-1,True),(2,0,True,-1.,-1,True),
+                  (0,9,True,.025,-1,True),(1,9,False,.025,-1,False),(-1,0,False,.025,-1,False),(5,0,False,.025,-1,False)])
+    cases.extend((mode,0,False,.025,mode,False) for mode in range(5))
     for mode,axis,invert,r,invalid,valid in cases:
         args=dict(mode=mode,axis=axis,invert=invert,radius=r,invalid=invalid)
         state=evaluate(obj,h,"state",**args)["verts"]
@@ -4756,8 +4756,8 @@ def native_preview_selector():
         if not valid:
             assert not a["verts"] and not b["verts"],(args,a,b)
             continue
-        if mode in (2,3):
-            expected=[restore((mode*10.+k,1.+k*.5,2.+k*.25),axis,mode==2 and invert) for k in range(3)]
+        if mode in (1,2):
+            expected=[restore((mode*10.+k,1.+k*.5,2.+k*.25),axis,mode==1 and invert) for k in range(3)]
             assert a["verts"]==expected and not a["faces"] and {frozenset(e) for e in a["edges"]}=={frozenset((0,1)),frozenset((1,2))},(args,a)
             assert b["verts"]==expected and not b["faces"] and not b["edges"],(args,b)
             assert all(abs(v-max(r,1e-5))<1e-7 for v in b["attrs"]["Z_Bend_S"]) and len(b["attrs"]["Z_Bend_S"])==3,(args,b)
@@ -4768,7 +4768,7 @@ def native_preview_selector():
             if mode==0:assert a["attrs"]["Z_Bend_Station"]==[77]*3,a
             else:assert "Z_Bend_Station" not in a["attrs"],a
     return dict(native_cases=len(cases),defined=sum(c[-1] for c in cases),expected_guards=sum(not c[-1] for c in cases),
-                scope="native selector of six supplied stage payloads; no Bounds/Flat Guide generation claim")
+                scope="native selector of five supplied stage payloads; no Flat Guide generation claim")
 
 
 def native_automatic_root_candidate():
@@ -4792,7 +4792,7 @@ def native_automatic_root_candidate():
     h=root
     output=next(n for n in h.nodes if n.bl_idname=="NodeGroupOutput")
     out=z.socket(output.inputs,"Geometry")
-    assert len(out.links)==1 and out.links[0].from_node.name=="Public Result or requested Preview"
+    assert len(out.links)==1 and out.links[0].from_node.name=="Bounds setup or normal output"
     def eval_():
         obj.update_tag();bpy.context.view_layer.update()
         dg=bpy.context.evaluated_depsgraph_get();ev=obj.evaluated_get(dg)
@@ -4813,7 +4813,7 @@ def native_automatic_root_candidate():
         def set_input(key,value):
             prop=getattr(mod.properties.inputs,ids[key])
             prop.value=value
-            assert prop.value==value,(key,prop.value,value)
+            assert (tuple(prop.value)==value if isinstance(value,tuple) else prop.value==value),(key,prop.value,value)
         def set_preview(index):
             set_input("preview",z.BY_KEY["preview"].entries[index])
         # R30: evaluate the same asymmetric canonical strip in each actual
@@ -4832,7 +4832,7 @@ def native_automatic_root_candidate():
         for v,p in zip(src.vertices,V):v.co=p
         src.update()
         set_input("axis","Z")
-        set_preview(5)
+        set_preview(4)
         sliced=eval_()
         assert len(sliced["verts"])==len(final["verts"]) and len(sliced["faces"])==len(final["faces"]), (sliced,final)
         for stage_result in (sliced,final):
@@ -4857,7 +4857,7 @@ def native_automatic_root_candidate():
         assert final["uv"]==sliced["uv"] and len(final["uv"])>4
         assert not any(n.startswith("Z_Bend_") for n in final["attrs"]+sliced["attrs"])
         # Flat Guide and physical cuts use the exact same finalized rows.
-        set_preview(3)
+        set_preview(2)
         flat=eval_()
         assert not flat["faces"] and len(flat["edges"])==len(flat["verts"])-1
         assert len(flat["verts"])==len(xs) and all(abs(v[0]-x)<2e-5 and abs(v[1])+abs(v[2])<2e-5 for v,x in zip(flat["verts"],xs)),flat
@@ -4873,7 +4873,7 @@ def native_automatic_root_candidate():
         assert len(beauty_mesh["verts"])==len(final["verts"]) and len(beauty_mesh["faces"])==2*len(final["faces"]),beauty_mesh
         assert all(len(face)==3 for face in beauty_mesh["faces"]),beauty_mesh
         set_input("triangulate",False)
-        set_preview(3)
+        set_preview(2)
         set_input("manual",True)
         set_input("width",25.)
         A=next(s for s,(_,t) in zip(S,guide) if t&2)
@@ -4885,22 +4885,29 @@ def native_automatic_root_candidate():
         manual_flat=eval_()
         assert len(manual_flat["verts"])==len(want) and all(abs(v[0]-x)<2e-5 for v,x in zip(manual_flat["verts"],want)),(manual_flat,want)
         assert any(abs(v[0]-x)>1e-3 for v,x in zip(manual_flat["verts"],xs)),(manual_flat,flat)
-        set_preview(5)
+        set_preview(4)
         manual_sliced=eval_()
         for x in want:assert sum(abs(v[0]-x)<2e-5 for v in manual_sliced["verts"])==2,(manual_sliced,want)
         set_preview(0)
         set_input("width",-100.)
         blocked=eval_()
         assert not blocked["verts"] and not blocked["faces"],blocked
-        # Bounds is independent of an invalid Mapping request. Actual and
-        # Auto Design are exactly flat; envelope is padded transversely,
-        # including the effective zero-span Z extension.
-        set_preview(1)
+        # Show Bounds must display the original mesh plus exactly eight
+        # box vertices and twelve edges, even with an invalid Mapping request.
+        set_input("bounds_mode","Custom")
+        set_input("bounds_min",(-1.,-.5,-.25))
+        set_input("bounds_max",(4.,.5,1.))
+        set_input("show_bounds",True)
         bounds=eval_()
-        assert not bounds["faces"] and len(bounds["verts"])==24 and len(bounds["edges"])==36,bounds
-        extrema=[(min(v[k] for v in bounds["verts"]),max(v[k] for v in bounds["verts"])) for k in range(3)]
-        want_bounds=[(0.,3.),(-.135,.135),(-.01005,.01005)]
-        assert all(math.dist(a,b)<2e-7 for a,b in zip(extrema,want_bounds)),(extrema,want_bounds)
+        assert len(bounds["faces"])==1 and len(bounds["verts"])==12 and len(bounds["edges"])==16,bounds
+        occupied={j for f in bounds["faces"] for j in f}
+        assert {tuple(bounds["verts"][j]) for j in occupied}==set(V),bounds
+        box=[v for j,v in enumerate(bounds["verts"]) if j not in occupied]
+        assert {tuple(v) for v in box}=={(x,y,zz) for x in (-1.,4.) for y in (-.5,.5) for zz in (-.25,1.)},box
+        assert bounds["parent"]==[37] and bounds["materials"]==[mat.name]
+        assert bounds["uv"]==[tuple(q.uv) for q in uv.data]
+        set_input("show_bounds",False)
+        set_input("bounds_mode","Auto")
         # All-False Result must preserve exact original data even with
         # an otherwise invalid requested selected pipeline.
         set_preview(0)

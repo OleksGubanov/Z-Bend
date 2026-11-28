@@ -2,7 +2,7 @@
 
 Статус: проектирование, не готовое ТЗ для реализации. 25.11.2026. Этот документ — сводка действующих решений автора, а не новая версия алгоритма. История решений: [ARCHITECTURE.md](ARCHITECTURE.md); идентификаторы функций: [FEATURES.md](FEATURES.md); нерешенные вопросы: [OPEN_QUESTIONS.md](OPEN_QUESTIONS.md). При конфликте с историческими разделами учитывать последнее утвержденное решение; протокол согласования — [AGENTS.md](../AGENTS.md), включая принятие рекомендации по пропуску.
 
-**Актуализация:** R30 — восстановление локальной оси вращения Bend Axis после TEST 02; R29 — partial direction fallback count; R28 — необходимая Manual correction Width прежде Bias; R27 — Symmetric Alternate при невозможной четности; R26 — простой локальный Merge by Distance; R25/R24/R23/R22 действуют в остальном. В частности, F43/F62 Extra Cuts/Snap to Extra Cuts исключены, Invert независим от знака Angle, 41 socket. Противоречащие ранние формулировки сохранены для истории и не применяются; актуальные параметры см. [SOCKET_MANIFEST](SOCKET_MANIFEST.md).
+**Актуализация:** R31 — отдельная настройка исходных Bounds после TEST 04; R30 — восстановление локальной оси вращения Bend Axis после TEST 02; R29 — partial direction fallback count; R28 — необходимая Manual correction Width прежде Bias; R27 — Symmetric Alternate при невозможной четности; R26 — простой локальный Merge by Distance; R25/R24/R23/R22 действуют в остальном. В частности, F43/F62 Extra Cuts/Snap to Extra Cuts исключены, Invert независим от знака Angle, 42 socket. Противоречащие ранние формулировки сохранены для истории и не применяются; актуальные параметры см. [SOCKET_MANIFEST](SOCKET_MANIFEST.md).
 
 ## R01. Назначение и границы
 - Неразрушающий Geometry Nodes modifier для прямых low-poly модулей. Python только создает и организует GN-граф. Исходный mesh не изменяется.
@@ -81,7 +81,7 @@
 - False ветка не изменяется; Join без автоматической сшивки границ. Восстановить исходное локальное пространство.
 
 ## R11.1. Preview
-- Один Menu Input в Advanced: Result / Bounds / Bent Guide / Flat Guide (финализированная) / Prepared Mesh / Sliced Mesh. Все шесть утверждены.
+- R31: один Menu Input в Advanced: Result / Bent Guide / Flat Guide (финализированная) / Prepared Mesh / Sliced Mesh. Bounds — отдельный переключатель в панели Bounds.
 - Для guide отображать обычный mesh с ребрами и дополнительно Mesh to Points по вершинам, объединенные Join Geometry; размер точек настраиваемый. Без трубок и других объемных оболочек. Default Result; 68–69 A: point size в Advanced, выбранный Preview — выход modifier, предупреждать о Render/Apply. Точный диапазон и видимость controls открыты.
 
 ## R12. Порядок работ (проект, не финальная схема GN)
@@ -241,3 +241,6 @@ R28 действует, проверено exact mathematical fixed-q allocation
 ## Подтверждение R30 и уточнение реализации R10 (28.11.2026)
 28.11.2026: автор подтвердил корректность трёх осей TEST 03. На его modular wall в Sliced Mesh и Result видны длинные паразитные рёбра; при 66 faces наблюдались 2108 points и 1169 edges. Не считать другие функции принятыми. Оси R30 не изменять.
 D08: restored analytical bounding triangle (4.0.9 rev2 / 5.1.0) using Mesh Circle(3)/N-Gon and Set Position; after proven cutter FACE removal and Join, remove all face-less edges then face-less points from D02's guaranteed surface-only selected branch; perform R26 current-plane Merge (1e-6) within each Repeat, and repeat incidence cleanup after Merge. Existing original loose geometry is isolated in unchanged bypass. Shared Planar support cutter receives the same fix. No collinear dissolve, UV restoration, global weld, new solver or tolerance.
+
+## R31. Show Bounds (после TEST 04)
+- Bounds / Show Bounds — Boolean, OFF, доступен в Auto и Custom. В viewport заменяет любой Preview на исходную входную геометрию без изгиба, разрезов, зеркалирования и изменения исходных атрибутов + единственный каркас активных Design Bounds (8 vertices, 12 edges, без faces). В Auto это Actual выбранной ветки; в Custom — введенные Min/Max в рабочем пространстве после Mirror/Axis (51 A); каркас возвращается в локальное пространство исходного меша обратными преобразованиями. Actual и Cutter Envelope отдельно не визуализируются. При неопределенных bounds показывать исходный меш без каркаса и предупреждение. Render сохраняет обычный выбранный Preview; перед Apply выключить Show Bounds. Никаких изменений математических bounds, нарезки или ориентации.

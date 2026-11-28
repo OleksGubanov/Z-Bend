@@ -260,3 +260,7 @@ R30 исправляет прежнюю таблицу 40Б по прямой о
 
 ## TEST 04 — Triangle Slicer
 28.11.2026: автор подтвердил корректность трёх осей TEST 03. На его modular wall в Sliced Mesh и Result видны длинные паразитные рёбра; при 66 faces наблюдались 2108 points и 1169 edges. Не считать другие функции принятыми. Оси R30 не изменять. Sliced Mesh artifact cleanup fixed in code; verify same modular asset in Blender, then confirm real cuts, seam connectivity and material/UV preservation. Existing FLOAT precision and other scope blockers remain open.
+
+## TEST 05 — Show Bounds
+28.11.2026: автор пока не видит артефактов нарезки TEST 04; это предварительное наблюдение, не полное подтверждение качества. Просит отдельную опцию настройки Bounds с исходным мешем и каркасом заданных габаритов вместо нескольких диагностических коробок.
+R31 реализован; ручная проверка Auto/Custom, исходного mesh и одного каркаса, X/Y/Z/Mirror, OFF и Render ожидается. Другие открытые вопросы не закрыты.

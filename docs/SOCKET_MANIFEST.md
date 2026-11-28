@@ -1,5 +1,5 @@
 # Z-Bend — согласованный проект интерфейса модификатора (M10)
-26.11.2026. Раунды 23–25 согласованы (R20–R22), не проверенный Blender interface. П — принято по смыслу; Р — конкретное оставшееся предложение. Утвержденные семантики в REQUIREMENTS R01–R30. Конкретные возможность conditional visibility, toggle panels, 2D vector sockets, меню и описания необходимо проверить в Blender 5.3; не заменять UI молча. Все длины в Blender Units (BU); Angle UI degrees, внутренние вычисления radians. Shape и Supports pairs: second=0 inherits first; Supports independent side toggles. Freeze и Straight Margins: independent distances, 0=inactive, без наследования. Не превышать расчетные limits/guards, не ставить произвольных hard caps на число сегментов/положительный Bend Width. UI сохраняет введенные значения inactive controls.
+26.11.2026. Раунды 23–25 согласованы (R20–R22), не проверенный Blender interface. П — принято по смыслу; Р — конкретное оставшееся предложение. Утвержденные семантики в REQUIREMENTS R01–R31. Конкретные возможность conditional visibility, toggle panels, 2D vector sockets, меню и описания необходимо проверить в Blender 5.3; не заменять UI молча. Все длины в Blender Units (BU); Angle UI degrees, внутренние вычисления radians. Shape и Supports pairs: second=0 inherits first; Supports independent side toggles. Freeze и Straight Margins: independent distances, 0=inactive, без наследования. Не превышать расчетные limits/guards, не ставить произвольных hard caps на число сегментов/положительный Bend Width. UI сохраняет введенные значения inactive controls.
 
 ## Adopted order and sockets (API verification pending)
 | Панель / имя | Тип / смысл | Default | Доступность / limits | Статус |
@@ -23,6 +23,7 @@
 | Bounds / Bounds Mode | Menu Auto/Custom | Auto | всегда | П (trial A) |
 | Bounds / Min | Vector3 Distance | (0,-0.5,0) | Custom only, canonical coordinates | П |
 | Bounds / Max | Vector3 Distance | (4,0.5,1) | Custom only, canonical coordinates | П |
+| Bounds / Show Bounds | Boolean | OFF | Auto/Custom, viewport setup, before Apply switch OFF | П (R31) |
 | Mapping / Length Mode | Menu Fit Guide / Original Length / Custom Length | Fit Guide | всегда | П (126 A) |
 | Mapping / Custom Mesh Length | Distance | 4 | Custom Length only, >0 effective | П |
 | Mapping / Guide Alignment | Menu Guide Start/Bend Start/Bend Middle/Bend End/Guide End | Guide Start | Original Length / Custom Length | П anchor |
@@ -40,17 +41,19 @@
 | Topology / Triangulate | Boolean | OFF | всем выбранным faces, без scope | П |
 | Topology / Method | Menu Beauty/Symmetric/Symmetric Alternate | Symmetric | Triangulate ON | П |
 | Advanced / Snap Rule | Menu Previous/Nearest/Next | Nearest | при активном Snap | П |
-| Advanced / Preview | Menu Result/Bounds/Bent Guide/Flat Guide/Prepared Mesh/Sliced Mesh | Result | всегда | П |
+| Advanced / Preview | Menu Result/Bent Guide/Flat Guide/Prepared Mesh/Sliced Mesh | Result | всегда | П |
 | Advanced / Point Size | Distance | 0.025 | Preview Bent/Flat Guide; положительный radius, min effective 1e-5 | Р |
 | Advanced / Realize Instances | Boolean | OFF | последний input | П |
 | Geometry (выход) | Geometry | computed | Result/Preview | П |
 
 Примечания:
 - UI панелей по рабочему сценарию, не порядок вычислений; Orientation, Shape, Bounds, Mapping, Freeze, Straight Margins, Supports, Topology, Advanced. Панели Freeze/Margins/Supports/Advanced по умолчанию свернуты (111 A); Shape/Orientation открыты. Geometry и Selective вне панелей. Размеры трех Size Modes хранятся независимо: не переинтерпретировать Setback при смене Size Mode.
-- Все preview геометрии в локальном пространстве объекта с теми же anchor/offset, что соответствующая стадия Result; Bounds показывает actual/design/envelope как диагностические элементы (точное отображение требуют M09/M10). Preview заменяет Result, не overlay и не auto-fit.
+- Все preview геометрии в локальном пространстве объекта с теми же anchor/offset, что соответствующая стадия Result; Preview заменяет Result, не overlay и не auto-fit. R31: Show Bounds — отдельный режим исходного меша с единственным каркасом активных Design Bounds в viewport; обычный Preview в Render.
 - Исторические F08 Origin Anchor, F09 Mesh Offset, F28 Source Alignment, F53 text debug — не добавлять автоматически как новые публичные controls. F08 покрывается Guide Alignment по текущим правилам; F09 отдельная финальная трансляция не утверждена свежим R-контрактом; Source Alignment отложен; BuildReport Info и runtime diagnostics обязательны, отдельный checkbox debug не требуется для базового интерфейса. 115 A подтверждает этот scope.
 - Уведомление о reserved Z_Bend_* и Render/Apply Preview. Не обещать conditional UI, пока не подтвержден API. Если native interface ограничивает видимость, согласовать вынужденный UI compromise отдельно.
 
 113 C: Bounds Auto/Custom — пробное решение; Length Mode изменен 126 A на единое меню трех состояний. Radius/Straight Length defaults утверждены 116 A. R21. Другие UI details и API verification M10 остаются.
 
 R22: 41 public logical sockets без Geometry input/output, включая Selective и 3 independent Mirror Booleans, Supports Start/End. Optimize Cuts и Manual Mapping остаются default ON/OFF соответственно. Auto symmetry и End Alignment внутренние, Extra Cuts отсутствует. Snap Priority внутренний Distance-first ranking. [MATH_AUDIT_02](MATH_AUDIT_02.md).
+
+R31: 42 public logical sockets; R22 + Show Bounds. Advanced Preview теперь пять modes; исторический Bounds entry удалён.

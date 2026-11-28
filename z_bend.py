@@ -1,4 +1,4 @@
-"""Z-Bend — TEST 04 (G3-53), Blender 5.3.x ONLY.
+"""Z-Bend — TEST 05 (G3-54), Blender 5.3.x ONLY.
 
 Run Script on an active mesh in Object Mode. Builds a NEW independent GN
 modifier; enables it only after graph assembly and link checks succeed.
@@ -15,8 +15,8 @@ import json
 import time
 import traceback
 
-CHECKPOINT = "G3-53"
-TEST_BUILD = "TEST 04"
+CHECKPOINT = "G3-54"
+TEST_BUILD = "TEST 05"
 EPS_MERGE = 1e-6
 EPS_GUIDE = 1e-5
 MIN_ZERO_SPAN = 1e-4
@@ -68,8 +68,9 @@ PARAMS = (
     P("optimize","Shape","Optimize Cuts","BOOL",True),
     P("curve_depth","Shape","Curve Depth","DIST",0.),
     P("bounds_mode","Bounds","Bounds Mode","MENU","Auto",entries=("Auto","Custom")),
-    P("bounds_min","Bounds","Min","VECTOR",(0.,-.5,0.)),
-    P("bounds_max","Bounds","Max","VECTOR",(4.,.5,1.)),
+    P("bounds_min","Bounds","Min","VECTOR",(0.,-.5,0.),description="Lower corner in working coordinates after Mirror and Bend Axis."),
+    P("bounds_max","Bounds","Max","VECTOR",(4.,.5,1.),description="Upper corner in working coordinates after Mirror and Bend Axis."),
+    P("show_bounds","Bounds","Show Bounds","BOOL",False,description="Viewport setup: original incoming mesh and the active bounds wire. Turn off before Apply."),
     P("length_mode","Mapping","Length Mode","MENU","Fit Guide",entries=("Fit Guide","Original Length","Custom Length")),
     P("custom_length","Mapping","Custom Mesh Length","DIST",4.,(0.,None)),
     P("alignment","Mapping","Guide Alignment","MENU","Guide Start",entries=("Guide Start","Bend Start","Bend Middle","Bend End","Guide End")),
@@ -88,7 +89,7 @@ PARAMS = (
     P("triangulate","Topology","Triangulate","BOOL",False),
     P("tri_method","Topology","Method","MENU","Symmetric",entries=("Beauty","Symmetric","Symmetric Alternate")),
     P("snap_rule","Advanced","Snap Rule","MENU","Nearest",entries=("Previous","Nearest","Next")),
-    P("preview","Advanced","Preview","MENU","Result",entries=("Result","Bounds","Bent Guide","Flat Guide","Prepared Mesh","Sliced Mesh"),description="Preview replaces Result, including Render/Apply."),
+    P("preview","Advanced","Preview","MENU","Result",entries=("Result","Bent Guide","Flat Guide","Prepared Mesh","Sliced Mesh"),description="Preview replaces Result, including Render/Apply."),
     P("point_size","Advanced","Point Size","DIST",.025,(0.,None)),
     P("realize","Advanced","Realize Instances","BOOL",False),
 )
@@ -389,47 +390,39 @@ def build_prepare(bpy):
 
 
 def build_bounds_preview(bpy):
-    """D03/D13 wire reference of actual, design and global cutter envelope.
-
-    Uses the actual Prepare outputs, without recomputing source bounds or
-    padding the authored mesh. The envelope is the conservative global
-    source-frame cover; each axial/Planar cutter still computes its local
-    island projection rather than depicting individual triangles here.
+    """R31: exactly one design box on the untouched incoming mesh.
+    Inputs remain in D03 working coordinates; for overlay on the original
+    source, transform ONLY the wire by M*T^T, undoing axis and input Mirror.
+    Auto uses actual selected extrema, Custom uses ordered entered extrema.
+    Never show the effective zero-span padding or cutter envelope.
     """
-    fields=tuple((k,k.replace("_"," ").title(),"VECTOR") for k in
-        ("actual_min","actual_max","design_min","design_max","eff_min","eff_max"))+(("has_faces","Has selected faces","BOOL"),)
-    g,i,o=stage(bpy,"D13 Source bounds reference",fields,(("wire","Actual Design Envelope wires","GEO"),("valid","Bounds valid","BOOL")))
-    coords={k:g.xyz(k,i[k]) for k,_,kind in fields if kind=="VECTOR"}
-    lo=[g.math("Envelope min "+k,"MINIMUM",a,b) for k,a,b in zip("XYZ",coords["actual_min"],coords["eff_min"])]
-    hi=[g.math("Envelope max "+k,"MAXIMUM",a,b) for k,a,b in zip("XYZ",coords["actual_max"],coords["eff_max"])]
-    spans=[g.math("Envelope span "+k,"SUBTRACT",b,a) for k,a,b in zip("XYZ",lo,hi)]
-    pad=g.math("Source envelope padding","MAXIMUM",.01,g.math("Two percent transverse span","MULTIPLY",.02,
-        g.math("Largest transverse span","MAXIMUM",spans[1],spans[2])))
-    env_lo=[lo[0]]+[g.math("Padded lower "+k,"SUBTRACT",v,pad) for k,v in zip("YZ",lo[1:])]
-    env_hi=[hi[0]]+[g.math("Padded upper "+k,"ADD",v,pad) for k,v in zip("YZ",hi[1:])]
-    def box(label,lower,upper):
-        # Positive/negative cube corner coordinates provide stable box
-        # topology even when the actual/design interval is exactly flat.
-        cube=g.node(label+" unit cube","GeometryNodeMeshCube")
-        g.wire(cube,Size=(2.,2.,2.),Vertices_X=2,Vertices_Y=2,Vertices_Z=2)
-        pos=g.output(g.node(label+" corner position","GeometryNodeInputPosition"),"Position")
-        p=g.xyz(label+" corner signs",pos)
-        values=[g.switch(label+" endpoint "+k,"FLOAT",g.compare(label+" positive "+k,"GREATER_THAN",v,0.),a,b)
-                for k,v,a,b in zip("XYZ",p,lower,upper)]
-        wire=g.delete(label+" edges only",g.output(cube,"Mesh"),"FACE","ONLY_FACE",True)
-        return g.set_position(label+" exact extrema",wire,g.combine(label+" corner",*values))
-    actual=box("Actual",coords["actual_min"],coords["actual_max"])
-    design=box("Design",coords["design_min"],coords["design_max"])
-    envelope=box("Envelope",env_lo,env_hi)
-    valid=[i["has_faces"]]
-    for key,lower,upper in (("Actual",coords["actual_min"],coords["actual_max"]),
-                             ("Design",coords["design_min"],coords["design_max"]),("Envelope",env_lo,env_hi)):
-        for k,a,b in zip("XYZ",lower,upper):
-            valid.extend((g.compare(key+" ordered "+k,"LESS_EQUAL",a,b),
-                g.compare(key+" finite lower "+k,"LESS_EQUAL",g.math(key+" absolute lower "+k,"ABSOLUTE",a),3.402823e38),
-                g.compare(key+" finite upper "+k,"LESS_EQUAL",g.math(key+" absolute upper "+k,"ABSOLUTE",b),3.402823e38)))
-    ok=and_all(g,"Defined selected bounds",*valid)
-    g.put(g.ins(o,"wire"),empty_when(g,"Valid standalone bounds only",ok,g.join("Actual, design and envelope",actual,design,envelope)))
+    fields=(("geo","Original incoming geometry","GEO"),("min","Design Min","VECTOR"),
+            ("max","Design Max","VECTOR"),("defined","Design bounds defined","BOOL"),
+            ("axis","Rotation axis","INT"),("mx","Mirror X","BOOL"),("my","Mirror Y","BOOL"),("mz","Mirror Z","BOOL"))
+    g,i,o=stage(bpy,"D13 Bounds setup",fields,(("setup","Original mesh and one bounds wire","GEO"),("valid","Bounds defined","BOOL")))
+    lower=g.xyz("Design lower",i["min"]);upper=g.xyz("Design upper",i["max"])
+    cube=g.node("One unit cube","GeometryNodeMeshCube")
+    g.wire(cube,Size=(2.,2.,2.),Vertices_X=2,Vertices_Y=2,Vertices_Z=2)
+    pos=g.output(g.node("Cube corner position","GeometryNodeInputPosition"),"Position")
+    signs=g.xyz("Cube corner signs",pos)
+    coords=[g.switch("Design endpoint "+k,"FLOAT",g.compare("Positive corner "+k,"GREATER_THAN",v,0.),lo,hi)
+            for k,v,lo,hi in zip("XYZ",signs,lower,upper)]
+    wire=g.delete("Keep twelve wire edges only",g.output(cube,"Mesh"),"FACE","ONLY_FACE",True)
+    working=g.combine("Exact design corner",*coords)
+    local=axis_coordinates(g,working,i["axis"],inverse=True)
+    m=[g.switch("Undo Mirror "+k,"FLOAT",i[k],1.,-1.) for k in ("mx","my","mz")]
+    local=g.vector_math("Return bounds to original source coordinates","MULTIPLY",local,g.combine("Inverse mirror factors",*m))
+    placed=g.set_position("Place bounds wire on source",wire,local)
+    valid=[i["defined"]]
+    for k,a,b in zip("XYZ",lower,upper):
+        valid.extend((g.compare("Ordered "+k,"LESS_EQUAL",a,b),
+            g.compare("Finite lower "+k,"LESS_EQUAL",g.math("Absolute lower "+k,"ABSOLUTE",a),3.402823e38),
+            g.compare("Finite upper "+k,"LESS_EQUAL",g.math("Absolute upper "+k,"ABSOLUTE",b),3.402823e38)))
+    ok=and_all(g,"Defined design bounds",*valid)
+    # No selected faces in Auto: display the raw source, without a fictitious
+    # cube. Custom remains available for setup even if Selective is all False.
+    setup=g.join("Original input and one wire box",i["geo"],empty_when(g,"Only defined box",ok,placed))
+    g.put(g.ins(o,"setup"),g.switch("No valid box means unchanged source","GEOMETRY",ok,i["geo"],setup))
     g.put(g.ins(o,"valid"),ok)
     return g
 
@@ -5013,10 +5006,10 @@ def build_preview_candidate(bpy):
     Result is already restored/cleaned by D12; do not touch its bypass.
     Preview branches are standalone, not overlays. Pre-deformation branches
     use T_inverse only, while the bent guide also receives output J.
-    Bounds and finalized Flat Guide geometry must be supplied by their actual
-    stages; this selector neither invents an envelope nor resamples stations.
+    The separate Bounds setup is handled by the root, not this selector.
+    Flat Guide remains the actual finalized stage output.
     """
-    modes=("result","bounds","bent","flat","prepared","sliced")
+    modes=("result","bent","flat","prepared","sliced")
     fields=(("mode","Preview index","INT"),("axis","Working axis","INT"),
             ("invert","Invert Bend","BOOL"),("radius","Guide point radius","DIST"))
     for k in modes:
@@ -5027,19 +5020,19 @@ def build_preview_candidate(bpy):
     reflected=g.combine("Bent output J",g.switch("Independent bent preview invert","FLOAT",i["invert"],x,g.math("Reflect bent X","MULTIPLY",x,-1.)),y,zz)
     # axis_coordinates has local node IDs, so compute its inverse field once
     # using the stage-selected reflection before any geometry is decorated.
-    is_bent=g.compare("Bent Guide selected","EQUAL",i["mode"],2,"INT")
+    is_bent=g.compare("Bent Guide selected","EQUAL",i["mode"],1,"INT")
     local=axis_coordinates(g,g.switch("Reflection only for bent guide","VECTOR",is_bent,pos,reflected),i["axis"],inverse=True)
-    nonresult=i["bounds"]
+    nonresult=i["bent"]
     selected_valid=i["result_valid"]
     for j,k in enumerate(modes):
         active=g.compare("Preview choice "+k,"EQUAL",i["mode"],j,"INT")
         selected_valid=g.switch("Validity "+k,"BOOLEAN",active,selected_valid,i[k+"_valid"])
         if j>1:nonresult=g.switch("Select "+k,"GEOMETRY",active,nonresult,i[k])
     recognized=and_all(g,"Known Preview index",g.compare("Preview lower","GREATER_EQUAL",i["mode"],0,"INT"),
-                  g.compare("Preview upper","LESS_EQUAL",i["mode"],5,"INT"))
+                  g.compare("Preview upper","LESS_EQUAL",i["mode"],4,"INT"))
     axis_ok=and_all(g,"Known working axis",g.compare("Axis lower","GREATER_EQUAL",i["axis"],0,"INT"),
                   g.compare("Axis upper","LESS_EQUAL",i["axis"],2,"INT"))
-    guide=g.boolean("Guide display mode","OR",is_bent,g.compare("Flat Guide selected","EQUAL",i["mode"],3,"INT"))
+    guide=g.boolean("Guide display mode","OR",is_bent,g.compare("Flat Guide selected","EQUAL",i["mode"],2,"INT"))
     radius_ok=g.compare("Finite point radius","LESS_EQUAL",g.math("Absolute radius","ABSOLUTE",i["radius"]),3.402823e38)
     # The agreed technical minimum applies to the displayed radius, never
     # to source meshes or positions. The actual mesh edges are preserved.
@@ -5140,16 +5133,16 @@ def generate(obj=None):
     if obj.mode!="OBJECT":raise BuildError("Run Z-Bend in Object Mode")
     t=time.monotonic();groups=[];report={"checkpoint":CHECKPOINT,"test_build":TEST_BUILD,
         "version":list(bpy.app.version),"status":"BUILDING","ready_for_manual_test":False,
-        "manual_qa_ready":False,"native_validation":"NOT_RUN_FOR_TEST_04",
+        "manual_qa_ready":False,"native_validation":"NOT_RUN_FOR_TEST_05",
         "open":INCOMPLETE,"stages":[],"errors":[]}
     mod=None;root=None
     try:
-        mod=obj.modifiers.new("Z-Bend [TEST 04 - building]","NODES")
+        mod=obj.modifiers.new("Z-Bend [TEST 05 - building]","NODES")
         mod.show_viewport=False;mod.show_render=False
-        root=Graph(bpy,"Z-Bend | TEST 04 G3-53","ROOT")
+        root=Graph(bpy,"Z-Bend | TEST 05 G3-54","ROOT")
         groups.append(root)
         # Do not bind an empty interface; construction changes its menu definitions and defaults.
-        root.tree.description="TEST 04; native acceptance pending. Reserved attributes Z_Bend_*. Preview replaces Result (Render/Apply)."
+        root.tree.description="TEST 05; native acceptance pending. Reserved attributes Z_Bend_*. Preview replaces Result (Render/Apply)."
         root.interface("geo","Geometry","GEO")
         for p in PARAMS:
             # Create panels lazily so Geometry and Selective precede all panels.
@@ -5167,8 +5160,9 @@ def generate(obj=None):
         sel=build_selective(bpy);groups.append(sel)
         split=root.call("D02 Selective",sel,geo=root.outs(i,"geo"),mask=values["selective"],realize=values["realize"])
         prep=build_prepare(bpy);groups.append(prep)
+        use_custom=root.compare("Use Custom Bounds","EQUAL",values["bounds_mode"],1,"INT")
         prepared=root.call("D03 Prepare",prep,geo=split["selected"],axis=values["axis"],mx=values["mirror_x"],my=values["mirror_y"],mz=values["mirror_z"],
-                           custom=root.compare("Use Custom Bounds","EQUAL",values["bounds_mode"],1,"INT"),min=values["bounds_min"],max=values["bounds_max"])
+                           custom=use_custom,min=values["bounds_min"],max=values["bounds_max"])
         lengths=pairs["length"]
         size=build_size(bpy);groups.append(size)
         decoded=root.call("D01 Effective Setbacks",size,l0=lengths[0],l1=lengths[1],
@@ -5297,28 +5291,34 @@ def generate(obj=None):
         result_valid=root.boolean("Exact all-False or valid scoped candidate","OR",
             root.boolean("No selected faces","NOT",split["has_faces"]),triangulated["valid"])
         bounds=build_bounds_preview(bpy);groups.append(bounds)
-        bound_preview=root.call("D13 Actual Design Envelope reference",bounds,has_faces=split["has_faces"],
-            **{k:prepared[k] for k in ("actual_min","actual_max","design_min","design_max","eff_min","eff_max")})
+        bound_preview=root.call("D13 Bounds setup on incoming source",bounds,geo=root.outs(i,"geo"),
+            min=prepared["design_min"],max=prepared["design_max"],
+            defined=root.boolean("Custom or actual selected bounds","OR",use_custom,split["has_faces"]),
+            axis=values["axis"],mx=values["mirror_x"],my=values["mirror_y"],mz=values["mirror_z"])
         preview=build_preview_candidate(bpy);groups.append(preview)
         preview_out=root.call("D13 Requested preview",preview,mode=values["preview"],
             axis=values["axis"],invert=values["invert"],radius=values["point_size"],
-            result=finished["result"],result_valid=result_valid,bounds=bound_preview["wire"],bounds_valid=bound_preview["valid"],
+            result=finished["result"],result_valid=result_valid,
             bent=after["bent"],bent_valid=after["valid"],flat=candidate["flat"],flat_valid=candidate["flat_valid"],
             prepared=prepared["geo_out"],prepared_valid=split["has_faces"],
             sliced=candidate["sliced"],sliced_valid=candidate["plan_valid"])
-        # D13 standalone invalid previews remain empty. Result is special:
-        # D12 already excludes invalid selected geometry but retains bypass.
-        # Do not replace Result with a different stage or with raw selection.
+        # Normal Advanced preview behavior is unchanged. Show Bounds is a
+        # separate viewport-only setup override, so no cut/deform is needed
+        # to see the raw mesh and its design bounds.
         is_result=root.compare("Public Result selected","EQUAL",values["preview"],0,"INT")
-        output=root.switch("Public Result or requested Preview","GEOMETRY",is_result,preview_out["preview"],finished["result"])
+        normal_output=root.switch("Public Result or requested Preview","GEOMETRY",is_result,preview_out["preview"],finished["result"])
+        viewport=root.output(root.node("Is viewport setup","GeometryNodeIsViewport"),"Is Viewport")
+        setup_active=and_all(root,"Show Bounds in viewport only",values["show_bounds"],viewport)
+        output=root.switch("Bounds setup or normal output","GEOMETRY",setup_active,normal_output,bound_preview["setup"])
         root.put(root.ins(o,"result"),output)
+        not_setup=root.boolean("Not Bounds setup","NOT",setup_active)
         # Give the first failed dependency a specific message, not a
         # permanent INCOMPLETE warning. Unrelated preview stages stay usable.
-        prior=and_all(root,"Result diagnostics active",is_result,split["has_faces"])
+        prior=and_all(root,"Result diagnostics active",not_setup,is_result,split["has_faces"])
         for label,valid,message in (
-            ("D04 D05",unified_out["valid"],"Guide construction undefined or outside TEST 04 scope."),
-            ("D06 margins",after["valid"],"Straight Margins request undefined or outside TEST 04 scope."),
-            ("D06 mapping",picked["valid"],"Requested Mapping/Freeze/Snap solution undefined or outside TEST 04 scope."),
+            ("D04 D05",unified_out["valid"],"Guide construction undefined or outside TEST 05 scope."),
+            ("D06 margins",after["valid"],"Straight Margins request undefined or outside TEST 05 scope."),
+            ("D06 mapping",picked["valid"],"Requested Mapping/Freeze/Snap solution undefined or outside TEST 05 scope."),
             ("D06 sections",candidate["mapping_sections_valid"],"Mapping or bend section table invalid."),
             ("D10 support stations",candidate["support_valid"],"Requested support stations invalid."),
             ("D07 flat guide",candidate["flat_valid"],"Finalized Flat Guide or cut plan invalid."),
@@ -5332,10 +5332,13 @@ def generate(obj=None):
             prior=and_all(root,label+" passed",prior,valid)
         warning=root.node("Requested preview invalid warning","GeometryNodeWarning")
         root.wire(warning,Show=and_all(root,"Unavailable non-Result preview",
-            root.boolean("Standalone preview","NOT",is_result),root.boolean("Preview stage invalid","NOT",preview_out["valid"])),
+            not_setup,root.boolean("Standalone preview","NOT",is_result),root.boolean("Preview stage invalid","NOT",preview_out["valid"])),
             Message="Z-Bend: requested Preview unavailable. Choose an earlier valid stage to inspect; no substitute.")
+        warning=root.node("Bounds setup undefined","GeometryNodeWarning")
+        root.wire(warning,Show=and_all(root,"Requested bounds unavailable",setup_active,root.boolean("Bounds invalid","NOT",bound_preview["valid"])),
+            Message="Z-Bend: no defined active bounds. Original mesh shown for setup only.")
         warning=root.node("Large angle advisory","GeometryNodeWarning")
-        root.wire(warning,Show=and_all(root,"Selected large angle",split["has_faces"],
+        root.wire(warning,Show=and_all(root,"Selected large angle",not_setup,split["has_faces"],
             root.compare("Angle exceeds recommended range","GREATER_THAN",root.math("Absolute bend angle","ABSOLUTE",values["angle"]),2*pi/3)),
             Message="Z-Bend: |Angle| > 120 degrees is not recommended.")
         missing=[p.key for p in PARAMS if not raw[p.key].links]
@@ -5351,7 +5354,7 @@ def generate(obj=None):
         report["modifier_inputs"]=initialize_modifier_inputs(mod,ids)
         report["modifier_inputs_verified"]=len(report["modifier_inputs"])
         obj.update_tag()
-        mod.name="Z-Bend [TEST 04]"
+        mod.name="Z-Bend [TEST 05]"
         mod.show_render=True;mod.show_viewport=True
         report["status"]="TEST_ASSEMBLED_UNVERIFIED";report["ready_for_manual_test"]=True
     except Exception as exc:
@@ -5359,7 +5362,7 @@ def generate(obj=None):
         report["errors"].append(f"{type(exc).__name__}: {exc}")
         report["traceback"]=traceback.format_exc()
         if mod is not None:
-            mod.show_viewport=False;mod.show_render=False;mod.name="Z-Bend [TEST 04 - BUILD ERROR]"
+            mod.show_viewport=False;mod.show_render=False;mod.name="Z-Bend [TEST 05 - BUILD ERROR]"
             if root is not None and mod.node_group is None:
                 try:
                     mod.node_group=root.tree
@@ -5369,7 +5372,7 @@ def generate(obj=None):
     if root is not None:root.tree["Z_Bend_BuildReport"]=json.dumps(report,ensure_ascii=False,allow_nan=False)
     print("ZB_BUILD_REPORT "+json.dumps(report,ensure_ascii=False,allow_nan=False),flush=True)
     if report["ready_for_manual_test"]:
-        print("Z-Bend TEST 04 assembled (native verification pending). Preview replaces Render/Apply output.",flush=True)
+        print("Z-Bend TEST 05 assembled (native verification pending). Preview replaces Render/Apply output.",flush=True)
     else:
         print(report.get("traceback","Z-Bend build failed"),flush=True)
     return mod,report

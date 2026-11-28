@@ -59,7 +59,7 @@ Realize Instances default OFF; ON до FACE selection и bounds, OFF пропу�
 | D10 Planar Supports | Deformed mesh + reference guide → final support planes | D09, D08 reusable | R09, R10 | 59/61 A: gap к плечу, plane перпендикулярна плечу; 97 B: clamp gap к допустимому диапазону, без дубликатов; точная позиция M06 |
 | D11 Triangulate | Selected result → optionally triangulated faces | D10 | R11 | 100–101: симметрия реально зеркальных faces, прочие Beauty; 105–106 A: зеркальная source/prepared и конечная correspondence, центральный без новой вершины; GN algorithm M08 |
 | D12 Finish | Selected result → coordinate restore, cleanup, Join False | D02, D03, D11 | R02, R11 | 107 A: cleanup после обработки/restore на выбранной Result/Preview ветке до финального Join, False неизменна |
-| D13 Preview / UI | Intermediate outputs + menu + point size → diagnostic geometry | D03–D12 | R11.1 | 68–70 A: Result default, выход Preview в Render/Apply с предупреждением; manifest/layout открыты |
+| D13 Preview / UI | Intermediate outputs + menu + point size → diagnostic geometry | D03–D12 | R11.1 | R31: Show Bounds viewport setup overrides Preview; 68–70 A для остальных режимов, Result default, Preview в Render/Apply с предупреждением |
 
 ## 3. Ключевые зависимости и инварианты
 
@@ -179,3 +179,6 @@ D03/D12/D13 share the corrected R30 axis basis; all other stages and scopes unch
 
 ## G3-53 / TEST 04
 D08: restored analytical bounding triangle (4.0.9 rev2 / 5.1.0) using Mesh Circle(3)/N-Gon and Set Position; after proven cutter FACE removal and Join, remove all face-less edges then face-less points from D02's guaranteed surface-only selected branch; perform R26 current-plane Merge (1e-6) within each Repeat, and repeat incidence cleanup after Merge. Existing original loose geometry is isolated in unchanged bypass. Shared Planar support cutter receives the same fix. No collinear dissolve, UV restoration, global weld, new solver or tolerance. [Implementation 53](IMPLEMENTATION_53.md).
+
+## G3-54 / TEST 05
+D13: Bounds / Show Bounds — Boolean, OFF, доступен в Auto и Custom. В viewport заменяет любой Preview на исходную входную геометрию без изгиба, разрезов, зеркалирования и изменения исходных атрибутов + единственный каркас активных Design Bounds (8 vertices, 12 edges, без faces). В Auto это Actual выбранной ветки; в Custom — введенные Min/Max в рабочем пространстве после Mirror/Axis (51 A); каркас возвращается в локальное пространство исходного меша обратными преобразованиями. Actual и Cutter Envelope отдельно не визуализируются. При неопределенных bounds показывать исходный меш без каркаса и предупреждение. Render сохраняет обычный выбранный Preview; перед Apply выключить Show Bounds. Никаких изменений математических bounds, нарезки или ориентации. [Implementation 54](IMPLEMENTATION_54.md).

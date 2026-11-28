@@ -1,6 +1,6 @@
 # Z-Bend
 
-**Статус: G3-53 / TEST 04 — исправление Triangle Slicer после ручной проверки (внутренняя тестовая сборка).** [Скрипт z_bend.py](z_bend.py) · [TEST 04](docs/IMPLEMENTATION_53.md) · [Инструкция запуска](docs/IMPLEMENTATION_50.md). Автор проверяет в Blender 5.3.x; агент не запускает Blender/CI до нового указания.
+**Статус: G3-54 / TEST 05 — отдельная настройка Bounds (внутренняя тестовая сборка).** [Скрипт z_bend.py](z_bend.py) · [TEST 05](docs/IMPLEMENTATION_54.md) · [Инструкция запуска](docs/IMPLEMENTATION_50.md). Автор проверяет в Blender 5.3.x; агент не запускает Blender/CI до нового указания.
 
 Z-Bend — неразрушающий Geometry Nodes модификатор для преобразования прямых low-poly модулей в изогнутые. Исходный меш может иметь UV, материалы и текстуры, но они не обязательны. Модификатор работает с геометрией, а не с UV или материалами. Python нужен для автоматической сборки и организации нод; вычисление модификатора выполняется в GN.
 
@@ -210,3 +210,8 @@ Initial run [45902619139](https://github.com/OleksGubanov/Z-Bend/actions/runs/45
 ## G3-53 — TEST 04 (28.11.2026)
 28.11.2026: автор подтвердил корректность трёх осей TEST 03. На его modular wall в Sliced Mesh и Result видны длинные паразитные рёбра; при 66 faces наблюдались 2108 points и 1169 edges. Не считать другие функции принятыми. Оси R30 не изменять.
 D08: restored analytical bounding triangle (4.0.9 rev2 / 5.1.0) using Mesh Circle(3)/N-Gon and Set Position; after proven cutter FACE removal and Join, remove all face-less edges then face-less points from D02's guaranteed surface-only selected branch; perform R26 current-plane Merge (1e-6) within each Repeat, and repeat incidence cleanup after Merge. Existing original loose geometry is isolated in unchanged bypass. Shared Planar support cutter receives the same fix. No collinear dissolve, UV restoration, global weld, new solver or tolerance. [Implementation 53](docs/IMPLEMENTATION_53.md). Host 18/18 and syntax only; native acceptance pending.
+
+## G3-54 / TEST 05 — Show Bounds (28.11.2026)
+28.11.2026: автор пока не видит артефактов нарезки TEST 04; это предварительное наблюдение, не полное подтверждение качества. Просит отдельную опцию настройки Bounds с исходным мешем и каркасом заданных габаритов вместо нескольких диагностических коробок.
+Bounds / Show Bounds — Boolean, OFF, доступен в Auto и Custom. В viewport заменяет любой Preview на исходную входную геометрию без изгиба, разрезов, зеркалирования и изменения исходных атрибутов + единственный каркас активных Design Bounds (8 vertices, 12 edges, без faces). В Auto это Actual выбранной ветки; в Custom — введенные Min/Max в рабочем пространстве после Mirror/Axis (51 A); каркас возвращается в локальное пространство исходного меша обратными преобразованиями. Actual и Cutter Envelope отдельно не визуализируются. При неопределенных bounds показывать исходный меш без каркаса и предупреждение. Render сохраняет обычный выбранный Preview; перед Apply выключить Show Bounds. Никаких изменений математических bounds, нарезки или ориентации.
+[Implementation 54](docs/IMPLEMENTATION_54.md). Host 18/18 и синтаксис; Blender и native fixtures не запускались.
