@@ -181,4 +181,8 @@ Initial run [45902619139](https://github.com/OleksGubanov/Z-Bend/actions/runs/45
 
 
 ## G3-43 — native n-gon topology integration (28.11.2026)
-[Actual certified n-gon stage](docs/IMPLEMENTATION_43.md): consume the actual native n-gon triangulation measured by reflection/child-set checks; accept authorized unmatched/ambiguous, proved no common planar triangulation or certified convex reciprocal actual triangle sets. No re-emission and no invalid fallback. Quads are unchanged for their existing solver. Same mandatory test inventory, host 18/18; native CI pending. Arbitrary compatible triangulation emission is still open, exact reflection context only.
+[Actual certified n-gon stage](docs/IMPLEMENTATION_43.md): consume the actual native n-gon triangulation measured by reflection/child-set checks; accept authorized unmatched/ambiguous, proved no common planar triangulation or certified convex reciprocal actual triangle sets. No re-emission and no invalid fallback. Quads are unchanged for their existing solver. Same mandatory test inventory, host 18/18; native 55/57 (G08 repeated FLOAT cuts and a fixture variable-shadowing error in G11). Arbitrary compatible triangulation emission is still open, exact reflection context only.
+
+
+## G3-44 — unsnapped Manual placement (28.11.2026)
+[Analytic preserved interior placement](docs/IMPLEMENTATION_44.md): use the same fixed-q paired allocator after solving the neutral-Width, zero-Freeze, interior-Bend-Anchor two-shoulder problem in GN. Exact forward Origin and positive represented intervals remain required. Fix the G3-43 n-gon fixture reference; no test categories added. Host 18/18; native pending. All other unresolved cases remain blocked.

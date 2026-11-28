@@ -1,4 +1,4 @@
-"""Z-Bend — internal generator checkpoint 43, Blender 5.3.x ONLY.
+"""Z-Bend — internal generator checkpoint 44, Blender 5.3.x ONLY.
 
 Creates a new, disabled, visibly incomplete modifier and real GN stage groups.
 D01-D05 are scoped implementation candidates. D08 per-original-island axis cut and D12 Finish are isolated; no incomplete stage is called a Result.
@@ -13,7 +13,7 @@ from hashlib import sha256
 import json
 import time
 
-CHECKPOINT = "G3-43"
+CHECKPOINT = "G3-44"
 EPS_MERGE = 1e-6
 EPS_GUIDE = 1e-5
 MIN_ZERO_SPAN = 1e-4
@@ -1686,7 +1686,7 @@ def build_auto_mapping(bpy,field):
         (("knots","Paired mapping knots","GEO"),("stations","Immutable guide stations in source space","GEO"),
         ("valid","Mapping valid","BOOL"),("supported","Candidate scope","BOOL"),("q","Target start","FLOAT"),
         ("r","Target end","FLOAT"),("f0_out","Effective Freeze Start","DIST"),("f1_out","Effective Freeze End","DIST"),
-        ("anchor","Requested anchor","FLOAT"),("clamped","Freeze proportionally limited","BOOL"),("center","Use interior reference","BOOL")))
+        ("anchor","Requested anchor","FLOAT"),("target_length","Requested occupied length","FLOAT"),("clamped","Freeze proportionally limited","BOOL"),("center","Use interior reference","BOOL")))
     a,b=i["a"],i["b"]
     S=g.math("Source span","SUBTRACT",b,a)
     fit=g.compare("Fit Guide","EQUAL",i["mode"],0,"INT")
@@ -1789,7 +1789,7 @@ def build_auto_mapping(bpy,field):
     stations=store_point(g,"Attach inverse mapped source X",i["guide"],MAP_X,"FLOAT",inv)
     stations=g.set_position("Source positions of guide stations",stations,g.combine("Mapped station X",read_point(g,"Mapped source X",MAP_X,"FLOAT"),0.))
     for key,value in (("knots",empty_when(g,"Only valid knot table",valid,knots)),("stations",empty_when(g,"Only valid mapped stations",valid,stations)),
-        ("valid",valid),("supported",supported),("q",q),("r",r),("f0_out",f0),("f1_out",f1),("anchor",anchor),("clamped",clamped),("center",center)):
+        ("valid",valid),("supported",supported),("q",q),("r",r),("f0_out",f0),("f1_out",f1),("anchor",anchor),("target_length",T),("clamped",clamped),("center",center)):
         g.put(g.ins(o,key),value)
     return g
 
@@ -1935,6 +1935,75 @@ def build_manual_fixed(bpy,field):
                 ("valid",valid),("supported",supported),("width_ok",width_ok)):g.put(g.ins(o,k),v)
     return g
 
+
+
+
+def build_manual_unsnapped(bpy,fixed):
+    """Exact preserved interior placement specialization of R28.
+
+    With zero effective Freeze, neutral Width and an interior bend anchor,
+    the inverse at the anchor decreases strictly with occupied start q:
+    it is affine in the one/zero-shoulder regimes, and affine with positive
+    bias slope factor in the two-shoulder regime. At class disappearance
+    it can only jump downward. Thus a strict two-shoulder root, when it
+    exists, is the unique preserved width/bias placement. No correction,
+    trial grid, saturation, epsilon or optimization of a different request.
+    """
+    fields=(("guide","After margins guide","GEO"),("auto_valid","Automatic valid","BOOL"),
+        ("a","Source start","FLOAT"),("b","Source end","FLOAT"),("q","Automatic occupied start","FLOAT"),
+        ("r","Automatic occupied end","FLOAT"),("target_length","Requested occupied length","FLOAT"),
+        ("f0","Effective Freeze start","FLOAT"),("f1","Effective Freeze end","FLOAT"),("fit","Fit Guide","BOOL"),
+        ("anchor","Requested Origin image","FLOAT"),("width","Bend Width percent","FLOAT"),("bias","Allocation Bias","FLOAT"))
+    outputs=(("knots","Paired mapping knots","GEO"),("stations","Mapped immutable guide","GEO"),
+        ("valid","Defined preserved solution","BOOL"),("supported","Preserved scope","BOOL"),("width_ok","Positive class allocation","BOOL"),
+        ("q","Actual occupied start","FLOAT"),("r","Actual occupied end","FLOAT"))
+    g,i,o=stage(bpy,"D06 Unsnapped preserved Manual placement",fields,outputs)
+    common={k:i[k] for k in ("guide","auto_valid","a","b","f0","f1","fit","anchor","width","bias")}
+    base=g.call("Exact fixed placement allocation",fixed,q=i["q"],r=i["r"],**common)
+    add=lambda k,x,y:g.math(k,"ADD",x,y)
+    sub=lambda k,x,y:g.math(k,"SUBTRACT",x,y)
+    mul=lambda k,x,y:g.math(k,"MULTIPLY",x,y)
+    def div(k,x,y):
+        safe=g.switch(k+" safe","FLOAT",g.compare(k+" positive denominator","GREATER_THAN",y,0.),1.,y)
+        return g.math(k,"DIVIDE",x,safe)
+    def eq(k,x,y):return g.compare(k,"EQUAL",x,y)
+    def lt(k,x,y):return g.compare(k,"LESS_THAN",x,y)
+    def finite(k,x):return g.compare(k,"LESS_EQUAL",g.math(k+" magnitude","ABSOLUTE",x),3.402823e38)
+    ss=read_point(g,"Immutable reference S",MAP_S,"FLOAT");tags=read_point(g,"Guide tags",GUIDE_TAG,"INT")
+    A=point_stat(g,"Bend start station",i["guide"],ss,tag_flag(g,"Start tag",tags,TAG_A))
+    B=point_stat(g,"Bend end station",i["guide"],ss,tag_flag(g,"End tag",tags,TAG_B))
+    a,b,H,d,T=(i[k] for k in ("a","b","anchor","bias","target_length"))
+    S=sub("Source span",b,a);D=sub("Full target bend span",B,A);U=sub("Full target shoulders",T,D)
+    wb=mul("Neutral full bend width",S,div("Bend fraction",D,T))
+    rem=sub("Source shoulder remainder",S,wb)
+    inside=mul("Origin offset inside source bend",wb,div("Anchor fraction in bend",sub("Anchor beyond A",H,A),D))
+    beta=div("Required biased shoulder share",sub("Source start to bend start",sub("Origin from source start",0.,a),inside),rem)
+    # beta = alpha*(1-d) for d>=0, alpha*(1+d)-d otherwise.
+    alpha=g.switch("Invert signed Bias","FLOAT",g.compare("Nonnegative Bias","GREATER_EQUAL",d,0.),
+        div("Negative bias inverse",add("Undo negative additive bias",beta,d),add("Negative bias slope",1.,d)),
+        div("Positive bias inverse",beta,sub("Positive bias slope",1.,d)))
+    q=sub("Analytic occupied start",A,mul("Target start shoulder length",alpha,U));r=add("Analytic occupied end",q,T)
+    scope=and_all(g,"Unique strict two-shoulder root domain",i["auto_valid"],g.boolean("Not Fit","NOT",i["fit"]),
+        eq("No effective Start Freeze",i["f0"],0.),eq("No effective End Freeze",i["f1"],0.),
+        eq("Neutral requested Width",i["width"],0.),lt("Bias above negative endpoint",-1.,d),lt("Bias below positive endpoint",d,1.),
+        g.compare("Nonzero Bias","NOT_EQUAL",d,0.),lt("Origin after source start",a,0.),lt("Origin before source end",0.,b),
+        lt("Anchor strictly after A",A,H),lt("Anchor strictly before B",H,B),
+        lt("Positive target shoulder total",0.,U),lt("Positive source shoulder total",0.,rem),
+        lt("Positive alpha",0.,alpha),lt("Alpha below one",alpha,1.),
+        lt("Actual start strictly before A",q,A),lt("Actual end strictly after B",B,r),
+        finite("Finite analytic start",q),finite("Finite analytic end",r),
+        eq("Exact represented requested length",sub("Actual represented occupied length",r,q),T))
+    # q_auto is already the nearest possible preserved placement if the
+    # actual paired field certifies it. Otherwise the analytic root is the
+    # only possible preserved root in this domain, not a fallback mode.
+    choose=and_all(g,"Use unique analytic preserved placement",scope,g.boolean("No exact preserved q_auto","NOT",base["valid"]))
+    v={**common,"auto_valid":scope}
+    solved=g.call("Validate analytic placement using the same paired allocator",fixed,q=q,r=r,**v)
+    for k,kind in (("knots","GEOMETRY"),("stations","GEOMETRY"),("valid","BOOLEAN"),("supported","BOOLEAN"),("width_ok","BOOLEAN")):
+        g.put(g.ins(o,k),g.switch("Selected preserved "+k,kind,choose,base[k],solved[k]))
+    g.put(g.ins(o,"q"),g.switch("Selected occupied start","FLOAT",choose,i["q"],q))
+    g.put(g.ins(o,"r"),g.switch("Selected occupied end","FLOAT",choose,i["r"],r))
+    return g
 
 
 def build_fit_snap_manual(bpy,auto,selector,manual):
@@ -4923,7 +4992,9 @@ def generate(obj=None):
         paired_field=build_paired_map_field(bpy);groups.append(paired_field)
         manual_fixed=build_manual_fixed(bpy,paired_field);groups.append(manual_fixed)
         fit_requested=root.compare("Fit Guide requested","EQUAL",values["length_mode"],0,"INT")
-        manual_solution=root.call("D06 fixed placement Manual",manual_fixed,guide=after["bent"],auto_valid=auto_solution["valid"],
+        manual_unsnapped=build_manual_unsnapped(bpy,manual_fixed);groups.append(manual_unsnapped)
+        manual_solution=root.call("D06 unsnapped preserved Manual",manual_unsnapped,guide=after["bent"],auto_valid=auto_solution["valid"],
+            target_length=auto_solution["target_length"],
             a=ax,b=bx,q=auto_solution["q"],r=auto_solution["r"],f0=auto_solution["f0_out"],f1=auto_solution["f1_out"],
             fit=fit_requested,anchor=auto_solution["anchor"],width=values["width"],bias=values["bias"])
         freeze_rank=build_snap_straights(bpy,freeze_fit=True);groups.append(freeze_rank)
