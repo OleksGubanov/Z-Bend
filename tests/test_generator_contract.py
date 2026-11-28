@@ -25,7 +25,7 @@ class GeneratorContract(unittest.TestCase):
         self.assertEqual(z.BY_KEY["length"].default,(1.5,0.))
         self.assertEqual(z.BY_KEY["setback"].default,(.5,0.))
         self.assertEqual(z.BY_KEY["segments"].limits,(1,None))
-        self.assertEqual(z.BY_KEY["width"].limits,(-100.,None))
+        self.assertEqual(z.BY_KEY["width"].limits,(-100.,100.))
         self.assertEqual(z.BY_KEY["tri_method"].default,"Symmetric")
 
     def test_separate_pair_semantics(self):

@@ -29,7 +29,7 @@
 | Mapping / Guide Alignment | Menu Guide Start/Bend Start/Bend Middle/Bend End/Guide End | Guide Start | Original Length / Custom Length | П anchor |
 | Mapping / Placement Offset | signed Distance | 0 | Original Length / Custom Length | П |
 | Mapping / Manual Mapping | Boolean | OFF | все Length Modes | П |
-| Mapping / Bend Width | signed Percent | 0% | Manual; >=-100%, no arbitrary upper limit | П |
+| Mapping / Bend Width | signed Percent | 0% | Manual; UI range -100..+100; >=-100% mathematical request, no new graph upper clamp; step .1 if exposed | П (TEST 06 UI) |
 | Mapping / Allocation Bias | Float | 0 | Manual; -1..1 | П |
 | Freeze / Distance | 2D Distance | (0,0) | independently >=0; 0 inactive | П (128 A) |
 | Freeze / Snap Freeze | Boolean | OFF | хотя бы одна Distance >0 | П |
@@ -57,3 +57,5 @@
 R22: 41 public logical sockets без Geometry input/output, включая Selective и 3 independent Mirror Booleans, Supports Start/End. Optimize Cuts и Manual Mapping остаются default ON/OFF соответственно. Auto symmetry и End Alignment внутренние, Extra Cuts отсутствует. Snap Priority внутренний Distance-first ranking. [MATH_AUDIT_02](MATH_AUDIT_02.md).
 
 R31: 42 public logical sockets; R22 + Show Bounds. Advanced Preview теперь пять modes; исторический Bounds entry удалён.
+
+TEST 06: Straight Margins tooltip states distance into original arc, zero inactive; 42 sockets unchanged. Q139 open.

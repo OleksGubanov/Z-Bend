@@ -4864,10 +4864,26 @@ def native_automatic_root_candidate():
         # Change the actual public controls, with no rewiring or mock planner.
         set_preview(0)
         set_input("triangulate",True)
-        # The default Symmetric request on a curved strip is not certified;
-        # it cannot silently become Beauty or untriangulated Result.
-        unsupported=eval_()
-        assert not unsupported["verts"] and not unsupported["faces"],unsupported
+        # TEST 06: real curved-strip Symmetric must now triangulate, with
+        # no vanished geometry, new vertices, or independent Beauty choices
+        # on actual mirror pairs. Central self-faces may use either diagonal.
+        symmetric=eval_()
+        assert len(symmetric["verts"])==len(final["verts"]) and len(symmetric["faces"])==2*len(final["faces"]),symmetric
+        assert all(len(face)==3 for face in symmetric["faces"]),symmetric
+        assert Counter(symmetric["verts"])==Counter(final["verts"]),symmetric
+        assert symmetric["parent"]==[37]*len(symmetric["faces"])
+        assert symmetric["materials"]==[mat.name]*len(symmetric["faces"])
+        def geom_edges(m):
+            return {tuple(sorted((m["verts"][a],m["verts"][b]))) for a,b in m["edges"]}
+        diagonals=geom_edges(symmetric)-geom_edges(final)
+        def reflect(p):return (1.5-p[1],1.5-p[0],p[2])
+        for a,b in diagonals:
+            ra,rb=reflect(a),reflect(b)
+            # A central quad spanning the mirror plane may not possess an
+            # invariant diagonal. Test the noncentral diagonals only.
+            if (a[0]+a[1]-1.5)*(b[0]+b[1]-1.5)>0.:
+                assert any(min(max(math.dist(ra,c),math.dist(rb,d)),max(math.dist(ra,d),math.dist(rb,c)))<3e-5
+                    for c,d in diagonals),(a,b,ra,rb,diagonals)
         set_input("tri_method","Beauty")
         beauty_mesh=eval_()
         assert len(beauty_mesh["verts"])==len(final["verts"]) and len(beauty_mesh["faces"])==2*len(final["faces"]),beauty_mesh
