@@ -1,4 +1,4 @@
-"""Z-Bend — TEST 07 (G3-56), Blender 5.3.x ONLY.
+"""Z-Bend — TEST 08 (G3-57), Blender 5.3.x ONLY.
 
 Run Script on an active mesh in Object Mode. Builds a NEW independent GN
 modifier; enables it only after graph assembly and link checks succeed.
@@ -15,8 +15,8 @@ import json
 import time
 import traceback
 
-CHECKPOINT = "G3-56"
-TEST_BUILD = "TEST 07"
+CHECKPOINT = "G3-57"
+TEST_BUILD = "TEST 08"
 EPS_MERGE = 1e-6
 EPS_GUIDE = 1e-5
 # Private correspondence only; no weld or geometric drift.
@@ -4075,7 +4075,7 @@ TRI_NGON_CHILD_HITS = "Z_Bend_NgonChildHits"
 TRI_NGON_CHILD_SCOPE = "Z_Bend_NgonChildScope"
 
 
-def build_ngon_native_witness(bpy, *, ngon_method="BEAUTY", only_ngons=False):
+def build_ngon_native_witness(bpy, *, ngon_method="BEAUTY", only_ngons=False, runtime=False):
     """Actual reflected native n-gon triangles on certified convex domain.
 
     Record original FACE and CORNER identities prior to native operation.
@@ -4110,7 +4110,8 @@ def build_ngon_native_witness(bpy, *, ngon_method="BEAUTY", only_ngons=False):
     shift=sample("Original actual parent reversal shift",src,"FACE","INT",read_point(g,"Original actual reversal",TRI_MATCH_SHIFT,"INT"),own_parent)
     own_ok=sample("Original parent reciprocal and convex scope",src,"FACE","INT",
         and_all(g,"Original pair is certified convex",read_point(g,"Actual general context",TRI_GENERAL_SCOPE,"INT"),
-            read_point(g,"Actual reciprocal general pair",TRI_MATCH_RECIPROCAL,"INT"),read_point(g,"Actual strict convex certificate",TRI_CONVEX_SCOPE,"INT")),own_parent)
+            read_point(g,"Actual reciprocal general pair",TRI_MATCH_RECIPROCAL,"INT"),
+            True if runtime else read_point(g,"Actual strict convex certificate",TRI_CONVEX_SCOPE,"INT")),own_parent)
     def corner(key,face,k):
         n=g.node(key+" actual corner","GeometryNodeCornersOfFace");g.wire(n,Face_Index=face,Weights=ix,Sort_Index=k)
         return sample(key+" actual inherited ordinal",native,"CORNER","INT",own_ord,g.output(n,"Corner Index"))
@@ -4177,8 +4178,8 @@ def build_ngon_native_witness(bpy, *, ngon_method="BEAUTY", only_ngons=False):
     remote=sample("Actual mate complete native child set",result,"FACE","INT",own,mate)
     own_scope=and_all(g,"Both certified convex actual reciprocal parents",
         read_point(g,"Actual general cycle context",TRI_GENERAL_SCOPE,"INT"),read_point(g,"Actual reciprocal cycle",TRI_MATCH_RECIPROCAL,"INT"),
-        read_point(g,"Actual own convex certificate",TRI_CONVEX_SCOPE,"INT"),
-        sample("Actual mate convex certificate",src,"FACE","INT",read_point(g,"Actual mate convex flag",TRI_CONVEX_SCOPE,"INT"),mate))
+        True if runtime else read_point(g,"Actual own convex certificate",TRI_CONVEX_SCOPE,"INT"),
+        True if runtime else sample("Actual mate convex certificate",src,"FACE","INT",read_point(g,"Actual mate convex flag",TRI_CONVEX_SCOPE,"INT"),mate))
     # -1: unproved scope, 0: valid convex scope but native mismatch, 1:
     # actual native triangles match; no general product quality policy.
     result=store_face(g,"Store reciprocal native n-gon compatibility class",result,TRI_NGON_NATIVE_OK,
@@ -4361,8 +4362,9 @@ def build_quad_symmetry_plan(bpy,pairing,feasibility,beauty, *, runtime=False):
         (("mesh","Actual FACE classification","GEO"),("valid","All face classes certified in scope","BOOL")))
     pair=g.call("Reciprocal face cycle",pairing,geo=i["geo"],source_sum=i["source_sum"],origin=i["origin"],normal=i["normal"],tol=i["match_tol"])
     mask=g.call("Actual common and invariant diagonals",feasibility,geo=pair["mesh"],tol=i["plane_tol"])
-    B=g.call("Witness actual native Beauty choice",beauty,geo=mask["mesh"])
-    src=B["mesh"]
+    # Production symmetric quads are solved directly. The historical
+    # strict diagnostic still observes native Beauty for its old fixtures.
+    src=mask["mesh"] if runtime else g.call("Witness actual native Beauty choice",beauty,geo=mask["mesh"])["mesh"]
     ix=g.output(g.node("Current face address","GeometryNodeInputIndex"),"Index")
     count=g.output(g.node("Actual polygon corner count","GeometryNodeInputMeshFaceNeighbors"),"Vertex Count")
     quad=g.compare("Quad boundary","EQUAL",count,4,"INT")
@@ -4402,17 +4404,14 @@ def build_quad_symmetry_plan(bpy,pairing,feasibility,beauty, *, runtime=False):
     no_common=and_all(g,"Distinct pair proved no common planar diagonal",usable,paired,
         g.boolean("Not central self polygon","NOT",self_pair),other("Mate planar scope",scope),
         g.compare("No jointly valid planar diagonal","EQUAL",common,0,"INT"))
-    decisions=[("Unmatched",unmatched,3,3),("No common",no_common,4,3),
-            ("Compatible native",compatible,2,code),("Forced",forced,1,candidate)]
+    decisions=[("Unmatched",unmatched,3,3),("No common",no_common,4,3)]
+    if not runtime:
+        decisions.append(("Compatible native",compatible,2,code))
+    decisions.append(("Forced",forced,1,candidate))
     if runtime:
-        # Two admissible diagonals: prefer Beauty on the positive source
-        # half and reflect that choice onto its actual reciprocal partner.
-        # The side is geometric (face centroid in source space); FACE IDs
-        # only address the reciprocal face. On a tied centroid retain a
-        # compatible native solution, otherwise no unjustified symmetric claim.
+        # Give each reciprocal pair ONE geometric decision. Never require
+        # native Beauty to discover a diagonal on an ordinary matched quad.
         source=g.output(ref,"Attribute")
-        # A diagonal-length tie on the canonical face is decided by the
-        # lexicographically smallest source corner, not corner storage order.
         source_corners=[];final_corners=[]
         position=g.output(g.node("Actual choice final corner Position","GeometryNodeInputPosition"),"Position")
         for j in range(4):
@@ -4422,53 +4421,67 @@ def build_quad_symmetry_plan(bpy,pairing,feasibility,beauty, *, runtime=False):
                 n=g.node("Read choice "+key+" corner "+str(j),"GeometryNodeSampleIndex",data_type="FLOAT_VECTOR",domain="CORNER",clamp=False)
                 g.wire(n,Geometry=src,Value=value,Index=g.output(c,"Corner Index"))
                 table.append(g.output(n,"Value"))
-        coord=[g.xyz("Source choice corner "+str(j),v) for j,v in enumerate(source_corners)]
-        def lex_less(j,k):
-            x,y,z=coord[j];X,Y,Z=coord[k];tag=f"Geometry tie {j} {k}"
-            return g.boolean(tag+" smaller X or YZ","OR",g.compare(tag+" X","LESS_THAN",x,X),
-                and_all(g,tag+" X equal",g.compare(tag+" equal X","EQUAL",x,X),
-                    g.boolean(tag+" smaller Y or Z","OR",g.compare(tag+" Y","LESS_THAN",y,Y),
-                        and_all(g,tag+" Y equal",g.compare(tag+" equal Y","EQUAL",y,Y),g.compare(tag+" Z","LESS_THAN",z,Z)))))
+        def lex(key,p,q):
+            x,y,z=g.xyz(key+" lhs",p);X,Y,Z=g.xyz(key+" rhs",q)
+            return g.boolean(key+" less","OR",g.compare(key+" X","LESS_THAN",x,X),
+                and_all(g,key+" equal X",g.compare(key+" X equality","EQUAL",x,X),
+                    g.boolean(key+" YZ","OR",g.compare(key+" Y","LESS_THAN",y,Y),
+                        and_all(g,key+" equal Y",g.compare(key+" Y equality","EQUAL",y,Y),g.compare(key+" Z","LESS_THAN",z,Z)))))
+        def equal(key,p,q):
+            return g.compare(key,"EQUAL",vdist(g,key+" distance",p,q),0.)
+        # Tie the choice to geometry, not loop ordering. Source coordinates
+        # are primary; final coordinates break duplicate source-corner ties.
+        def less_corner(key,j,k):
+            return g.boolean(key+" order","OR",lex(key+" source",source_corners[j],source_corners[k]),
+                and_all(g,key+" equal source",equal(key+" same source",source_corners[j],source_corners[k]),
+                    lex(key+" final",final_corners[j],final_corners[k])))
         tie_code=0
         for j in range(4):
-            smallest=and_all(g,"Unique least geometric corner "+str(j),*(lex_less(j,k) for k in range(4) if k!=j))
+            smallest=and_all(g,"Unique least geometric corner "+str(j),*(less_corner(f"Corner order {j} {k}",j,k) for k in range(4) if k!=j))
             tie_code=g.switch("Geometric diagonal code "+str(j),"INT",smallest,tie_code,1+j%2)
         d0=vdist(g,"Actual first diagonal length",final_corners[0],final_corners[2])
         d1=vdist(g,"Actual second diagonal length",final_corners[1],final_corners[3])
-        tie=and_all(g,"Geometric diagonal-length tie",
-            g.compare("Exact diagonal length equality","EQUAL",d0,d1),
-            g.compare("Unique geometric tie code","GREATER_THAN",tie_code,0,"INT"))
-        preferred=g.switch("Native quality or exact geometric tie","INT",tie,code,tie_code)
-        remote_preferred=other("Mate geometry or native diagonal code",preferred)
-        sx,_,_=g.xyz("Source centroid in face domain",source)
-        n=g.node("Mate source centroid","GeometryNodeSampleIndex",data_type="FLOAT",domain="FACE",clamp=False)
-        g.wire(n,Geometry=src,Value=sx,Index=mate)
-        remote_x=g.output(n,"Value")
-        higher=g.compare("Canonical source centroid larger","GREATER_THAN",sx,remote_x)
-        lower=g.compare("Canonical source centroid smaller","LESS_THAN",sx,remote_x)
-        ordered=g.boolean("Distinct source centroid order","OR",higher,lower)
-        # The two common choices are feasible on both faces; one canonical
-        # Beauty choice is enough. An invalid witness must not be guessed.
-        safe_remote=and_all(g,"Known reciprocal Beauty code",
-            g.compare("Mate code at least one","GREATER_EQUAL",remote_preferred,1,"INT"),
-            g.compare("Mate code at most two","LESS_EQUAL",remote_preferred,2,"INT"))
-        reflected_remote=g.switch("Canonical mate reflected diagonal","INT",odd,remote_preferred,g.math("Other mate diagonal","SUBTRACT",3.,remote_preferred))
-        chosen=g.switch("One geometric canonical Beauty decision","INT",higher,reflected_remote,preferred)
-        chosen_known=g.switch("Canonical Beauty witness available","BOOLEAN",higher,safe_remote,native_ok)
-        choose_pair=and_all(g,"Both common diagonals and canonical pair decision",usable,paired,
-            g.boolean("Distinct actual mate","NOT",self_pair),g.compare("Two common valid diagonals","EQUAL",common,3,"INT"),
-            ordered,chosen_known)
+        tie=g.compare("Exact diagonal length equality","EQUAL",d0,d1)
+        shorter=g.switch("Shorter admissible diagonal","INT",g.compare("First shorter than second","LESS_THAN",d0,d1),2,1)
+        preferred=g.switch("Direct geometric diagonal","INT",tie,shorter,tie_code)
+        remote_preferred=other("Mate direct geometric diagonal",preferred)
+        # Compare sorted source corner sets lexicographically. This orders
+        # distinct paired polygons even if their source centroids have the
+        # same X. The sorting network is independent of corner storage order.
+        ordered=list(source_corners)
+        for k,(j,l) in enumerate(((0,1),(2,3),(0,2),(1,3),(1,2))):
+            p,q=ordered[j],ordered[l]
+            swap=lex("Canonical order sorting step "+str(k),q,p)
+            ordered[j]=g.switch("Sorted source low "+str(k),"VECTOR",swap,p,q)
+            ordered[l]=g.switch("Sorted source high "+str(k),"VECTOR",swap,q,p)
+        before=False;after=False;same=True
+        for j,p in enumerate(ordered):
+            n=g.node("Mate sorted source corner "+str(j),"GeometryNodeSampleIndex",data_type="FLOAT_VECTOR",domain="FACE",clamp=False)
+            g.wire(n,Geometry=src,Value=p,Index=mate);q=g.output(n,"Value")
+            before=g.boolean("Canonical earlier "+str(j),"OR",before,and_all(g,"First differing lower "+str(j),same,lex("Pair lower "+str(j),p,q)))
+            after=g.boolean("Canonical later "+str(j),"OR",after,and_all(g,"First differing higher "+str(j),same,lex("Pair higher "+str(j),q,p)))
+            same=and_all(g,"Equal source prefix "+str(j),same,equal("Pair equal source "+str(j),p,q))
+        reflected_remote=g.switch("Reflect mate chosen diagonal","INT",odd,remote_preferred,g.math("Other mate direct diagonal","SUBTRACT",3.,remote_preferred))
+        own_known=g.compare("Local direct diagonal known","GREATER_THAN",preferred,0,"INT")
+        mate_known=g.compare("Mate direct diagonal known","GREATER_THAN",remote_preferred,0,"INT")
+        agree=and_all(g,"Equal corner sets already agree",own_known,mate_known,g.compare("Direct choices mirror","EQUAL",preferred,reflected_remote,"INT"))
+        chosen=g.switch("Canonical pair direct choice","INT",after,reflected_remote,preferred)
+        chosen_known=g.boolean("Unique canonical geometric decision","OR",
+            and_all(g,"Canonical local decision",after,own_known),
+            g.boolean("Mate or already mirrored equal sets","OR",and_all(g,"Canonical mate decision",before,mate_known),and_all(g,"Equal sets with matching choices",same,agree)))
+        both=and_all(g,"Both common diagonals are feasible",usable,paired,g.compare("Two common valid diagonals","EQUAL",candidate,3,"INT"))
+        choose_pair=and_all(g,"Ordinary mirrored quad pair solved directly",both,g.boolean("Distinct actual mate","NOT",self_pair),chosen_known)
         decisions.append(("Geometric pair decision",choose_pair,2,chosen))
-        # If self-reflection swaps the two diagonals, no invariant
-        # triangulation without a new vertex exists (R106). Native Beauty
-        # is explicitly allowed for this particular face.
+        decisions.append(("Central invariant geometric decision",and_all(g,"Central invariant diagonal available",both,self_pair,own_known),2,preferred))
+        # A central polygon whose reflection swaps diagonals cannot have
+        # invariant triangulation without inserting a new vertex (R106).
         central=and_all(g,"Central face has no invariant diagonal",usable,paired,self_pair,
             g.compare("Central common feasible choices","GREATER_THAN",common,0,"INT"),
             g.compare("No invariant choice","EQUAL",inv,0,"INT"))
         decisions.append(("Central invariant impossible",central,4,3))
-        central_tie=and_all(g,"Central admissible diagonal tie",central,tie,
+        central_choice=and_all(g,"Central admissible direct choice",central,own_known,
             g.compare("Both central choices feasible","EQUAL",common,3,"INT"))
-        decisions.append(("Central geometric tie decision",central_tie,4,tie_code))
+        decisions.append(("Central geometric decision",central_choice,4,preferred))
     decisions.append(("Existing triangle",triangle,0,0))
     status=-1;plan=-1
     for tag,condition,kind,value in decisions:
@@ -4479,6 +4492,17 @@ def build_quad_symmetry_plan(bpy,pairing,feasibility,beauty, *, runtime=False):
     stat=g.node("Any unsupported FACE classification","GeometryNodeAttributeStatistic",data_type="FLOAT",domain="FACE")
     g.wire(stat,Geometry=marked,Attribute=g.switch("Unclassified face indicator","FLOAT",g.compare("Class unresolved","LESS_THAN",status,0,"INT"),0.,1.))
     valid=and_all(g,"All witnessed classes valid",context,g.compare("No unsupported face","EQUAL",g.output(stat,"Max"),0.))
+    if runtime:
+        written=read_point(g,"Actual written quad diagonal",TRI_PLAN,"INT")
+        addressed=g.node("Read actual reciprocal written quad diagonal","GeometryNodeSampleIndex",domain="FACE",data_type="INT",clamp=False)
+        g.wire(addressed,Geometry=marked,Value=written,Index=mate)
+        expected=g.switch("Reflection of actual written diagonal","INT",odd,written,g.math("Other written diagonal","SUBTRACT",3.,written))
+        sym_class=g.boolean("Actual symmetric quad class","OR",g.compare("Forced class","EQUAL",status,1,"INT"),g.compare("Direct class","EQUAL",status,2,"INT"))
+        inconsistent=and_all(g,"A claimed mirrored diagonal must mirror",sym_class,
+            g.compare("Written reflected diagonal mismatch","NOT_EQUAL",g.output(addressed,"Value"),expected,"INT"))
+        check=g.node("Verify reciprocal concrete quad choices","GeometryNodeAttributeStatistic",domain="FACE",data_type="FLOAT")
+        g.wire(check,Geometry=marked,Attribute=inconsistent)
+        valid=and_all(g,"All real quad choices mirror",valid,g.compare("No inconsistent reciprocal choice","EQUAL",g.output(check,"Max"),0.))
     g.put(g.ins(o,"mesh"),marked);g.put(g.ins(o,"valid"),valid)
     return g
 
@@ -4573,7 +4597,7 @@ ALT_ADJ_B = "Z_Bend_AltFaceB"
 ALT_ADJ_COUNT = "Z_Bend_AltEdgeIncidence"
 
 
-def build_regular_strip_witness(bpy):
+def build_regular_strip_witness(bpy, *, runtime=False):
     """R27 actual regular quad and shared edge extraction witness.
 
     Canonical positive source half only, two exact X stations per quad;
@@ -4604,8 +4628,12 @@ def build_regular_strip_witness(bpy):
     lo=x[0];hi=x[0]
     for j in range(1,4):
         lo=g.math("Minimum station "+str(j),"MINIMUM",lo,x[j]);hi=g.math("Maximum station "+str(j),"MAXIMUM",hi,x[j])
-    low=[g.compare("Corner at lower station "+str(j),"EQUAL",x[j],lo) for j in range(4)]
-    high=[g.compare("Corner at upper station "+str(j),"EQUAL",x[j],hi) for j in range(4)]
+    def same_station_value(key,a,b):
+        if runtime:
+            return g.compare(key,"LESS_EQUAL",g.math(key+" absolute station difference","ABSOLUTE",g.math(key+" station difference","SUBTRACT",a,b)),TRI_MATCH_EPS)
+        return g.compare(key,"EQUAL",a,b)
+    low=[same_station_value("Corner at lower station "+str(j),x[j],lo) for j in range(4)]
+    high=[same_station_value("Corner at upper station "+str(j),x[j],hi) for j in range(4)]
     def sum_bits(key,flags):
         result=0
         for j,b in enumerate(flags):result=g.math(key+" "+str(j),"ADD",result,b)
@@ -4628,9 +4656,9 @@ def build_regular_strip_witness(bpy):
     common=read_point(g,"Actual shared valid diagonal mask",TRI_COMMON_MASK,"INT")
     regular=and_all(g,"Regular canonical half quad",g.output(ref,"Exists"),reciprocal,
         g.compare("Some valid common diagonal","GREATER_THAN",common,0,"INT"),
-        g.compare("Quad count","EQUAL",count,4,"INT"),g.compare("Positive station span","GREATER_THAN",hi,lo),
+        g.compare("Quad count","EQUAL",count,4,"INT"),g.compare("Positive station span","GREATER_THAN",g.math("Actual station span","SUBTRACT",hi,lo),2.*TRI_MATCH_EPS if runtime else 0.),
         g.compare("Two lower station vertices","EQUAL",nlo,2.),g.compare("Two upper station vertices","EQUAL",nhi,2.),adjacent,
-        g.compare("On canonical half","GREATER_EQUAL",lo,mid),g.compare("Unique transverse orientation","EQUAL",sum_bits("Unique lower chosen",choose),1.))
+        g.compare("On canonical half","GREATER_EQUAL",lo,g.math("Canonical tolerance threshold","SUBTRACT",mid,TRI_MATCH_EPS) if runtime else mid),g.compare("Unique transverse orientation","EQUAL",sum_bits("Unique lower chosen",choose),1.))
     # Actual face attributes; no change in topology.
     out=src
     for name,kind,value in ((ALT_LO,"FLOAT",lo),(ALT_HI,"FLOAT",hi),(ALT_ELIGIBLE,"INT",regular),
@@ -4677,14 +4705,14 @@ def build_regular_strip_witness(bpy):
         Q=sample(tag+" other source reference",src,"CORNER","FLOAT_VECTOR",refpos,corner)
         records.append((g.switch(tag+" ordered first endpoint","VECTOR",is0,Q,P),g.switch(tag+" ordered second endpoint","VECTOR",is0,P,Q)))
     same_ref=and_all(g,"Both edge endpoint source references agree exactly",*edge_ok,
-        *(g.compare("Shared source endpoint "+str(j),"EQUAL",vdist(g,"Shared endpoint difference "+str(j),records[0][j],records[1][j]),0.) for j in range(2)))
+        *(g.compare("Shared source endpoint "+str(j),"LESS_EQUAL",vdist(g,"Shared endpoint difference "+str(j),records[0][j],records[1][j]),TRI_MATCH_EPS if runtime else 0.) for j in range(2)))
     u=g.xyz("First shared endpoint source X",records[0][0])[0];v=g.xyz("Second shared endpoint source X",records[0][1])[0]
-    same_station=g.compare("Actual edge lies at one station","EQUAL",u,v)
+    same_station=same_station_value("Actual edge lies at one station",u,v)
     longitudinal=and_all(g,"Actual longitudinal same strip adjacency",relevant,same_ref,
-        g.boolean("Spans two stations","NOT",same_station),g.compare("Identical lower station","EQUAL",alo,blo),g.compare("Identical upper station","EQUAL",ahi,bhi))
+        g.boolean("Spans two stations","NOT",same_station),same_station_value("Identical lower station",alo,blo),same_station_value("Identical upper station",ahi,bhi))
     abutting=g.boolean("Intervals meet at actual shared endpoint","OR",
-        and_all(g,"A high B low",g.compare("A upper equals B lower","EQUAL",ahi,blo),g.compare("Actual shared station A high","EQUAL",u,ahi)),
-        and_all(g,"B high A low",g.compare("B upper equals A lower","EQUAL",bhi,alo),g.compare("Actual shared station B high","EQUAL",u,bhi)))
+        and_all(g,"A high B low",same_station_value("A upper equals B lower",ahi,blo),same_station_value("Actual shared station A high",u,ahi)),
+        and_all(g,"B high A low",same_station_value("B upper equals A lower",bhi,alo),same_station_value("Actual shared station B high",u,bhi)))
     transverse=and_all(g,"Actual transverse adjacent strips",relevant,same_ref,same_station,abutting)
     edge_type=g.switch("Unsupported eligible adjacency","INT",relevant,0,-1)
     edge_type=g.switch("Longitudinal class","INT",longitudinal,edge_type,1)
@@ -4852,7 +4880,7 @@ def build_strip_graph_witness(bpy):
     return g
 
 
-def build_strip_root_witness(bpy):
+def build_strip_root_witness(bpy, *, runtime=False):
     """Identify nearest-center roots; tied minima deliberately uncertified."""
     g,i,o=stage(bpy,"D11 Actual graph root witness",(("geo","Private strip graph","GEO"),),
         (("mesh","Graph with actual nearest-station roots","GEO"),))
@@ -4866,6 +4894,11 @@ def build_strip_root_witness(bpy):
     sel=g.compare("Actual component under examination","EQUAL",cid,g.output(ri,"Iteration"),"INT")
     lowest=point_stat(g,"Minimum source station of actual component",src,lo,selection=sel,output="Min")
     root=g.compare("Equals actual nearest station","EQUAL",lo,lowest)
+    if runtime:
+        hi=read_point(g,"Actual graph strip upper station",ALT_GRAPH_HI,"FLOAT")
+        upper=point_stat(g,"Minimum upper station among tied nearest roots",src,hi,
+            selection=and_all(g,"Only nearest stations of component",sel,root),output="Min")
+        root=and_all(g,"Nearest root with lowest upper station",root,g.compare("Geometric upper station tie resolved","EQUAL",hi,upper))
     old=read_point(g,"Retain root flags of other components",ALT_ROOT,"BOOLEAN")
     graph=store_point(g,"Mark all tied or unique nearest roots",prev,ALT_ROOT,"BOOLEAN",g.switch("Only current component","BOOLEAN",sel,old,root))
     g.wire(ro,Geometry=graph);g.put(g.ins(o,"mesh"),g.output(ro,"Geometry"))
@@ -4875,7 +4908,7 @@ def build_strip_root_witness(bpy):
 ALT_TRANSFER_STATUS = "Z_Bend_AltTransferStatus"
 
 
-def build_alt_transfer_witness(bpy):
+def build_alt_transfer_witness(bpy, *, runtime=False):
     """Transfer certified graph phases to actual mirrored quad diagonals.
 
     Input mesh contains scoped ordinary Symmetric records plus strip
@@ -4955,6 +4988,14 @@ def build_alt_transfer_witness(bpy):
         g.boolean("Existing triangle or known exception","OR",triangle,g.boolean("Beauty or central pair","OR",
             g.boolean("Proved unmatched or no-common","OR",g.compare("Unmatched class","EQUAL",status,3,"INT"),g.compare("No common class","EQUAL",status,4,"INT")),
             and_all(g,"Certified actual central invariant pair",self_pair,pair,ordinary_pair))))
+    if runtime:
+        # The alternating rule is defined across regular strips. A real
+        # reciprocal quad outside both sides of that domain still receives
+        # its certified mirrored diagonal, not an untriangulated mesh.
+        nonstrip=and_all(g,"Both faces outside regular strip domain",quad,pair,
+            g.boolean("Neither face eligible","NOT",g.boolean("Either side eligible","OR",eligible,mate_eligible)),
+            ordinary_pair,permitted("Non-strip ordinary",ordinary))
+        exempt=g.boolean("Authorized non-strip symmetric quad","OR",exempt,nonstrip)
     code=g.switch("Authorized non-strip plan","INT",exempt,-1,ordinary)
     code=g.switch("R27 ordinary fallback plan","INT",fallback,code,ordinary)
     code=g.switch("Certified Alternate plan","INT",do_alt,code,alt)
@@ -4978,7 +5019,7 @@ def build_alt_transfer_witness(bpy):
     return g
 
 
-def build_ngon_topology(bpy,cycles,convex,simple,feasibility,native):
+def build_ngon_topology(bpy,cycles,convex,simple,feasibility,native, *, alternate_native=None):
     """D11 consume the actual witnessed n-gon triangulation, not a replay.
 
     Existing triangles and quads remain unchanged. Accept an n-gon only
@@ -5015,10 +5056,23 @@ def build_ngon_topology(bpy,cycles,convex,simple,feasibility,native):
     bad=g.node("Reject unresolved n-gon plan","GeometryNodeAttributeStatistic",domain="FACE",data_type="FLOAT")
     g.wire(bad,Geometry=F["mesh"],Selection=ngon,Attribute=g.switch("Unresolved n-gon indicator","FLOAT",allowed,1.,0.))
     valid=and_all(g,"Every required n-gon accomplished",i["valid_in"],g.compare("No unresolved n-gon parent","EQUAL",g.output(bad,"Max"),0.))
+    native_result=B["native"]
+    if alternate_native is not None:
+        # Native CLIP is a second candidate, NOT a substitution for symmetry.
+        # It is only accepted when the actual triangle sets mirror across
+        # every paired n-gon (or the same explicit R105/106 exceptions hold).
+        K=g.call("Second actual native n-gon candidate",alternate_native,geo=P["mesh"])
+        K_simple=g.call("Second candidate simplicity and no-common evidence",simple,geo=K["mesh"],tol=i["plane_tol"])
+        K_common=g.call("Second candidate common feasibility",feasibility,geo=K_simple["mesh"])
+        test=g.node("Reject unresolved second n-gon candidate","GeometryNodeAttributeStatistic",domain="FACE",data_type="FLOAT")
+        g.wire(test,Geometry=K_common["mesh"],Selection=ngon,Attribute=g.switch("Second unresolved n-gon indicator","FLOAT",allowed,1.,0.))
+        alt_valid=and_all(g,"Second candidate actually certified",i["valid_in"],
+            g.compare("No unresolved second n-gon","EQUAL",g.output(test,"Max"),0.))
+        native_result=g.switch("Only accepted actual n-gon candidate","GEOMETRY",valid,K["native"],B["native"])
+        valid=g.switch("First candidate or independently certified second","BOOLEAN",valid,alt_valid,True)
     complete=g.switch("No n-gons needs no planning","BOOLEAN",has_ngons,i["valid_in"],valid)
-    # This is the very native output used by the compatibility certificate.
-    # No re-running a native tie or recreating corners with Python.
-    out=g.switch("Leave triangles and quads alone when no n-gons","GEOMETRY",has_ngons,src,B["native"])
+    # Consume the actual witnessed native geometry, never replay it.
+    out=g.switch("Leave triangles and quads alone when no n-gons","GEOMETRY",has_ngons,src,native_result)
     g.put(g.ins(o,"mesh"),empty_when(g,"Only fully certified actual n-gon output",complete,out))
     g.put(g.ins(o,"valid"),complete)
     return g
@@ -5052,7 +5106,8 @@ def build_symmetric_topology(bpy,ordinary,strip,membership,graph,roots,solve,tra
     G=g.call("Actual strip quotient graph",graph,geo=C["mesh"])
     Q=g.call("Actual geometric roots",roots,geo=G["graph"])
     A=g.call("Actual component phase solve",solve,geo=Q["mesh"],valid_in=G["valid"])
-    B=g.call("Actual reflected Alternate plan",transfer,geo=C["mesh"],graph=A["mesh"],valid_in=ctx)
+    B=g.call("Actual reflected Alternate plan",transfer,geo=C["mesh"],graph=A["mesh"],
+        valid_in=and_all(g,"Alternate starts from actual valid mirrored plan",ctx,P["valid"]))
     alt=g.compare("Alternate explicitly requested","EQUAL",i["method"],2,"INT")
     plan=g.switch("Choose only requested symmetric plan","GEOMETRY",alt,P["mesh"],B["mesh"])
     valid=g.switch("Requested symmetric plan validity","BOOLEAN",alt,P["valid"],B["valid"])
@@ -5074,7 +5129,24 @@ def build_symmetric_topology(bpy,ordinary,strip,membership,graph,roots,solve,tra
     valid=g.switch("Already triangles need no computed plan","BOOLEAN",all_triangles,valid,True)
     valid=g.switch("Only symmetric requests need planning","BOOLEAN",bypass,valid,True)
     E=g.call("Native requested emission",emitter,geo=geo,valid_in=i["valid_in"],enabled=i["enabled"],method=i["method"],plan_valid=valid)
-    g.put(g.ins(o,"mesh"),E["mesh"]);g.put(g.ins(o,"valid"),E["valid"]);g.put(g.ins(o,"plan"),plan)
+    # Valid planning is not evidence that the emitter actually created
+    # triangles. Verify the complete native topology, including n-gon children.
+    final_count=g.node("Verify emitted face corner count","GeometryNodeInputMeshFaceNeighbors")
+    final_bad=g.node("Check every emitted face is triangular","GeometryNodeAttributeStatistic",domain="FACE",data_type="FLOAT")
+    g.wire(final_bad,Geometry=E["mesh"],Attribute=g.switch("Emitted nontriangle flag","FLOAT",
+        g.compare("Emitted exactly three corners","EQUAL",g.output(final_count,"Vertex Count"),3,"INT"),1.,0.))
+    expected=g.node("Expected actual n minus two triangles","GeometryNodeAttributeStatistic",domain="FACE",data_type="FLOAT")
+    g.wire(expected,Geometry=i["geo"],Attribute=g.math("Triangles per input polygon","SUBTRACT",count,2.))
+    before=g.node("Before triangulation domain size","GeometryNodeAttributeDomainSize",component="MESH");g.wire(before,Geometry=i["geo"])
+    after=g.node("After triangulation domain size","GeometryNodeAttributeDomainSize",component="MESH");g.wire(after,Geometry=E["mesh"])
+    complete=and_all(g,"Actual native triangulation complete",
+        g.compare("Every output face triangle","EQUAL",g.output(final_bad,"Max"),0.),
+        g.compare("All expected triangles emitted","EQUAL",g.output(after,"Face Count"),g.output(expected,"Sum")),
+        g.compare("No new or lost vertices","EQUAL",g.output(after,"Point Count"),g.output(before,"Point Count"),"INT"))
+    valid=and_all(g,"Native requested mode actually completed",E["valid"],
+        g.boolean("Disabled or complete native triangles","OR",g.boolean("Triangulation disabled","NOT",i["enabled"]),complete))
+    g.put(g.ins(o,"mesh"),empty_when(g,"Complete requested triangulation only",valid,E["mesh"]))
+    g.put(g.ins(o,"valid"),valid);g.put(g.ins(o,"plan"),plan)
     return g
 
 
@@ -5235,16 +5307,16 @@ def generate(obj=None):
     if obj.mode!="OBJECT":raise BuildError("Run Z-Bend in Object Mode")
     t=time.monotonic();groups=[];report={"checkpoint":CHECKPOINT,"test_build":TEST_BUILD,
         "version":list(bpy.app.version),"status":"BUILDING","ready_for_manual_test":False,
-        "manual_qa_ready":False,"native_validation":"NOT_RUN_FOR_TEST_07",
+        "manual_qa_ready":False,"native_validation":"NOT_RUN_FOR_TEST_08",
         "open":INCOMPLETE,"stages":[],"errors":[]}
     mod=None;root=None
     try:
-        mod=obj.modifiers.new("Z-Bend [TEST 07 - building]","NODES")
+        mod=obj.modifiers.new("Z-Bend [TEST 08 - building]","NODES")
         mod.show_viewport=False;mod.show_render=False
-        root=Graph(bpy,"Z-Bend | TEST 07 G3-56","ROOT")
+        root=Graph(bpy,"Z-Bend | TEST 08 G3-57","ROOT")
         groups.append(root)
         # Do not bind an empty interface; construction changes its menu definitions and defaults.
-        root.tree.description="TEST 07; native acceptance pending. Reserved attributes Z_Bend_*. Preview replaces Result (Render/Apply)."
+        root.tree.description="TEST 08; native acceptance pending. Reserved attributes Z_Bend_*. Preview replaces Result (Render/Apply)."
         root.interface("geo","Geometry","GEO")
         for p in PARAMS:
             # Create panels lazily so Geometry and Selective precede all panels.
@@ -5363,18 +5435,19 @@ def generate(obj=None):
         feasibility=build_quad_diagonal_witness(bpy,runtime=True);groups.append(feasibility)
         beauty=build_quad_beauty_witness(bpy);groups.append(beauty)
         ordinary=build_quad_symmetry_plan(bpy,pairing,feasibility,beauty,runtime=True);groups.append(ordinary)
-        strip=build_regular_strip_witness(bpy);groups.append(strip)
+        strip=build_regular_strip_witness(bpy,runtime=True);groups.append(strip)
         membership=build_strip_components_witness(bpy);groups.append(membership)
         graph=build_strip_graph_witness(bpy);groups.append(graph)
-        roots=build_strip_root_witness(bpy);groups.append(roots)
+        roots=build_strip_root_witness(bpy,runtime=True);groups.append(roots)
         solve=build_alternate_parity_witness(bpy);groups.append(solve)
-        transfer=build_alt_transfer_witness(bpy);groups.append(transfer)
+        transfer=build_alt_transfer_witness(bpy,runtime=True);groups.append(transfer)
         cycles=build_general_cycle_witness(bpy);groups.append(cycles)
         convex=build_general_convex_witness(bpy);groups.append(convex)
         simple=build_general_simple_witness(bpy);groups.append(simple)
         common=build_ngon_common_feasibility(bpy);groups.append(common)
-        native_ngons=build_ngon_native_witness(bpy,only_ngons=True);groups.append(native_ngons)
-        ngons=build_ngon_topology(bpy,cycles,convex,simple,common,native_ngons);groups.append(ngons)
+        native_ngons=build_ngon_native_witness(bpy,only_ngons=True,runtime=True);groups.append(native_ngons)
+        clip_ngons=build_ngon_native_witness(bpy,ngon_method="CLIP",only_ngons=True,runtime=True);groups.append(clip_ngons)
+        ngons=build_ngon_topology(bpy,cycles,convex,simple,common,native_ngons,alternate_native=clip_ngons);groups.append(ngons)
         topology=build_symmetric_topology(bpy,ordinary,strip,membership,graph,roots,solve,transfer,tri,ngons=ngons);groups.append(topology)
         # R105: a global symmetric mapping is not a prerequisite for
         # partial real face symmetry. The candidate plane must be defined;
@@ -5429,9 +5502,9 @@ def generate(obj=None):
         # permanent INCOMPLETE warning. Unrelated preview stages stay usable.
         prior=and_all(root,"Result diagnostics active",not_setup,is_result,split["has_faces"])
         for label,valid,message in (
-            ("D04 D05",unified_out["valid"],"Guide construction undefined or outside TEST 07 scope."),
-            ("D06 margins",after["valid"],"Straight Margins request undefined or outside TEST 07 scope."),
-            ("D06 mapping",picked["valid"],"Requested Mapping/Freeze/Snap solution undefined or outside TEST 07 scope."),
+            ("D04 D05",unified_out["valid"],"Guide construction undefined or outside TEST 08 scope."),
+            ("D06 margins",after["valid"],"Straight Margins request undefined or outside TEST 08 scope."),
+            ("D06 mapping",picked["valid"],"Requested Mapping/Freeze/Snap solution undefined or outside TEST 08 scope."),
             ("D06 sections",candidate["mapping_sections_valid"],"Mapping or bend section table invalid."),
             ("D10 support stations",candidate["support_valid"],"Requested support stations invalid."),
             ("D07 flat guide",candidate["flat_valid"],"Finalized Flat Guide or cut plan invalid."),
@@ -5475,7 +5548,7 @@ def generate(obj=None):
         report["modifier_inputs"]=initialize_modifier_inputs(mod,ids)
         report["modifier_inputs_verified"]=len(report["modifier_inputs"])
         obj.update_tag()
-        mod.name="Z-Bend [TEST 07]"
+        mod.name="Z-Bend [TEST 08]"
         mod.show_render=True;mod.show_viewport=True
         report["status"]="TEST_ASSEMBLED_UNVERIFIED";report["ready_for_manual_test"]=True
     except Exception as exc:
@@ -5483,7 +5556,7 @@ def generate(obj=None):
         report["errors"].append(f"{type(exc).__name__}: {exc}")
         report["traceback"]=traceback.format_exc()
         if mod is not None:
-            mod.show_viewport=False;mod.show_render=False;mod.name="Z-Bend [TEST 07 - BUILD ERROR]"
+            mod.show_viewport=False;mod.show_render=False;mod.name="Z-Bend [TEST 08 - BUILD ERROR]"
             if root is not None and mod.node_group is None:
                 try:
                     mod.node_group=root.tree
@@ -5493,7 +5566,7 @@ def generate(obj=None):
     if root is not None:root.tree["Z_Bend_BuildReport"]=json.dumps(report,ensure_ascii=False,allow_nan=False)
     print("ZB_BUILD_REPORT "+json.dumps(report,ensure_ascii=False,allow_nan=False),flush=True)
     if report["ready_for_manual_test"]:
-        print("Z-Bend TEST 07 assembled (native verification pending). Preview replaces Render/Apply output.",flush=True)
+        print("Z-Bend TEST 08 assembled (native verification pending). Preview replaces Render/Apply output.",flush=True)
     else:
         print(report.get("traceback","Z-Bend build failed"),flush=True)
     return mod,report

@@ -4884,6 +4884,17 @@ def native_automatic_root_candidate():
             if (a[0]+a[1]-1.5)*(b[0]+b[1]-1.5)>0.:
                 assert any(min(max(math.dist(ra,c),math.dist(rb,d)),max(math.dist(ra,d),math.dist(rb,c)))<3e-5
                     for c,d in diagonals),(a,b,ra,rb,diagonals)
+        set_input("tri_method","Symmetric Alternate")
+        alternate=eval_()
+        assert len(alternate["verts"])==len(final["verts"]) and len(alternate["faces"])==2*len(final["faces"]),alternate
+        assert all(len(face)==3 for face in alternate["faces"]),alternate
+        assert Counter(alternate["verts"])==Counter(final["verts"]),alternate
+        alternate_diagonals=geom_edges(alternate)-geom_edges(final)
+        for a,b in alternate_diagonals:
+            ra,rb=reflect(a),reflect(b)
+            if (a[0]+a[1]-1.5)*(b[0]+b[1]-1.5)>0.:
+                assert any(min(max(math.dist(ra,c),math.dist(rb,d)),max(math.dist(ra,d),math.dist(rb,c)))<3e-5
+                    for c,d in alternate_diagonals),(a,b,ra,rb,alternate_diagonals)
         set_input("tri_method","Beauty")
         beauty_mesh=eval_()
         assert len(beauty_mesh["verts"])==len(final["verts"]) and len(beauty_mesh["faces"])==2*len(final["faces"]),beauty_mesh
