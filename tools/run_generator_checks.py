@@ -37,7 +37,7 @@ def main():
         report=json.loads(reports[0])
         (out/"generator_report.json").write_text(json.dumps(report,indent=2,allow_nan=False)+"\n",encoding="utf-8")
         if report.get("version")!=list(version):gate["errors"].append("incorrect Blender version")
-        if report.get("schema")!=1 or report.get("suite")!="ZB_GENERATOR_CHECKPOINT_42":gate["errors"].append("incorrect schema")
+        if report.get("schema")!=1 or report.get("suite")!="ZB_GENERATOR_CHECKPOINT_43":gate["errors"].append("incorrect schema")
         if not isinstance(report.get("build_hash"),str) or report["build_hash"].strip().lower() in ("","unknown","none"):gate["errors"].append("missing Blender build hash")
         if report.get("source_sha256")!=hashlib.sha256((ROOT/"z_bend.py").read_bytes()).hexdigest():gate["errors"].append("source hash mismatch")
         if report.get("fixtures_sha256")!=hashlib.sha256((ROOT/"tests/blender_53_generator.py").read_bytes()).hexdigest():gate["errors"].append("fixtures hash mismatch")

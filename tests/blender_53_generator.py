@@ -4221,8 +4221,11 @@ def native_ngon_convex_compatibility():
     """Independently verify convex certificate and actual native triangle sets."""
     cycles=z.build_general_cycle_witness(bpy);convex=z.build_general_convex_witness(bpy)
     B=z.build_ngon_native_witness(bpy,ngon_method="BEAUTY");C=z.build_ngon_native_witness(bpy,ngon_method="CLIP")
-    for c in (cycles,convex,B,C):c.finish()
-    fail=[];counts=Counter();lengths=set()
+    simple=z.build_general_simple_witness(bpy);common=z.build_ngon_common_feasibility(bpy)
+    native=z.build_ngon_native_witness(bpy,only_ngons=True)
+    actual=z.build_ngon_topology(bpy,cycles,convex,simple,common,native)
+    for c in (cycles,convex,B,C,simple,common,native,actual):c.finish()
+    fail=[];counts=Counter();lengths=set();integrated=0
     def R(p):return (-p[0],p[1],p[2])
     def convex_exact(pts):
         # Independent exact oriented cross/plane test on fixture integer
@@ -4323,13 +4326,47 @@ def native_ngon_convex_compatibility():
                 assert have==expected,(trial,mode,have,expected)
                 assert all(len(group[j])==len(p)-2 for j,p in enumerate(pts) if scope[j])
                 counts.update((mode,x) for x in expected)
+            if trial in (1,3):
+                # Reuse existing fixtures. Trial 1 has proven matching polygon
+                # boundaries but incompatible Beauty triangles; it must block.
+                # Trial 3 includes one compatible vertical mirror pair and
+                # an ambiguous triple. Remove its incompatible hexagon pair.
+                wrapper,wi,wo=z.stage(bpy,"Actual n-gon stage integration",(("geo","Geometry","GEO"),),(("out","Mesh","GEO"),))
+                selected=wi["geo"]
+                if trial==3:
+                    face_index=wrapper.output(wrapper.node("Existing fixture FACE index","GeometryNodeInputIndex"),"Index")
+                    exclude=wrapper.boolean("Exclude incompatible hexagon pair","OR",
+                        wrapper.compare("First incompatible fixture FACE","EQUAL",face_index,3,"INT"),
+                        wrapper.compare("Second incompatible fixture FACE","EQUAL",face_index,4,"INT"))
+                    selected=wrapper.delete("Only existing certified/ambiguous parents",selected,"FACE","ALL",exclude)
+                result=wrapper.call("Actual integrated n-gon topology",actual,geo=selected,valid_in=True,
+                    source_sum=0.,origin=(0.,0.,0.),normal=(1.,0.,0.),match_tol=0.,plane_tol=0.)
+                wrapper.put(wrapper.ins(wo,"out"),result["mesh"]);wrapper.finish()
+                emitted=evaluated_layers(obj,wrapper,"out")
+                if trial==1:
+                    assert not emitted["verts"] and not emitted["faces"],emitted
+                else:
+                    parents={0,1,2,5,6}
+                    assert len(emitted["faces"])==sum(len(pts[j])-2 for j in parents),emitted
+                    assert set(p-1 for p in emitted["parent"])==parents
+                    actual_groups={}
+                    for f,p,us,mat,rs in zip(emitted["faces"],emitted["parent"],emitted["uv"],emitted["materials"],emitted["source_ref"]):
+                        j=p-1;assert len(f)==3 and m.materials[j].name==mat
+                        q=[emitted["verts"][k] for k in f]
+                        assert all(v in pts[j] for v in q)
+                        actual_groups.setdefault(j,set()).add(frozenset(q))
+                        for v,u,r in zip(q,us,rs):
+                            assert tuple(r)==v and math.dist(u,(v[0]+j*.25,v[1]-j*.125))<1e-6
+                    assert {frozenset(R(v) for v in f) for f in actual_groups[1]}==actual_groups[6]
+                    assert Counter(emitted["verts"])==Counter(v for j in parents for v in pts[j])
+                row["integrated_ngon_faces"]=len(emitted["faces"]);integrated+=1
             row["status"]="PASS"
         except (AssertionError,KeyError,ValueError,IndexError,TypeError) as exc:
             row.update(status="FAIL",reason=str(exc)[:3000],trace=traceback.format_exc(limit=5));fail.append(row)
         print("ZB_NGON_NATIVE_TRIAL "+json.dumps(row,allow_nan=False),flush=True)
     assert not fail,[(r["trial"],r["reason"]) for r in fail]
     assert lengths==set(range(3,13)) and all(counts[(m,k)]>0 for m in ("beauty","clip") for k in (-1,0,1)),counts
-    return dict(native_cases=4,polygon_sizes=sorted(lengths),mode_class_counts={m:{str(k):counts[m,k] for k in (-1,0,1)} for m in ("beauty","clip")},arbitrary_emission=False)
+    return dict(native_cases=4,polygon_sizes=sorted(lengths),mode_class_counts={m:{str(k):counts[m,k] for k in (-1,0,1)} for m in ("beauty","clip")},arbitrary_emission=False,integrated_native_cases=integrated)
 
 
 
@@ -4853,7 +4890,7 @@ def native_automatic_root_candidate():
 for case,fn in [("G01_public_build",public_build),("G02_selective",selective),("G03_axis_mirror",prepare),
                 ("G04_five_point_seed",five_point_seed),("G01_size_modes",size_modes),("G04_G05_guide_pair",guides),("G04_scope_guard",guide_scope),("G08_single_plane_cut",single_plane_cut),("G04_profile_field",profile_field),("G04_chord_field",chord_field),("G04_PCR",pcr_fixture),("G04_general_guide",general_guides),("G04_G05_unified_guide",unified_guides),("G06_automatic_mapping",automatic_mapping),("G06_straight_margins",straight_margins),("G08_axis_repeat",repeated_axis_cuts),("G08_axis_frame_experiment",axis_frame_experiment),("G08_axis_repeat_postcondition",axis_repeat_postcondition),("G09_deformed_meshes",deformed_meshes),("G07_cut_plan_contract",cut_plan_contract),("G07_finalized_flat_candidate",finalized_flat_plan_contract),("G07_G08_G09_pipeline",cut_plan_pipeline),("G08_G12_island_pipeline",island_pipeline),("G06_manual_fixed",manual_fixed),("G06_G09_manual_pipeline",manual_cut_pipeline),("G06_snap_straights",snapped_margins),("G06_fit_snap_manual",fit_snap_manual),("G06_G09_fit_snap_pipeline",fit_snap_cut_pipeline),("G06_G09_exterior_snap",exterior_snap_manual),("G06_G09_fixed_snap_extended",fixed_snap_extended),("G06_G09_exact_request_witness",exact_request_witness),("G07_follow_cut_union",follow_union_contract),("G07_G09_follow_profile",follow_profile_pipeline),("G08_planar_triangle",planar_triangle_cut),("G10_planar_support",planar_support_pipeline),("G11_native_emitter",native_triangle_emitter),("G11_source_lineage",triangle_source_lineage),("G11_quad_cycle_witness",quad_cycle_witness),("G11_quad_diagonal_witness",quad_diagonal_witness),("G11_forced_quad_symmetry",forced_quad_symmetry),("G11_native_beauty_witness",native_beauty_witness),("G11_actual_mapped_reflection",actual_mapped_reflection),("G11_native_quad_plan",native_quad_symmetry_plan),("G11_alternate_parity",alternate_parity_witness),("G11_regular_strip",regular_strip_witness),("G11_strip_components",lambda:regular_strip_witness(True)),("G11_strip_graph",lambda:regular_strip_witness(True,True)),("G11_alternate_emission",actual_alternate_emission),("G11_ngon_api_inventory",native_ngon_api_inventory),("G11_general_polygon_cycles",general_polygon_cycle_witness),("G11_ngon_convex_native",native_ngon_convex_compatibility),("G11_ngon_common_feasibility",native_ngon_common_feasibility),("G11_ngon_proxy_emission",native_polygon_proxy_emission),("G01_long_node_ids",native_graph_builder_name_limit),("G11_proxy_atlas_lookup",native_proxy_atlas_lookup),("G13_preview_selector",native_preview_selector),("G13_automatic_root_candidate",native_automatic_root_candidate)]:
     run(case,fn)
-report=dict(schema=1,suite="ZB_GENERATOR_CHECKPOINT_42",version=list(bpy.app.version),
+report=dict(schema=1,suite="ZB_GENERATOR_CHECKPOINT_43",version=list(bpy.app.version),
             build_hash=bpy.app.build_hash.decode() if isinstance(bpy.app.build_hash,bytes) else bpy.app.build_hash,
             source_sha256=sha256((ROOT/"z_bend.py").read_bytes()).hexdigest(),
             fixtures_sha256=sha256(Path(__file__).read_bytes()).hexdigest(),

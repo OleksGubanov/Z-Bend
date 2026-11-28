@@ -1,4 +1,4 @@
-"""Z-Bend — internal generator checkpoint 42, Blender 5.3.x ONLY.
+"""Z-Bend — internal generator checkpoint 43, Blender 5.3.x ONLY.
 
 Creates a new, disabled, visibly incomplete modifier and real GN stage groups.
 D01-D05 are scoped implementation candidates. D08 per-original-island axis cut and D12 Finish are isolated; no incomplete stage is called a Result.
@@ -13,7 +13,7 @@ from hashlib import sha256
 import json
 import time
 
-CHECKPOINT = "G3-42"
+CHECKPOINT = "G3-43"
 EPS_MERGE = 1e-6
 EPS_GUIDE = 1e-5
 MIN_ZERO_SPAN = 1e-4
@@ -3838,11 +3838,12 @@ def build_forced_quad_symmetry(bpy,pairing,feasibility,emitter):
 
 
 TRI_NGON_NATIVE_OK = "Z_Bend_NgonNativeOK"
+TRI_NGON_EMITTED = "Z_Bend_NgonEmitted"
 TRI_NGON_CHILD_HITS = "Z_Bend_NgonChildHits"
 TRI_NGON_CHILD_SCOPE = "Z_Bend_NgonChildScope"
 
 
-def build_ngon_native_witness(bpy, *, ngon_method="BEAUTY"):
+def build_ngon_native_witness(bpy, *, ngon_method="BEAUTY", only_ngons=False):
     """Actual reflected native n-gon triangles on certified convex domain.
 
     Record original FACE and CORNER identities prior to native operation.
@@ -3863,7 +3864,7 @@ def build_ngon_native_witness(bpy, *, ngon_method="BEAUTY"):
     parent=store_face(g,"Capture actual original FACE identity",src,TRI_BEAUTY_PARENT,ix)
     n=g.node("Capture actual cyclic CORNER ordinal","GeometryNodeStoreNamedAttribute",domain="CORNER",data_type="INT")
     marked=g.output(g.wire(n,Geometry=parent,Name=TRI_BEAUTY_CORNER,Value=ordinal))
-    polygon=g.compare("Only polygons of four or more corners","GREATER_EQUAL",count,4,"INT")
+    polygon=g.compare("Only requested nontriangle polygons","GREATER_EQUAL",count,5 if only_ngons else 4,"INT")
     native=triangulate_native(g,"Actual native "+ngon_method,marked,polygon,"BEAUTY",ngon_method=ngon_method)
     size=g.node("Actual triangulated mesh sizes","GeometryNodeAttributeDomainSize",component="MESH");g.wire(size,Geometry=native)
     F=g.output(size,"Face Count")
@@ -3910,6 +3911,7 @@ def build_ngon_native_witness(bpy, *, ngon_method="BEAUTY"):
     g.put(g.ins(o,"native"),witness)
     orig_size=g.node("Actual original FACE count","GeometryNodeAttributeDomainSize",component="MESH");g.wire(orig_size,Geometry=src)
     initial=store_face(g,"Initialize original native compatible evidence",src,TRI_NGON_NATIVE_OK,0)
+    initial=store_face(g,"Initialize actual emission evidence",initial,TRI_NGON_EMITTED,0)
     ri,ro,prev=repeat_geo(g,"Verify actual native children per original FACE",g.output(orig_size,"Face Count"),initial)
     j=g.output(ri,"Iteration")
     own=read_point(g,"Actual native child parent identity",TRI_BEAUTY_PARENT,"INT")
@@ -3928,6 +3930,14 @@ def build_ngon_native_witness(bpy, *, ngon_method="BEAUTY"):
     old=read_point(g,"Previous original native compatibility",TRI_NGON_NATIVE_OK,"INT")
     out=store_face(g,"Store parent actual child-set compatibility",prev,TRI_NGON_NATIVE_OK,
         g.switch("Update only current original FACE","INT",g.compare("Current FACE address","EQUAL",ix,j,"INT"),old,complete))
+    # The exact native output also verifies real triangle count and
+    # inherited source corner ordinals for authorized unmatched faces.
+    correct_count=g.compare("Expected emitted child count","EQUAL",total,expected)
+    ordinals=stat("Number of valid native child ordinal sets",read_point(g,"Actual child ordinal scope only",TRI_NGON_CHILD_SCOPE,"INT"))
+    emitted=and_all(g,"Actual child count and ordinal evidence",correct_count,g.compare("All children valid ordinals","EQUAL",ordinals,total))
+    old_emit=read_point(g,"Previous native emission evidence",TRI_NGON_EMITTED,"INT")
+    out=store_face(g,"Write actual emission certificate",out,TRI_NGON_EMITTED,
+        g.switch("Update emission evidence for current FACE","INT",g.compare("Emission FACE address","EQUAL",ix,j,"INT"),old_emit,emitted))
     g.wire(ro,Geometry=out)
     result=g.output(ro,"Geometry")
     own=read_point(g,"Actual own complete native child set",TRI_NGON_NATIVE_OK,"INT")
@@ -4665,7 +4675,53 @@ def build_alt_transfer_witness(bpy):
     return g
 
 
-def build_symmetric_topology(bpy,ordinary,strip,membership,graph,roots,solve,transfer,emitter):
+def build_ngon_topology(bpy,cycles,convex,simple,feasibility,native):
+    """D11 consume the actual witnessed n-gon triangulation, not a replay.
+
+    Existing triangles and quads remain unchanged. Accept an n-gon only
+    under authorized unmatched/ambiguous context, proven no common planar
+    triangulation, or an actually mirrored native triangle set in the
+    certified convex scope. Incompatible native output with a possible
+    common solution is unresolved, never a reason to use Beauty.
+    """
+    fields=(("geo","Post-support mesh","GEO"),("valid_in","Certified reflection context","BOOL"),
+        ("source_sum","Source interval sum","FLOAT"),("origin","Actual reflection origin","VECTOR"),
+        ("normal","Actual reflection normal","VECTOR"),("match_tol","Diagnostic match distance","FLOAT"),
+        ("plane_tol","Diagnostic plane distance","FLOAT"))
+    g,i,o=stage(bpy,"D11 Certified actual n-gon topology",fields,
+        (("mesh","Native n-gon triangles and untouched quads","GEO"),("valid","N-gon topology valid","BOOL")))
+    src=i["geo"]
+    count=g.output(g.node("Actual boundary count","GeometryNodeInputMeshFaceNeighbors"),"Vertex Count")
+    ngon=g.compare("Only n-gon parent","GREATER_EQUAL",count,5,"INT")
+    present=g.node("Any n-gon requiring processing","GeometryNodeAttributeStatistic",domain="FACE",data_type="FLOAT")
+    g.wire(present,Geometry=src,Attribute=ngon)
+    has_ngons=g.compare("N-gon present","GREATER_THAN",g.output(present,"Max"),0.)
+    C=g.call("Actual mirrored source and final cycles",cycles,geo=src,
+        source_sum=i["source_sum"],origin=i["origin"],normal=i["normal"],tol=i["match_tol"])
+    P=g.call("Actual convex certificates",convex,geo=C["mesh"],tol=i["plane_tol"])
+    B=g.call("Native n-gon output and actual child evidence",native,geo=P["mesh"])
+    S=g.call("Actual simple polygon certificates",simple,geo=B["mesh"],tol=i["plane_tol"])
+    F=g.call("Actual common planar feasibility",feasibility,geo=S["mesh"])
+    scope=read_point(g,"Certified general cycle domain",TRI_GENERAL_SCOPE,"INT")
+    pair=read_point(g,"Unique reciprocal pair",TRI_MATCH_RECIPROCAL,"INT")
+    compatible=g.compare("Native actual child sets mirror each other","EQUAL",read_point(g,"Actual reciprocal native class",TRI_NGON_NATIVE_OK,"INT"),1,"INT")
+    no_common=g.compare("Proved no common planar triangulation","EQUAL",read_point(g,"Actual common feasibility",TRI_NGON_COMMON_FEASIBLE,"INT"),0,"INT")
+    unmatched=g.boolean("Unmatched or ambiguous is authorized Beauty","NOT",pair)
+    allowed=and_all(g,"Authorized actual native n-gon",scope,read_point(g,"Actual native child emission verified",TRI_NGON_EMITTED,"INT"),
+        g.boolean("Accepted actual native n-gon class","OR",unmatched,g.boolean("Compatible or impossible","OR",compatible,no_common)))
+    bad=g.node("Reject unresolved n-gon plan","GeometryNodeAttributeStatistic",domain="FACE",data_type="FLOAT")
+    g.wire(bad,Geometry=F["mesh"],Selection=ngon,Attribute=g.switch("Unresolved n-gon indicator","FLOAT",allowed,1.,0.))
+    valid=and_all(g,"Every required n-gon accomplished",i["valid_in"],g.compare("No unresolved n-gon parent","EQUAL",g.output(bad,"Max"),0.))
+    complete=g.switch("No n-gons needs no planning","BOOLEAN",has_ngons,i["valid_in"],valid)
+    # This is the very native output used by the compatibility certificate.
+    # No re-running a native tie or recreating corners with Python.
+    out=g.switch("Leave triangles and quads alone when no n-gons","GEOMETRY",has_ngons,src,B["native"])
+    g.put(g.ins(o,"mesh"),empty_when(g,"Only fully certified actual n-gon output",complete,out))
+    g.put(g.ins(o,"valid"),complete)
+    return g
+
+
+def build_symmetric_topology(bpy,ordinary,strip,membership,graph,roots,solve,transfer,emitter, *, ngons=None):
     """Shared D11 exact-scope native plan/emission, with no fallback on failure.
 
     The caller must separately certify the reflection context. Incomplete
@@ -4680,7 +4736,13 @@ def build_symmetric_topology(bpy,ordinary,strip,membership,graph,roots,solve,tra
     g,i,o=stage(bpy,"D11 Requested native topology",fields,
         (("mesh","Triangulated candidate","GEO"),("valid","Triangulation valid","BOOL"),("plan","Requested FACE plan","GEO")))
     ctx=and_all(g,"Upstream and exact reflection context",i["valid_in"],i["context"])
-    P=g.call("Actual reciprocal symmetric plan",ordinary,geo=i["geo"],valid_in=ctx,
+    source=i["geo"]
+    if ngons:
+        N=g.call("Resolve actual n-gons before quad planning",ngons,geo=source,valid_in=ctx,
+            **{k:i[k] for k in ("source_sum","origin","normal","match_tol","plane_tol")})
+        source=N["mesh"]
+        ctx=and_all(g,"Actual n-gon topology and reflection certified",ctx,N["valid"])
+    P=g.call("Actual reciprocal symmetric plan",ordinary,geo=source,valid_in=ctx,
         **{k:i[k] for k in ("source_sum","origin","normal","match_tol","plane_tol")})
     T=g.call("Actual eligible strip faces and edges",strip,geo=P["mesh"],source_sum=i["source_sum"])
     C=g.call("Actual strip components",membership,geo=T["mesh"])
@@ -4805,7 +4867,7 @@ def generate(obj=None):
     mod=obj.modifiers.new("Z-Bend [INTERNAL - INCOMPLETE]","NODES")
     mod.show_viewport=False;mod.show_render=False
     try:
-        root=Graph(bpy,"Z-Bend | INTERNAL G3-42","ROOT")
+        root=Graph(bpy,"Z-Bend | INTERNAL G3-43","ROOT")
         groups.append(root);mod.node_group=root.tree
         root.tree.description="INCOMPLETE; not for user testing. Reserved attributes Z_Bend_*. Preview replaces Result (Render/Apply)."
         root.interface("geo","Geometry","GEO")
@@ -4927,7 +4989,13 @@ def generate(obj=None):
         roots=build_strip_root_witness(bpy);groups.append(roots)
         solve=build_alternate_parity_witness(bpy);groups.append(solve)
         transfer=build_alt_transfer_witness(bpy);groups.append(transfer)
-        topology=build_symmetric_topology(bpy,ordinary,strip,membership,graph,roots,solve,transfer,tri);groups.append(topology)
+        cycles=build_general_cycle_witness(bpy);groups.append(cycles)
+        convex=build_general_convex_witness(bpy);groups.append(convex)
+        simple=build_general_simple_witness(bpy);groups.append(simple)
+        common=build_ngon_common_feasibility(bpy);groups.append(common)
+        native_ngons=build_ngon_native_witness(bpy,only_ngons=True);groups.append(native_ngons)
+        ngons=build_ngon_topology(bpy,cycles,convex,simple,common,native_ngons);groups.append(ngons)
+        topology=build_symmetric_topology(bpy,ordinary,strip,membership,graph,roots,solve,transfer,tri,ngons=ngons);groups.append(topology)
         # Exact represented straight scope only; the nonzero-angle numerical
         # matching tolerance and partial symmetry remain product blockers.
         # Do not reinterpret the diagnostic zero tolerance as a final policy.
