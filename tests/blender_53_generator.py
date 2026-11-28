@@ -62,11 +62,11 @@ def public_build():
     assert report["status"]=="TEST_ASSEMBLED_UNVERIFIED",report
     assert report["build_graph"]=="ASSEMBLED_UNVERIFIED",report
     assert report["ready_for_manual_test"] and not report["manual_qa_ready"] and mod.show_viewport and mod.show_render
-    assert report["modifier_inputs_verified"]==42,report
+    assert report["modifier_inputs_verified"]==43,report
     tree=mod.node_group
     ids=json.loads(tree["Z_Bend_public_socket_ids"])
     sockets=[s for s in tree.interface.items_tree if s.item_type=="SOCKET" and s.in_out=="INPUT"]
-    assert len(sockets)==43,[(s.name,s.identifier) for s in sockets]
+    assert len(sockets)==44,[(s.name,s.identifier) for s in sockets]
     assert [s.identifier for s in sockets[1:]]==[ids[p.key] for p in z.PARAMS]
     for p in z.PARAMS:
         s=next(s for s in sockets if s.identifier==ids[p.key])
@@ -4951,7 +4951,13 @@ def native_automatic_root_candidate():
         set_input("margins",(1.25,0.))
         extended_guide=eval_()
         assert abs(math.dist(extended_guide["verts"][0],extended_guide["verts"][1])-1.25)<3e-5,extended_guide
-        assert extended_guide["verts"][-1]==original_guide["verts"][-1],extended_guide
+        # Start follows the post-margin guide. Compare the unchanged end in the
+        # fixed virtual-corner frame so translation does not mask the invariant.
+        set_input("origin_anchor","Corner")
+        extended_corner=eval_()
+        set_input("margins",(0.,0.))
+        assert math.dist(extended_corner["verts"][-1],eval_()["verts"][-1])<3e-5,extended_corner
+        set_input("origin_anchor","Start")
         set_input("margins",(0.,0.))
         assert eval_()==original_guide
         set_preview(2)

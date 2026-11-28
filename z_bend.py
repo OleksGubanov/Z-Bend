@@ -1,4 +1,4 @@
-"""Z-Bend — TEST 09 (G3-58), Blender 5.3.x ONLY.
+"""Z-Bend — Nightly 10 (G3-59), Blender 5.3.x ONLY.
 
 Run Script on an active mesh in Object Mode. Builds a NEW independent GN
 modifier; enables it only after graph assembly and link checks succeed.
@@ -15,8 +15,8 @@ import json
 import time
 import traceback
 
-CHECKPOINT = "G3-58"
-TEST_BUILD = "TEST 09"
+CHECKPOINT = "G3-59"
+TEST_BUILD = "Nightly 10"
 EPS_MERGE = 1e-6
 EPS_GUIDE = 1e-5
 # Private correspondence only; no weld or geometric drift.
@@ -58,6 +58,8 @@ PARAMS = (
     P("mirror_x","Orientation","Mirror X","BOOL",False),
     P("mirror_y","Orientation","Mirror Y","BOOL",False),
     P("mirror_z","Orientation","Mirror Z","BOOL",False),
+    P("origin_anchor","Orientation","Origin Anchor","MENU","Start",entries=("Start","Middle","End","Corner"),
+      description="Place the chosen reference point at the object origin. Middle is halfway along the bend. Corner is the virtual meeting point of the two arms."),
     P("bend_mode","Shape","Bend Mode","MENU","Offset Bend",entries=("Offset Bend","Uniform Fillet")),
     P("angle","Shape","Angle","ANGLE",pi/2,(-pi,pi),description="Signed angle, ±180° inclusive; |Angle| > 120° not recommended."),
     P("length","Shape","Length Before/After","PAIR",(1.5,0.),(0.,None),description="Second value 0 inherits first; measured from virtual Corner."),
@@ -5157,10 +5159,52 @@ def build_symmetric_topology(bpy,ordinary,strip,membership,graph,roots,solve,tra
         g.compare("Every output face triangle","EQUAL",g.output(final_bad,"Max"),0.),
         g.compare("All expected triangles emitted","EQUAL",g.output(after,"Face Count"),g.output(expected,"Sum")),
         g.compare("No new or lost vertices","EQUAL",g.output(after,"Point Count"),g.output(before,"Point Count"),"INT"))
-    valid=and_all(g,"Native requested mode actually completed",E["valid"],
-        g.boolean("Disabled or complete native triangles","OR",g.boolean("Triangulation disabled","NOT",i["enabled"]),complete))
-    g.put(g.ins(o,"mesh"),empty_when(g,"Complete requested triangulation only",valid,E["mesh"]))
+    enabled_valid=and_all(g,"Complete native triangles",E["valid"],complete)
+    valid=g.switch("Check topology when enabled","BOOLEAN",i["enabled"],i["valid_in"],enabled_valid)
+    mesh=g.switch("Triangulate when enabled","GEOMETRY",i["enabled"],i["geo"],E["mesh"])
+    g.put(g.ins(o,"mesh"),empty_when(g,"Complete requested triangulation only",valid,mesh))
     g.put(g.ins(o,"valid"),valid);g.put(g.ins(o,"plan"),plan)
+    return g
+
+
+def build_origin_anchor(bpy):
+    """Reference point in working coordinates on the post-margin guide."""
+    fields=(("guide","Bent Guide","GEO"),("mode","Anchor","INT"),("before","Length Before","DIST"))
+    g,i,o=stage(bpy,"Origin Anchor",fields,(("point","Anchor Point","VECTOR"),))
+    guide=i["guide"]
+    pos=g.output(g.node("Position","GeometryNodeInputPosition"),"Position")
+    index=g.output(g.node("Station index","GeometryNodeInputIndex"),"Index")
+    size=g.node("Guide size","GeometryNodeAttributeDomainSize",component="MESH")
+    g.wire(size,Geometry=guide)
+    last=g.math("Last station","SUBTRACT",g.output(size,"Point Count"),1.)
+    start=sample_point(g,"Start",guide,pos,0,"FLOAT_VECTOR")
+    end=sample_point(g,"End",guide,pos,last,"FLOAT_VECTOR")
+    corner=g.combine("Virtual corner",i["before"],0.)
+
+    # Use ordered arc distance, including when the two arms overlap in XYZ.
+    distance=read_point(g,"Distance",MAP_S,"FLOAT")
+    tags=read_point(g,"Station roles",GUIDE_TAG,"INT")
+    begin=point_stat(g,"Bend start",guide,distance,tag_flag(g,"Start tag",tags,TAG_A))
+    finish=point_stat(g,"Bend end",guide,distance,tag_flag(g,"End tag",tags,TAG_B))
+    half=g.math("Half bend","MULTIPLY",g.math("Bend length","SUBTRACT",finish,begin),.5)
+    middle_s=g.math("Middle distance","ADD",begin,half)
+    precedes=g.compare("Before middle","LESS_EQUAL",distance,middle_s)
+    left=point_stat(g,"Left station",guide,index,precedes)
+    right=g.math("Right station","ADD",left,1.)
+    a=sample_point(g,"Left distance",guide,distance,left,"FLOAT")
+    b=sample_point(g,"Right distance",guide,distance,right,"FLOAT")
+    p=sample_point(g,"Left point",guide,pos,left,"FLOAT_VECTOR")
+    q=sample_point(g,"Right point",guide,pos,right,"FLOAT_VECTOR")
+    # At the last or collapsed station the clamped positions coincide.
+    fraction=g.math("Edge fraction","DIVIDE",g.math("Offset","SUBTRACT",middle_s,a),
+                    g.math("Edge length","SUBTRACT",b,a))
+    middle=g.vector_math("Bend middle","ADD",p,vscale(g,"Edge offset",g.vector_math("Edge","SUBTRACT",q,p),fraction))
+
+    # Uniform switches keep the midpoint statistics off the simple paths.
+    point=g.switch("Middle or start","VECTOR",g.compare("Use middle","EQUAL",i["mode"],1,"INT"),start,middle)
+    point=g.switch("Use end point","VECTOR",g.compare("Use end","EQUAL",i["mode"],2,"INT"),point,end)
+    point=g.switch("Use corner point","VECTOR",g.compare("Use corner","EQUAL",i["mode"],3,"INT"),point,corner)
+    g.put(g.ins(o,"point"),point)
     return g
 
 
@@ -5170,10 +5214,10 @@ def build_finish(bpy):
     """
     g,i,o=stage(bpy,"D12 Restore and join",
         (("geo","Deformed selected result","GEO"),("bypass","Unchanged bypass","GEO"),("has_faces","Has selection","BOOL"),
-         ("axis","Original working axis","INT"),("invert","Invert Bend","BOOL")),
+         ("axis","Original working axis","INT"),("invert","Invert Bend","BOOL"),("anchor","Anchor Point","VECTOR")),
         (("result","Restored result","GEO"),("selected","Restored selected","GEO")))
     pos=g.output(g.node("Final canonical position","GeometryNodeInputPosition"),"Position")
-    x,y,z=g.xyz("Canonical components",pos)
+    x,y,z=g.xyz("Canonical components",g.vector_math("Relative to anchor","SUBTRACT",pos,i["anchor"]))
     x=g.switch("Independent Invert Length","FLOAT",i["invert"],x,g.math("Reflect canonical X","MULTIPLY",x,-1.))
     p=axis_coordinates(g,g.combine("Canonical reflected position",x,y,z),i["axis"],inverse=True)
     mesh=g.set_position("Restore local coordinates",i["geo"],p)
@@ -5199,12 +5243,12 @@ def build_preview_candidate(bpy):
     """
     modes=("result","bent","flat","prepared","sliced")
     fields=(("mode","Preview index","INT"),("axis","Working axis","INT"),
-            ("invert","Invert Bend","BOOL"),("radius","Guide point radius","DIST"))
+            ("invert","Invert Bend","BOOL"),("radius","Guide point radius","DIST"),("anchor","Anchor Point","VECTOR"))
     for k in modes:
         fields+=((k,k.capitalize()+" stage geometry","GEO"),(k+"_valid",k.capitalize()+" stage valid","BOOL"))
     g,i,o=stage(bpy,"D13 Internal Preview selector",fields,(("preview","Selected preview geometry","GEO"),("valid","Selected preview valid","BOOL")))
     pos=g.output(g.node("Working position","GeometryNodeInputPosition"),"Position")
-    x,y,zz=g.xyz("Working coordinates",pos)
+    x,y,zz=g.xyz("Working coordinates",g.vector_math("Bent guide relative to anchor","SUBTRACT",pos,i["anchor"]))
     reflected=g.combine("Bent output J",g.switch("Independent bent preview invert","FLOAT",i["invert"],x,g.math("Reflect bent X","MULTIPLY",x,-1.)),y,zz)
     # axis_coordinates has local node IDs, so compute its inverse field once
     # using the stage-selected reflection before any geometry is decorated.
@@ -5321,18 +5365,18 @@ def generate(obj=None):
     if obj.mode!="OBJECT":raise BuildError("Run Z-Bend in Object Mode")
     t=time.monotonic();groups=[];report={"checkpoint":CHECKPOINT,"test_build":TEST_BUILD,
         "version":list(bpy.app.version),"status":"BUILDING","ready_for_manual_test":False,
-        "manual_qa_ready":False,"native_validation":"NOT_RUN_FOR_TEST_09",
+        "manual_qa_ready":False,"native_validation":"SEE_BRANCH_NATIVE_REPORT",
         "open":INCOMPLETE,"stages":[],"errors":[]}
     mod=None;root=None
     try:
-        mod=obj.modifiers.new("Z-Bend [TEST 09 - building]","NODES")
+        mod=obj.modifiers.new("Z-Bend [Nightly 10 - building]","NODES")
         mod.show_viewport=False;mod.show_render=False
-        root=Graph(bpy,"Z-Bend | TEST 09 G3-58","ROOT")
+        root=Graph(bpy,"Z-Bend | Nightly 10 G3-59","ROOT")
         groups.append(root)
         # Do not bind an empty interface; construction changes its menu definitions and defaults.
-        root.tree.description="TEST 09; native acceptance pending. Reserved attributes Z_Bend_*. Preview replaces Result (Render/Apply)."
+        root.tree.description="Nightly 10; native acceptance pending. Reserved attributes Z_Bend_*. Preview replaces Result (Render/Apply)."
         root.interface("geo","Geometry","GEO")
-        for p in PARAMS:
+        for p in (p for p in PARAMS if p.key!="origin_anchor"):
             # Create panels lazily so Geometry and Selective precede all panels.
             if p.panel and p.panel not in root.counts:
                 panel=root.tree.interface.new_panel(name=p.panel,default_closed=dict(PANELS)[p.panel])
@@ -5341,8 +5385,12 @@ def generate(obj=None):
             item=root.interface(p.key,p.label,p.kind,default=p.default,panel=panel,limits=p.limits,description=p.description,field=p.key=="selective")
             if p.key=="width" and hasattr(item,"step"):
                 item.step=.1
-        root.counts.clear()
         root.interface("result","Geometry","GEO","OUTPUT")
+        # Append the RNA socket after the old output so existing socket identifiers survive.
+        anchor_param=BY_KEY["origin_anchor"]
+        root.interface(anchor_param.key,anchor_param.label,anchor_param.kind,
+                       panel=root.counts[anchor_param.panel],description=anchor_param.description)
+        root.counts.clear()
         i=root.inputs();o=root.outputs()
         raw={p.key:root.outs(i,p.key) for p in PARAMS}
         values={k:(root.select_menu(k,v,BY_KEY[k]) if BY_KEY[k].kind=="MENU" else v) for k,v in raw.items()}
@@ -5471,6 +5519,8 @@ def generate(obj=None):
             valid_in=candidate["valid"],enabled=values["triangulate"],method=values["tri_method"],
             context=context,source_sum=root.math("Calculated source interval sum","ADD",ax,bx),
             origin=ref["origin"],normal=ref["normal"],match_tol=TRI_MATCH_EPS,plane_tol=TRI_MATCH_EPS)
+        anchor=build_origin_anchor(bpy);groups.append(anchor)
+        origin=root.call("Output anchor",anchor,guide=after["bent"],mode=values["origin_anchor"],before=lengths[0])["point"]
         finish=build_finish(bpy);groups.append(finish)
         # Optional Planar supports and triangulation may fail independently
         # of a valid bend. Keep the last complete valid stage with a warning.
@@ -5479,13 +5529,15 @@ def generate(obj=None):
         selected_ok=and_all(root,"Valid bent selected branch only",split["has_faces"],candidate["valid"])
         tri_size=root.node("Triangulation output face count","GeometryNodeAttributeDomainSize",component="MESH")
         root.wire(tri_size,Geometry=triangulated["mesh"])
-        tri_ok=and_all(root,"Complete nonempty selected topology",triangulated["valid"],
+        verified_topology=and_all(root,"Complete nonempty selected topology",triangulated["valid"],
             root.compare("Selected topology retains faces","GREATER_THAN",root.output(tri_size,"Face Count"),0,"INT"))
-        selected_mesh=root.switch("Show valid bent mesh if optional topology fails","GEOMETRY",
+        tri_ok=root.switch("Check requested topology","BOOLEAN",values["triangulate"],True,verified_topology)
+        recovered_mesh=root.switch("Show valid bent mesh if optional topology fails","GEOMETRY",
             tri_ok,candidate["mesh"],triangulated["mesh"])
+        selected_mesh=root.switch("Apply requested topology","GEOMETRY",values["triangulate"],candidate["mesh"],recovered_mesh)
         finished=root.call("D12 Restore selected and preserve bypass",finish,
             geo=empty_when(root,"Invalid selected geometry is empty",selected_ok,selected_mesh),bypass=split["bypass"],
-            has_faces=selected_ok,axis=values["axis"],invert=values["invert"])
+            has_faces=selected_ok,axis=values["axis"],invert=values["invert"],anchor=origin)
         result_valid=root.boolean("Exact all-False or valid bent candidate","OR",
             root.boolean("No selected faces","NOT",split["has_faces"]),candidate["valid"])
         bounds=build_bounds_preview(bpy);groups.append(bounds)
@@ -5495,7 +5547,7 @@ def generate(obj=None):
             axis=values["axis"],mx=values["mirror_x"],my=values["mirror_y"],mz=values["mirror_z"])
         preview=build_preview_candidate(bpy);groups.append(preview)
         preview_out=root.call("D13 Requested preview",preview,mode=values["preview"],
-            axis=values["axis"],invert=values["invert"],radius=values["point_size"],
+            axis=values["axis"],invert=values["invert"],radius=values["point_size"],anchor=origin,
             result=finished["result"],result_valid=result_valid,
             bent=after["bent"],bent_valid=after["valid"],flat=candidate["flat"],flat_valid=candidate["flat_valid"],
             prepared=prepared["geo_out"],prepared_valid=split["has_faces"],
@@ -5516,9 +5568,9 @@ def generate(obj=None):
         # permanent INCOMPLETE warning. Unrelated preview stages stay usable.
         prior=and_all(root,"Result diagnostics active",not_setup,is_result,split["has_faces"])
         for label,valid,message in (
-            ("D04 D05",unified_out["valid"],"Guide construction undefined or outside TEST 09 scope."),
-            ("D06 margins",after["valid"],"Straight Margins request undefined or outside TEST 09 scope."),
-            ("D06 mapping",picked["valid"],"Requested Mapping/Freeze/Snap solution undefined or outside TEST 09 scope."),
+            ("D04 D05",unified_out["valid"],"Guide construction undefined or outside Nightly 10 scope."),
+            ("D06 margins",after["valid"],"Straight Margins request undefined or outside Nightly 10 scope."),
+            ("D06 mapping",picked["valid"],"Requested Mapping/Freeze/Snap solution undefined or outside Nightly 10 scope."),
             ("D06 sections",candidate["mapping_sections_valid"],"Mapping or bend section table invalid."),
             ("D10 support stations",candidate["support_valid"],"Requested support stations invalid."),
             ("D07 flat guide",candidate["flat_valid"],"Finalized Flat Guide or cut plan invalid."),
@@ -5562,7 +5614,7 @@ def generate(obj=None):
         report["modifier_inputs"]=initialize_modifier_inputs(mod,ids)
         report["modifier_inputs_verified"]=len(report["modifier_inputs"])
         obj.update_tag()
-        mod.name="Z-Bend [TEST 09]"
+        mod.name="Z-Bend [Nightly 10]"
         mod.show_render=True;mod.show_viewport=True
         report["status"]="TEST_ASSEMBLED_UNVERIFIED";report["ready_for_manual_test"]=True
     except Exception as exc:
@@ -5570,7 +5622,7 @@ def generate(obj=None):
         report["errors"].append(f"{type(exc).__name__}: {exc}")
         report["traceback"]=traceback.format_exc()
         if mod is not None:
-            mod.show_viewport=False;mod.show_render=False;mod.name="Z-Bend [TEST 09 - BUILD ERROR]"
+            mod.show_viewport=False;mod.show_render=False;mod.name="Z-Bend [Nightly 10 - BUILD ERROR]"
             if root is not None and mod.node_group is None:
                 try:
                     mod.node_group=root.tree
@@ -5580,7 +5632,7 @@ def generate(obj=None):
     if root is not None:root.tree["Z_Bend_BuildReport"]=json.dumps(report,ensure_ascii=False,allow_nan=False)
     print("ZB_BUILD_REPORT "+json.dumps(report,ensure_ascii=False,allow_nan=False),flush=True)
     if report["ready_for_manual_test"]:
-        print("Z-Bend TEST 09 assembled (native verification pending). Preview replaces Render/Apply output.",flush=True)
+        print("Z-Bend Nightly 10 assembled (native verification pending). Preview replaces Render/Apply output.",flush=True)
     else:
         print(report.get("traceback","Z-Bend build failed"),flush=True)
     return mod,report

@@ -30,6 +30,10 @@ jobs:
   native:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [generator, architecture, anchors]
     steps:
       - uses: actions/checkout@v4
       - name: Host-only gate tests (no Blender)
@@ -58,17 +62,22 @@ jobs:
           test "$verified" = true
           tar -xJf "$archive"
           test -x blender-5.3.0-linux-x64/blender
+      - name: Architectural meshes and output positions
+        if: matrix.suite != 'generator'
+        run: |
+          "$RUNNER_TEMP/z-bend-blender/blender-5.3.0-linux-x64/blender" --background --factory-startup --disable-autoexec --threads 2 --python-exit-code 17 --python tests/blender_53_architecture.py -- --suite "${{ matrix.suite }}" --out native-evidence
       - name: Generator checkpoint native tests
+        if: matrix.suite == 'generator'
         run: |
           python3 tools/run_generator_checks.py --blender "$RUNNER_TEMP/z-bend-blender/blender-5.3.0-linux-x64/blender" --out native-evidence/generator
       - name: Native probes and fail-closed manual QA gate
-        if: always() && steps.provision.outcome == 'success'
+        if: always() && steps.provision.outcome == 'success' && matrix.suite == 'generator'
         run: |
           python3 tools/run_blender_checks.py --blender "$RUNNER_TEMP/z-bend-blender/blender-5.3.0-linux-x64/blender" --out native-evidence
       - name: Retain evidence even when the gate fails
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: blender-5.3-native-evidence
+          name: blender-5.3-${{ matrix.suite }}-evidence
           path: native-evidence/
           if-no-files-found: warn

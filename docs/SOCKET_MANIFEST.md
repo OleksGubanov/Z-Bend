@@ -9,6 +9,7 @@
 | Orientation / Bend Axis | Menu X/Y/Z, локальная ось вращения | Z | всегда | П (R30) |
 | Orientation / Invert Bend | Boolean | OFF | самостоятельное отражение результата по локальной Length, не знак Angle | П (122 C) |
 | Orientation / Mirror X, Y, Z | 3 Booleans | OFF/OFF/OFF | независимы, в локальных осях объекта | П |
+| Orientation / Origin Anchor | Menu Start / Middle / End / Corner | Start | Reference position at object-local zero on Result and Bent Guide | 29.11.2026 |
 | Shape / Bend Mode | Menu Offset Bend / Uniform Fillet | Offset Bend | всегда | П |
 | Shape / Angle | signed Angle | 90° | -180°..180° включительно; abs(Angle)>120° не рекомендовано (R25) | П (112 C, R25) |
 | Shape / Length Before/After | 2D Distance | (1.5,0) | nonnegative, длина от Corner; 0=inherit only second | П |
@@ -67,3 +68,5 @@ R32: no new sockets. Separate warning messages for invalid guide/map/cut/deforma
 R33 (Q139 A, прямое утверждение автора 28.11.2026): Straight Margins / Distance X/Y — минимальная запрошенная итоговая прямая длина от внешнего конца соответствующей исходной reference guide, не расстояние от края дуги. Из фактической immutable guide: `h0=A`, `h1=L-B`, `d0=max(0,X-h0)`, `d1=max(0,Y-h1)`. Нулевой дефицит оставляет сторону неизменной, включая Snap Next. Далее прежний proportional clamp с резервом 0.02 BU и Snap по исходным станциям применяются к дефицитам; ограничения/Snap могут изменить запрошенный минимум. Сохраняются длина guide, retained profile, касательные внутреннего сегмента, перерасчёт Mapping. Не менять Freeze, Supports, R26, R30–R32 или D11 TEST 08.
 G3-58 / TEST 09: endpoint conversion перед существующим D06 clamp/Snap; 42 sockets, defaults (0,0), независимые стороны сохранены. Синтаксис PASS; host 19/19, включая новую scalar expression regression (8 примеров). Исторические внутренние arc-distance fixtures явно используют прежний внутренний контракт; добавлены 14 endpoint native trials и проверка public RNA/Preview, нативно не запускались. Blender 5.3.x manual acceptance pending. TEST 06–08 исправления сохранены; draft only.
 [Implementation 58](IMPLEMENTATION_58.md).
+
+29.11.2026: 43 публичных управляющих сокета, включая новый Origin Anchor.

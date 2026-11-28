@@ -7,8 +7,8 @@ import z_bend as z
 
 class GeneratorContract(unittest.TestCase):
     def test_manifest_ids_order_and_count(self):
-        self.assertEqual(len(z.PARAMS),42)
-        self.assertEqual(len(z.BY_KEY),42)
+        self.assertEqual(len(z.PARAMS),43)
+        self.assertEqual(len(z.BY_KEY),43)
         self.assertEqual(z.PARAMS[0].key,"selective")
         self.assertEqual(z.PARAMS[-1].key,"realize")
         self.assertEqual(tuple(dict.fromkeys(p.panel for p in z.PARAMS if p.panel)),tuple(k for k,_ in z.PANELS))
@@ -17,6 +17,8 @@ class GeneratorContract(unittest.TestCase):
     def test_exact_angle_and_defaults(self):
         self.assertEqual(z.BY_KEY["axis"].entries,("X","Y","Z"))
         self.assertEqual(z.BY_KEY["axis"].default,"Z")
+        self.assertEqual(z.BY_KEY["origin_anchor"].default,"Start")
+        self.assertEqual(z.BY_KEY["origin_anchor"].entries,("Start","Middle","End","Corner"))
         self.assertEqual(z.BY_KEY["show_bounds"].panel,"Bounds")
         self.assertFalse(z.BY_KEY["show_bounds"].default)
         self.assertEqual(z.BY_KEY["preview"].entries,("Result","Bent Guide","Flat Guide","Prepared Mesh","Sliced Mesh"))
