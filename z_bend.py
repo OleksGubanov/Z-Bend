@@ -3,7 +3,7 @@
 Run Script on an active mesh in Object Mode. Builds a NEW independent GN
 modifier; enables it only after graph assembly and link checks succeed.
 Python constructs nodes; all geometry computation is in Geometry Nodes.
-Internal manual-test candidate, NOT native-verified or production-ready.
+Internal test build. Native results and open cases are in docs/NIGHTLY_STABILIZATION.md.
 Preview replaces the output for viewport, Render and Apply.
 """
 from __future__ import annotations
@@ -173,10 +173,16 @@ def layout_columns(names, edges):
                 ready.append(target)
     if len(ordered) != len(names):
         raise BuildError("A dependency cycle prevents node layout")
-    # A constant or local input can stand immediately beside its first consumer.
-    for name in ordered:
-        if not incoming[name] and outgoing[name]:
-            depth[name] = min(depth[child] for child in outgoing[name]) - 1
+    # Move slack toward the side with fewer wires. A chain that starts with
+    # one parameter can now stay close to the stage that consumes it.
+    for sweep in (reversed(ordered), ordered, reversed(ordered)):
+        for name in sweep:
+            parents, children = incoming[name], outgoing[name]
+            if children:
+                if len(children) >= len(parents):
+                    depth[name] = min(depth[child] for child in children) - 1
+                else:
+                    depth[name] = max(depth[parent] for parent in parents) + 1
     columns = [[] for _ in range(max(depth.values(), default=0) + 1)]
     for name in names:
         columns[depth[name]].append(name)
@@ -196,6 +202,48 @@ def layout_columns(names, edges):
     return columns, depth
 
 
+def layout_centers(columns, depth, heights, edges):
+    """Align linked node centers while preserving order and space for every socket."""
+    centers = {}
+    upstream = {name: {} for name in depth}
+    downstream = {name: {} for name in depth}
+    for a, b in edges:
+        upstream[b][a] = None
+        downstream[a][b] = None
+    for column in columns:
+        start = -sum(heights[name] + 64 for name in column) / 2
+        for name in column:
+            centers[name] = start + heights[name] / 2
+            start += heights[name] + 64
+    for _ in range(3):
+        for layers, first, second in ((columns, upstream, downstream), (reversed(columns), downstream, upstream)):
+            for column in layers:
+                offsets = []
+                blocks = []
+                start = 0
+                for name in column:
+                    offset = start + heights[name] / 2
+                    start += heights[name] + 64
+                    offsets.append(offset)
+                    total = centers[name] * .6
+                    weights = .6
+                    for neighbors, priority in ((first[name], 2), (second[name], 1)):
+                        for other in neighbors:
+                            weight = priority / abs(depth[name] - depth[other])
+                            total += centers[other] * weight
+                            weights += weight
+                    # Pool adjacent nodes whose preferred positions overlap.
+                    blocks.append((1, total / weights - offset))
+                    while len(blocks) > 1 and blocks[-2][1] > blocks[-1][1]:
+                        right, y1 = blocks.pop()
+                        left, y0 = blocks.pop()
+                        blocks.append((left + right, (left * y0 + right * y1) / (left + right)))
+                baselines = (y for count, y in blocks for _ in range(count))
+                for name, offset, baseline in zip(column, offsets, baselines):
+                    centers[name] = baseline + offset
+    return centers
+
+
 class Graph:
     """Strict node builder with stable logical endpoints and editor-only layout."""
     def __init__(self, bpy, name, stage):
@@ -207,6 +255,7 @@ class Graph:
         self.io={}
         self.io_kind={}
         self.depth={}
+        self.localized_inputs=False
 
     def interface(self,key,label,kind,direction="INPUT",default=None,panel=None,limits=(None,None),description="",field=False):
         if key in self.io:raise BuildError(f"{self.tree.name}: duplicate logical interface key {key}")
@@ -337,13 +386,45 @@ class Graph:
         for k,v in values.items():self.put(socket(n.inputs,child.io[k].identifier,True),v)
         return {k:socket(n.outputs,s.identifier,True) for k,s in child.io.items() if s.in_out=="OUTPUT"}
 
+    def localize_inputs(self, depth):
+        """Repeat parameter sockets near distant consumers without changing multi-input order."""
+        if self.localized_inputs:
+            return False
+        self.localized_inputs=True
+        copies={}
+        routes={}
+        for link in list(self.tree.links):
+            source, target=link.from_node, link.to_node
+            if source.bl_idname!="NodeGroupInput" or link.to_socket.is_multi_input:
+                continue
+            band=(depth[target.name]-depth[source.name]-1)//8
+            if band<1:
+                continue
+            key=(source.name,band)
+            if key not in copies:
+                copy=self.node(source.name+" · "+str(band+1),"NodeGroupInput")
+                copy.label="Inputs" if source.name=="Group Input" else source.label
+                copies[key]=copy
+            old=(source.name,link.from_socket.identifier,target.name,link.to_socket.identifier)
+            output=socket(copies[key].outputs,old[1],True)
+            destination=link.to_socket
+            self.tree.links.remove(link)
+            self.tree.links.new(output,destination)
+            routes[old]=(copies[key].name,old[1],old[2],old[3])
+        if routes:
+            self.routes=[routes.get(route,route) for route in self.routes]
+        return bool(routes)
+
     def finish(self):
         by_name={node.name:node for node in self.nodes.values()}
-        edges=[(source,target) for source,_,target,_ in self.routes]
-        for node in by_name.values():
-            if node.bl_idname=="GeometryNodeRepeatInput" and node.paired_output:
-                edges.append((node.name,node.paired_output.name))
+        zones=[(n.name,n.paired_output.name) for n in by_name.values()
+               if n.bl_idname=="GeometryNodeRepeatInput" and n.paired_output]
+        edges=[(source,target) for source,_,target,_ in self.routes]+zones
         columns,self.depth=layout_columns(list(by_name),edges)
+        if self.localize_inputs(self.depth):
+            by_name={node.name:node for node in self.nodes.values()}
+            edges=[(source,target) for source,_,target,_ in self.routes]+zones
+            columns,self.depth=layout_columns(list(by_name),edges)
         sizes={}
         for node in by_name.values():
             if node.bl_idname in {"NodeGroupInput","GeometryNodeGroup"}:
@@ -356,13 +437,9 @@ class Graph:
             # RNA dimensions are filled by drawing. Reserve space before the first draw.
             sizes[node.name]=116+25*(len(inputs)+len(outputs))+66*controls
             node.width=245 if node.bl_idname in {"GeometryNodeGroup","NodeGroupInput"} else 200
-        for column_index,column in enumerate(columns):
-            height=sum(sizes[name]+64 for name in column)
-            y=height/2
-            for name in column:
-                node=by_name[name]
-                node.location=(column_index*345,y)
-                y-=sizes[name]+64
+        centers=layout_centers(columns,self.depth,sizes,edges)
+        for name,node in by_name.items():
+            node.location=(self.depth[name]*345,sizes[name]/2-centers[name])
         invalid=[(l.from_node.name,l.to_node.name) for l in self.tree.links if not l.is_valid]
         if invalid:raise BuildError(f"{self.tree.name}: invalid logical links {invalid}")
         if len(self.routes)!=len(self.tree.links):raise BuildError(f"{self.tree.name}: logical/physical mismatch")
@@ -2439,6 +2516,17 @@ def build_axis_cut(bpy, *, diagnostic_local_x=False, diagnostic_right_triangle=F
         local=g.combine("Cut-relative X",g.math("Subtract cut origin","SUBTRACT",px,cut_x),py,pz)
         working=g.set_position("Experimental cut-relative source",working,local)
         cut_x=0.
+    # FLOAT preserves original EDGE data on the split parts of input edges.
+    # A new open boundary between the two partitions has no original edge.
+    # Diagnostic variants keep the raw FLOAT coordinates for comparison.
+    original_edge=None
+    if not (planar or diagnostic_local_x or diagnostic_right_triangle or diagnostic_dyadic_triangle or diagnostic_circle):
+        capture=g.node("Mark original edges","GeometryNodeCaptureAttribute",domain="EDGE")
+        capture.capture_items.clear()
+        capture.capture_items.new("INT","Original edge")
+        g.wire(capture,Geometry=working,Original_edge=1)
+        working=g.output(capture)
+        original_edge=g.output(capture,"Original edge")
     source=store_face(g,"Mark source faces",working,mark,1)
     if planar:
         # No mesh rotation or translation. Project the envelope only; preserve
@@ -2545,7 +2633,20 @@ def build_axis_cut(bpy, *, diagnostic_local_x=False, diagnostic_right_triangle=F
     pos=g.output(g.node("Cut mesh position","GeometryNodeInputPosition"),"Position")
     if planar:signed=vdot(g,"Signed distance to Planar cut",g.vector_math("Relative output position","SUBTRACT",pos,i["p"]),i["n"])
     else:
-        x,_,_=g.xyz("Cut mesh X",pos);signed=g.math("X minus CutX","SUBTRACT",x,cut_x)
+        x,y,z=g.xyz("Cut mesh X",pos)
+        if original_edge is not None:
+            adjacency=g.node("Edge faces","GeometryNodeInputMeshEdgeNeighbors")
+            boundary=g.boolean("New cut boundary","AND",g.compare("New edge","EQUAL",original_edge,0,"INT"),
+                               g.compare("One face","EQUAL",g.output(adjacency,"Face Count"),1,"INT"))
+            edges=g.node("Cut boundary edges","GeometryNodeFieldOnDomain",data_type="FLOAT",domain="EDGE")
+            g.wire(edges,Value=boundary)
+            on_cut=g.compare("Touches cut edge","GREATER_THAN",g.output(edges,"Value"),0.)
+            # Correct the plane component of new native cut boundaries before
+            # R26. Transverse positions, UV and material transfer stay native.
+            project=g.node("Place cut on X","GeometryNodeSetPosition")
+            g.wire(project,Geometry=j,Selection=on_cut,Position=g.combine("Exact cut X",cut_x,y,z))
+            j=g.output(project)
+        signed=g.math("X minus CutX","SUBTRACT",x,cut_x)
     dist=g.math("Distance to current plane","ABSOLUTE",signed)
     on=g.compare("Only current plane","LESS_EQUAL",dist,EPS_MERGE)
     merge=g.node("R26 Plane Local Merge","GeometryNodeMergeByDistance")
@@ -5696,7 +5797,7 @@ def generate(obj=None):
         warning=root.node("Planar support cuts incomplete warning","GeometryNodeWarning")
         root.wire(warning,Show=and_all(root,"Valid bend but optional Planar cuts failed",not_setup,is_result,
             split["has_faces"],candidate["valid"],root.boolean("Planar cut transaction failed","NOT",candidate["planar_valid"])),
-            Message="Z-Bend: Planar supports could not be cut. Showing bend without Planar supports. Try Follow Profile or disable Supports.")
+            Message="Z-Bend: Planar supports could not be cut. Showing bend without Planar supports. Check the inner bend for folded faces or try Follow Profile.")
         warning=root.node("Optional topology incomplete warning","GeometryNodeWarning")
         root.wire(warning,Show=and_all(root,"Requested topology not completed",not_setup,is_result,
             split["has_faces"],candidate["valid"],values["triangulate"],
@@ -5744,7 +5845,7 @@ def generate(obj=None):
     if root is not None:root.tree["Z_Bend_BuildReport"]=json.dumps(report,ensure_ascii=False,allow_nan=False)
     print("ZB_BUILD_REPORT "+json.dumps(report,ensure_ascii=False,allow_nan=False),flush=True)
     if report["ready_for_manual_test"]:
-        print("Z-Bend Nightly 10 assembled (native verification pending). Preview replaces Render/Apply output.",flush=True)
+        print("Z-Bend Nightly 10 assembled. See the branch test report for known cases. Preview replaces Render/Apply output.",flush=True)
     else:
         print(report.get("traceback","Z-Bend build failed"),flush=True)
     return mod,report

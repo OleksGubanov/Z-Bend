@@ -1,12 +1,11 @@
 """Draw each generated group in the Blender 5.3.0 node editor and measure actual bounds."""
 import bpy
-from array import array
 from collections import defaultdict
 from hashlib import sha256
+import gpu
 import json
+import numpy as np
 from pathlib import Path
-import shutil
-import subprocess
 import sys
 import traceback
 
@@ -77,22 +76,31 @@ def inspect(tree):
                 estimated_obstructed_links=obstructions)
 
 
-def capture_editor(path):
-    # Read the X display after drawing. The GL back buffer may be blank after a swap.
-    capture=shutil.which("import")
-    if capture:
-        subprocess.run([capture,"-window","root",str(path)],check=True,timeout=10)
-    else:
-        bpy.ops.screen.screenshot(filepath=str(path))
-    image=bpy.data.images.load(str(path),check_existing=False)
+def capture_frame():
+    # POST_PIXEL runs while the editor's drawing framebuffer is still bound.
+    if not state.get("capture") or bpy.context.area != state["area"]:
+        return
+    if bpy.context.space_data.edit_tree != state["groups"][state["index"]]:
+        return
+    path=state["capture"]
     try:
-        pixels=array("f",[0.])*len(image.pixels)
-        image.pixels.foreach_get(pixels)
-        sample=pixels[::4*127]
-        if not sample or max(sample)-min(sample)<.04:
-            raise ValueError("Blank editor capture: "+path.name)
-    finally:
-        bpy.data.images.remove(image)
+        x,y,width,height=gpu.state.viewport_get()
+        buffer=gpu.state.active_framebuffer_get().read_color(x,y,width,height,4,0,"FLOAT")
+        pixels=np.asarray(buffer).reshape(height,width,4).copy()
+        if np.ptp(pixels[::4,::4,:3]) < .04:
+            raise ValueError("Blank Node Editor framebuffer")
+        pixels[:,:,3]=1.
+        image=bpy.data.images.new("Editor frame",width,height,alpha=False)
+        try:
+            image.pixels.foreach_set(pixels.ravel())
+            image.filepath_raw=str(path)
+            image.file_format="PNG"
+            image.save()
+        finally:
+            bpy.data.images.remove(image)
+        state["capture"]=None
+    except Exception as exc:
+        state["capture_error"]=str(exc)
 
 
 def tick():
@@ -110,9 +118,11 @@ def tick():
             region=next(r for r in area.regions if r.type=="WINDOW")
             groups=[mod.node_group]+[g for g in bpy.data.node_groups if g!=mod.node_group and "Z_Bend_stage" in g]
             state.update(area=area,space=space,region=region,groups=groups,index=0,phase="select",retries=0)
+            state["draw_handle"]=bpy.types.SpaceNodeEditor.draw_handler_add(capture_frame,(),"WINDOW","POST_PIXEL")
             return .25
         i=state["index"]; groups=state["groups"]
         if i==len(groups):
+            bpy.types.SpaceNodeEditor.draw_handler_remove(state["draw_handle"],"WINDOW")
             REPORT["complete"]=True
             save()
             print("ZB_LAYOUT "+json.dumps({k:sum(g[k] for g in REPORT["groups"]) for k in ("nodes","overlaps","backwards","estimated_obstructed_links")}),flush=True)
@@ -125,15 +135,21 @@ def tick():
                 area.tag_redraw();state["phase"]="fit"
             elif state["phase"]=="fit":
                 bpy.ops.node.view_all()
+                if tree["Z_Bend_stage"] in {"ROOT","Origin Anchor"}:
+                    state["capture"]=(OUT/(tree["Z_Bend_stage"].replace(" ","-")+".png")).resolve()
+                    state["capture_error"]=None
                 area.tag_redraw();state["phase"]="inspect"
             else:
                 if space.edit_tree!=tree or any(min(n.dimensions)<=0 for n in tree.nodes):
                     if state["retries"]<6:
                         state["retries"]+=1;area.tag_redraw();return .25
                     raise RuntimeError("Editor could not measure "+tree.name)
+                if state.get("capture"):
+                    if state["retries"]<6:
+                        state["retries"]+=1;area.tag_redraw();return .25
+                    REPORT.setdefault("capture_errors",{})[tree["Z_Bend_stage"]]=state.get("capture_error") or "No editor draw callback"
+                    state["capture"]=None
                 REPORT["groups"].append(inspect(tree));save()
-                if tree["Z_Bend_stage"] in {"ROOT","Origin Anchor"}:
-                    capture_editor((OUT/(tree["Z_Bend_stage"].replace(" ","-")+".png")).resolve())
                 state.update(index=i+1,phase="select",retries=0)
         return .12
     except Exception:

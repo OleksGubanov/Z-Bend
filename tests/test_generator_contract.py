@@ -52,6 +52,11 @@ class GeneratorContract(unittest.TestCase):
         self.assertEqual(sorted(n for column in columns for n in column),sorted(names))
         self.assertTrue(all(depth[a]<depth[b] for a,b in edges))
         self.assertEqual(z.layout_columns(names,edges),(columns,depth))
+        heights={name:100+i*37 for i,name in enumerate(names)}
+        centers=z.layout_centers(columns,depth,heights,edges)
+        for column in columns:
+            for a,b in zip(column,column[1:]):
+                self.assertGreaterEqual(centers[b]-centers[a]+1e-8,(heights[a]+heights[b])/2+64)
         with self.assertRaises(z.BuildError):
             z.layout_columns(names,edges+[("out","source")])
 

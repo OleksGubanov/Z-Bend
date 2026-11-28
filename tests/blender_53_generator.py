@@ -158,6 +158,37 @@ def single_plane_cut():
             assert not(min(xs)<-1e-6 and max(xs)>1e-6),out
     return {"scale_cases":3,"scope":"one island, X plane, open quad"}
 
+def check_oblique_cut_vertices(cut):
+    """Check new X exactly and preserve every authored point on sloped faces."""
+    cases=[]
+    ring=[(2*math.cos(.13+j*2*math.pi/17),2*math.sin(.13+j*2*math.pi/17)) for j in range(17)]
+    for name,xy,faces,plane in (
+        ("sloped_quad",[(-100,-4),(100,-3),(100,6),(-100,5)],[(0,1,2,3)],50.),
+        ("fan_near_plane",[(.000123,0.)]+ring,[(0,j+1,(j+1)%17+1) for j in range(17)],0.),
+        ("authored_vertex_on_plane",[(0,-1),(2,0),(0,1),(-2,0)],[(0,1,2,3)],0.)):
+        obj=mesh(name,[(x,y,.25*x+.125*y) for x,y in xy],faces)
+        original=[tuple(v.co) for v in obj.data.vertices]
+        expected=[]
+        for edge in obj.data.edges:
+            a,b=(original[i] for i in edge.vertices)
+            if (a[0]-plane)*(b[0]-plane)<0:
+                t=(plane-a[0])/(b[0]-a[0])
+                expected.append((plane,a[1]+t*(b[1]-a[1]),a[2]+t*(b[2]-a[2])))
+        out=evaluate(obj,cut,"cut",x=plane)
+        assert all(out["verts"].count(p)==1 for p in original), (name,"authored points changed")
+        new=[p for p in out["verts"] if p not in original]
+        assert len(new)==len(expected), (name,"unexpected new vertices",len(new),len(expected))
+        assert all(p[0]==plane for p in new), (name,"new vertex off the cut plane",new)
+        # The approved absolute plane and weld tolerance applies to X. Y/Z
+        # still come directly from FLOAT's original edge interpolation.
+        magnitude=max(abs(c) for p in original for c in p[1:])
+        transverse_ulp=2.**(math.frexp(magnitude)[1]-24)
+        worst=max((min(math.dist(p,q) for q in new) for p in expected),default=0.)
+        for p in expected:
+            assert sum(math.dist(p,q)<=4*transverse_ulp for q in new)==1,(name,"wrong transverse coordinates",p,new)
+        cases.append(dict(fixture=name,authored=len(original),new=len(new),max_transverse_error=worst))
+    return cases
+
 def repeated_axis_cuts():
     """Native ordered repeat with independent rectangular-strip expectations.
     Tests accumulated topology, plane locality and source FACE/CORNER data.
@@ -226,13 +257,14 @@ def repeated_axis_cuts():
             assert not bad["verts"] and not bad["faces"],bad
             cases+=1
     assert not failures,[(e["scale"],e["fractions"],e["reason"]) for e in failures]
-    return {"native_cases":cases,"invalid_plan_cases":cases,"scope":"one original island; ordered X cuts only"}
+    return {"native_cases":cases,"invalid_plan_cases":cases,"oblique_and_authored":check_oblique_cut_vertices(cut),
+            "scope":"one original island; ordered X cuts only"}
 
 
 def axis_frame_experiment():
     """Diagnostic matrix, not a replacement solver or a product PASS.
 
-    Five independent graphs use the same FLOAT/Join/R26 pipeline. Compare
+    The production graph and five independent controls use FLOAT/Join/R26. Compare
     against source coordinates and an analytic rectangular strip partition.
     A rejected variant stays rejected, even if it improves the original two
     failures. All variants and failures are retained in CI output.
@@ -247,9 +279,10 @@ def axis_frame_experiment():
         ("asymmetric",[-.00037,100.],[25.,50.,75.],-4.,11.,3.),
     ]
     rows=[]
-    for name,local,right,dyadic in (("direct_circle",False,False,False),("local_circle",True,False,False),
+    variants=(("production",False,False,False),("direct_circle",False,False,False),("local_circle",True,False,False),
                              ("direct_right_triangle",False,True,False),("local_right_triangle",True,True,False),
-                             ("direct_dyadic_triangle",False,False,True)):
+                             ("direct_dyadic_triangle",False,False,True))
+    for name,local,right,dyadic in variants:
         cut=z.build_axis_cut(bpy,diagnostic_local_x=local,diagnostic_right_triangle=right,diagnostic_dyadic_triangle=dyadic,diagnostic_circle=name=="direct_circle")
         g=z.build_axis_repeat(bpy,cut)
         cut.finish();g.finish()
@@ -332,10 +365,12 @@ def axis_frame_experiment():
                     print("ZB_AXIS_FRAME_TRIAL "+json.dumps(evidence,allow_nan=False),flush=True)
                 finally:ev.to_mesh_clear()
             finally:obj.modifiers.remove(mod)
-    assert len(rows)==5*len(specs)
-    # A successfully collected experiment does not certify any candidate.
-    return dict(scope="DIAGNOSTIC_ONLY",trials=len(rows),matches={name:sum(r["variant"]==name and r["status"]=="MATCH" for r in rows)
-        for name in ("direct_circle","local_circle","direct_right_triangle","local_right_triangle","direct_dyadic_triangle")},fixtures=len(specs))
+    assert len(rows)==len(variants)*len(specs)
+    assert all(r["status"]=="MATCH" for r in rows if r["variant"]=="production"), [
+        r for r in rows if r["variant"]=="production" and r["status"]!="MATCH"]
+    return dict(scope="Production X cuts and five raw numerical controls",trials=len(rows),
+                matches={name:sum(r["variant"]==name and r["status"]=="MATCH" for r in rows)
+                         for name, *_ in variants},fixtures=len(specs))
 
 
 def axis_repeat_postcondition():
