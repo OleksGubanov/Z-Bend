@@ -1,0 +1,297 @@
+{
+  "version": [
+    5,
+    3,
+    0
+  ],
+  "build": "02f0899d78e3",
+  "generator_sha256": "840dceae7cb82275c9ce5de93283e30196cfc62dcd4a48a7ba6ce823753d1b50",
+  "cases": [
+    {
+      "case": "wall_3m/bend",
+      "asset": "building-kit/floor.glb",
+      "settings": {},
+      "source": {
+        "points": 4,
+        "faces": 2,
+        "sides": {
+          "3": 2
+        },
+        "raw": true,
+        "marked_edges": 5,
+        "uv": [
+          "UVMap"
+        ],
+        "materials": {
+          "colormap": 2
+        }
+      },
+      "result": {
+        "points": 31,
+        "faces": 20,
+        "sides": {
+          "3": 2,
+          "4": 18
+        },
+        "raw": false,
+        "marked_edges": 32,
+        "uv": [
+          "UVMap"
+        ],
+        "materials": {
+          "colormap": 20
+        }
+      },
+      "warnings": [],
+      "update_seconds": [
+        0.06661272499999882,
+        0.04702388599999807,
+        0.0475236760000044
+      ],
+      "median_update_seconds": 0.0475236760000044,
+      "status": "PASS",
+      "seconds": 0.3189312659999999
+    },
+    {
+      "case": "wall_opening/bend",
+      "asset": "building-kit/wall-window-wide-round-detailed.glb",
+      "settings": {},
+      "source": {
+        "points": 356,
+        "faces": 310,
+        "sides": {
+          "3": 310
+        },
+        "raw": true,
+        "marked_edges": 643,
+        "uv": [
+          "UVMap"
+        ],
+        "materials": {
+          "colormap.001": 310
+        }
+      },
+      "result": {
+        "points": 1054,
+        "faces": 764,
+        "sides": {
+          "3": 310,
+          "4": 431,
+          "5": 12,
+          "6": 11
+        },
+        "raw": false,
+        "marked_edges": 1324,
+        "uv": [
+          "UVMap"
+        ],
+        "materials": {
+          "colormap.001": 764
+        }
+      },
+      "warnings": [],
+      "update_seconds": [
+        0.2126850470000008,
+        0.21013659600000523,
+        0.21695439300000174
+      ],
+      "median_update_seconds": 0.2126850470000008,
+      "status": "PASS",
+      "seconds": 0.8599993919999989
+    },
+    {
+      "case": "wall_thick/bend",
+      "asset": "building-kit/floor.glb",
+      "settings": {},
+      "source": {
+        "points": 24,
+        "faces": 12,
+        "sides": {
+          "3": 12
+        },
+        "raw": true,
+        "marked_edges": 30,
+        "uv": [
+          "UVMap"
+        ],
+        "materials": {
+          "colormap.002": 12
+        }
+      },
+      "result": {
+        "points": 132,
+        "faces": 84,
+        "sides": {
+          "4": 72,
+          "3": 12
+        },
+        "raw": false,
+        "marked_edges": 138,
+        "uv": [
+          "UVMap"
+        ],
+        "materials": {
+          "colormap.002": 84
+        }
+      },
+      "warnings": [],
+      "update_seconds": [
+        0.06999410499999925,
+        0.07045290599999987,
+        0.06837336399999572
+      ],
+      "median_update_seconds": 0.06999410499999925,
+      "status": "PASS",
+      "seconds": 0.28736517600000155
+    },
+    {
+      "case": "window_frame/bend",
+      "asset": "modular-buildings/window-white-detailed.glb",
+      "settings": {},
+      "source": {
+        "points": 52,
+        "faces": 34,
+        "sides": {
+          "3": 34
+        },
+        "raw": true,
+        "marked_edges": 77,
+        "uv": [
+          "UVMap"
+        ],
+        "materials": {
+          "colormap.003": 34
+        }
+      },
+      "result": {
+        "points": 298,
+        "faces": 196,
+        "sides": {
+          "4": 157,
+          "3": 34,
+          "5": 4,
+          "6": 1
+        },
+        "raw": false,
+        "marked_edges": 320,
+        "uv": [
+          "UVMap"
+        ],
+        "materials": {
+          "colormap.003": 196
+        }
+      },
+      "warnings": [],
+      "update_seconds": [
+        0.10012936399999717,
+        0.10032622500000343,
+        0.1001819920000031
+      ],
+      "median_update_seconds": 0.1001819920000031,
+      "status": "PASS",
+      "seconds": 0.4123806499999958
+    },
+    {
+      "case": "awning/bend",
+      "asset": "modular-buildings/roof-flat-awning-a.glb",
+      "settings": {},
+      "source": {
+        "points": 52,
+        "faces": 28,
+        "sides": {
+          "3": 28
+        },
+        "raw": true,
+        "marked_edges": 68,
+        "uv": [
+          "UVMap"
+        ],
+        "materials": {
+          "colormap.004": 28
+        }
+      },
+      "result": {
+        "points": 268,
+        "faces": 172,
+        "sides": {
+          "3": 28,
+          "4": 144
+        },
+        "raw": false,
+        "marked_edges": 284,
+        "uv": [
+          "UVMap"
+        ],
+        "materials": {
+          "colormap.004": 172
+        }
+      },
+      "warnings": [],
+      "update_seconds": [
+        0.11324267599999871,
+        0.1222063799999944,
+        0.11206817599999397
+      ],
+      "median_update_seconds": 0.11324267599999871,
+      "status": "PASS",
+      "seconds": 0.4713975459999986
+    },
+    {
+      "case": "cornice/bend",
+      "asset": "modular-buildings/roof-flat-border-straight.glb",
+      "settings": {},
+      "source": {
+        "points": 48,
+        "faces": 28,
+        "sides": {
+          "3": 28
+        },
+        "raw": true,
+        "marked_edges": 66,
+        "uv": [
+          "UVMap"
+        ],
+        "materials": {
+          "colormap.005": 28
+        }
+      },
+      "result": {
+        "points": 156,
+        "faces": 100,
+        "sides": {
+          "4": 72,
+          "3": 28
+        },
+        "raw": false,
+        "marked_edges": 174,
+        "uv": [
+          "UVMap"
+        ],
+        "materials": {
+          "colormap.005": 100
+        }
+      },
+      "warnings": [],
+      "update_seconds": [
+        0.07457468799999845,
+        0.07519997600000039,
+        0.07365356900000108
+      ],
+      "median_update_seconds": 0.07457468799999845,
+      "status": "PASS",
+      "seconds": 0.3096207480000004
+    }
+  ],
+  "inputs": {
+    "wall_3m": "fbe8e907e502381db5d9f87676ef9e34522e35fc95a401a754d3e4984819338b",
+    "wall_opening": "dc6fdce83e3b28a95b8d89cfb339c416d8ad61f658880e384dd07ee3833bbcf6",
+    "wall_thick": "fbe8e907e502381db5d9f87676ef9e34522e35fc95a401a754d3e4984819338b",
+    "window_frame": "0669529ff365456d090dbb524947486c7c85f1a152134d4ff2f5e0eae849eac5",
+    "awning": "9fd940215f252ea982ad3df9301b46e4f1d1a8802779830df2e9780d658b9858",
+    "cornice": "4360bb7e57ca38b405e51c7016941ec145b83d471a3b60435b6e8ce293dc3fae"
+  },
+  "build_seconds": 14.467660455999997,
+  "groups": 63,
+  "nodes": 6850,
+  "links": 12152
+}

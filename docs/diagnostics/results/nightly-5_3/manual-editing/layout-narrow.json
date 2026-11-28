@@ -1,0 +1,94 @@
+{
+  "version": [
+    5,
+    3,
+    0
+  ],
+  "build": "02f0899d78e3",
+  "generator_sha256": "7e04e0c7f7a4b970ff65162ae07f04c6bdff30eb51ab9c483361b146662526b6",
+  "groups": [
+    {
+      "stage": "ROOT",
+      "nodes": 88,
+      "links": 268,
+      "overlaps": 0,
+      "overlap_examples": [],
+      "frames": 0,
+      "frame_collisions": 0,
+      "frame_examples": [],
+      "backwards": 0,
+      "backwards_examples": [],
+      "estimated_obstructed_links": 98
+    },
+    {
+      "stage": "D04 Equal chord candidate",
+      "nodes": 191,
+      "links": 390,
+      "overlaps": 0,
+      "overlap_examples": [],
+      "frames": 0,
+      "frame_collisions": 0,
+      "frame_examples": [],
+      "backwards": 0,
+      "backwards_examples": [],
+      "estimated_obstructed_links": 116
+    },
+    {
+      "stage": "Origin Anchor",
+      "nodes": 45,
+      "links": 70,
+      "overlaps": 0,
+      "overlap_examples": [],
+      "frames": 0,
+      "frame_collisions": 0,
+      "frame_examples": [],
+      "backwards": 0,
+      "backwards_examples": [],
+      "estimated_obstructed_links": 19
+    },
+    {
+      "stage": "Positive root",
+      "nodes": 57,
+      "links": 85,
+      "overlaps": 0,
+      "overlap_examples": [],
+      "frames": 2,
+      "frame_collisions": 0,
+      "frame_examples": [],
+      "backwards": 0,
+      "backwards_examples": [],
+      "estimated_obstructed_links": 12
+    },
+    {
+      "stage": "D06 Straight Margins candidate",
+      "nodes": 263,
+      "links": 497,
+      "overlaps": 0,
+      "overlap_examples": [],
+      "frames": 0,
+      "frame_collisions": 0,
+      "frame_examples": [],
+      "backwards": 0,
+      "backwards_examples": [],
+      "estimated_obstructed_links": 173
+    },
+    {
+      "stage": "D06 Unsnapped preserved Manual placement",
+      "nodes": 254,
+      "links": 526,
+      "overlaps": 0,
+      "overlap_examples": [],
+      "frames": 4,
+      "frame_collisions": 0,
+      "frame_examples": [],
+      "backwards": 0,
+      "backwards_examples": [],
+      "estimated_obstructed_links": 130
+    }
+  ],
+  "editor_region_pixels": [
+    867,
+    648
+  ],
+  "complete": true
+}

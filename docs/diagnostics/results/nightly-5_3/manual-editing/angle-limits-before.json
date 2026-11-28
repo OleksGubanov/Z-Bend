@@ -1,0 +1,359 @@
+{
+  "generator_sha256": "7e04e0c7f7a4b970ff65162ae07f04c6bdff30eb51ab9c483361b146662526b6",
+  "version": [
+    5,
+    3,
+    0
+  ],
+  "build": "02f0899d78e3",
+  "cases": [
+    {
+      "axis": "X",
+      "invert": false,
+      "degrees": -180,
+      "warnings": [
+        "Z-Bend D06 sections: Mapping or bend section table invalid. Original geometry shown; adjust settings or disable Z-Bend.",
+        "Z-Bend: |Angle| > 120 degrees is not recommended."
+      ],
+      "result_faces": 2,
+      "guide_points": 3,
+      "status": "VISIBLE_SOURCE"
+    },
+    {
+      "axis": "X",
+      "invert": false,
+      "degrees": -179,
+      "warnings": [
+        "Z-Bend D04 D05: Guide construction undefined or outside Nightly 10 scope. Original geometry shown; adjust settings or disable Z-Bend.",
+        "Z-Bend: |Angle| > 120 degrees is not recommended."
+      ],
+      "result_faces": 2,
+      "guide_points": 4,
+      "status": "VISIBLE_SOURCE"
+    },
+    {
+      "axis": "X",
+      "invert": false,
+      "degrees": 0,
+      "warnings": [],
+      "result_faces": 4,
+      "guide_points": 3,
+      "max_error": 0.0,
+      "status": "BENT"
+    },
+    {
+      "axis": "X",
+      "invert": false,
+      "degrees": 179,
+      "warnings": [
+        "Z-Bend: |Angle| > 120 degrees is not recommended.",
+        "Z-Bend D04 D05: Guide construction undefined or outside Nightly 10 scope. Original geometry shown; adjust settings or disable Z-Bend."
+      ],
+      "result_faces": 2,
+      "guide_points": 4,
+      "status": "VISIBLE_SOURCE"
+    },
+    {
+      "axis": "X",
+      "invert": false,
+      "degrees": 180,
+      "warnings": [
+        "Z-Bend D06 sections: Mapping or bend section table invalid. Original geometry shown; adjust settings or disable Z-Bend.",
+        "Z-Bend: |Angle| > 120 degrees is not recommended."
+      ],
+      "result_faces": 2,
+      "guide_points": 3,
+      "status": "VISIBLE_SOURCE"
+    },
+    {
+      "axis": "X",
+      "invert": true,
+      "degrees": -180,
+      "warnings": [
+        "Z-Bend D06 sections: Mapping or bend section table invalid. Original geometry shown; adjust settings or disable Z-Bend.",
+        "Z-Bend: |Angle| > 120 degrees is not recommended."
+      ],
+      "result_faces": 2,
+      "guide_points": 3,
+      "status": "VISIBLE_SOURCE"
+    },
+    {
+      "axis": "X",
+      "invert": true,
+      "degrees": -179,
+      "warnings": [
+        "Z-Bend: |Angle| > 120 degrees is not recommended.",
+        "Z-Bend D04 D05: Guide construction undefined or outside Nightly 10 scope. Original geometry shown; adjust settings or disable Z-Bend."
+      ],
+      "result_faces": 2,
+      "guide_points": 4,
+      "status": "VISIBLE_SOURCE"
+    },
+    {
+      "axis": "X",
+      "invert": true,
+      "degrees": 0,
+      "warnings": [],
+      "result_faces": 4,
+      "guide_points": 3,
+      "max_error": 0.0,
+      "status": "BENT"
+    },
+    {
+      "axis": "X",
+      "invert": true,
+      "degrees": 179,
+      "warnings": [
+        "Z-Bend: |Angle| > 120 degrees is not recommended.",
+        "Z-Bend D04 D05: Guide construction undefined or outside Nightly 10 scope. Original geometry shown; adjust settings or disable Z-Bend."
+      ],
+      "result_faces": 2,
+      "guide_points": 4,
+      "status": "VISIBLE_SOURCE"
+    },
+    {
+      "axis": "X",
+      "invert": true,
+      "degrees": 180,
+      "warnings": [
+        "Z-Bend D06 sections: Mapping or bend section table invalid. Original geometry shown; adjust settings or disable Z-Bend.",
+        "Z-Bend: |Angle| > 120 degrees is not recommended."
+      ],
+      "result_faces": 2,
+      "guide_points": 3,
+      "status": "VISIBLE_SOURCE"
+    },
+    {
+      "axis": "Y",
+      "invert": false,
+      "degrees": -180,
+      "warnings": [
+        "Z-Bend D06 sections: Mapping or bend section table invalid. Original geometry shown; adjust settings or disable Z-Bend.",
+        "Z-Bend: |Angle| > 120 degrees is not recommended."
+      ],
+      "result_faces": 2,
+      "guide_points": 3,
+      "status": "VISIBLE_SOURCE"
+    },
+    {
+      "axis": "Y",
+      "invert": false,
+      "degrees": -179,
+      "warnings": [
+        "Z-Bend D04 D05: Guide construction undefined or outside Nightly 10 scope. Original geometry shown; adjust settings or disable Z-Bend.",
+        "Z-Bend: |Angle| > 120 degrees is not recommended."
+      ],
+      "result_faces": 2,
+      "guide_points": 4,
+      "status": "VISIBLE_SOURCE"
+    },
+    {
+      "axis": "Y",
+      "invert": false,
+      "degrees": 0,
+      "warnings": [],
+      "result_faces": 4,
+      "guide_points": 3,
+      "max_error": 0.0,
+      "status": "BENT"
+    },
+    {
+      "axis": "Y",
+      "invert": false,
+      "degrees": 179,
+      "warnings": [
+        "Z-Bend: |Angle| > 120 degrees is not recommended.",
+        "Z-Bend D04 D05: Guide construction undefined or outside Nightly 10 scope. Original geometry shown; adjust settings or disable Z-Bend."
+      ],
+      "result_faces": 2,
+      "guide_points": 4,
+      "status": "VISIBLE_SOURCE"
+    },
+    {
+      "axis": "Y",
+      "invert": false,
+      "degrees": 180,
+      "warnings": [
+        "Z-Bend D06 sections: Mapping or bend section table invalid. Original geometry shown; adjust settings or disable Z-Bend.",
+        "Z-Bend: |Angle| > 120 degrees is not recommended."
+      ],
+      "result_faces": 2,
+      "guide_points": 3,
+      "status": "VISIBLE_SOURCE"
+    },
+    {
+      "axis": "Y",
+      "invert": true,
+      "degrees": -180,
+      "warnings": [
+        "Z-Bend D06 sections: Mapping or bend section table invalid. Original geometry shown; adjust settings or disable Z-Bend.",
+        "Z-Bend: |Angle| > 120 degrees is not recommended."
+      ],
+      "result_faces": 2,
+      "guide_points": 3,
+      "status": "VISIBLE_SOURCE"
+    },
+    {
+      "axis": "Y",
+      "invert": true,
+      "degrees": -179,
+      "warnings": [
+        "Z-Bend D04 D05: Guide construction undefined or outside Nightly 10 scope. Original geometry shown; adjust settings or disable Z-Bend.",
+        "Z-Bend: |Angle| > 120 degrees is not recommended."
+      ],
+      "result_faces": 2,
+      "guide_points": 4,
+      "status": "VISIBLE_SOURCE"
+    },
+    {
+      "axis": "Y",
+      "invert": true,
+      "degrees": 0,
+      "warnings": [],
+      "result_faces": 4,
+      "guide_points": 3,
+      "max_error": 0.0,
+      "status": "BENT"
+    },
+    {
+      "axis": "Y",
+      "invert": true,
+      "degrees": 179,
+      "warnings": [
+        "Z-Bend D04 D05: Guide construction undefined or outside Nightly 10 scope. Original geometry shown; adjust settings or disable Z-Bend.",
+        "Z-Bend: |Angle| > 120 degrees is not recommended."
+      ],
+      "result_faces": 2,
+      "guide_points": 4,
+      "status": "VISIBLE_SOURCE"
+    },
+    {
+      "axis": "Y",
+      "invert": true,
+      "degrees": 180,
+      "warnings": [
+        "Z-Bend D06 sections: Mapping or bend section table invalid. Original geometry shown; adjust settings or disable Z-Bend.",
+        "Z-Bend: |Angle| > 120 degrees is not recommended."
+      ],
+      "result_faces": 2,
+      "guide_points": 3,
+      "status": "VISIBLE_SOURCE"
+    },
+    {
+      "axis": "Z",
+      "invert": false,
+      "degrees": -180,
+      "warnings": [
+        "Z-Bend D06 sections: Mapping or bend section table invalid. Original geometry shown; adjust settings or disable Z-Bend.",
+        "Z-Bend: |Angle| > 120 degrees is not recommended."
+      ],
+      "result_faces": 2,
+      "guide_points": 3,
+      "status": "VISIBLE_SOURCE"
+    },
+    {
+      "axis": "Z",
+      "invert": false,
+      "degrees": -179,
+      "warnings": [
+        "Z-Bend D04 D05: Guide construction undefined or outside Nightly 10 scope. Original geometry shown; adjust settings or disable Z-Bend.",
+        "Z-Bend: |Angle| > 120 degrees is not recommended."
+      ],
+      "result_faces": 2,
+      "guide_points": 4,
+      "status": "VISIBLE_SOURCE"
+    },
+    {
+      "axis": "Z",
+      "invert": false,
+      "degrees": 0,
+      "warnings": [],
+      "result_faces": 4,
+      "guide_points": 3,
+      "max_error": 0.0,
+      "status": "BENT"
+    },
+    {
+      "axis": "Z",
+      "invert": false,
+      "degrees": 179,
+      "warnings": [
+        "Z-Bend D04 D05: Guide construction undefined or outside Nightly 10 scope. Original geometry shown; adjust settings or disable Z-Bend.",
+        "Z-Bend: |Angle| > 120 degrees is not recommended."
+      ],
+      "result_faces": 2,
+      "guide_points": 4,
+      "status": "VISIBLE_SOURCE"
+    },
+    {
+      "axis": "Z",
+      "invert": false,
+      "degrees": 180,
+      "warnings": [
+        "Z-Bend D06 sections: Mapping or bend section table invalid. Original geometry shown; adjust settings or disable Z-Bend.",
+        "Z-Bend: |Angle| > 120 degrees is not recommended."
+      ],
+      "result_faces": 2,
+      "guide_points": 3,
+      "status": "VISIBLE_SOURCE"
+    },
+    {
+      "axis": "Z",
+      "invert": true,
+      "degrees": -180,
+      "warnings": [
+        "Z-Bend D06 sections: Mapping or bend section table invalid. Original geometry shown; adjust settings or disable Z-Bend.",
+        "Z-Bend: |Angle| > 120 degrees is not recommended."
+      ],
+      "result_faces": 2,
+      "guide_points": 3,
+      "status": "VISIBLE_SOURCE"
+    },
+    {
+      "axis": "Z",
+      "invert": true,
+      "degrees": -179,
+      "warnings": [
+        "Z-Bend D04 D05: Guide construction undefined or outside Nightly 10 scope. Original geometry shown; adjust settings or disable Z-Bend.",
+        "Z-Bend: |Angle| > 120 degrees is not recommended."
+      ],
+      "result_faces": 2,
+      "guide_points": 4,
+      "status": "VISIBLE_SOURCE"
+    },
+    {
+      "axis": "Z",
+      "invert": true,
+      "degrees": 0,
+      "warnings": [],
+      "result_faces": 4,
+      "guide_points": 3,
+      "max_error": 0.0,
+      "status": "BENT"
+    },
+    {
+      "axis": "Z",
+      "invert": true,
+      "degrees": 179,
+      "warnings": [
+        "Z-Bend D04 D05: Guide construction undefined or outside Nightly 10 scope. Original geometry shown; adjust settings or disable Z-Bend.",
+        "Z-Bend: |Angle| > 120 degrees is not recommended."
+      ],
+      "result_faces": 2,
+      "guide_points": 4,
+      "status": "VISIBLE_SOURCE"
+    },
+    {
+      "axis": "Z",
+      "invert": true,
+      "degrees": 180,
+      "warnings": [
+        "Z-Bend D06 sections: Mapping or bend section table invalid. Original geometry shown; adjust settings or disable Z-Bend.",
+        "Z-Bend: |Angle| > 120 degrees is not recommended."
+      ],
+      "result_faces": 2,
+      "guide_points": 3,
+      "status": "VISIBLE_SOURCE"
+    }
+  ]
+}
