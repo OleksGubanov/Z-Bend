@@ -218,7 +218,7 @@ def repeated_axis_cuts():
 def axis_frame_experiment():
     """Diagnostic matrix, not a replacement solver or a product PASS.
 
-    Four independent graphs use the same FLOAT/Join/R26 pipeline. Compare
+    Five independent graphs use the same FLOAT/Join/R26 pipeline. Compare
     against source coordinates and an analytic rectangular strip partition.
     A rejected variant stays rejected, even if it improves the original two
     failures. All variants and failures are retained in CI output.
@@ -233,9 +233,10 @@ def axis_frame_experiment():
         ("asymmetric",[-.00037,100.],[25.,50.,75.],-4.,11.,3.),
     ]
     rows=[]
-    for name,local,right in (("direct_circle",False,False),("local_circle",True,False),
-                             ("direct_right_triangle",False,True),("local_right_triangle",True,True)):
-        cut=z.build_axis_cut(bpy,diagnostic_local_x=local,diagnostic_right_triangle=right)
+    for name,local,right,dyadic in (("direct_circle",False,False,False),("local_circle",True,False,False),
+                             ("direct_right_triangle",False,True,False),("local_right_triangle",True,True,False),
+                             ("direct_dyadic_triangle",False,False,True)):
+        cut=z.build_axis_cut(bpy,diagnostic_local_x=local,diagnostic_right_triangle=right,diagnostic_dyadic_triangle=dyadic)
         g=z.build_axis_repeat(bpy,cut)
         cut.finish();g.finish()
         for label,xs,positions,y0,y1,z0 in specs:
@@ -317,10 +318,72 @@ def axis_frame_experiment():
                     print("ZB_AXIS_FRAME_TRIAL "+json.dumps(evidence,allow_nan=False),flush=True)
                 finally:ev.to_mesh_clear()
             finally:obj.modifiers.remove(mod)
-    assert len(rows)==4*len(specs)
+    assert len(rows)==5*len(specs)
     # A successfully collected experiment does not certify any candidate.
     return dict(scope="DIAGNOSTIC_ONLY",trials=len(rows),matches={name:sum(r["variant"]==name and r["status"]=="MATCH" for r in rows)
-        for name in ("direct_circle","local_circle","direct_right_triangle","local_right_triangle")},fixtures=len(specs))
+        for name in ("direct_circle","local_circle","direct_right_triangle","local_right_triangle","direct_dyadic_triangle")},fixtures=len(specs))
+
+
+def axis_repeat_postcondition():
+    """Real R26 raw result plus a necessary postcondition and sticky guard.
+
+    Preserve the original regression and independently verify that the two
+    known off-plane seam defects are detected, not hidden by a new tolerance.
+    A rejected fixture is *not* a successful partition.
+    """
+    cut=z.build_axis_cut(bpy)
+    raw=z.build_axis_repeat(bpy,cut)
+    guarded=z.build_axis_repeat(bpy,cut,guard=True)
+    for g in (cut,raw,guarded):g.finish()
+    rows=[]
+    for scale in (.001,1.,100.):
+        V=[(-scale,-scale,0.),(scale,-scale,0.),(scale,scale,0.),(-scale,scale,0.)]
+        obj=mesh("Guarded actual repeat "+str(scale),V,[(0,1,2,3)])
+        for cuts in ((),(-.5,.5),(-.75,0.,.75)):
+            positions=[scale*x for x in cuts]
+            h,i,o=z.stage(bpy,"Postcondition actual raw and guarded repeat",
+                (("geo","Geometry","GEO"),("plan_valid","Plan valid","BOOL")),
+                (("raw","Raw evidence","GEO"),("guarded","Guarded candidate","GEO"),("state","Actual validity","GEO")))
+            plan=h.node("Independent exact fixture stations","GeometryNodeMeshLine")
+            h.wire(plan,Count=max(1,len(positions)),Start_Location=(positions[0] if positions else 0.,0.,0.),
+                Offset=(positions[1]-positions[0] if len(positions)>1 else 0.,0.,0.))
+            plan=h.output(plan,"Mesh")
+            if not positions:plan=h.delete("Explicit no-cut plan",plan,"POINT","ALL",True)
+            R=h.call("Actual raw diagnostic",raw,geo=i["geo"],plan=plan,plan_valid=i["plan_valid"])
+            G=h.call("Actual sticky guarded candidate",guarded,geo=i["geo"],plan=plan,plan_valid=i["plan_valid"])
+            h.put(h.ins(o,"raw"),R["cut"]);h.put(h.ins(o,"guarded"),G["cut"])
+            line=h.node("Native validity witness","GeometryNodeMeshLine");h.wire(line,Count=1)
+            h.put(h.ins(o,"state"),h.set_position("Actual two validity flags",h.output(line,"Mesh"),h.combine("Raw and guarded",R["valid"],G["valid"])))
+            h.finish()
+            a=evaluate(obj,h,"raw",plan_valid=True)
+            b=evaluate(obj,h,"guarded",plan_valid=True)
+            state=evaluate(obj,h,"state",plan_valid=True)["verts"]
+            # Independent host-side check from actual output coordinates,
+            # not an assertion of the node implementation's own flag.
+            bad_faces=[]
+            for x in positions:
+                for k,face in enumerate(a["faces"]):
+                    d=[a["verts"][v][0]-x for v in face]
+                    if min(d)<-z.EPS_MERGE and max(d)>z.EPS_MERGE:bad_faces.append((x,k))
+            expect=not (scale==100. and bool(cuts))
+            row=dict(scale=scale,cuts=positions,raw_vertices=len(a["verts"]),raw_faces=len(a["faces"]),
+                actual_crossed_faces=bad_faces,validity=state,guarded_vertices=len(b["verts"]),guarded_faces=len(b["faces"]))
+            assert bool(bad_faces)==(not expect),(row,a)
+            assert state==[(float(expect),float(expect),0.)],row
+            if expect:
+                assert a["verts"]==b["verts"] and a["edges"]==b["edges"] and a["faces"]==b["faces"],row
+                assert len(a["verts"])==2*(len(positions)+2) and len(a["faces"])==len(positions)+1,row
+            else:assert not b["verts"] and not b["faces"],row
+            for output in ("raw","guarded"):
+                invalid=evaluate(obj,h,output,plan_valid=False)
+                assert not invalid["verts"] and not invalid["faces"],invalid
+            assert evaluate(obj,h,"state",plan_valid=False)["verts"]==[(0.,0.,0.)]
+            row["status"]="PASS"
+            print("ZB_AXIS_GUARD_TRIAL "+json.dumps(row,allow_nan=False),flush=True)
+            rows.append(row)
+    return dict(native_cases=len(rows),defined=sum(r["validity"][0][0]==1. for r in rows),
+                detected_actual_failed_partitions=sum(bool(r["actual_crossed_faces"]) for r in rows),
+                invalid_plan_cases=len(rows),scope="necessary postcondition only; no solved FLOAT precision claim")
 
 
 def size_modes():
@@ -4626,9 +4689,9 @@ def native_automatic_root_candidate():
 
 
 for case,fn in [("G01_public_build",public_build),("G02_selective",selective),("G03_axis_mirror",prepare),
-                ("G04_five_point_seed",five_point_seed),("G01_size_modes",size_modes),("G04_G05_guide_pair",guides),("G04_scope_guard",guide_scope),("G08_single_plane_cut",single_plane_cut),("G04_profile_field",profile_field),("G04_chord_field",chord_field),("G04_PCR",pcr_fixture),("G04_general_guide",general_guides),("G04_G05_unified_guide",unified_guides),("G06_automatic_mapping",automatic_mapping),("G06_straight_margins",straight_margins),("G08_axis_repeat",repeated_axis_cuts),("G08_axis_frame_experiment",axis_frame_experiment),("G09_deformed_meshes",deformed_meshes),("G07_cut_plan_contract",cut_plan_contract),("G07_G08_G09_pipeline",cut_plan_pipeline),("G08_G12_island_pipeline",island_pipeline),("G06_manual_fixed",manual_fixed),("G06_G09_manual_pipeline",manual_cut_pipeline),("G06_snap_straights",snapped_margins),("G06_fit_snap_manual",fit_snap_manual),("G06_G09_fit_snap_pipeline",fit_snap_cut_pipeline),("G06_G09_exterior_snap",exterior_snap_manual),("G06_G09_fixed_snap_extended",fixed_snap_extended),("G06_G09_exact_request_witness",exact_request_witness),("G07_follow_cut_union",follow_union_contract),("G07_G09_follow_profile",follow_profile_pipeline),("G08_planar_triangle",planar_triangle_cut),("G10_planar_support",planar_support_pipeline),("G11_native_emitter",native_triangle_emitter),("G11_source_lineage",triangle_source_lineage),("G11_quad_cycle_witness",quad_cycle_witness),("G11_quad_diagonal_witness",quad_diagonal_witness),("G11_forced_quad_symmetry",forced_quad_symmetry),("G11_native_beauty_witness",native_beauty_witness),("G11_actual_mapped_reflection",actual_mapped_reflection),("G11_native_quad_plan",native_quad_symmetry_plan),("G11_alternate_parity",alternate_parity_witness),("G11_regular_strip",regular_strip_witness),("G11_strip_components",lambda:regular_strip_witness(True)),("G11_strip_graph",lambda:regular_strip_witness(True,True)),("G11_alternate_emission",actual_alternate_emission),("G11_ngon_api_inventory",native_ngon_api_inventory),("G11_general_polygon_cycles",general_polygon_cycle_witness),("G11_ngon_convex_native",native_ngon_convex_compatibility),("G11_ngon_common_feasibility",native_ngon_common_feasibility),("G11_ngon_proxy_emission",native_polygon_proxy_emission),("G01_long_node_ids",native_graph_builder_name_limit),("G11_proxy_atlas_lookup",native_proxy_atlas_lookup),("G13_preview_selector",native_preview_selector),("G13_automatic_root_candidate",native_automatic_root_candidate)]:
+                ("G04_five_point_seed",five_point_seed),("G01_size_modes",size_modes),("G04_G05_guide_pair",guides),("G04_scope_guard",guide_scope),("G08_single_plane_cut",single_plane_cut),("G04_profile_field",profile_field),("G04_chord_field",chord_field),("G04_PCR",pcr_fixture),("G04_general_guide",general_guides),("G04_G05_unified_guide",unified_guides),("G06_automatic_mapping",automatic_mapping),("G06_straight_margins",straight_margins),("G08_axis_repeat",repeated_axis_cuts),("G08_axis_frame_experiment",axis_frame_experiment),("G08_axis_repeat_postcondition",axis_repeat_postcondition),("G09_deformed_meshes",deformed_meshes),("G07_cut_plan_contract",cut_plan_contract),("G07_G08_G09_pipeline",cut_plan_pipeline),("G08_G12_island_pipeline",island_pipeline),("G06_manual_fixed",manual_fixed),("G06_G09_manual_pipeline",manual_cut_pipeline),("G06_snap_straights",snapped_margins),("G06_fit_snap_manual",fit_snap_manual),("G06_G09_fit_snap_pipeline",fit_snap_cut_pipeline),("G06_G09_exterior_snap",exterior_snap_manual),("G06_G09_fixed_snap_extended",fixed_snap_extended),("G06_G09_exact_request_witness",exact_request_witness),("G07_follow_cut_union",follow_union_contract),("G07_G09_follow_profile",follow_profile_pipeline),("G08_planar_triangle",planar_triangle_cut),("G10_planar_support",planar_support_pipeline),("G11_native_emitter",native_triangle_emitter),("G11_source_lineage",triangle_source_lineage),("G11_quad_cycle_witness",quad_cycle_witness),("G11_quad_diagonal_witness",quad_diagonal_witness),("G11_forced_quad_symmetry",forced_quad_symmetry),("G11_native_beauty_witness",native_beauty_witness),("G11_actual_mapped_reflection",actual_mapped_reflection),("G11_native_quad_plan",native_quad_symmetry_plan),("G11_alternate_parity",alternate_parity_witness),("G11_regular_strip",regular_strip_witness),("G11_strip_components",lambda:regular_strip_witness(True)),("G11_strip_graph",lambda:regular_strip_witness(True,True)),("G11_alternate_emission",actual_alternate_emission),("G11_ngon_api_inventory",native_ngon_api_inventory),("G11_general_polygon_cycles",general_polygon_cycle_witness),("G11_ngon_convex_native",native_ngon_convex_compatibility),("G11_ngon_common_feasibility",native_ngon_common_feasibility),("G11_ngon_proxy_emission",native_polygon_proxy_emission),("G01_long_node_ids",native_graph_builder_name_limit),("G11_proxy_atlas_lookup",native_proxy_atlas_lookup),("G13_preview_selector",native_preview_selector),("G13_automatic_root_candidate",native_automatic_root_candidate)]:
     run(case,fn)
-report=dict(schema=1,suite="ZB_GENERATOR_CHECKPOINT_38",version=list(bpy.app.version),
+report=dict(schema=1,suite="ZB_GENERATOR_CHECKPOINT_39",version=list(bpy.app.version),
             build_hash=bpy.app.build_hash.decode() if isinstance(bpy.app.build_hash,bytes) else bpy.app.build_hash,
             source_sha256=sha256((ROOT/"z_bend.py").read_bytes()).hexdigest(),
             fixtures_sha256=sha256(Path(__file__).read_bytes()).hexdigest(),

@@ -1,4 +1,4 @@
-"""Z-Bend — internal generator checkpoint 38, Blender 5.3.x ONLY.
+"""Z-Bend — internal generator checkpoint 39, Blender 5.3.x ONLY.
 
 Creates a new, disabled, visibly incomplete modifier and real GN stage groups.
 D01-D05 are scoped implementation candidates. D08 per-original-island axis cut and D12 Finish are isolated; no incomplete stage is called a Result.
@@ -13,7 +13,7 @@ from hashlib import sha256
 import json
 import time
 
-CHECKPOINT = "G3-38"
+CHECKPOINT = "G3-39"
 EPS_MERGE = 1e-6
 EPS_GUIDE = 1e-5
 MIN_ZERO_SPAN = 1e-4
@@ -2096,16 +2096,17 @@ def store_face(g,key,geom,name,value):
     return g.output(g.wire(n,Geometry=geom,Name=name,Value=value))
 
 
-def build_axis_cut(bpy, *, diagnostic_local_x=False, diagnostic_right_triangle=False, planar=False):
+def build_axis_cut(bpy, *, diagnostic_local_x=False, diagnostic_right_triangle=False, diagnostic_dyadic_triangle=False, planar=False):
     """D08 primitive: ONE original island, ONE plane X=cut; not full Slicer.
     No rotation: coordinate permutation makes cutter X exactly equal to CutX.
     Caller must supply island isolation and a validated cut plan.
     Diagnostic switches are private, test-only, never selected by generate().
     They are separate numerical experiments, not an automatic recovery path.
     """
-    if planar and (diagnostic_local_x or diagnostic_right_triangle):raise ValueError("Diagnostic X variants only")
+    if planar and (diagnostic_local_x or diagnostic_right_triangle or diagnostic_dyadic_triangle):raise ValueError("Diagnostic X variants only")
+    if diagnostic_dyadic_triangle and (diagnostic_local_x or diagnostic_right_triangle):raise ValueError("Separate dyadic experiment")
     fields=(("geo","Island","GEO"),)+((("p","Plane origin","VECTOR"),("n","Unit plane normal","VECTOR")) if planar else (("x","Cut X","DIST"),))
-    g,i,o=stage(bpy,"D08 Single Island Planar Cut" if planar else "D08 Single Island X Cut",fields,(("cut","Cut mesh","GEO"),))
+    g,i,o=stage(bpy,"D08 Single Island Planar Cut" if planar else "D08 Single Island X Cut",fields,(("cut","Cut mesh","GEO"),("valid","Necessary partition checks pass","BOOL")))
     mark="Z_Bend_CutterOrigin"
     working=i["geo"]
     cut_x=0. if planar else i["x"]
@@ -2139,7 +2140,24 @@ def build_axis_cut(bpy, *, diagnostic_local_x=False, diagnostic_right_triangle=F
     g.wire(circ,Vertices=3,Radius=radius)
     p=g.output(g.node("Circle local position","GeometryNodeInputPosition"),"Position")
     u,v,_=g.xyz("Circle XY",p)
-    if diagnostic_right_triangle:
+    if diagnostic_dyadic_triangle:
+        # Test an exact axis-aligned FLOAT cutter plane independently of
+        # source transforms: equal power-of-two legs, hence exact cross-axis
+        # normal for representable ordinary ranges. The triangle encloses
+        # [-R,R]^2, which includes every padded transverse bound.
+        # This is a fixed diagnostic variant, never automatic recovery.
+        magnitudes=[g.math("Absolute transverse bound "+str(k),"ABSOLUTE",v) for k,v in enumerate((y0,y1,z0,z1))]
+        maximum=g.math("Greatest bound magnitude","MAXIMUM",g.math("Largest Y magnitude","MAXIMUM",*magnitudes[:2]),g.math("Largest Z magnitude","MAXIMUM",*magnitudes[2:]))
+        extent=g.math("Padded absolute extent","ADD",maximum,pad)
+        exponent=g.math("Conservative binary exponent","ADD",g.math("Ceiling base two logarithm","CEIL",g.math("Logarithm of extent","LOGARITHM",extent,2.)),1.)
+        R=g.math("Dyadic extent","POWER",2.,exponent)
+        lo=g.math("Negative dyadic extent","MULTIPLY",R,-1.)
+        hi=g.math("Triple dyadic extent","MULTIPLY",R,3.)
+        idx=g.output(g.node("Dyadic triangle index","GeometryNodeInputIndex"),"Index")
+        Y=g.switch("Dyadic triangle Y","FLOAT",g.compare("Dyadic second point","EQUAL",idx,1,"INT"),lo,hi)
+        Z=g.switch("Dyadic triangle Z","FLOAT",g.compare("Dyadic third point","EQUAL",idx,2,"INT"),lo,hi)
+        xyz=g.combine("Exactly axial dyadic triangle",cut_x,Y,Z)
+    elif diagnostic_right_triangle:
         # Retain Mesh Circle(3) NGON topology. Place its vertices at a right
         # triangle enclosing the entire padded transverse bounding rectangle.
         # In local normalized rectangle coordinates the hypotenuse is u+v=2.
@@ -2185,6 +2203,37 @@ def build_axis_cut(bpy, *, diagnostic_local_x=False, diagnostic_right_triangle=F
     g.wire(merge,Geometry=j,Selection=on,Distance=EPS_MERGE)
     set_menu(merge,"Mode","ALL","All")
     out=g.output(merge)
+    # Necessary (not sufficient) partition witness. Read the actual output
+    # positions in CORNER context at the same plane and EPS as R26. A retained
+    # face whose corners straddle the plane outside EPS proves a missed or
+    # drifted cut. This never changes geometry, the cutter, or merge selection.
+    corner=g.output(g.node("Actual post-merge corner index","GeometryNodeInputIndex"),"Index")
+    face_of=g.node("Actual post-merge face of corner","GeometryNodeFaceOfCorner")
+    g.wire(face_of,Corner_Index=corner);face=g.output(face_of,"Face Index")
+    def crossing_side(key,op,bound):
+        n=g.node(key+" corner count","GeometryNodeAccumulateField",data_type="INT",domain="CORNER")
+        g.wire(n,Value=g.compare(key+" outside R26 plane",op,signed,bound),Group_ID=face)
+        return g.compare(key+" has corners","GREATER_THAN",g.output(n,"Total"),0,"INT")
+    crosses=and_all(g,"Retained face straddles actual cut",
+        crossing_side("Negative side","LESS_THAN",-EPS_MERGE),
+        crossing_side("Positive side","GREATER_THAN",EPS_MERGE))
+    cross_stat=g.node("Any surviving crossed face","GeometryNodeAttributeStatistic",data_type="FLOAT",domain="CORNER")
+    g.wire(cross_stat,Geometry=out,Attribute=g.switch("Crossed face indicator","FLOAT",crosses,0.,1.))
+    no_cross=g.compare("All retained faces lie within one halfspace","EQUAL",g.output(cross_stat,"Max"),0.)
+    lineage=g.node("Post-merge source provenance","GeometryNodeInputNamedAttribute",data_type="INT");g.wire(lineage,Name=mark)
+    source_face=and_all(g,"Retained face is known source",g.output(lineage,"Exists"),
+        g.compare("Retained source face mark","EQUAL",g.output(lineage,"Attribute"),1,"INT"))
+    face_stat=g.node("Any ambiguous or retained cutter face","GeometryNodeAttributeStatistic",data_type="FLOAT",domain="FACE")
+    g.wire(face_stat,Geometry=out,Attribute=g.switch("Unknown origin indicator","FLOAT",source_face,1.,0.))
+    known=g.compare("No retained unknown face","EQUAL",g.output(face_stat,"Max"),0.)
+    # Complete loss of a nonempty source is also an explicit failure.
+    src_size=g.node("Count original source faces","GeometryNodeAttributeDomainSize",component="MESH");g.wire(src_size,Geometry=source)
+    out_size=g.node("Count retained output faces","GeometryNodeAttributeDomainSize",component="MESH");g.wire(out_size,Geometry=out)
+    nonempty=g.boolean("Empty input or nonempty partition","OR",
+        g.compare("Source already empty","EQUAL",g.output(src_size,"Face Count"),0,"INT"),
+        g.compare("Output retains a face","GREATER_THAN",g.output(out_size,"Face Count"),0,"INT"))
+    valid=and_all(g,"Necessary native partition postconditions",no_cross,known,nonempty)
+    g.put(g.ins(o,"valid"),valid)
     if diagnostic_local_x:
         p=g.output(g.node("Experimental output position","GeometryNodeInputPosition"),"Position")
         px,py,pz=g.xyz("Experimental output coordinates",p)
@@ -2194,26 +2243,35 @@ def build_axis_cut(bpy, *, diagnostic_local_x=False, diagnostic_right_triangle=F
     return g
 
 
-def build_axis_repeat(bpy,cut):
+def build_axis_repeat(bpy,cut, *, guard=False):
     """D08 candidate: one original island, validated ordered X cut-plan mesh.
     Plan point X is the cut coordinate; no independent cuts or sorting here.
     Each repeat uses the *previous* cleaned and welded result as its only source.
     Upstream D07 and per-island isolation are still required.
+    Raw diagnostic mode preserves historical failing geometry for evidence.
+    The guarded candidate carries sticky validity and never emits a partial
+    selected result when a necessary native partition check fails.
     """
-    g,i,o=stage(bpy,"D08 Single Island X Repeat",
+    g,i,o=stage(bpy,"D08 Single Island X Repeat"+(" guarded" if guard else ""),
         (("geo","Original island","GEO"),("plan","Validated ordered cut plan","GEO"),
          ("plan_valid","Cut plan valid","BOOL")),
-        (("cut","Sliced island","GEO"),))
+        (("cut","Sliced island","GEO"),("valid","All partition checks pass","BOOL")))
     size=g.node("Count cut plan points","GeometryNodeAttributeDomainSize",component="MESH")
     g.wire(size,Geometry=i["plan"])
     count=g.switch("Do not iterate invalid plan","INT",i["plan_valid"],0,g.output(size,"Point Count"))
     ri,ro,previous=repeat_geo(g,"Apply each cut in order",count,i["geo"])
+    ro.repeat_items.new("BOOLEAN","AllCutsValid")
+    g.wire(ri,AllCutsValid=i["plan_valid"])
     pos=g.output(g.node("Cut plan position","GeometryNodeInputPosition"),"Position")
     station=sample_point(g,"Read immutable cut plan point",i["plan"],pos,g.output(ri,"Iteration"),"FLOAT_VECTOR")
     x,_,_=g.xyz("Current cut X",station)
-    result=g.call("Cut previous iteration mesh",cut,geo=previous,x=x)["cut"]
-    g.wire(ro,Geometry=result)
-    g.put(g.ins(o,"cut"),empty_when(g,"Only valid plan result",i["plan_valid"],g.output(ro,"Geometry")))
+    result=g.call("Cut previous iteration mesh",cut,geo=previous,x=x)
+    valid=and_all(g,"Keep earlier failure sticky",g.output(ri,"AllCutsValid"),result["valid"])
+    next_geo=empty_when(g,"No geometry after partition failure",valid,result["cut"]) if guard else result["cut"]
+    g.wire(ro,Geometry=next_geo,AllCutsValid=valid)
+    passed=g.output(ro,"AllCutsValid")
+    g.put(g.ins(o,"cut"),empty_when(g,"Only valid guarded result" if guard else "Only valid raw plan",passed if guard else i["plan_valid"],g.output(ro,"Geometry")))
+    g.put(g.ins(o,"valid"),passed)
     return g
 
 
@@ -2595,6 +2653,8 @@ def build_planar_support_repeat(bpy,cut):
     valid=and_all(g,"Validated at most two supports",i["valid_in"],g.compare("No extra support rows","LESS_EQUAL",count,2,"INT"))
     count=g.switch("No iteration of invalid input","INT",valid,0,count)
     ri,ro,previous=repeat_geo(g,"Apply requested shoulder planes",count,i["geo"])
+    ro.repeat_items.new("BOOLEAN","AllCutsValid")
+    g.wire(ri,AllCutsValid=valid)
     idx=g.output(ri,"Iteration")
     p=sample_point(g,"Plane reference point",i["planes"],read_point(g,"Stored support point",SUPPORT_P,"FLOAT_VECTOR"),idx,"FLOAT_VECTOR")
     n=sample_point(g,"Plane unit tangent normal",i["planes"],read_point(g,"Stored support normal",SUPPORT_N,"FLOAT_VECTOR"),idx,"FLOAT_VECTOR")
@@ -2613,11 +2673,14 @@ def build_planar_support_repeat(bpy,cut):
     stat=g.node("Any crossed face corners","GeometryNodeAttributeStatistic",data_type="FLOAT",domain="CORNER")
     g.wire(stat,Geometry=previous,Attribute=g.switch("Face crosses as float","FLOAT",crosses,0.,1.))
     needed=g.compare("Actual crossing exists","GREATER_THAN",g.output(stat,"Max"),0.)
-    out=g.call("Shared FLOAT triangle partition",cut,geo=previous,p=p,n=n)["cut"]
-    nxt=g.switch("Only cut an actual crossing","GEOMETRY",needed,previous,out)
-    g.wire(ro,Geometry=nxt)
-    g.put(g.ins(o,"mesh"),empty_when(g,"Only valid support result",valid,g.output(ro,"Geometry")))
-    g.put(g.ins(o,"valid"),valid)
+    out=g.call("Shared FLOAT triangle partition",cut,geo=previous,p=p,n=n)
+    nxt=g.switch("Only cut an actual crossing","GEOMETRY",needed,previous,out["cut"])
+    step_ok=g.boolean("No actual crossing or valid partition","OR",g.boolean("No crossing","NOT",needed),out["valid"])
+    passed=and_all(g,"Keep earlier Planar failure sticky",g.output(ri,"AllCutsValid"),step_ok)
+    g.wire(ro,Geometry=empty_when(g,"No geometry after failed Planar partition",passed,nxt),AllCutsValid=passed)
+    passed=g.output(ro,"AllCutsValid")
+    g.put(g.ins(o,"mesh"),empty_when(g,"Only valid support result",passed,g.output(ro,"Geometry")))
+    g.put(g.ins(o,"valid"),passed)
     return g
 
 
@@ -2744,8 +2807,10 @@ def build_island_slicing(bpy,plan,repeat, *, follow=False, post=None):
     extra={k:i[k] for k in ("support_rows","support_valid")} if follow else {}
     p=g.call("Plan restricted to this original island",plan,stations=i["stations"],knots=i["knots"],
         sections=i["sections"],valid_in=i["valid_in"],min_x=lo,max_x=hi,optimize=i["optimize"],**extra)
-    result=g.call("Slice only this island",repeat,geo=component,plan=p["plan"],plan_valid=p["valid"])["cut"]
-    valid=g.boolean("Accumulate every island validity","AND",g.output(ri,"AllValid"),p["valid"])
+    sliced=g.call("Slice only this island",repeat,geo=component,plan=p["plan"],plan_valid=p["valid"])
+    island_valid=and_all(g,"Actual plan and partition checks",p["valid"],sliced["valid"])
+    result=empty_when(g,"Discard invalid island output",island_valid,sliced["cut"])
+    valid=g.boolean("Accumulate every island validity","AND",g.output(ri,"AllValid"),island_valid)
     joined=g.join("Accumulate without cross-island welding",g.output(ri),result)
     g.wire(ro,Geometry=joined,AllValid=valid)
     if post:
@@ -2753,7 +2818,7 @@ def build_island_slicing(bpy,plan,repeat, *, follow=False, post=None):
         pos=g.output(g.node("Sliced component vertex","GeometryNodeInputPosition"),"Position")
         x,_,_=g.xyz("Sliced source coordinate",pos)
         mapped=g.call("Forward per-original-island map",paired,knots=i["knots"],x=x,inverse=False)["value"]
-        D=g.call("Actual original island deformation",deform,geo=capture_triangle_source(g,result),table=i["sections"],valid=p["valid"],
+        D=g.call("Actual original island deformation",deform,geo=capture_triangle_source(g,result),table=i["sections"],valid=island_valid,
             s=mapped,angle=i["angle"],depth=i["depth"])
         post_ok=and_all(g,"All upstream island stages valid",D["deform_valid"],i["planes_valid"])
         F=g.call("Post-deform cut original island",planar_repeat,geo=D["mesh"],planes=i["planes"],valid_in=post_ok)
@@ -4564,7 +4629,7 @@ def generate(obj=None):
     mod=obj.modifiers.new("Z-Bend [INTERNAL - INCOMPLETE]","NODES")
     mod.show_viewport=False;mod.show_render=False
     try:
-        root=Graph(bpy,"Z-Bend | INTERNAL G3-38","ROOT")
+        root=Graph(bpy,"Z-Bend | INTERNAL G3-39","ROOT")
         groups.append(root);mod.node_group=root.tree
         root.tree.description="INCOMPLETE; not for user testing. Reserved attributes Z_Bend_*. Preview replaces Result (Render/Apply)."
         root.interface("geo","Geometry","GEO")
@@ -4636,7 +4701,7 @@ def generate(obj=None):
             manual=values["manual"],width=values["width"],bias=values["bias"])
         cut=build_axis_cut(bpy);groups.append(cut)
         # D08 is not routed until D06/D07/island isolation exist.
-        repeat=build_axis_repeat(bpy,cut);groups.append(repeat)
+        repeat=build_axis_repeat(bpy,cut,guard=True);groups.append(repeat)
         holder=root.node("D08 isolated ordered repeat - NOT ROUTED","GeometryNodeGroup");holder.node_tree=repeat.tree
         sections=build_section_table(bpy);groups.append(sections)
         deform=build_deform_sections(bpy);groups.append(deform)

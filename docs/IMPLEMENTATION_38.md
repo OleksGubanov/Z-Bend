@@ -18,3 +18,11 @@ Actual D13 Bounds (Actual/Design/envelope), Finalized Flat Guide (including corr
 - Existing G08_axis_repeat FAIL unchanged; independent probe gate remains closed.
 
 [Generator report](diagnostics/results/generator_5_3_0_d2277f3.json), [generator gate](diagnostics/results/generator_gate_d2277f3.json), [probe gate](diagnostics/results/native_gate_d2277f3.json).
+
+## Corrected actual target evidence — scoped checkpoint confirmed
+
+[CI 46078049729](https://github.com/OleksGubanov/Z-Bend/actions/runs/46078049729), source commit 828370afdec0f41383ab42cddf70778ebf37e37a, Blender 5.3.0 build 02f0899d78e3. Artifact 15236008583, verified ZIP SHA-256 55c76388f389fe2a19a634238d29e5d0de5758719024bbad33e690b439e82168. Actual source SHA-256 fedc8f275b6a4b5f97384b9777158b28398f6593e6600d3bc8579ba5b8d157a2 and fixture SHA-256 abb5286ec38e1aff77bfe5200b0c4a144250061fb962d0a90c840f57c1acf2a3 match the tested files.
+- 54/55 native categories PASS, 18/18 host. G13 selector 30/30 (21 defined, 9 guards); G13 actual automatic root 5/5: 22 result vertices, 10 faces, maximum independent reference deviation 2.1057190500297125e-7 BU, exact All-False bypass. Bounds and final Flat Guide still blocked. No public Result routing.
+- G08_axis_repeat still FAIL for both scale100 fixtures; independent probe gate still FAIL/INCOMPLETE. No user QA or release.
+
+[Report](diagnostics/results/generator_5_3_0_828370a.json), [generator gate](diagnostics/results/generator_gate_828370a.json), [probe gate](diagnostics/results/native_gate_828370a.json).
