@@ -189,4 +189,8 @@ Initial run [45902619139](https://github.com/OleksGubanov/Z-Bend/actions/runs/45
 
 
 ## G3-45 — affine interior anchor solver (28.11.2026)
-[Preserved Manual placement across three overlap regimes](docs/IMPLEMENTATION_45.md): fix duplicate logical socket keys and extend the actual unsnapped Mapping solver to admissible non-neutral Width and partial bend overlap, with no Freeze and the Origin anchored strictly inside the bend. Exactly one represented root, exact requested length, valid positive classes and exact actual Origin are mandatory. Same native categories; host 18/18, native pending.
+[Preserved Manual placement across three overlap regimes](docs/IMPLEMENTATION_45.md): fix duplicate logical socket keys and extend the actual unsnapped Mapping solver to admissible non-neutral Width and partial bend overlap, with no Freeze and the Origin anchored strictly inside the bend. Exactly one represented root, exact requested length, valid positive classes and exact actual Origin are mandatory. Same native categories; host 18/18, native 56/57 (only persistent G08); G06 20/20, including all six new analytic examples, and root 10/10.
+
+
+## G3-46 — unsnapped active Freeze placement (28.11.2026)
+[Preserved placement with protected bend overlap](docs/IMPLEMENTATION_46.md): extend the interior anchor solver to effective Freeze intervals; use the complete requested bend width including frozen overlap and solve the piecewise linear/quadratic anchor equations, with exact positive classes, occupied length, Freeze spans and Origin. Same required test categories; host 18/18, native pending.

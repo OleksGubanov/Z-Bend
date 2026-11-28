@@ -1873,7 +1873,11 @@ def manual_fixed():
         (dict(a=-1.75,b=3.25,mode=1,alignment=2,profile=1.,width=100.,bias=.5),True),
         (dict(a=-3.625,b=1.375,mode=2,custom=5.,alignment=2,profile=1.,width=-50.,bias=-.5),True),
         (dict(a=-4.5,b=.5,mode=1,alignment=2,profile=1.,width=100.,bias=.5),True),
-        (dict(a=-.5,b=4.5,mode=2,custom=5.,alignment=2,profile=1.,width=100.,bias=-.5),True)]
+        (dict(a=-.5,b=4.5,mode=2,custom=5.,alignment=2,profile=1.,width=100.,bias=-.5),True),
+        (dict(a=-2.,b=4.,mode=1,alignment=2,profile=1.,f0=.5,f1=.5,width=0.,bias=.5),True),
+        (dict(a=-2.25,b=3.75,mode=2,custom=6.,alignment=2,profile=1.,f0=.5,f1=.5,width=100.,bias=.5),True),
+        (dict(a=-4.5,b=1.5,mode=1,alignment=2,offset=-.25,profile=1.,f0=.25,f1=.75,width=100.,bias=.5),True),
+        (dict(a=-.875,b=5.125,mode=2,custom=6.,alignment=2,offset=.25,profile=1.,f0=.25,f1=.75,width=100.,bias=-.5),True)]
     fail=[];maxerr=0.;defined=0;blocked=0
     for num,(patch,expected) in enumerate(trials):
         v=dict(base,**patch);a,b=v["a"],v["b"]
@@ -1889,6 +1893,9 @@ def manual_fixed():
                 if num in (14,15,16,17):assert (q,r,anchor)==(-1.,4.,1.5),state
                 if num==18:assert (q,r,anchor)==(-3.25,1.75,1.5),state
                 if num==19:assert (q,r,anchor)==(1.25,6.25,1.5),state
+                if num in (20,21):assert (q,r,anchor,f0,f1)==(-1.5,4.5,1.5,.5,.5),state
+                if num==22:assert (q,r,anchor,f0,f1)==(-3.75,2.25,1.25,.25,.75),state
+                if num==23:assert (q,r,anchor,f0,f1)==(1.25,7.25,1.75,.25,.75),state
                 S=G["attrs"]["Z_Bend_S"];tags=G["attrs"]["Z_Bend_Tags"]
                 A=next(s for s,t in zip(S,tags) if t&2);B=next(s for s,t in zip(S,tags) if t&4)
                 X,Y,forward,inverse=fixed_mapping_oracle(a,b,q,r,f0,f1,A,B,v["width"],v["bias"])
@@ -4899,7 +4906,7 @@ def native_automatic_root_candidate():
 for case,fn in [("G01_public_build",public_build),("G02_selective",selective),("G03_axis_mirror",prepare),
                 ("G04_five_point_seed",five_point_seed),("G01_size_modes",size_modes),("G04_G05_guide_pair",guides),("G04_scope_guard",guide_scope),("G08_single_plane_cut",single_plane_cut),("G04_profile_field",profile_field),("G04_chord_field",chord_field),("G04_PCR",pcr_fixture),("G04_general_guide",general_guides),("G04_G05_unified_guide",unified_guides),("G06_automatic_mapping",automatic_mapping),("G06_straight_margins",straight_margins),("G08_axis_repeat",repeated_axis_cuts),("G08_axis_frame_experiment",axis_frame_experiment),("G08_axis_repeat_postcondition",axis_repeat_postcondition),("G09_deformed_meshes",deformed_meshes),("G07_cut_plan_contract",cut_plan_contract),("G07_finalized_flat_candidate",finalized_flat_plan_contract),("G07_G08_G09_pipeline",cut_plan_pipeline),("G08_G12_island_pipeline",island_pipeline),("G06_manual_fixed",manual_fixed),("G06_G09_manual_pipeline",manual_cut_pipeline),("G06_snap_straights",snapped_margins),("G06_fit_snap_manual",fit_snap_manual),("G06_G09_fit_snap_pipeline",fit_snap_cut_pipeline),("G06_G09_exterior_snap",exterior_snap_manual),("G06_G09_fixed_snap_extended",fixed_snap_extended),("G06_G09_exact_request_witness",exact_request_witness),("G07_follow_cut_union",follow_union_contract),("G07_G09_follow_profile",follow_profile_pipeline),("G08_planar_triangle",planar_triangle_cut),("G10_planar_support",planar_support_pipeline),("G11_native_emitter",native_triangle_emitter),("G11_source_lineage",triangle_source_lineage),("G11_quad_cycle_witness",quad_cycle_witness),("G11_quad_diagonal_witness",quad_diagonal_witness),("G11_forced_quad_symmetry",forced_quad_symmetry),("G11_native_beauty_witness",native_beauty_witness),("G11_actual_mapped_reflection",actual_mapped_reflection),("G11_native_quad_plan",native_quad_symmetry_plan),("G11_alternate_parity",alternate_parity_witness),("G11_regular_strip",regular_strip_witness),("G11_strip_components",lambda:regular_strip_witness(True)),("G11_strip_graph",lambda:regular_strip_witness(True,True)),("G11_alternate_emission",actual_alternate_emission),("G11_ngon_api_inventory",native_ngon_api_inventory),("G11_general_polygon_cycles",general_polygon_cycle_witness),("G11_ngon_convex_native",native_ngon_convex_compatibility),("G11_ngon_common_feasibility",native_ngon_common_feasibility),("G11_ngon_proxy_emission",native_polygon_proxy_emission),("G01_long_node_ids",native_graph_builder_name_limit),("G11_proxy_atlas_lookup",native_proxy_atlas_lookup),("G13_preview_selector",native_preview_selector),("G13_automatic_root_candidate",native_automatic_root_candidate)]:
     run(case,fn)
-report=dict(schema=1,suite="ZB_GENERATOR_CHECKPOINT_45",version=list(bpy.app.version),
+report=dict(schema=1,suite="ZB_GENERATOR_CHECKPOINT_46",version=list(bpy.app.version),
             build_hash=bpy.app.build_hash.decode() if isinstance(bpy.app.build_hash,bytes) else bpy.app.build_hash,
             source_sha256=sha256((ROOT/"z_bend.py").read_bytes()).hexdigest(),
             fixtures_sha256=sha256(Path(__file__).read_bytes()).hexdigest(),

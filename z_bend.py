@@ -1,4 +1,4 @@
-"""Z-Bend — internal generator checkpoint 45, Blender 5.3.x ONLY.
+"""Z-Bend — internal generator checkpoint 46, Blender 5.3.x ONLY.
 
 Creates a new, disabled, visibly incomplete modifier and real GN stage groups.
 D01-D05 are scoped implementation candidates. D08 per-original-island axis cut and D12 Finish are isolated; no incomplete stage is called a Result.
@@ -13,7 +13,7 @@ from hashlib import sha256
 import json
 import time
 
-CHECKPOINT = "G3-45"
+CHECKPOINT = "G3-46"
 EPS_MERGE = 1e-6
 EPS_GUIDE = 1e-5
 MIN_ZERO_SPAN = 1e-4
@@ -1941,11 +1941,13 @@ def build_manual_fixed(bpy,field):
 def build_manual_unsnapped(bpy,fixed):
     """Exact preserved interior placement specialization of R28.
 
-    For zero effective Freeze, an interior bend anchor, T > B-A and
-    0 < requested full bend source width < S, the inverse at the anchor
-    is piecewise strictly decreasing with occupied start q. Bias can
-    produce only downward jumps at the shoulder disappearance events.
-    Solve all three affine regimes and require a unique represented root. No correction,
+    For an Origin strictly inside the free source interval and H inside
+    the bend, T_free > B-A and 0 < Wb(full bend) < S_free, solve the
+    three overlap regimes. With Freeze, partial overlap includes the
+    protected bend length in the Width request and is piecewise quadratic.
+    Require k-p >= 0 when Freeze can contribute: a sufficient global
+    uniqueness certificate, not a clamp on the requested parameters.
+    No correction,
     trial grid, saturation, epsilon or optimization of a different request.
     """
     fields=(("guide","After margins guide","GEO"),("auto_valid","Automatic valid","BOOL"),
@@ -1971,51 +1973,110 @@ def build_manual_unsnapped(bpy,fixed):
     ss=read_point(g,"Immutable reference S",MAP_S,"FLOAT");tags=read_point(g,"Guide tags",GUIDE_TAG,"INT")
     A=point_stat(g,"Bend start station",i["guide"],ss,tag_flag(g,"Start tag",tags,TAG_A))
     B=point_stat(g,"Bend end station",i["guide"],ss,tag_flag(g,"End tag",tags,TAG_B))
-    a,b,H,d,T=(i[k] for k in ("a","b","anchor","bias","target_length"))
-    S=sub("Source span",b,a);D=sub("Full target bend span",B,A);U=sub("Full target shoulders",T,D)
+    a,b,H,d,T0,f0,f1=(i[k] for k in ("a","b","anchor","bias","target_length","f0","f1"))
+    x0=add("Free source start",a,f0);x1=sub("Free source end",b,f1)
+    S=sub("Free source span",x1,x0)
+    T=sub("Free target span",sub("Target without start Freeze",T0,f0),f1)
+    D=sub("Full target bend span",B,A);U=sub("Full target shoulders",T,D)
     N=mul("Neutral full bend width",S,div("Bend fraction",D,T))
     p=mul("Requested Width ratio",i["width"],.01)
     wb=add("Requested full bend width",N,mul("Width request effect",p,N))
     rem=sub("Source shoulder remainder",S,wb)
     inside=mul("Origin offset inside source bend",wb,div("Anchor fraction in bend",sub("Anchor beyond A",H,A),D))
-    beta=div("Required biased shoulder share",sub("Source start to bend start",sub("Origin from source start",0.,a),inside),rem)
-    # beta = alpha*(1-d) for d>=0, alpha*(1+d)-d otherwise.
+    beta=div("Required biased shoulder share",sub("Source start to bend start",sub("Origin from free source start",0.,x0),inside),rem)
     alpha=g.switch("Invert signed Bias","FLOAT",g.compare("Nonnegative Bias","GREATER_EQUAL",d,0.),
         div("Negative bias inverse",add("Undo negative additive bias",beta,d),add("Negative bias slope",1.,d)),
         div("Positive bias inverse",beta,sub("Positive bias slope",1.,d)))
-    qc=sub("Both shoulders occupied start",A,mul("Target start shoulder length",alpha,U));rc=add("Both shoulders occupied end",qc,T)
-    # With one shoulder the allocation of the remaining width is forced.
-    # For Start+Bend, inverse(H)=b-k*(r-H); for Bend+End it is a+k*(H-q).
+    qc=sub("Both shoulders occupied start",sub("Calculated full bend free start",A,mul("Target start shoulder length",alpha,U)),f0)
     k=mul("Partial bend source slope",div("Neutral source slope",S,T),add("Width slope factor",1.,p))
-    ql=sub("Start and bend occupied start",add("Start and bend occupied end at root",H,div("Unoccupied H to right",b,k)),T)
-    rl=add("Start and bend represented end",ql,T)
-    qr=add("Bend and end occupied start",H,div("Source start from H",a,k))
-    rr=add("Bend and end represented end",qr,T)
-    domain=and_all(g,"Interior anchor affine root domain",i["auto_valid"],g.boolean("Not Fit","NOT",i["fit"]),
-        eq("No effective Start Freeze",i["f0"],0.),eq("No effective End Freeze",i["f1"],0.),
+    kp=sub("Clipped protected bend slope",k,p)
+    no_protected_width=g.boolean("No protected Width contribution","OR",eq("Neutral Width ratio",p,0.),
+        and_all(g,"Both Freeze intervals absent",eq("No Start Freeze",f0,0.),eq("No End Freeze",f1,0.)))
+    domain=and_all(g,"Interior anchor preserved root domain",i["auto_valid"],g.boolean("Not Fit","NOT",i["fit"]),
         finite("Finite requested Width",i["width"]),lt("Positive width factor",-1.,p),
         lt("Bias above negative endpoint",-1.,d),lt("Bias below positive endpoint",d,1.),
-        lt("Origin after source start",a,0.),lt("Origin before source end",0.,b),
+        lt("Origin after free source start",x0,0.),lt("Origin before free source end",0.,x1),
         lt("Anchor strictly after A",A,H),lt("Anchor strictly before B",H,B),
         lt("Positive target shoulder total",0.,U),lt("Positive requested bend source width",0.,wb),
-        lt("Positive source shoulder total",0.,rem),lt("Positive bend slope",0.,k))
-    def represented(label,q,r):
-        return and_all(g,label+" exact occupied interval",finite(label+" finite start",q),finite(label+" finite end",r),
-            lt(label+" start before H",q,H),lt(label+" end after H",H,r),
-            eq(label+" exact requested length",sub(label+" represented length",r,q),T))
-    left=and_all(g,"Start and bend root",domain,represented("Start and bend",ql,rl),
-        lt("Start and bend starts before A",ql,A),g.compare("Start and bend ends at or before B","LESS_EQUAL",rl,B))
-    center=and_all(g,"Both shoulder root",domain,represented("Both shoulders",qc,rc),
-        lt("Positive alpha",0.,alpha),lt("Alpha below one",alpha,1.),
-        lt("Both shoulders starts before A",qc,A),lt("Both shoulders ends after B",B,rc))
-    right=and_all(g,"Bend and end root",domain,represented("Bend and end",qr,rr),
-        g.compare("Bend and end starts at or after A","GREATER_EQUAL",qr,A),lt("Bend and end ends after B",B,rr))
-    count=add("Represented affine roots",add("Start and center root count",left,center),right)
+        lt("Positive source shoulder total",0.,rem),lt("Positive bend slope",0.,k),
+        g.boolean("Certified partial overlap monotonicity","OR",no_protected_width,g.compare("Clipped slope nonnegative","GREATER_EQUAL",kp,0.)),
+        eq("Represented source Start Freeze",sub("Source start Freeze span",x0,a),f0),
+        eq("Represented source End Freeze",sub("Source end Freeze span",b,x1),f1))
+    def interval(label,q):
+        r=add(label+" occupied end",q,T0)
+        L=add(label+" free start",q,f0);R=sub(label+" free end",r,f1)
+        valid=and_all(g,label+" exact occupied and free intervals",domain,
+            finite(label+" finite start",q),finite(label+" finite end",r),
+            lt(label+" free start before H",L,H),lt(label+" free end after H",H,R),
+            eq(label+" exact occupied length",sub(label+" represented occupied length",r,q),T0),
+            eq(label+" exact free length",sub(label+" represented free length",R,L),T),
+            eq(label+" exact Start Freeze",sub(label+" Start Freeze span",L,q),f0),
+            eq(label+" exact End Freeze",sub(label+" End Freeze span",r,R),f1))
+        return r,L,R,valid
+    candidates=[]
+    rc,Lc,Rc,okc=interval("Both shoulders",qc)
+    center=and_all(g,"Both shoulder root",okc,lt("Positive alpha",0.,alpha),lt("Alpha below one",alpha,1.),
+        lt("Both shoulders free start before A",Lc,A),lt("Both shoulders free end after B",B,Rc))
+    candidates.append(("Both shoulders",center,qc,rc))
+    def quadratic(label,c2,c1,c):
+        # Solve c2*u^2+c1*u-c=0 for u>0, c>0, c2>=0.
+        # Stable positive branch avoids cancellation for c1>=0.
+        linear=eq(label+" degree one",c2,0.)
+        disc=add(label+" discriminant",mul(label+" linear squared",c1,c1),
+            mul(label+" four quadratic constant",mul(label+" four quadratic",4.,c2),c))
+        root=g.math(label+" discriminant root","SQRT",disc)
+        den=add(label+" positive denominator",c1,root)
+        pos=div(label+" positive linear radical",mul(label+" double constant",2.,c),den)
+        neg=div(label+" negative linear radical",sub(label+" radical minus linear",root,c1),mul(label+" double quadratic",2.,c2))
+        y=g.switch(label+" stable quadratic root","FLOAT",g.compare(label+" linear nonnegative","GREATER_EQUAL",c1,0.),neg,pos)
+        y=g.switch(label+" degree selected","FLOAT",linear,y,div(label+" linear root",c,c1))
+        ok=and_all(g,label+" finite positive root",finite(label+" coefficient A",c2),finite(label+" coefficient B",c1),
+            finite(label+" coefficient C",c),lt(label+" positive constant",0.,c),finite(label+" root",y),lt(label+" root positive",0.,y),
+            g.switch(label+" valid degree","BOOLEAN",linear,
+                and_all(g,label+" quadratic valid",lt(label+" quadratic positive",0.,c2),finite(label+" finite discriminant",disc),
+                    lt(label+" positive discriminant",0.,disc),
+                    g.switch(label+" radical denominator valid","BOOLEAN",g.compare(label+" choose positive formula","GREATER_EQUAL",c1,0.),
+                        finite(label+" finite double quadratic",mul(label+" double quadratic check",2.,c2)),
+                        and_all(g,label+" positive formula valid",finite(label+" finite denominator",den),lt(label+" denominator positive",0.,den)))),
+                lt(label+" linear coefficient positive",0.,c1)))
+        return y,ok
+    # Start+Bend: u=R-H, h=H-A, e=B-H, z=x1, F=f1.
+    # Bend+End is its reflection: u=H-L, h=B-H, e=H-A, z=-x0, F=f0.
+    # Required origin equation: z = k*u + p*min(F,e-u)*u/(h+u).
+    h0=sub("Anchor beyond bend start",H,A);h1=sub("Anchor before bend end",B,H)
+    for name,is_left,h,e,z,F in (("Start and bend",True,h0,h1,x1,f1),
+                                  ("Bend and end",False,h1,h0,sub("Origin before free end mirror",0.,x0),f0)):
+        simple=g.boolean(name+" no protected contribution","OR",eq(name+" neutral Width",p,0.),eq(name+" no relevant Freeze",F,0.))
+        constant=mul(name+" quadratic constant",z,h)
+        kh=mul(name+" bend slope times anchor offset",k,h)
+        fixed_b=sub(name+" fixed protection linear coefficient",add(name+" fixed linear sum",kh,mul(name+" fixed protected effect",p,F)),z)
+        clip_b=sub(name+" clipped protection linear coefficient",add(name+" clipped linear sum",kh,mul(name+" clipped protected effect",p,e)),z)
+        yf,okf=quadratic(name+" Full Freeze overlap",k,fixed_b,constant)
+        yc,okq=quadratic(name+" Clipped Freeze overlap",kp,clip_b,constant)
+        for typ,u,root_ok in (("Affine",div(name+" affine root",z,k),simple),
+            ("Full Freeze",yf,and_all(g,name+" full protection root active",okf,g.boolean(name+" full protection not affine","NOT",simple))),
+            ("Clipped Freeze",yc,and_all(g,name+" clipped protection root active",okq,g.boolean(name+" clipped protection not affine","NOT",simple)))):
+            label=name+" "+typ
+            if is_left:
+                q=sub(label+" occupied start",sub(label+" calculated free start",add(label+" calculated free end",H,u),T),f0)
+            else:
+                q=sub(label+" occupied start",sub(label+" calculated free start",H,u),f0)
+            r,L,R,ok=interval(label,q)
+            if is_left:
+                regime=and_all(g,label+" Start and Bend overlap",lt(label+" L before A",L,A),g.compare(label+" R at or before B","LESS_EQUAL",R,B))
+                full=g.compare(label+" entire End Freeze inside bend","LESS_EQUAL",r,B)
+            else:
+                regime=and_all(g,label+" Bend and End overlap",g.compare(label+" L at or after A","GREATER_EQUAL",L,A),lt(label+" R after B",B,R))
+                full=g.compare(label+" entire Start Freeze inside bend","GREATER_EQUAL",q,A)
+            event=True if typ=="Affine" else full if typ=="Full Freeze" else g.boolean(label+" clipped protection event","NOT",full)
+            accepted=and_all(g,label+" unique regime candidate",ok,regime,root_ok,event)
+            candidates.append((label,accepted,q,r))
+    count=0.;q=i["q"];r=i["r"]
+    for label,accept,start,end in candidates:
+        count=add(label+" cumulative root count",count,accept)
+        q=g.switch(label+" select analytic start","FLOAT",accept,q,start)
+        r=g.switch(label+" select analytic end","FLOAT",accept,r,end)
     scope=eq("Exactly one represented regime root",count,1.)
-    q=g.switch("Start or center analytic start","FLOAT",center,ql,qc)
-    q=g.switch("Right or preceding analytic start","FLOAT",right,q,qr)
-    r=g.switch("Start or center analytic end","FLOAT",center,rl,rc)
-    r=g.switch("Right or preceding analytic end","FLOAT",right,r,rr)
     # q_auto is already the nearest possible preserved placement if the
     # actual paired field certifies it. Otherwise the analytic root is the
     # only possible preserved root in this domain, not a fallback mode.
