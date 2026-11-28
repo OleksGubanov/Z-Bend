@@ -185,4 +185,8 @@ Initial run [45902619139](https://github.com/OleksGubanov/Z-Bend/actions/runs/45
 
 
 ## G3-44 — unsnapped Manual placement (28.11.2026)
-[Analytic preserved interior placement](docs/IMPLEMENTATION_44.md): use the same fixed-q paired allocator after solving the neutral-Width, zero-Freeze, interior-Bend-Anchor two-shoulder problem in GN. Exact forward Origin and positive represented intervals remain required. Fix the G3-43 n-gon fixture reference; no test categories added. Host 18/18; native pending. All other unresolved cases remain blocked.
+[Analytic preserved interior placement](docs/IMPLEMENTATION_44.md): use the same fixed-q paired allocator after solving the neutral-Width, zero-Freeze, interior-Bend-Anchor two-shoulder problem in GN. Exact forward Origin and positive represented intervals remain required. Fix the G3-43 n-gon fixture reference; no test categories added. Host 18/18, native 52/57: four construction failures from duplicate q/r interface keys, persistent G08 failure; corrected G11 native n-gon integration passed. All other unresolved cases remain blocked.
+
+
+## G3-45 — affine interior anchor solver (28.11.2026)
+[Preserved Manual placement across three overlap regimes](docs/IMPLEMENTATION_45.md): fix duplicate logical socket keys and extend the actual unsnapped Mapping solver to admissible non-neutral Width and partial bend overlap, with no Freeze and the Origin anchored strictly inside the bend. Exactly one represented root, exact requested length, valid positive classes and exact actual Origin are mandatory. Same native categories; host 18/18, native pending.

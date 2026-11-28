@@ -1,4 +1,4 @@
-"""Z-Bend — internal generator checkpoint 44, Blender 5.3.x ONLY.
+"""Z-Bend — internal generator checkpoint 45, Blender 5.3.x ONLY.
 
 Creates a new, disabled, visibly incomplete modifier and real GN stage groups.
 D01-D05 are scoped implementation candidates. D08 per-original-island axis cut and D12 Finish are isolated; no incomplete stage is called a Result.
@@ -13,7 +13,7 @@ from hashlib import sha256
 import json
 import time
 
-CHECKPOINT = "G3-44"
+CHECKPOINT = "G3-45"
 EPS_MERGE = 1e-6
 EPS_GUIDE = 1e-5
 MIN_ZERO_SPAN = 1e-4
@@ -1941,12 +1941,11 @@ def build_manual_fixed(bpy,field):
 def build_manual_unsnapped(bpy,fixed):
     """Exact preserved interior placement specialization of R28.
 
-    With zero effective Freeze, neutral Width and an interior bend anchor,
-    the inverse at the anchor decreases strictly with occupied start q:
-    it is affine in the one/zero-shoulder regimes, and affine with positive
-    bias slope factor in the two-shoulder regime. At class disappearance
-    it can only jump downward. Thus a strict two-shoulder root, when it
-    exists, is the unique preserved width/bias placement. No correction,
+    For zero effective Freeze, an interior bend anchor, T > B-A and
+    0 < requested full bend source width < S, the inverse at the anchor
+    is piecewise strictly decreasing with occupied start q. Bias can
+    produce only downward jumps at the shoulder disappearance events.
+    Solve all three affine regimes and require a unique represented root. No correction,
     trial grid, saturation, epsilon or optimization of a different request.
     """
     fields=(("guide","After margins guide","GEO"),("auto_valid","Automatic valid","BOOL"),
@@ -1956,7 +1955,7 @@ def build_manual_unsnapped(bpy,fixed):
         ("anchor","Requested Origin image","FLOAT"),("width","Bend Width percent","FLOAT"),("bias","Allocation Bias","FLOAT"))
     outputs=(("knots","Paired mapping knots","GEO"),("stations","Mapped immutable guide","GEO"),
         ("valid","Defined preserved solution","BOOL"),("supported","Preserved scope","BOOL"),("width_ok","Positive class allocation","BOOL"),
-        ("q","Actual occupied start","FLOAT"),("r","Actual occupied end","FLOAT"))
+        ("q_out","Actual occupied start","FLOAT"),("r_out","Actual occupied end","FLOAT"))
     g,i,o=stage(bpy,"D06 Unsnapped preserved Manual placement",fields,outputs)
     common={k:i[k] for k in ("guide","auto_valid","a","b","f0","f1","fit","anchor","width","bias")}
     base=g.call("Exact fixed placement allocation",fixed,q=i["q"],r=i["r"],**common)
@@ -1974,7 +1973,9 @@ def build_manual_unsnapped(bpy,fixed):
     B=point_stat(g,"Bend end station",i["guide"],ss,tag_flag(g,"End tag",tags,TAG_B))
     a,b,H,d,T=(i[k] for k in ("a","b","anchor","bias","target_length"))
     S=sub("Source span",b,a);D=sub("Full target bend span",B,A);U=sub("Full target shoulders",T,D)
-    wb=mul("Neutral full bend width",S,div("Bend fraction",D,T))
+    N=mul("Neutral full bend width",S,div("Bend fraction",D,T))
+    p=mul("Requested Width ratio",i["width"],.01)
+    wb=add("Requested full bend width",N,mul("Width request effect",p,N))
     rem=sub("Source shoulder remainder",S,wb)
     inside=mul("Origin offset inside source bend",wb,div("Anchor fraction in bend",sub("Anchor beyond A",H,A),D))
     beta=div("Required biased shoulder share",sub("Source start to bend start",sub("Origin from source start",0.,a),inside),rem)
@@ -1982,17 +1983,39 @@ def build_manual_unsnapped(bpy,fixed):
     alpha=g.switch("Invert signed Bias","FLOAT",g.compare("Nonnegative Bias","GREATER_EQUAL",d,0.),
         div("Negative bias inverse",add("Undo negative additive bias",beta,d),add("Negative bias slope",1.,d)),
         div("Positive bias inverse",beta,sub("Positive bias slope",1.,d)))
-    q=sub("Analytic occupied start",A,mul("Target start shoulder length",alpha,U));r=add("Analytic occupied end",q,T)
-    scope=and_all(g,"Unique strict two-shoulder root domain",i["auto_valid"],g.boolean("Not Fit","NOT",i["fit"]),
+    qc=sub("Both shoulders occupied start",A,mul("Target start shoulder length",alpha,U));rc=add("Both shoulders occupied end",qc,T)
+    # With one shoulder the allocation of the remaining width is forced.
+    # For Start+Bend, inverse(H)=b-k*(r-H); for Bend+End it is a+k*(H-q).
+    k=mul("Partial bend source slope",div("Neutral source slope",S,T),add("Width slope factor",1.,p))
+    ql=sub("Start and bend occupied start",add("Start and bend occupied end at root",H,div("Unoccupied H to right",b,k)),T)
+    rl=add("Start and bend represented end",ql,T)
+    qr=add("Bend and end occupied start",H,div("Source start from H",a,k))
+    rr=add("Bend and end represented end",qr,T)
+    domain=and_all(g,"Interior anchor affine root domain",i["auto_valid"],g.boolean("Not Fit","NOT",i["fit"]),
         eq("No effective Start Freeze",i["f0"],0.),eq("No effective End Freeze",i["f1"],0.),
-        eq("Neutral requested Width",i["width"],0.),lt("Bias above negative endpoint",-1.,d),lt("Bias below positive endpoint",d,1.),
-        g.compare("Nonzero Bias","NOT_EQUAL",d,0.),lt("Origin after source start",a,0.),lt("Origin before source end",0.,b),
+        finite("Finite requested Width",i["width"]),lt("Positive width factor",-1.,p),
+        lt("Bias above negative endpoint",-1.,d),lt("Bias below positive endpoint",d,1.),
+        lt("Origin after source start",a,0.),lt("Origin before source end",0.,b),
         lt("Anchor strictly after A",A,H),lt("Anchor strictly before B",H,B),
-        lt("Positive target shoulder total",0.,U),lt("Positive source shoulder total",0.,rem),
+        lt("Positive target shoulder total",0.,U),lt("Positive requested bend source width",0.,wb),
+        lt("Positive source shoulder total",0.,rem),lt("Positive bend slope",0.,k))
+    def represented(label,q,r):
+        return and_all(g,label+" exact occupied interval",finite(label+" finite start",q),finite(label+" finite end",r),
+            lt(label+" start before H",q,H),lt(label+" end after H",H,r),
+            eq(label+" exact requested length",sub(label+" represented length",r,q),T))
+    left=and_all(g,"Start and bend root",domain,represented("Start and bend",ql,rl),
+        lt("Start and bend starts before A",ql,A),g.compare("Start and bend ends at or before B","LESS_EQUAL",rl,B))
+    center=and_all(g,"Both shoulder root",domain,represented("Both shoulders",qc,rc),
         lt("Positive alpha",0.,alpha),lt("Alpha below one",alpha,1.),
-        lt("Actual start strictly before A",q,A),lt("Actual end strictly after B",B,r),
-        finite("Finite analytic start",q),finite("Finite analytic end",r),
-        eq("Exact represented requested length",sub("Actual represented occupied length",r,q),T))
+        lt("Both shoulders starts before A",qc,A),lt("Both shoulders ends after B",B,rc))
+    right=and_all(g,"Bend and end root",domain,represented("Bend and end",qr,rr),
+        g.compare("Bend and end starts at or after A","GREATER_EQUAL",qr,A),lt("Bend and end ends after B",B,rr))
+    count=add("Represented affine roots",add("Start and center root count",left,center),right)
+    scope=eq("Exactly one represented regime root",count,1.)
+    q=g.switch("Start or center analytic start","FLOAT",center,ql,qc)
+    q=g.switch("Right or preceding analytic start","FLOAT",right,q,qr)
+    r=g.switch("Start or center analytic end","FLOAT",center,rl,rc)
+    r=g.switch("Right or preceding analytic end","FLOAT",right,r,rr)
     # q_auto is already the nearest possible preserved placement if the
     # actual paired field certifies it. Otherwise the analytic root is the
     # only possible preserved root in this domain, not a fallback mode.
@@ -2001,8 +2024,8 @@ def build_manual_unsnapped(bpy,fixed):
     solved=g.call("Validate analytic placement using the same paired allocator",fixed,q=q,r=r,**v)
     for k,kind in (("knots","GEOMETRY"),("stations","GEOMETRY"),("valid","BOOLEAN"),("supported","BOOLEAN"),("width_ok","BOOLEAN")):
         g.put(g.ins(o,k),g.switch("Selected preserved "+k,kind,choose,base[k],solved[k]))
-    g.put(g.ins(o,"q"),g.switch("Selected occupied start","FLOAT",choose,i["q"],q))
-    g.put(g.ins(o,"r"),g.switch("Selected occupied end","FLOAT",choose,i["r"],r))
+    g.put(g.ins(o,"q_out"),g.switch("Selected occupied start","FLOAT",choose,i["q"],q))
+    g.put(g.ins(o,"r_out"),g.switch("Selected occupied end","FLOAT",choose,i["r"],r))
     return g
 
 
