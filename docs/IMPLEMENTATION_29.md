@@ -1,0 +1,10 @@
+# G3-29 — actual regular strip topology witness
+
+Internal diagnostic only, no actual Alternate output or root integration. In scoped reciprocal planar quad pairs, classify canonical positive source-half regular faces with two adjacent equal source-X corners at each of two distinct stations, unique transverse geometric lower corner. Record native code for diagnostic base phase based on lexicographic source Y,Z order (not user-facing new tie policy). Read shared edge incidences from actual mesh topology; compare actual CORNER source references at edge endpoints on both sides. Classify same interval longitudinal adjacency, abutting interval transverse adjacency, inconsistent eligible lineage, or nonmanifold incidence; never connect by coordinate equality alone. No mesh edits; record FACE and EDGE diagnostic attributes.
+
+Target fixture: actual mirrored nine-quad Audit08 hole with four same-strip and five between-strip edges, disconnected same-X regular panels, slanted and center excluded cases, identical shared edge with incompatible per-face source reference, and actual nonmanifold edge. Independent actual face/vertex incidence oracle with arbitrary face/vertex ordering. Need form strip connected components and graph, root/masks and transfer parity to actual mirrored diagonals; outside regular scope remains unresolved.
+
+## Native evidence
+Same pinned CI [46065328827](https://github.com/OleksGubanov/Z-Bend/actions/runs/46065328827) as G3-28, commit a36903688b59f979a3fa7a0ebfb5ad3e84f5dcf9. 3/3 actual incidence trials passed: 92 edge class zero, 4 longitudinal, 5 transverse, 1 conflicting CORNER lineage, 1 nonmanifold. Independent actual edge-incidence oracle, unchanged positions/faces/edges.
+42/43 internal generator categories passed, 18/18 host; G08_axis_repeat scale 100 preexisting failure unchanged. No root or product gate improvement.
+[Trial records](diagnostics/results/regular_strip_trials_a369036.json), [generator report](diagnostics/results/generator_5_3_0_a369036.json), [generator gate](diagnostics/results/generator_gate_a369036.json), [native gate](diagnostics/results/native_gate_a369036.json).

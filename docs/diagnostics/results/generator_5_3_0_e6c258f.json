@@ -1,0 +1,132 @@
+{
+  "schema": 1,
+  "suite": "ZB_GENERATOR_CHECKPOINT_02",
+  "version": [
+    5,
+    3,
+    0
+  ],
+  "build_hash": "02f0899d78e3",
+  "source_sha256": "a83d5ab92b7d0f94a49409b8e2cd5f2976ebd85d5bb8947afe4b530a724299f3",
+  "fixtures_sha256": "422d0a9f640ed6aa91f2137cc0595809b8c688e9ce58ef921db1e312e6527247",
+  "cases": [
+    {
+      "case": "G01_public_build",
+      "status": "PASS",
+      "details": {
+        "inputs": 41,
+        "groups": [
+          {
+            "stage": "ROOT",
+            "nodes": 52,
+            "links": 89,
+            "layout": "initial estimate; not viewport verified"
+          },
+          {
+            "stage": "D02 Selective",
+            "nodes": 27,
+            "links": 45,
+            "layout": "initial estimate; not viewport verified"
+          },
+          {
+            "stage": "D03 Prepare",
+            "nodes": 54,
+            "links": 106,
+            "layout": "initial estimate; not viewport verified"
+          },
+          {
+            "stage": "D01 Effective Setbacks",
+            "nodes": 49,
+            "links": 95,
+            "layout": "initial estimate; not viewport verified"
+          },
+          {
+            "stage": "D04 Five Point Seed",
+            "nodes": 30,
+            "links": 46,
+            "layout": "initial estimate; not viewport verified"
+          },
+          {
+            "stage": "D04 Native Bent Guide Candidate",
+            "nodes": 133,
+            "links": 212,
+            "layout": "initial estimate; not viewport verified"
+          },
+          {
+            "stage": "D05 Matching Flat Guide",
+            "nodes": 23,
+            "links": 30,
+            "layout": "initial estimate; not viewport verified"
+          },
+          {
+            "stage": "D08 Single Island X Cut",
+            "nodes": 41,
+            "links": 55,
+            "layout": "initial estimate; not viewport verified"
+          }
+        ],
+        "manual_qa_ready": false
+      }
+    },
+    {
+      "case": "G02_selective",
+      "status": "PASS",
+      "details": {
+        "selected_faces": 1,
+        "bypass_faces": 1,
+        "bypass_edges": 7
+      }
+    },
+    {
+      "case": "G03_axis_mirror",
+      "status": "PASS",
+      "details": {
+        "axis_mirror_cases": 24
+      }
+    },
+    {
+      "case": "G04_five_point_seed",
+      "status": "PASS",
+      "details": {
+        "angles_degrees": [
+          90,
+          -90,
+          180,
+          -180
+        ],
+        "not_beveled": true
+      }
+    },
+    {
+      "case": "G01_size_modes",
+      "status": "PASS",
+      "details": {
+        "native_cases": 10,
+        "halfturn_exact": true
+      }
+    },
+    {
+      "case": "G04_G05_guide_pair",
+      "status": "FAIL",
+      "reason": "[((30, 0.5, 7, 1.5, 2.0, 0.4), \"{'verts': [], 'faces': [], 'edges': [], 'area': 0, 'attrs': {}}\"), ((150, 0.5, 7, 2.0, 2.5, 0.75), \"{'verts': [], 'faces': [], 'edges': [], 'area': 0, 'attrs': {}}\"), ((-150, -0.5, 7, 2.0, 2.5, 0.75), \"{'verts': [], 'faces': [], 'edges': [], 'area': 0, 'attrs': {}}\"), ((150, 0.0, 5, 2.0, 2.5, 0.75), \"{'verts': [], 'faces': [], 'edges': [], 'area': 0, 'attrs': {}}\")]",
+      "trace": "Traceback (most recent call last):\n  File \"/home/runner/work/Z-Bend/Z-Bend/tests/blender_53_generator.py\", line 19, in run\n    result=fn()\n  File \"/home/runner/work/Z-Bend/Z-Bend/tests/blender_53_generator.py\", line 264, in guides\n    assert not failures,[(f[\"trial\"],f[\"reason\"]) for f in failures]\n           ^^^^^^^^^^^^\nAssertionError: [((30, 0.5, 7, 1.5, 2.0, 0.4), \"{'verts': [], 'faces': [], 'edges': [], 'area': 0, 'attrs': {}}\"), ((150, 0.5, 7, 2.0, 2.5, 0.75), \"{'verts': [], 'faces': [], 'edges': [], 'area': 0, 'attrs': {}}\"), ((-150, -0.5, 7, 2.0, 2.5, 0.75), \"{'verts': [], 'faces': [], 'edges': [], 'area': 0, 'attrs': {}}\"), ((150, 0.0, 5, 2.0, 2.5, 0.75), \"{'verts': [], 'faces': [], 'edges': [], 'area': 0, 'attrs': {}}\")]\n"
+    },
+    {
+      "case": "G04_scope_guard",
+      "status": "PASS",
+      "details": {
+        "rejected_candidate_requests": 6,
+        "full_D04_remains_open": true
+      }
+    },
+    {
+      "case": "G08_single_plane_cut",
+      "status": "PASS",
+      "details": {
+        "scale_cases": 3,
+        "scope": "one island, X plane, open quad"
+      }
+    }
+  ],
+  "manual_qa_ready": false
+}

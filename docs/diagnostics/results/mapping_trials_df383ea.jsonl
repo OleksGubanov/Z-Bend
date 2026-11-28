@@ -1,0 +1,30 @@
+{"trial": 0, "status": "PASS", "blocked": false, "patch": {}}
+{"trial": 1, "status": "PASS", "blocked": false, "patch": {"a": 4.0, "b": 7.0, "alignment": 4, "offset": 9.5}}
+{"trial": 2, "status": "PASS", "blocked": false, "patch": {"a": -7.0, "b": -2.0, "offset": -7.0}}
+{"trial": 3, "status": "PASS", "blocked": false, "patch": {"f0": 0.3, "f1": 0.7}}
+{"trial": 4, "status": "PASS", "blocked": false, "patch": {"f0": 0.0, "f1": 0.8}}
+{"trial": 5, "status": "PASS", "blocked": false, "patch": {"f0": 0.8, "f1": 0.0}}
+{"trial": 6, "status": "PASS", "blocked": false, "patch": {"f0": 7.0, "f1": 3.0}}
+{"trial": 7, "status": "PASS", "blocked": false, "patch": {"f0": 1e+30, "f1": 3e+30}}
+{"trial": 8, "status": "PASS", "blocked": false, "patch": {"a": -0.003, "b": 0.004, "f0": 0.5, "f1": 0.5}}
+{"trial": 9, "status": "PASS", "blocked": false, "patch": {"a": 0.0, "b": 4.0, "snap": true}}
+{"trial": 10, "status": "PASS", "blocked": false, "patch": {"mode": 1, "alignment": 2, "offset": 0.4, "f0": 0.3, "f1": 0.5}}
+{"trial": 11, "status": "PASS", "blocked": false, "patch": {"mode": 1, "a": 2.0, "b": 5.0, "alignment": 3, "offset": -0.3}}
+{"trial": 12, "status": "PASS", "blocked": false, "patch": {"mode": 1, "a": -5.0, "b": -2.0, "alignment": 4}}
+{"trial": 13, "status": "PASS", "blocked": false, "patch": {"mode": 2, "a": -2.0, "b": 4.0, "custom": 3.0, "alignment": 1, "f0": 0.6, "f1": 0.4}}
+{"trial": 14, "status": "PASS", "blocked": false, "patch": {"mode": 2, "a": -0.2, "b": 2.8, "custom": 6.0, "alignment": 3, "offset": -0.7, "f0": 0.4, "f1": 0.2}}
+{"trial": 15, "status": "PASS", "blocked": false, "patch": {"mode": 2, "a": -3.0, "b": 0.2, "custom": 1.5, "alignment": 4, "offset": 0.8, "f0": 0.4, "f1": 0.4}}
+{"trial": 16, "status": "PASS", "blocked": false, "patch": {"mode": 2, "a": 1.0, "b": 3.0, "custom": 4.0, "alignment": 2, "offset": 1.5, "f0": 0.3}}
+{"trial": 17, "status": "PASS", "blocked": false, "patch": {"mode": 2, "a": -3.0, "b": -1.0, "custom": 4.0, "alignment": 1, "offset": -3.0, "f1": 0.5}}
+{"trial": 18, "status": "PASS", "blocked": false, "patch": {"mode": 2, "custom": 0.01, "f0": 0.5, "f1": 0.7, "alignment": 2}}
+{"trial": 19, "status": "PASS", "blocked": false, "patch": {"angle": 0.0, "mode": 2, "alignment": 2, "custom": 2.0, "f0": 0.1, "f1": 0.2}}
+{"trial": 20, "status": "PASS", "blocked": false, "patch": {"angle": 3.141592653589793, "profile": 0.5, "mode": 1, "alignment": 2}}
+{"trial": 21, "status": "PASS", "blocked": false, "patch": {"profile": -1.0, "s0": 0.4, "s1": 0.8, "mode": 2, "alignment": 3, "offset": 0.2}}
+{"trial": 22, "status": "PASS", "blocked": false, "patch": {"l0": 0.5, "s0": 0.5, "l1": 0.5, "s1": 0.5, "mode": 0, "f0": 0.1, "f1": 0.1}}
+{"trial": 23, "status": "PASS", "blocked": true, "patch": {"manual": true}}
+{"trial": 24, "status": "PASS", "blocked": true, "patch": {"snap": true, "f0": 0.4}}
+{"trial": 25, "status": "PASS", "blocked": true, "patch": {"m1": 0.1}}
+{"trial": 26, "status": "PASS", "blocked": true, "patch": {"selected": false}}
+{"trial": 27, "status": "PASS", "blocked": true, "patch": {"a": 1.0, "b": 1.0}}
+{"trial": 28, "status": "PASS", "blocked": true, "patch": {"mode": 2, "custom": 0.0}}
+{"trial": 29, "status": "PASS", "blocked": true, "patch": {"angle": 3.141592653589793, "profile": -0.5}}

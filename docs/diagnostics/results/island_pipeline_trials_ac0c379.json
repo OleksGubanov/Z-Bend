@@ -1,0 +1,76 @@
+[
+  {
+    "trial": 0,
+    "name": "near-coincident islands",
+    "state": [
+      [
+        1,
+        1,
+        1
+      ]
+    ],
+    "sliced_vertices": 52,
+    "sliced_faces": 22,
+    "selected_components": 4,
+    "result_components": 7,
+    "status": "PASS",
+    "max_position_error": 3.5886748399412897e-7
+  },
+  {
+    "trial": 1,
+    "name": "Y mirrored inverted",
+    "state": [
+      [
+        1,
+        1,
+        1
+      ]
+    ],
+    "sliced_vertices": 52,
+    "sliced_faces": 22,
+    "selected_components": 4,
+    "result_components": 7,
+    "status": "PASS",
+    "max_position_error": 3.5886748399412897e-7
+  },
+  {
+    "trial": 2,
+    "name": "Z mirrored inverted",
+    "state": [
+      [
+        1,
+        1,
+        1
+      ]
+    ],
+    "sliced_vertices": 52,
+    "sliced_faces": 22,
+    "selected_components": 4,
+    "result_components": 7,
+    "status": "PASS",
+    "max_position_error": 3.5886748399412897e-7
+  },
+  {
+    "trial": 3,
+    "name": "closed seam trim",
+    "state": [
+      [
+        1,
+        1,
+        1
+      ]
+    ],
+    "sliced_vertices": 44,
+    "sliced_faces": 42,
+    "selected_components": 1,
+    "result_components": 4,
+    "status": "PASS",
+    "max_position_error": 2.2540117717010907e-7
+  },
+  {
+    "trial": 4,
+    "name": "all False exact bypass",
+    "status": "PASS",
+    "exact_bypass": true
+  }
+]

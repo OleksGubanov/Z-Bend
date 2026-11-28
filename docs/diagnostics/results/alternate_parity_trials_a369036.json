@@ -1,0 +1,2357 @@
+[
+  {
+    "trial": 0,
+    "status": "PASS",
+    "components": 11,
+    "rows": [
+      {
+        "name": "regular chain",
+        "expected_phase": [
+          0,
+          1,
+          0,
+          1,
+          0
+        ],
+        "actual_phase": [
+          0,
+          1,
+          0,
+          1,
+          0
+        ],
+        "expected_reason": 0,
+        "actual_reason": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "name": "forced flipped",
+        "expected_phase": [
+          1,
+          0,
+          1,
+          0
+        ],
+        "actual_phase": [
+          1,
+          0,
+          1,
+          0
+        ],
+        "expected_reason": 0,
+        "actual_reason": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "name": "even cycle",
+        "expected_phase": [
+          0,
+          1,
+          0,
+          1
+        ],
+        "actual_phase": [
+          0,
+          1,
+          0,
+          1
+        ],
+        "expected_reason": 0,
+        "actual_reason": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "name": "actual R27 odd strip cycle",
+        "expected_phase": [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        "actual_phase": [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        "expected_reason": 1,
+        "actual_reason": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "name": "incompatible forced phases",
+        "expected_phase": [
+          -1,
+          -1,
+          -1
+        ],
+        "actual_phase": [
+          -1,
+          -1,
+          -1
+        ],
+        "expected_reason": 2,
+        "actual_reason": [
+          2,
+          2,
+          2
+        ]
+      },
+      {
+        "name": "interior phase mask zero",
+        "expected_phase": [
+          -1,
+          -1,
+          -1
+        ],
+        "actual_phase": [
+          -1,
+          -1,
+          -1
+        ],
+        "expected_reason": 2,
+        "actual_reason": [
+          2,
+          2,
+          2
+        ]
+      },
+      {
+        "name": "isolated strip",
+        "expected_phase": [
+          0
+        ],
+        "actual_phase": [
+          0
+        ],
+        "expected_reason": 0,
+        "actual_reason": [
+          0
+        ]
+      },
+      {
+        "name": "isolated forced strip",
+        "expected_phase": [
+          1
+        ],
+        "actual_phase": [
+          1
+        ],
+        "expected_reason": 0,
+        "actual_reason": [
+          0
+        ]
+      },
+      {
+        "name": "missing geometric root",
+        "expected_phase": [
+          -2,
+          -2
+        ],
+        "actual_phase": [
+          -2,
+          -2
+        ],
+        "expected_reason": -2,
+        "actual_reason": [
+          -2,
+          -2
+        ]
+      },
+      {
+        "name": "two geometric roots",
+        "expected_phase": [
+          -2,
+          -2,
+          -2
+        ],
+        "actual_phase": [
+          -2,
+          -2,
+          -2
+        ],
+        "expected_reason": -2,
+        "actual_reason": [
+          -2,
+          -2,
+          -2
+        ]
+      },
+      {
+        "name": "invalid allowed mask",
+        "expected_phase": [
+          -2,
+          -2
+        ],
+        "actual_phase": [
+          -2,
+          -2
+        ],
+        "expected_reason": -2,
+        "actual_reason": [
+          -2,
+          -2
+        ]
+      }
+    ]
+  },
+  {
+    "trial": 1,
+    "status": "PASS",
+    "components": 80,
+    "rows": [
+      {
+        "name": "seeded 0",
+        "expected_phase": [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        "actual_phase": [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        "expected_reason": 1,
+        "actual_reason": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "name": "seeded 1",
+        "expected_phase": [
+          -1,
+          -1
+        ],
+        "actual_phase": [
+          -1,
+          -1
+        ],
+        "expected_reason": 2,
+        "actual_reason": [
+          2,
+          2
+        ]
+      },
+      {
+        "name": "seeded 2",
+        "expected_phase": [
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        "actual_phase": [
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        "expected_reason": 2,
+        "actual_reason": [
+          2,
+          2,
+          2,
+          2
+        ]
+      },
+      {
+        "name": "seeded 3",
+        "expected_phase": [
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        "actual_phase": [
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        "expected_reason": 2,
+        "actual_reason": [
+          2,
+          2,
+          2,
+          2
+        ]
+      },
+      {
+        "name": "seeded 4",
+        "expected_phase": [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        "actual_phase": [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        "expected_reason": 1,
+        "actual_reason": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "name": "seeded 5",
+        "expected_phase": [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        "actual_phase": [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        "expected_reason": 1,
+        "actual_reason": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "name": "seeded 6",
+        "expected_phase": [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        "actual_phase": [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        "expected_reason": 1,
+        "actual_reason": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "name": "seeded 7",
+        "expected_phase": [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        "actual_phase": [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        "expected_reason": 1,
+        "actual_reason": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "name": "seeded 8",
+        "expected_phase": [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        "actual_phase": [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        "expected_reason": 1,
+        "actual_reason": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "name": "seeded 9",
+        "expected_phase": [
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        "actual_phase": [
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        "expected_reason": 1,
+        "actual_reason": [
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "name": "seeded 10",
+        "expected_phase": [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        "actual_phase": [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        "expected_reason": 2,
+        "actual_reason": [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ]
+      },
+      {
+        "name": "seeded 11",
+        "expected_phase": [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        "actual_phase": [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        "expected_reason": 1,
+        "actual_reason": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "name": "seeded 12",
+        "expected_phase": [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        "actual_phase": [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        "expected_reason": 1,
+        "actual_reason": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "name": "seeded 13",
+        "expected_phase": [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        "actual_phase": [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        "expected_reason": 1,
+        "actual_reason": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "name": "seeded 14",
+        "expected_phase": [
+          -1,
+          -1
+        ],
+        "actual_phase": [
+          -1,
+          -1
+        ],
+        "expected_reason": 2,
+        "actual_reason": [
+          2,
+          2
+        ]
+      },
+      {
+        "name": "seeded 15",
+        "expected_phase": [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        "actual_phase": [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        "expected_reason": 2,
+        "actual_reason": [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ]
+      },
+      {
+        "name": "seeded 16",
+        "expected_phase": [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        "actual_phase": [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        "expected_reason": 1,
+        "actual_reason": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "name": "seeded 17",
+        "expected_phase": [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        "actual_phase": [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        "expected_reason": 1,
+        "actual_reason": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "name": "seeded 18",
+        "expected_phase": [
+          -1,
+          -1
+        ],
+        "actual_phase": [
+          -1,
+          -1
+        ],
+        "expected_reason": 2,
+        "actual_reason": [
+          2,
+          2
+        ]
+      },
+      {
+        "name": "seeded 19",
+        "expected_phase": [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        "actual_phase": [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        "expected_reason": 2,
+        "actual_reason": [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ]
+      },
+      {
+        "name": "seeded 20",
+        "expected_phase": [
+          -1,
+          -1,
+          -1
+        ],
+        "actual_phase": [
+          -1,
+          -1,
+          -1
+        ],
+        "expected_reason": 1,
+        "actual_reason": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "name": "seeded 21",
+        "expected_phase": [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        "actual_phase": [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        "expected_reason": 1,
+        "actual_reason": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "name": "seeded 22",
+        "expected_phase": [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        "actual_phase": [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        "expected_reason": 2,
+        "actual_reason": [
+          2,
+          2,
+          2,
+          2,
+          2
+        ]
+      },
+      {
+        "name": "seeded 23",
+        "expected_phase": [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        "actual_phase": [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        "expected_reason": 1,
+        "actual_reason": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "name": "seeded 24",
+        "expected_phase": [
+          0
+        ],
+        "actual_phase": [
+          0
+        ],
+        "expected_reason": 0,
+        "actual_reason": [
+          0
+        ]
+      },
+      {
+        "name": "seeded 25",
+        "expected_phase": [
+          1
+        ],
+        "actual_phase": [
+          1
+        ],
+        "expected_reason": 0,
+        "actual_reason": [
+          0
+        ]
+      },
+      {
+        "name": "seeded 26",
+        "expected_phase": [
+          -1,
+          -1
+        ],
+        "actual_phase": [
+          -1,
+          -1
+        ],
+        "expected_reason": 2,
+        "actual_reason": [
+          2,
+          2
+        ]
+      },
+      {
+        "name": "seeded 27",
+        "expected_phase": [
+          -1,
+          -1
+        ],
+        "actual_phase": [
+          -1,
+          -1
+        ],
+        "expected_reason": 2,
+        "actual_reason": [
+          2,
+          2
+        ]
+      },
+      {
+        "name": "seeded 28",
+        "expected_phase": [
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        "actual_phase": [
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        "expected_reason": 2,
+        "actual_reason": [
+          2,
+          2,
+          2,
+          2
+        ]
+      },
+      {
+        "name": "seeded 29",
+        "expected_phase": [
+          -1,
+          -1,
+          -1
+        ],
+        "actual_phase": [
+          -1,
+          -1,
+          -1
+        ],
+        "expected_reason": 1,
+        "actual_reason": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "name": "seeded 30",
+        "expected_phase": [
+          1,
+          0,
+          0,
+          0
+        ],
+        "actual_phase": [
+          1,
+          0,
+          0,
+          0
+        ],
+        "expected_reason": 0,
+        "actual_reason": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "name": "seeded 31",
+        "expected_phase": [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        "actual_phase": [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        "expected_reason": 1,
+        "actual_reason": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "name": "seeded 32",
+        "expected_phase": [
+          0,
+          1
+        ],
+        "actual_phase": [
+          0,
+          1
+        ],
+        "expected_reason": 0,
+        "actual_reason": [
+          0,
+          0
+        ]
+      },
+      {
+        "name": "seeded 33",
+        "expected_phase": [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        "actual_phase": [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        "expected_reason": 1,
+        "actual_reason": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "name": "seeded 34",
+        "expected_phase": [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        "actual_phase": [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        "expected_reason": 1,
+        "actual_reason": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "name": "seeded 35",
+        "expected_phase": [
+          -1,
+          -1
+        ],
+        "actual_phase": [
+          -1,
+          -1
+        ],
+        "expected_reason": 2,
+        "actual_reason": [
+          2,
+          2
+        ]
+      },
+      {
+        "name": "seeded 36",
+        "expected_phase": [
+          1,
+          0,
+          1
+        ],
+        "actual_phase": [
+          1,
+          0,
+          1
+        ],
+        "expected_reason": 0,
+        "actual_reason": [
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "name": "seeded 37",
+        "expected_phase": [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        "actual_phase": [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        "expected_reason": 1,
+        "actual_reason": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "name": "seeded 38",
+        "expected_phase": [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        "actual_phase": [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        "expected_reason": 2,
+        "actual_reason": [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ]
+      },
+      {
+        "name": "seeded 39",
+        "expected_phase": [
+          0,
+          1
+        ],
+        "actual_phase": [
+          0,
+          1
+        ],
+        "expected_reason": 0,
+        "actual_reason": [
+          0,
+          0
+        ]
+      },
+      {
+        "name": "seeded 40",
+        "expected_phase": [
+          0
+        ],
+        "actual_phase": [
+          0
+        ],
+        "expected_reason": 0,
+        "actual_reason": [
+          0
+        ]
+      },
+      {
+        "name": "seeded 41",
+        "expected_phase": [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        "actual_phase": [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        "expected_reason": 1,
+        "actual_reason": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "name": "seeded 42",
+        "expected_phase": [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        "actual_phase": [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        "expected_reason": 1,
+        "actual_reason": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "name": "seeded 43",
+        "expected_phase": [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        "actual_phase": [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        "expected_reason": 1,
+        "actual_reason": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "name": "seeded 44",
+        "expected_phase": [
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        "actual_phase": [
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        "expected_reason": 2,
+        "actual_reason": [
+          2,
+          2,
+          2,
+          2
+        ]
+      },
+      {
+        "name": "seeded 45",
+        "expected_phase": [
+          0,
+          1,
+          0
+        ],
+        "actual_phase": [
+          0,
+          1,
+          0
+        ],
+        "expected_reason": 0,
+        "actual_reason": [
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "name": "seeded 46",
+        "expected_phase": [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        "actual_phase": [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        "expected_reason": 1,
+        "actual_reason": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "name": "seeded 47",
+        "expected_phase": [
+          1,
+          0
+        ],
+        "actual_phase": [
+          1,
+          0
+        ],
+        "expected_reason": 0,
+        "actual_reason": [
+          0,
+          0
+        ]
+      },
+      {
+        "name": "seeded 48",
+        "expected_phase": [
+          -1,
+          -1,
+          -1
+        ],
+        "actual_phase": [
+          -1,
+          -1,
+          -1
+        ],
+        "expected_reason": 2,
+        "actual_reason": [
+          2,
+          2,
+          2
+        ]
+      },
+      {
+        "name": "seeded 49",
+        "expected_phase": [
+          -1,
+          -1,
+          -1
+        ],
+        "actual_phase": [
+          -1,
+          -1,
+          -1
+        ],
+        "expected_reason": 2,
+        "actual_reason": [
+          2,
+          2,
+          2
+        ]
+      },
+      {
+        "name": "seeded 50",
+        "expected_phase": [
+          -1,
+          -1
+        ],
+        "actual_phase": [
+          -1,
+          -1
+        ],
+        "expected_reason": 2,
+        "actual_reason": [
+          2,
+          2
+        ]
+      },
+      {
+        "name": "seeded 51",
+        "expected_phase": [
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        "actual_phase": [
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        "expected_reason": 2,
+        "actual_reason": [
+          2,
+          2,
+          2,
+          2
+        ]
+      },
+      {
+        "name": "seeded 52",
+        "expected_phase": [
+          1,
+          0,
+          0
+        ],
+        "actual_phase": [
+          1,
+          0,
+          0
+        ],
+        "expected_reason": 0,
+        "actual_reason": [
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "name": "seeded 53",
+        "expected_phase": [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        "actual_phase": [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        "expected_reason": 2,
+        "actual_reason": [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ]
+      },
+      {
+        "name": "seeded 54",
+        "expected_phase": [
+          -1,
+          -1,
+          -1
+        ],
+        "actual_phase": [
+          -1,
+          -1,
+          -1
+        ],
+        "expected_reason": 2,
+        "actual_reason": [
+          2,
+          2,
+          2
+        ]
+      },
+      {
+        "name": "seeded 55",
+        "expected_phase": [
+          -1
+        ],
+        "actual_phase": [
+          -1
+        ],
+        "expected_reason": 2,
+        "actual_reason": [
+          2
+        ]
+      },
+      {
+        "name": "seeded 56",
+        "expected_phase": [
+          -1,
+          -1,
+          -1
+        ],
+        "actual_phase": [
+          -1,
+          -1,
+          -1
+        ],
+        "expected_reason": 2,
+        "actual_reason": [
+          2,
+          2,
+          2
+        ]
+      },
+      {
+        "name": "seeded 57",
+        "expected_phase": [
+          0,
+          1,
+          0
+        ],
+        "actual_phase": [
+          0,
+          1,
+          0
+        ],
+        "expected_reason": 0,
+        "actual_reason": [
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "name": "seeded 58",
+        "expected_phase": [
+          0,
+          1,
+          0
+        ],
+        "actual_phase": [
+          0,
+          1,
+          0
+        ],
+        "expected_reason": 0,
+        "actual_reason": [
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "name": "seeded 59",
+        "expected_phase": [
+          1
+        ],
+        "actual_phase": [
+          1
+        ],
+        "expected_reason": 0,
+        "actual_reason": [
+          0
+        ]
+      },
+      {
+        "name": "seeded 60",
+        "expected_phase": [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        "actual_phase": [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        "expected_reason": 1,
+        "actual_reason": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "name": "seeded 61",
+        "expected_phase": [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        "actual_phase": [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        "expected_reason": 1,
+        "actual_reason": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "name": "seeded 62",
+        "expected_phase": [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        "actual_phase": [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        "expected_reason": 1,
+        "actual_reason": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "name": "seeded 63",
+        "expected_phase": [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        "actual_phase": [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        "expected_reason": 1,
+        "actual_reason": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "name": "seeded 64",
+        "expected_phase": [
+          -1,
+          -1,
+          -1
+        ],
+        "actual_phase": [
+          -1,
+          -1,
+          -1
+        ],
+        "expected_reason": 2,
+        "actual_reason": [
+          2,
+          2,
+          2
+        ]
+      },
+      {
+        "name": "seeded 65",
+        "expected_phase": [
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        "actual_phase": [
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        "expected_reason": 1,
+        "actual_reason": [
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "name": "seeded 66",
+        "expected_phase": [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        "actual_phase": [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        "expected_reason": 1,
+        "actual_reason": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "name": "seeded 67",
+        "expected_phase": [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        "actual_phase": [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        "expected_reason": 1,
+        "actual_reason": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "name": "seeded 68",
+        "expected_phase": [
+          -1,
+          -1
+        ],
+        "actual_phase": [
+          -1,
+          -1
+        ],
+        "expected_reason": 2,
+        "actual_reason": [
+          2,
+          2
+        ]
+      },
+      {
+        "name": "seeded 69",
+        "expected_phase": [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        "actual_phase": [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        "expected_reason": 2,
+        "actual_reason": [
+          2,
+          2,
+          2,
+          2,
+          2
+        ]
+      },
+      {
+        "name": "seeded 70",
+        "expected_phase": [
+          1
+        ],
+        "actual_phase": [
+          1
+        ],
+        "expected_reason": 0,
+        "actual_reason": [
+          0
+        ]
+      },
+      {
+        "name": "seeded 71",
+        "expected_phase": [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        "actual_phase": [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        "expected_reason": 1,
+        "actual_reason": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "name": "seeded 72",
+        "expected_phase": [
+          0
+        ],
+        "actual_phase": [
+          0
+        ],
+        "expected_reason": 0,
+        "actual_reason": [
+          0
+        ]
+      },
+      {
+        "name": "seeded 73",
+        "expected_phase": [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        "actual_phase": [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        "expected_reason": 1,
+        "actual_reason": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "name": "seeded 74",
+        "expected_phase": [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        "actual_phase": [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        "expected_reason": 1,
+        "actual_reason": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "name": "seeded 75",
+        "expected_phase": [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        "actual_phase": [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        "expected_reason": 2,
+        "actual_reason": [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ]
+      },
+      {
+        "name": "seeded 76",
+        "expected_phase": [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        "actual_phase": [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        "expected_reason": 1,
+        "actual_reason": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "name": "seeded 77",
+        "expected_phase": [
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        "actual_phase": [
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        "expected_reason": 1,
+        "actual_reason": [
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "name": "seeded 78",
+        "expected_phase": [
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        "actual_phase": [
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        "expected_reason": 2,
+        "actual_reason": [
+          2,
+          2,
+          2,
+          2
+        ]
+      },
+      {
+        "name": "seeded 79",
+        "expected_phase": [
+          0
+        ],
+        "actual_phase": [
+          0
+        ],
+        "expected_reason": 0,
+        "actual_reason": [
+          0
+        ]
+      }
+    ]
+  },
+  {
+    "trial": 2,
+    "status": "PASS",
+    "components": 11,
+    "rows": [
+      {
+        "name": "regular chain",
+        "expected_phase": [
+          -2,
+          -2,
+          -2,
+          -2,
+          -2
+        ],
+        "actual_phase": [
+          -2,
+          -2,
+          -2,
+          -2,
+          -2
+        ],
+        "expected_reason": -2,
+        "actual_reason": [
+          -2,
+          -2,
+          -2,
+          -2,
+          -2
+        ]
+      },
+      {
+        "name": "forced flipped",
+        "expected_phase": [
+          -2,
+          -2,
+          -2,
+          -2
+        ],
+        "actual_phase": [
+          -2,
+          -2,
+          -2,
+          -2
+        ],
+        "expected_reason": -2,
+        "actual_reason": [
+          -2,
+          -2,
+          -2,
+          -2
+        ]
+      },
+      {
+        "name": "even cycle",
+        "expected_phase": [
+          -2,
+          -2,
+          -2,
+          -2
+        ],
+        "actual_phase": [
+          -2,
+          -2,
+          -2,
+          -2
+        ],
+        "expected_reason": -2,
+        "actual_reason": [
+          -2,
+          -2,
+          -2,
+          -2
+        ]
+      },
+      {
+        "name": "actual R27 odd strip cycle",
+        "expected_phase": [
+          -2,
+          -2,
+          -2,
+          -2,
+          -2
+        ],
+        "actual_phase": [
+          -2,
+          -2,
+          -2,
+          -2,
+          -2
+        ],
+        "expected_reason": -2,
+        "actual_reason": [
+          -2,
+          -2,
+          -2,
+          -2,
+          -2
+        ]
+      },
+      {
+        "name": "incompatible forced phases",
+        "expected_phase": [
+          -2,
+          -2,
+          -2
+        ],
+        "actual_phase": [
+          -2,
+          -2,
+          -2
+        ],
+        "expected_reason": -2,
+        "actual_reason": [
+          -2,
+          -2,
+          -2
+        ]
+      },
+      {
+        "name": "interior phase mask zero",
+        "expected_phase": [
+          -2,
+          -2,
+          -2
+        ],
+        "actual_phase": [
+          -2,
+          -2,
+          -2
+        ],
+        "expected_reason": -2,
+        "actual_reason": [
+          -2,
+          -2,
+          -2
+        ]
+      },
+      {
+        "name": "isolated strip",
+        "expected_phase": [
+          -2
+        ],
+        "actual_phase": [
+          -2
+        ],
+        "expected_reason": -2,
+        "actual_reason": [
+          -2
+        ]
+      },
+      {
+        "name": "isolated forced strip",
+        "expected_phase": [
+          -2
+        ],
+        "actual_phase": [
+          -2
+        ],
+        "expected_reason": -2,
+        "actual_reason": [
+          -2
+        ]
+      },
+      {
+        "name": "missing geometric root",
+        "expected_phase": [
+          -2,
+          -2
+        ],
+        "actual_phase": [
+          -2,
+          -2
+        ],
+        "expected_reason": -2,
+        "actual_reason": [
+          -2,
+          -2
+        ]
+      },
+      {
+        "name": "two geometric roots",
+        "expected_phase": [
+          -2,
+          -2,
+          -2
+        ],
+        "actual_phase": [
+          -2,
+          -2,
+          -2
+        ],
+        "expected_reason": -2,
+        "actual_reason": [
+          -2,
+          -2,
+          -2
+        ]
+      },
+      {
+        "name": "invalid allowed mask",
+        "expected_phase": [
+          -2,
+          -2
+        ],
+        "actual_phase": [
+          -2,
+          -2
+        ],
+        "expected_reason": -2,
+        "actual_reason": [
+          -2,
+          -2
+        ]
+      }
+    ]
+  }
+]

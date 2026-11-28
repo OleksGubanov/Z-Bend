@@ -1,0 +1,325 @@
+[
+  {
+    "trial": 0,
+    "faces": 22,
+    "expected_n": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    "actual_n": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    "expected_reciprocal": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    "actual_reciprocal": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    "status": "PASS",
+    "boundary_counts": [
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ]
+  },
+  {
+    "trial": 1,
+    "faces": 10,
+    "expected_n": [
+      0,
+      2,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1
+    ],
+    "actual_n": [
+      0,
+      2,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1
+    ],
+    "expected_reciprocal": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ],
+    "actual_reciprocal": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "status": "PASS",
+    "boundary_counts": [
+      5,
+      6,
+      7,
+      8,
+      9
+    ]
+  },
+  {
+    "trial": 2,
+    "faces": 8,
+    "expected_n": [
+      0,
+      1,
+      1,
+      0,
+      0,
+      0,
+      1,
+      1
+    ],
+    "actual_n": [
+      0,
+      1,
+      1,
+      0,
+      0,
+      0,
+      1,
+      1
+    ],
+    "expected_reciprocal": [
+      false,
+      true,
+      true,
+      false,
+      false,
+      false,
+      true,
+      true
+    ],
+    "actual_reciprocal": [
+      0,
+      1,
+      1,
+      0,
+      0,
+      0,
+      1,
+      1
+    ],
+    "status": "PASS",
+    "boundary_counts": [
+      5,
+      7,
+      8,
+      12
+    ]
+  },
+  {
+    "trial": 3,
+    "faces": 4,
+    "expected_n": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "actual_n": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "expected_reciprocal": [
+      false,
+      false,
+      false,
+      false
+    ],
+    "actual_reciprocal": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "status": "PASS",
+    "boundary_counts": [
+      4,
+      9
+    ]
+  },
+  {
+    "trial": 4,
+    "faces": 4,
+    "expected_n": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "actual_n": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "expected_reciprocal": [
+      false,
+      false,
+      false,
+      false
+    ],
+    "actual_reciprocal": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "status": "PASS",
+    "boundary_counts": [
+      4,
+      7
+    ]
+  },
+  {
+    "trial": 5,
+    "faces": 4,
+    "expected_n": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "actual_n": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "expected_reciprocal": [
+      false,
+      false,
+      false,
+      false
+    ],
+    "actual_reciprocal": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "status": "PASS",
+    "boundary_counts": [
+      4,
+      5
+    ]
+  }
+]

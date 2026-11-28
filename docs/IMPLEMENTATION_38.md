@@ -1,0 +1,28 @@
+# G3-38 — internal automatic Result and D13 preview candidate
+
+28.11.2026. Engineering implementation of R11.1/R18/R20/R22 and D12/D13 bundle stage roles. No changes to R01–R29, size/angle/mapping rules, public socket manifest, the FLOAT cutter, triangulation quality policy or release state.
+
+- D13 accepts six independently validated stage payloads; exact Result is the already-finished D12 output (including untouched bypass). Standalone preview geometry receives inverse canonical basis; only the bent guide receives output J. Guides preserve their wire and are joined with native Mesh to Points from its vertices, effective radius at least 1e-5 BU; no tubes, auto-fit or overlay. Standalone previews clean the reserved Z_Bend_* attributes; never clean finished Result globally. Unknown mode, invalid selected stage, invalid working axis on preview, invalid nonfinite guide radius fail closed. The selector does not itself invent Bounds, a cutter envelope or final station geometry.
+- The internal root now connects the actual existing automatic mapping, actual selected island slicing/deformation/support pipeline, disabled/Beauty triangulator, Finish and preview selector as a private diagnostic path. Actual pending product root Group Output remains bypass-only, modifier disabled. Unresolved Manual/Snap and active incomplete Symmetric/Alternate remain blocked in this scoped path. Bounds and Finalized Flat Guide are deliberately not supplied yet: their actual full generation and presentation are still unverified, not represented by an unrelated preview or a synthetic envelope.
+- Native categories G13_preview_selector (six distinct supplied payloads across axes, exact stage coordinate checks, guide radius and cleanup, invalid stage/mode guards) and G13_automatic_root_candidate (private copy of actual generated root only; actual default automatic sliced and deformed output compared to independent reference, UV/material/FACE data, cleanup, blocked incomplete preview modes and all-False exact bypass). Prior 53 categories retained; gate inventory and report schema moved to 38.
+- Local host 18/18 unit checks PASS; Python compilation PASS. Local installed 4.3.2 explicitly not used for native execution. Native 5.3.x CI pending.
+
+## Remaining priorities
+Actual D13 Bounds (Actual/Design/envelope), Finalized Flat Guide (including correct final mandatory boundaries), preview warning and full interface visibility, product Result routing only after complete validated paths. G08 scale100 FLOAT repeated/rotated cut precision, general D06 joint allocation/ranking, D11 arbitrary-size native plan emission/quality and full V01–V16 remain. Do not broaden R26 merge EPS, substitute native Beauty for unfinished planner or route a partial product as Result.
+
+## First actual target run — fixture correction required
+
+[CI 46077566223](https://github.com/OleksGubanov/Z-Bend/actions/runs/46077566223), tested commit d2277f3ae323ac7d61060d411933ce59e9ab8dbb, Blender 5.3.0 build 02f0899d78e3; 18/18 host and 53/55 native categories. Artifact 15235882907, verified ZIP SHA-256 993ccacb758da37edd90a907e9e5a0c9b2ed23aafd94ffdb67cd5235390cec7e. Both source SHA-256 fedc8f275b6a4b5f97384b9777158b28398f6593e6600d3bc8579ba5b8d157a2 and fixture SHA-256 cacad51a1589a14f8f6ee84b67a9449552e74090adc5720f1be7f3ee98bb2c52 verified against actual submitted files.
+- G13_preview_selector PASS: 30/30 trials (21 defined, 9 expected rejected). Wire, point positions/radii, object-space axis transforms, branch cleanup and guard semantics evaluated natively on supplied payloads.
+- G13_automatic_root_candidate reached the final All-False test after actual default geometry, sliced reference comparison, UV/material/FACE and blocked mode assertions, then failed on the fixture's obsolete modifier IDProperty setter. Category remains FAIL. Corrective commit sets the actual linked Selective input of the private fixture graph copy directly; asserts the original link exists and retains all original geometry/bypass assertions. No generator geometry changes or relaxed acceptance. Actual modifier UI field-storage/visibility is separate M10 work. Native correction rerun pending.
+- Existing G08_axis_repeat FAIL unchanged; independent probe gate remains closed.
+
+[Generator report](diagnostics/results/generator_5_3_0_d2277f3.json), [generator gate](diagnostics/results/generator_gate_d2277f3.json), [probe gate](diagnostics/results/native_gate_d2277f3.json).
+
+## Corrected actual target evidence — scoped checkpoint confirmed
+
+[CI 46078049729](https://github.com/OleksGubanov/Z-Bend/actions/runs/46078049729), source commit 828370afdec0f41383ab42cddf70778ebf37e37a, Blender 5.3.0 build 02f0899d78e3. Artifact 15236008583, verified ZIP SHA-256 55c76388f389fe2a19a634238d29e5d0de5758719024bbad33e690b439e82168. Actual source SHA-256 fedc8f275b6a4b5f97384b9777158b28398f6593e6600d3bc8579ba5b8d157a2 and fixture SHA-256 abb5286ec38e1aff77bfe5200b0c4a144250061fb962d0a90c840f57c1acf2a3 match the tested files.
+- 54/55 native categories PASS, 18/18 host. G13 selector 30/30 (21 defined, 9 guards); G13 actual automatic root 5/5: 22 result vertices, 10 faces, maximum independent reference deviation 2.1057190500297125e-7 BU, exact All-False bypass. Bounds and final Flat Guide still blocked. No public Result routing.
+- G08_axis_repeat still FAIL for both scale100 fixtures; independent probe gate still FAIL/INCOMPLETE. No user QA or release.
+
+[Report](diagnostics/results/generator_5_3_0_828370a.json), [generator gate](diagnostics/results/generator_gate_828370a.json), [probe gate](diagnostics/results/native_gate_828370a.json).

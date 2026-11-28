@@ -2,7 +2,7 @@
 
 Статус: проектирование, не готовое ТЗ для реализации. 25.11.2026. Этот документ — сводка действующих решений автора, а не новая версия алгоритма. История решений: [ARCHITECTURE.md](ARCHITECTURE.md); идентификаторы функций: [FEATURES.md](FEATURES.md); нерешенные вопросы: [OPEN_QUESTIONS.md](OPEN_QUESTIONS.md). При конфликте с историческими разделами учитывать последнее утвержденное решение; протокол согласования — [AGENTS.md](../AGENTS.md), включая принятие рекомендации по пропуску.
 
-**Актуализация:** R29 — partial direction fallback count; R28 — необходимая Manual correction Width прежде Bias; R27 — Symmetric Alternate при невозможной четности; R26 — простой локальный Merge by Distance; R25/R24/R23/R22 действуют в остальном. В частности, F43/F62 Extra Cuts/Snap to Extra Cuts исключены, Invert независим от знака Angle, 41 socket. Противоречащие ранние формулировки сохранены для истории и не применяются; актуальные параметры см. [SOCKET_MANIFEST](SOCKET_MANIFEST.md).
+**Актуализация:** R32 — видимая геометрия при обработанной ошибке после TEST 05; R31 — отдельная настройка исходных Bounds после TEST 04; R30 — восстановление локальной оси вращения Bend Axis после TEST 02; R29 — partial direction fallback count; R28 — необходимая Manual correction Width прежде Bias; R27 — Symmetric Alternate при невозможной четности; R26 — простой локальный Merge by Distance; R25/R24/R23/R22 действуют в остальном. В частности, F43/F62 Extra Cuts/Snap to Extra Cuts исключены, Invert независим от знака Angle, 42 socket. Противоречащие ранние формулировки сохранены для истории и не применяются; актуальные параметры см. [SOCKET_MANIFEST](SOCKET_MANIFEST.md).
 
 ## R01. Назначение и границы
 - Неразрушающий Geometry Nodes modifier для прямых low-poly модулей. Python только создает и организует GN-граф. Исходный mesh не изменяется.
@@ -12,7 +12,7 @@
 
 ## R02. Вход, выбор геометрии, рабочее пространство
 - Первый пользовательский input после Geometry — Boolean field Selection (Selective), default True; оценка FACE domain. Только True участвует во всех расчетах и изменениях, включая bounds, triangulation, supports, islands. False игнорируется и не изменяется. Не чинить последствия неправильной маски автоматически. Разделение общих границ True/False допускается; автоматический Merge между ветками запрещен. При полностью False возвращать исходную геометрию без обработки. Loose vertices/edges без faces сохранять неизмененными, не включать в selection и bounds (37Б).
-- Канонические оси: X Length, Y Depth, Z Height. Управление Bend Axis, signed Angle и Invert Bend, без отдельного поворота плоскости. 40Б: правая система (Length, Depth, Height) в локальных осях объекта: X=(+X,+Y,+Z), Y=(+Y,-X,+Z), Z=(+Z,+Y,-X); положительный Angle поворачивает +Length к +Depth.
+- Канонические оси: X Length, Y Depth, Z Height. Управление Bend Axis, signed Angle и Invert Bend, без отдельного поворота плоскости. R30 (заменяет 40Б): Bend Axis — локальная ось вращения, default Z; правая система (Length, Depth, Height): X=(+Z,+Y,-X), Y=(+X,+Z,-Y), Z=(+X,+Y,+Z); положительный Angle поворачивает +Length к +Depth.
 - По умолчанию Guide Start в Object Origin. Сохранять исходные signed X/Y/Z offsets, не центрировать по bounds. Независимые Source Anchors / Length-Depth-Height Reference отложены.
 - Обратимое техническое преобразование координат должно возвращать результат в исходное локальное пространство; предлагаемая реализация T и T^-1, а не повторное применение Object Mode transforms. При временном переносе переносить все референсы согласованно.
 - Mirror Input: три независимых Boolean X/Y/Z, допускаются любые комбинации; отражать только выбранную геометрию относительно Object Origin до расчета bounds. Отдельный Mirror Output исключен. После отражения применить Flip Faces при нечетном числе активных осей (1 или 3), при четном (0 или 2) не применять. Утверждено автором.
@@ -53,9 +53,9 @@
 - Один общий Snap toggle для Freeze.
 
 ## R07. Straight Margins
-- Отсчет от соответствующей исходной границы изгиба внутрь. Сохранить неизменной оставшуюся внутреннюю часть профиля. Все плечо — прямое продолжение направления сохраненного внутреннего сегмента; внешние концы и эффективный угол могут измениться. В узле использовать именно внутренний сегмент (26Б утвержден).
+- R33/Q139 A: Distance X/Y измеряется от внешнего конца соответствующего reference shoulder. Минимальная запрошенная итоговая длина плеча; если 0 или запрос не превышает естественную длину, сторона не меняется, в том числе при Snap Next. Преобразовать в дополнительную длину выпрямляемой части профиля `max(0, Distance - original shoulder length)`. Сохранить неизменной оставшуюся внутреннюю часть профиля. Все плечо — прямое продолжение направления сохраненного внутреннего сегмента; внешние концы и эффективный угол могут измениться. В узле использовать именно внутренний сегмент (26Б утвержден).
 - Новая длина плеча = старая + длина замененного участка профиля; суммарная длина reference guide сохраняется.
-- При конфликте пропорционально уменьшать оба margins с резервом 0.02 BU относительно длины изгиба. Один общий Snap toggle для Straights.
+- При конфликте пропорционально уменьшать оба положительных дефицита с резервом 0.02 BU относительно длины изгиба; затем существующий Snap по immutable before-Margins guide. Ограничения/Snap могут изменить запрошенную минимальную длину. Один общий Snap toggle для Straights.
 - После Straight Margins пересчитать Mapping по новым плечам и оставшейся кривой (34А: B); Manual Bend Width относится к актуальному изгибу. Объединять коллинеарные участки для базовой нарезки, если функция деформации не меняется; сохранять необходимые cuts при смене масштаба, ориентации сечения, Freeze, Supports или применимых Extra Cuts. Не удалять authored topology. Допускается полностью прямая guide при одном оставшемся сегменте, если соблюден резерв 0.02 (34Б–В).
 
 ## R08. Snap
@@ -70,7 +70,7 @@
 
 ## R10. Triangle Slicer
 - Mesh Circle(3), N-Gon, Set Position; одна плоская треугольная грань. Аналитически покрыть все углы Cutter Envelope, запас max(2% максимального поперечного размера, 0.01 BU).
-- Для каждого исходного острова выбранного mesh отдельно: Repeat по уникальным необходимым позициям Cut Plan. Одна входная геометрия текущей итерации для двух FLOAT Boolean: Difference и Intersect. Удалить только доказанные фрагменты cutter, Join, Merge by Distance только текущей плоскости внутри Repeat. Результат — вход следующей итерации.
+- Для каждого исходного острова выбранного mesh отдельно: Repeat по уникальным необходимым позициям Cut Plan. Одна входная геометрия текущей итерации для двух FLOAT Boolean: Difference и Intersect. Удалить только доказанные фрагменты cutter, Join, удалить сгенерированные рёбра и точки без смежных faces из surface-only ветки (исходные loose уже в обходной ветке D02), Merge by Distance только текущей плоскости внутри Repeat, затем исключить оставшиеся face-less элементы. Свободные исходные рёбра/точки никогда не попадают в эту очистку. Результат — вход следующей итерации.
 - EPS = 0.000001 BU для геометрических сравнений и Merge. Не смешивать с резервом 0.02 или запасом cutter. Не обещать изменение внутренней точности solver.
 - Для прямого cut фильтровать abs(X-CutX) <= EPS; для произвольной Planar плоскости — расстояние до плоскости (кандидаты реализации). Не выполнять глобальный weld. Проверить риск слияния уже существующих близких вершин и точную идентификацию cutter.
 
@@ -81,7 +81,7 @@
 - False ветка не изменяется; Join без автоматической сшивки границ. Восстановить исходное локальное пространство.
 
 ## R11.1. Preview
-- Один Menu Input в Advanced: Result / Bounds / Bent Guide / Flat Guide (финализированная) / Prepared Mesh / Sliced Mesh. Все шесть утверждены.
+- R31: один Menu Input в Advanced: Result / Bent Guide / Flat Guide (финализированная) / Prepared Mesh / Sliced Mesh. Bounds — отдельный переключатель в панели Bounds.
 - Для guide отображать обычный mesh с ребрами и дополнительно Mesh to Points по вершинам, объединенные Join Geometry; размер точек настраиваемый. Без трубок и других объемных оболочек. Default Result; 68–69 A: point size в Advanced, выбранный Preview — выход modifier, предупреждать о Render/Apply. Точный диапазон и видимость controls открыты.
 
 ## R12. Порядок работ (проект, не финальная схема GN)
@@ -234,3 +234,27 @@ R28 действует, проверено exact mathematical fixed-q allocation
 
 ## Подтверждение R25 — после аудита №13 (26.11.2026)
 Прямое уточнение автора (П, не новый вопрос): «стоит использовать угол 180. Не будем ограничевать до 179». Reconfirm signed inclusive [-180°,180°], default 90°, >120° user responsibility, existing guards only. 179° was an experimental sample, not a clamp. Exact endpoint classified separately from nearest representable finite neighbor; no angle substitution. [MATH_AUDIT_14](MATH_AUDIT_14.md).
+
+## R30. Уточнение автора после TEST 02 — локальная ось вращения (28.11.2026)
+28.11.2026, прямая обратная связь TEST 02: Bend Axis — ось вращения в локальной системе объекта, не продольная ось. X должен давать прежний TEST 02 Z, Z — прежний X, Y восстановить из 3.3.1 Fix14.5/Fix14.6 и 4.0.9 rev2. Working (Length, Depth, Height): X=(+Z,+Y,-X), Y=(+X,+Z,-Y), Z=(+X,+Y,+Z); default Z. Положительный Angle по-прежнему от +Length к +Depth; T^T для возврата, J и Mirror независимы. Это заменяет таблицу 40Б в R02; не менять другие требования. Blender-приемка всех осей ожидает ручной тест автора.
+
+## Подтверждение R30 и уточнение реализации R10 (28.11.2026)
+28.11.2026: автор подтвердил корректность трёх осей TEST 03. На его modular wall в Sliced Mesh и Result видны длинные паразитные рёбра; при 66 faces наблюдались 2108 points и 1169 edges. Не считать другие функции принятыми. Оси R30 не изменять.
+D08: restored analytical bounding triangle (4.0.9 rev2 / 5.1.0) using Mesh Circle(3)/N-Gon and Set Position; after proven cutter FACE removal and Join, remove all face-less edges then face-less points from D02's guaranteed surface-only selected branch; perform R26 current-plane Merge (1e-6) within each Repeat, and repeat incidence cleanup after Merge. Existing original loose geometry is isolated in unchanged bypass. Shared Planar support cutter receives the same fix. No collinear dissolve, UV restoration, global weld, new solver or tolerance.
+
+## R31. Show Bounds (после TEST 04)
+- Bounds / Show Bounds — Boolean, OFF, доступен в Auto и Custom. В viewport заменяет любой Preview на исходную входную геометрию без изгиба, разрезов, зеркалирования и изменения исходных атрибутов + единственный каркас активных Design Bounds (8 vertices, 12 edges, без faces). В Auto это Actual выбранной ветки; в Custom — введенные Min/Max в рабочем пространстве после Mirror/Axis (51 A); каркас возвращается в локальное пространство исходного меша обратными преобразованиями. Actual и Cutter Envelope отдельно не визуализируются. При неопределенных bounds показывать исходный меш без каркаса и предупреждение. Render сохраняет обычный выбранный Preview; перед Apply выключить Show Bounds. Никаких изменений математических bounds, нарезки или ориентации.
+
+## G3-55 / TEST 06 — release candidate (28.11.2026)
+28.11.2026: автор TEST 05 сообщил, что остальные функции в его ручной проверке в целом отработали очень хорошо; Beauty работает; Symmetric при изгибе скрыл mesh с D11 warning; Bend Width слишком чувствителен (до 10000%); обсуждает отсчет Straight Margins от внешних концов плеч. Просит зафиксировать рабочую версию, довести небольшие исправления до релиза, затем оптимизировать.
+R07 неизменен до Q139. R105 partial actual symmetry остается действующим; private tolerance 1e-5 BU — пробный параметр TEST 06, не утвержденная общая product tolerance. D11 exception для test candidate: если только optional triangulation не завершилась, показывать корректный изогнутый результат без triangulation с явным warning; upstream fail/abort и запрет ложной Beauty сохраняются. UI Bend Width range — не math cap.
+Q139 (О): Straight Margins. A (рекомендуется): Distance X/Y задает минимальную итоговую прямую длину от внешнего конца соответствующей reference guide, 0=inactive, conversion=max(0,request-original shoulder length), затем действующие резерв 0.02, proportion clamp и Snap. При меньшем запросе не сокращать естественное плечо и не менять retained profile; fixed exact length потребовала бы отдельной семантики. B: оставить текущий отсчет от начала/конца дуги внутрь. Требуется прямое подтверждение, поскольку автор спросил мнение, а не однозначно меняет R07. До подтверждения R07 неизменен.
+
+## R32. Видимая геометрия при ошибке (после TEST 05)
+R32 (прямое уточнение R11): в обработанных ошибочных ситуациях публичный output должен показывать последний полный доступный результат. Не выдавать failed/partial topology как успех и не менять параметры или Boolean solver. Если D09 полностью построен, а пост-деформ Planar D10 не прошёл, вернуть полный D09 без Planar Supports; D11 при незавершённой triangulation — вернуть доступный bend до D11. Если полный bend получен быть не может (guide/mapping/cut/deform или Follow Profile preplan invalid), вывести точный raw Group Input со всеми атрибутами/компонентами; если standalone Preview невалиден — тоже raw input. Не скрывать причину: отдельные короткие сообщения с явно названным отображаемым результатом. Это применяется к публичному выходу (viewport/render/apply); Show Bounds unchanged. Перед Apply исправить предупреждение. Изменение не обещает предотвращение native crash, не создаёт фиктивную геометрию для пустого входа. Внутренние проверки и abort не отменены, вместо выдачи пустого Result переключается публичный выход. Предыдущий запрет скрывать ошибку fallback сохраняется.
+
+
+## G3-58 / TEST 09 — Straight Margins от внешнего конца (28.11.2026)
+R33 (Q139 A, прямое утверждение автора 28.11.2026): Straight Margins / Distance X/Y — минимальная запрошенная итоговая прямая длина от внешнего конца соответствующей исходной reference guide, не расстояние от края дуги. Из фактической immutable guide: `h0=A`, `h1=L-B`, `d0=max(0,X-h0)`, `d1=max(0,Y-h1)`. Нулевой дефицит оставляет сторону неизменной, включая Snap Next. Далее прежний proportional clamp с резервом 0.02 BU и Snap по исходным станциям применяются к дефицитам; ограничения/Snap могут изменить запрошенный минимум. Сохраняются длина guide, retained profile, касательные внутреннего сегмента, перерасчёт Mapping. Не менять Freeze, Supports, R26, R30–R32 или D11 TEST 08.
+G3-58 / TEST 09: endpoint conversion перед существующим D06 clamp/Snap; 42 sockets, defaults (0,0), независимые стороны сохранены. Синтаксис PASS; host 19/19, включая новую scalar expression regression (8 примеров). Исторические внутренние arc-distance fixtures явно используют прежний внутренний контракт; добавлены 14 endpoint native trials и проверка public RNA/Preview, нативно не запускались. Blender 5.3.x manual acceptance pending. TEST 06–08 исправления сохранены; draft only.
+[Implementation 58](IMPLEMENTATION_58.md).

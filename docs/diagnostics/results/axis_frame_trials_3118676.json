@@ -1,0 +1,1475 @@
+[
+  {
+    "variant": "direct_circle",
+    "fixture": "small",
+    "status": "MATCH",
+    "violations": [],
+    "vertices": 8,
+    "faces": 3,
+    "max_nearest_error": 3.4458935271181046e-11,
+    "changed_originals": []
+  },
+  {
+    "variant": "direct_circle",
+    "fixture": "ordinary",
+    "status": "MATCH",
+    "violations": [],
+    "vertices": 10,
+    "faces": 4,
+    "max_nearest_error": 2.9802322387695312e-08,
+    "changed_originals": []
+  },
+  {
+    "variant": "direct_circle",
+    "fixture": "large_two",
+    "status": "REJECTED",
+    "violations": [
+      "edge_count",
+      "missing_duplicate_or_off_plane_vertex",
+      "partition_or_winding",
+      "vertex_count"
+    ],
+    "vertices": 10,
+    "faces": 3,
+    "max_nearest_error": 7.62939453125e-06,
+    "changed_originals": [],
+    "actual_vertices": [
+      [
+        -100.0,
+        -100.0,
+        0.0
+      ],
+      [
+        -100.0,
+        100.0,
+        0.0
+      ],
+      [
+        -50.0,
+        100.0,
+        0.0
+      ],
+      [
+        -50.0,
+        -100.0,
+        0.0
+      ],
+      [
+        50.00000762939453,
+        100.0,
+        0.0
+      ],
+      [
+        50.00000762939453,
+        -100.0,
+        0.0
+      ],
+      [
+        100.0,
+        -100.0,
+        0.0
+      ],
+      [
+        100.0,
+        100.0,
+        0.0
+      ],
+      [
+        50.00000762939453,
+        100.0,
+        0.0
+      ],
+      [
+        50.00000762939453,
+        -100.0,
+        0.0
+      ]
+    ]
+  },
+  {
+    "variant": "direct_circle",
+    "fixture": "large_three",
+    "status": "REJECTED",
+    "violations": [
+      "edge_count",
+      "missing_duplicate_or_off_plane_vertex",
+      "partition_or_winding",
+      "vertex_count"
+    ],
+    "vertices": 12,
+    "faces": 4,
+    "max_nearest_error": 3.814697265625e-06,
+    "changed_originals": [],
+    "actual_vertices": [
+      [
+        -100.0,
+        -100.0,
+        0.0
+      ],
+      [
+        -100.0,
+        100.0,
+        0.0
+      ],
+      [
+        -75.0,
+        100.0,
+        0.0
+      ],
+      [
+        -75.0,
+        -100.0,
+        0.0
+      ],
+      [
+        -3.814697265625e-06,
+        100.0,
+        0.0
+      ],
+      [
+        -3.814697265625e-06,
+        -100.0,
+        0.0
+      ],
+      [
+        -3.814697265625e-06,
+        100.0,
+        0.0
+      ],
+      [
+        -3.814697265625e-06,
+        -100.0,
+        0.0
+      ],
+      [
+        75.0,
+        100.0,
+        0.0
+      ],
+      [
+        75.0,
+        -100.0,
+        0.0
+      ],
+      [
+        100.0,
+        -100.0,
+        0.0
+      ],
+      [
+        100.0,
+        100.0,
+        0.0
+      ]
+    ]
+  },
+  {
+    "variant": "direct_circle",
+    "fixture": "authored_near_zero",
+    "status": "MATCH",
+    "violations": [],
+    "vertices": 10,
+    "faces": 4,
+    "max_nearest_error": 0.0,
+    "changed_originals": []
+  },
+  {
+    "variant": "direct_circle",
+    "fixture": "translated",
+    "status": "MATCH",
+    "violations": [],
+    "vertices": 10,
+    "faces": 4,
+    "max_nearest_error": 0.0,
+    "changed_originals": []
+  },
+  {
+    "variant": "direct_circle",
+    "fixture": "asymmetric",
+    "status": "MATCH",
+    "violations": [],
+    "vertices": 10,
+    "faces": 4,
+    "max_nearest_error": 2.384185791015625e-07,
+    "changed_originals": []
+  },
+  {
+    "variant": "local_circle",
+    "fixture": "small",
+    "status": "REJECTED",
+    "violations": [
+      "authored_vertices_changed_or_missing"
+    ],
+    "vertices": 8,
+    "faces": 3,
+    "max_nearest_error": 1.1641532182693481e-10,
+    "changed_originals": [
+      [
+        -0.0010000000474974513,
+        -0.0010000000474974513,
+        0.0
+      ],
+      [
+        -0.0010000000474974513,
+        0.0010000000474974513,
+        0.0
+      ],
+      [
+        0.0010000000474974513,
+        -0.0010000000474974513,
+        0.0
+      ],
+      [
+        0.0010000000474974513,
+        0.0010000000474974513,
+        0.0
+      ]
+    ],
+    "actual_vertices": [
+      [
+        -0.0009999999310821295,
+        -0.0010000000474974513,
+        0.0
+      ],
+      [
+        -0.0009999999310821295,
+        0.0010000000474974513,
+        0.0
+      ],
+      [
+        -0.0005000000237487257,
+        0.0010000000474974513,
+        0.0
+      ],
+      [
+        -0.0005000000237487257,
+        -0.0010000000474974513,
+        0.0
+      ],
+      [
+        0.0005000000819563866,
+        0.0010000000474974513,
+        0.0
+      ],
+      [
+        0.0005000000819563866,
+        -0.0010000000474974513,
+        0.0
+      ],
+      [
+        0.0009999999310821295,
+        -0.0010000000474974513,
+        0.0
+      ],
+      [
+        0.0009999999310821295,
+        0.0010000000474974513,
+        0.0
+      ]
+    ]
+  },
+  {
+    "variant": "local_circle",
+    "fixture": "ordinary",
+    "status": "MATCH",
+    "violations": [],
+    "vertices": 10,
+    "faces": 4,
+    "max_nearest_error": 0.0,
+    "changed_originals": []
+  },
+  {
+    "variant": "local_circle",
+    "fixture": "large_two",
+    "status": "REJECTED",
+    "violations": [
+      "edge_count",
+      "missing_duplicate_or_off_plane_vertex",
+      "partition_or_winding",
+      "vertex_count"
+    ],
+    "vertices": 10,
+    "faces": 3,
+    "max_nearest_error": 3.814697265625e-06,
+    "changed_originals": [],
+    "actual_vertices": [
+      [
+        -100.0,
+        -100.0,
+        0.0
+      ],
+      [
+        -100.0,
+        100.0,
+        0.0
+      ],
+      [
+        -50.0,
+        100.0,
+        0.0
+      ],
+      [
+        -50.0,
+        -100.0,
+        0.0
+      ],
+      [
+        50.000003814697266,
+        100.0,
+        0.0
+      ],
+      [
+        50.000003814697266,
+        -100.0,
+        0.0
+      ],
+      [
+        100.0,
+        -100.0,
+        0.0
+      ],
+      [
+        100.0,
+        100.0,
+        0.0
+      ],
+      [
+        50.000003814697266,
+        100.0,
+        0.0
+      ],
+      [
+        50.000003814697266,
+        -100.0,
+        0.0
+      ]
+    ]
+  },
+  {
+    "variant": "local_circle",
+    "fixture": "large_three",
+    "status": "REJECTED",
+    "violations": [
+      "edge_count",
+      "missing_duplicate_or_off_plane_vertex",
+      "vertex_count"
+    ],
+    "vertices": 12,
+    "faces": 4,
+    "max_nearest_error": 0.0,
+    "changed_originals": [],
+    "actual_vertices": [
+      [
+        -100.0,
+        -100.0,
+        0.0
+      ],
+      [
+        -100.0,
+        100.0,
+        0.0
+      ],
+      [
+        -75.0,
+        100.0,
+        0.0
+      ],
+      [
+        -75.0,
+        -100.0,
+        0.0
+      ],
+      [
+        0.0,
+        100.0,
+        0.0
+      ],
+      [
+        0.0,
+        -100.0,
+        0.0
+      ],
+      [
+        0.0,
+        100.0,
+        0.0
+      ],
+      [
+        0.0,
+        -100.0,
+        0.0
+      ],
+      [
+        75.0,
+        100.0,
+        0.0
+      ],
+      [
+        75.0,
+        -100.0,
+        0.0
+      ],
+      [
+        100.0,
+        -100.0,
+        0.0
+      ],
+      [
+        100.0,
+        100.0,
+        0.0
+      ]
+    ]
+  },
+  {
+    "variant": "local_circle",
+    "fixture": "authored_near_zero",
+    "status": "REJECTED",
+    "violations": [
+      "authored_vertices_changed_or_missing"
+    ],
+    "vertices": 10,
+    "faces": 4,
+    "max_nearest_error": 9.296927601099014e-07,
+    "changed_originals": [
+      [
+        0.0001230000052601099,
+        -100.0,
+        0.0
+      ],
+      [
+        0.0001230000052601099,
+        100.0,
+        0.0
+      ]
+    ],
+    "actual_vertices": [
+      [
+        -100.0,
+        -100.0,
+        0.0
+      ],
+      [
+        -100.0,
+        100.0,
+        0.0
+      ],
+      [
+        -50.0,
+        -100.0,
+        0.0
+      ],
+      [
+        -50.0,
+        100.0,
+        0.0
+      ],
+      [
+        0.0001220703125,
+        -100.0,
+        0.0
+      ],
+      [
+        0.0001220703125,
+        100.0,
+        0.0
+      ],
+      [
+        50.0,
+        -100.0,
+        0.0
+      ],
+      [
+        50.0,
+        100.0,
+        0.0
+      ],
+      [
+        100.0,
+        -100.0,
+        0.0
+      ],
+      [
+        100.0,
+        100.0,
+        0.0
+      ]
+    ]
+  },
+  {
+    "variant": "local_circle",
+    "fixture": "translated",
+    "status": "MATCH",
+    "violations": [],
+    "vertices": 10,
+    "faces": 4,
+    "max_nearest_error": 0.0,
+    "changed_originals": []
+  },
+  {
+    "variant": "local_circle",
+    "fixture": "asymmetric",
+    "status": "REJECTED",
+    "violations": [
+      "authored_vertices_changed_or_missing",
+      "edge_count",
+      "missing_duplicate_or_off_plane_vertex",
+      "partition_or_winding",
+      "vertex_count"
+    ],
+    "vertices": 14,
+    "faces": 4,
+    "max_nearest_error": 3.7890567909926176e-06,
+    "changed_originals": [
+      [
+        -0.0003699999942909926,
+        -4.0,
+        3.0
+      ],
+      [
+        -0.0003699999942909926,
+        11.0,
+        3.0
+      ]
+    ],
+    "actual_vertices": [
+      [
+        -0.0003662109375,
+        -4.0,
+        3.0
+      ],
+      [
+        -0.0003662109375,
+        11.0,
+        3.0
+      ],
+      [
+        25.0,
+        11.0,
+        3.000000238418579
+      ],
+      [
+        25.0,
+        -4.0,
+        3.000000238418579
+      ],
+      [
+        25.0,
+        11.0,
+        3.000000238418579
+      ],
+      [
+        25.0,
+        -4.0,
+        3.000000238418579
+      ],
+      [
+        50.0,
+        11.0,
+        3.000000238418579
+      ],
+      [
+        50.0,
+        -4.0,
+        3.000000238418579
+      ],
+      [
+        50.0,
+        11.0,
+        3.000000238418579
+      ],
+      [
+        50.0,
+        -4.0,
+        3.000000238418579
+      ],
+      [
+        75.0,
+        11.0,
+        3.0
+      ],
+      [
+        75.0,
+        -4.0,
+        3.0
+      ],
+      [
+        100.0,
+        -4.0,
+        3.0
+      ],
+      [
+        100.0,
+        11.0,
+        3.0
+      ]
+    ]
+  },
+  {
+    "variant": "direct_right_triangle",
+    "fixture": "small",
+    "status": "MATCH",
+    "violations": [],
+    "vertices": 8,
+    "faces": 3,
+    "max_nearest_error": 1.9837170838268858e-10,
+    "changed_originals": []
+  },
+  {
+    "variant": "direct_right_triangle",
+    "fixture": "ordinary",
+    "status": "MATCH",
+    "violations": [],
+    "vertices": 10,
+    "faces": 4,
+    "max_nearest_error": 5.960464477539063e-08,
+    "changed_originals": []
+  },
+  {
+    "variant": "direct_right_triangle",
+    "fixture": "large_two",
+    "status": "REJECTED",
+    "violations": [
+      "edge_count",
+      "missing_duplicate_or_off_plane_vertex",
+      "partition_or_winding",
+      "vertex_count"
+    ],
+    "vertices": 10,
+    "faces": 3,
+    "max_nearest_error": 3.814697265625e-06,
+    "changed_originals": [],
+    "actual_vertices": [
+      [
+        -100.0,
+        -100.0,
+        0.0
+      ],
+      [
+        -100.0,
+        100.0,
+        0.0
+      ],
+      [
+        -50.0,
+        100.0,
+        0.0
+      ],
+      [
+        -50.0,
+        -100.0,
+        0.0
+      ],
+      [
+        49.999996185302734,
+        100.0,
+        0.0
+      ],
+      [
+        49.999996185302734,
+        -100.0,
+        0.0
+      ],
+      [
+        100.0,
+        -100.0,
+        0.0
+      ],
+      [
+        100.0,
+        100.0,
+        0.0
+      ],
+      [
+        49.999996185302734,
+        100.0,
+        0.0
+      ],
+      [
+        49.999996185302734,
+        -100.0,
+        0.0
+      ]
+    ]
+  },
+  {
+    "variant": "direct_right_triangle",
+    "fixture": "large_three",
+    "status": "REJECTED",
+    "violations": [
+      "edge_count",
+      "missing_duplicate_or_off_plane_vertex",
+      "partition_or_winding",
+      "vertex_count"
+    ],
+    "vertices": 12,
+    "faces": 4,
+    "max_nearest_error": 3.814697265625e-06,
+    "changed_originals": [],
+    "actual_vertices": [
+      [
+        -100.0,
+        -100.0,
+        0.0
+      ],
+      [
+        -100.0,
+        100.0,
+        0.0
+      ],
+      [
+        -75.0,
+        100.0,
+        0.0
+      ],
+      [
+        -75.0,
+        -100.0,
+        0.0
+      ],
+      [
+        3.814697265625e-06,
+        100.0,
+        0.0
+      ],
+      [
+        3.814697265625e-06,
+        -100.0,
+        0.0
+      ],
+      [
+        3.814697265625e-06,
+        100.0,
+        0.0
+      ],
+      [
+        3.814697265625e-06,
+        -100.0,
+        0.0
+      ],
+      [
+        75.0,
+        100.0,
+        0.0
+      ],
+      [
+        75.0,
+        -100.0,
+        0.0
+      ],
+      [
+        100.0,
+        -100.0,
+        0.0
+      ],
+      [
+        100.0,
+        100.0,
+        0.0
+      ]
+    ]
+  },
+  {
+    "variant": "direct_right_triangle",
+    "fixture": "authored_near_zero",
+    "status": "MATCH",
+    "violations": [],
+    "vertices": 10,
+    "faces": 4,
+    "max_nearest_error": 0.0,
+    "changed_originals": []
+  },
+  {
+    "variant": "direct_right_triangle",
+    "fixture": "translated",
+    "status": "MATCH",
+    "violations": [],
+    "vertices": 10,
+    "faces": 4,
+    "max_nearest_error": 0.0,
+    "changed_originals": []
+  },
+  {
+    "variant": "direct_right_triangle",
+    "fixture": "asymmetric",
+    "status": "MATCH",
+    "violations": [],
+    "vertices": 10,
+    "faces": 4,
+    "max_nearest_error": 2.384185791015625e-07,
+    "changed_originals": []
+  },
+  {
+    "variant": "local_right_triangle",
+    "fixture": "small",
+    "status": "REJECTED",
+    "violations": [
+      "authored_vertices_changed_or_missing"
+    ],
+    "vertices": 8,
+    "faces": 3,
+    "max_nearest_error": 1.4016404746922118e-10,
+    "changed_originals": [
+      [
+        -0.0010000000474974513,
+        -0.0010000000474974513,
+        0.0
+      ],
+      [
+        -0.0010000000474974513,
+        0.0010000000474974513,
+        0.0
+      ],
+      [
+        0.0010000000474974513,
+        -0.0010000000474974513,
+        0.0
+      ],
+      [
+        0.0010000000474974513,
+        0.0010000000474974513,
+        0.0
+      ]
+    ],
+    "actual_vertices": [
+      [
+        -0.0009999999310821295,
+        -0.0010000000474974513,
+        0.0
+      ],
+      [
+        -0.0009999999310821295,
+        0.0010000000474974513,
+        0.0
+      ],
+      [
+        -0.0005000001401640475,
+        0.0010000000474974513,
+        0.0
+      ],
+      [
+        -0.0005000001401640475,
+        -0.0010000000474974513,
+        0.0
+      ],
+      [
+        0.0005000000819563866,
+        0.0010000000474974513,
+        0.0
+      ],
+      [
+        0.0005000000819563866,
+        -0.0010000000474974513,
+        0.0
+      ],
+      [
+        0.0009999999310821295,
+        -0.0010000000474974513,
+        0.0
+      ],
+      [
+        0.0009999999310821295,
+        0.0010000000474974513,
+        0.0
+      ]
+    ]
+  },
+  {
+    "variant": "local_right_triangle",
+    "fixture": "ordinary",
+    "status": "MATCH",
+    "violations": [],
+    "vertices": 10,
+    "faces": 4,
+    "max_nearest_error": 5.960464477539063e-08,
+    "changed_originals": []
+  },
+  {
+    "variant": "local_right_triangle",
+    "fixture": "large_two",
+    "status": "REJECTED",
+    "violations": [
+      "edge_count",
+      "missing_duplicate_or_off_plane_vertex",
+      "partition_or_winding",
+      "vertex_count"
+    ],
+    "vertices": 10,
+    "faces": 3,
+    "max_nearest_error": 3.814697265625e-06,
+    "changed_originals": [],
+    "actual_vertices": [
+      [
+        -100.0,
+        -100.0,
+        0.0
+      ],
+      [
+        -100.0,
+        100.0,
+        0.0
+      ],
+      [
+        -50.0,
+        100.0,
+        0.0
+      ],
+      [
+        -50.0,
+        -100.0,
+        0.0
+      ],
+      [
+        49.999996185302734,
+        100.0,
+        0.0
+      ],
+      [
+        49.999996185302734,
+        -100.0,
+        0.0
+      ],
+      [
+        100.0,
+        -100.0,
+        0.0
+      ],
+      [
+        100.0,
+        100.0,
+        0.0
+      ],
+      [
+        49.999996185302734,
+        100.0,
+        0.0
+      ],
+      [
+        49.999996185302734,
+        -100.0,
+        0.0
+      ]
+    ]
+  },
+  {
+    "variant": "local_right_triangle",
+    "fixture": "large_three",
+    "status": "REJECTED",
+    "violations": [
+      "edge_count",
+      "missing_duplicate_or_off_plane_vertex",
+      "vertex_count"
+    ],
+    "vertices": 12,
+    "faces": 4,
+    "max_nearest_error": 0.0,
+    "changed_originals": [],
+    "actual_vertices": [
+      [
+        -100.0,
+        -100.0,
+        0.0
+      ],
+      [
+        -100.0,
+        100.0,
+        0.0
+      ],
+      [
+        -75.0,
+        100.0,
+        0.0
+      ],
+      [
+        -75.0,
+        -100.0,
+        0.0
+      ],
+      [
+        0.0,
+        100.0,
+        0.0
+      ],
+      [
+        0.0,
+        -100.0,
+        0.0
+      ],
+      [
+        0.0,
+        100.0,
+        0.0
+      ],
+      [
+        0.0,
+        -100.0,
+        0.0
+      ],
+      [
+        75.0,
+        100.0,
+        0.0
+      ],
+      [
+        75.0,
+        -100.0,
+        0.0
+      ],
+      [
+        100.0,
+        -100.0,
+        0.0
+      ],
+      [
+        100.0,
+        100.0,
+        0.0
+      ]
+    ]
+  },
+  {
+    "variant": "local_right_triangle",
+    "fixture": "authored_near_zero",
+    "status": "REJECTED",
+    "violations": [
+      "authored_vertices_changed_or_missing"
+    ],
+    "vertices": 10,
+    "faces": 4,
+    "max_nearest_error": 9.296927601099014e-07,
+    "changed_originals": [
+      [
+        0.0001230000052601099,
+        -100.0,
+        0.0
+      ],
+      [
+        0.0001230000052601099,
+        100.0,
+        0.0
+      ]
+    ],
+    "actual_vertices": [
+      [
+        -100.0,
+        -100.0,
+        0.0
+      ],
+      [
+        -100.0,
+        100.0,
+        0.0
+      ],
+      [
+        -50.0,
+        -100.0,
+        0.0
+      ],
+      [
+        -50.0,
+        100.0,
+        0.0
+      ],
+      [
+        0.0001220703125,
+        -100.0,
+        0.0
+      ],
+      [
+        0.0001220703125,
+        100.0,
+        0.0
+      ],
+      [
+        50.0,
+        -100.0,
+        0.0
+      ],
+      [
+        50.0,
+        100.0,
+        0.0
+      ],
+      [
+        100.0,
+        -100.0,
+        0.0
+      ],
+      [
+        100.0,
+        100.0,
+        0.0
+      ]
+    ]
+  },
+  {
+    "variant": "local_right_triangle",
+    "fixture": "translated",
+    "status": "MATCH",
+    "violations": [],
+    "vertices": 10,
+    "faces": 4,
+    "max_nearest_error": 0.0,
+    "changed_originals": []
+  },
+  {
+    "variant": "local_right_triangle",
+    "fixture": "asymmetric",
+    "status": "REJECTED",
+    "violations": [
+      "authored_vertices_changed_or_missing",
+      "edge_count",
+      "missing_duplicate_or_off_plane_vertex",
+      "partition_or_winding",
+      "vertex_count"
+    ],
+    "vertices": 14,
+    "faces": 4,
+    "max_nearest_error": 3.7890567909926176e-06,
+    "changed_originals": [
+      [
+        -0.0003699999942909926,
+        -4.0,
+        3.0
+      ],
+      [
+        -0.0003699999942909926,
+        11.0,
+        3.0
+      ]
+    ],
+    "actual_vertices": [
+      [
+        -0.0003662109375,
+        -4.0,
+        3.0
+      ],
+      [
+        -0.0003662109375,
+        11.0,
+        3.0
+      ],
+      [
+        25.0,
+        11.0,
+        3.000000238418579
+      ],
+      [
+        25.0,
+        -4.0,
+        3.000000238418579
+      ],
+      [
+        25.0,
+        11.0,
+        3.000000238418579
+      ],
+      [
+        25.0,
+        -4.0,
+        3.000000238418579
+      ],
+      [
+        50.0,
+        11.0,
+        3.000000238418579
+      ],
+      [
+        50.0,
+        -4.0,
+        3.000000238418579
+      ],
+      [
+        50.0,
+        11.0,
+        3.000000238418579
+      ],
+      [
+        50.0,
+        -4.0,
+        3.000000238418579
+      ],
+      [
+        75.0,
+        11.0,
+        3.0
+      ],
+      [
+        75.0,
+        -4.0,
+        3.0
+      ],
+      [
+        100.0,
+        -4.0,
+        3.0
+      ],
+      [
+        100.0,
+        11.0,
+        3.0
+      ]
+    ]
+  },
+  {
+    "variant": "direct_dyadic_triangle",
+    "fixture": "small",
+    "status": "MATCH",
+    "violations": [],
+    "vertices": 8,
+    "faces": 3,
+    "max_nearest_error": 3.4458935271181046e-11,
+    "changed_originals": []
+  },
+  {
+    "variant": "direct_dyadic_triangle",
+    "fixture": "ordinary",
+    "status": "MATCH",
+    "violations": [],
+    "vertices": 10,
+    "faces": 4,
+    "max_nearest_error": 5.960464477539063e-08,
+    "changed_originals": []
+  },
+  {
+    "variant": "direct_dyadic_triangle",
+    "fixture": "large_two",
+    "status": "REJECTED",
+    "violations": [
+      "edge_count",
+      "missing_duplicate_or_off_plane_vertex",
+      "partition_or_winding",
+      "vertex_count"
+    ],
+    "vertices": 10,
+    "faces": 3,
+    "max_nearest_error": 7.62939453125e-06,
+    "changed_originals": [],
+    "actual_vertices": [
+      [
+        -100.0,
+        -100.0,
+        0.0
+      ],
+      [
+        -100.0,
+        100.0,
+        0.0
+      ],
+      [
+        -50.0,
+        100.0,
+        0.0
+      ],
+      [
+        -50.0,
+        -100.0,
+        0.0
+      ],
+      [
+        50.00000762939453,
+        100.0,
+        0.0
+      ],
+      [
+        50.00000762939453,
+        -100.0,
+        0.0
+      ],
+      [
+        100.0,
+        -100.0,
+        0.0
+      ],
+      [
+        100.0,
+        100.0,
+        0.0
+      ],
+      [
+        50.00000762939453,
+        100.0,
+        0.0
+      ],
+      [
+        50.00000762939453,
+        -100.0,
+        0.0
+      ]
+    ]
+  },
+  {
+    "variant": "direct_dyadic_triangle",
+    "fixture": "large_three",
+    "status": "REJECTED",
+    "violations": [
+      "edge_count",
+      "missing_duplicate_or_off_plane_vertex",
+      "partition_or_winding",
+      "vertex_count"
+    ],
+    "vertices": 12,
+    "faces": 4,
+    "max_nearest_error": 3.814697265625e-06,
+    "changed_originals": [],
+    "actual_vertices": [
+      [
+        -100.0,
+        -100.0,
+        0.0
+      ],
+      [
+        -100.0,
+        100.0,
+        0.0
+      ],
+      [
+        -75.0,
+        100.0,
+        0.0
+      ],
+      [
+        -75.0,
+        -100.0,
+        0.0
+      ],
+      [
+        3.814697265625e-06,
+        100.0,
+        0.0
+      ],
+      [
+        3.814697265625e-06,
+        -100.0,
+        0.0
+      ],
+      [
+        3.814697265625e-06,
+        100.0,
+        0.0
+      ],
+      [
+        3.814697265625e-06,
+        -100.0,
+        0.0
+      ],
+      [
+        75.0,
+        100.0,
+        0.0
+      ],
+      [
+        75.0,
+        -100.0,
+        0.0
+      ],
+      [
+        100.0,
+        -100.0,
+        0.0
+      ],
+      [
+        100.0,
+        100.0,
+        0.0
+      ]
+    ]
+  },
+  {
+    "variant": "direct_dyadic_triangle",
+    "fixture": "authored_near_zero",
+    "status": "MATCH",
+    "violations": [],
+    "vertices": 10,
+    "faces": 4,
+    "max_nearest_error": 0.0,
+    "changed_originals": []
+  },
+  {
+    "variant": "direct_dyadic_triangle",
+    "fixture": "translated",
+    "status": "MATCH",
+    "violations": [],
+    "vertices": 10,
+    "faces": 4,
+    "max_nearest_error": 0.0,
+    "changed_originals": []
+  },
+  {
+    "variant": "direct_dyadic_triangle",
+    "fixture": "asymmetric",
+    "status": "REJECTED",
+    "violations": [
+      "edge_count",
+      "missing_duplicate_or_off_plane_vertex",
+      "partition_or_winding",
+      "vertex_count"
+    ],
+    "vertices": 12,
+    "faces": 4,
+    "max_nearest_error": 3.814697265625e-06,
+    "changed_originals": [],
+    "actual_vertices": [
+      [
+        -0.0003699999942909926,
+        -4.0,
+        3.0
+      ],
+      [
+        -0.0003699999942909926,
+        11.0,
+        3.0
+      ],
+      [
+        25.000003814697266,
+        11.0,
+        3.0
+      ],
+      [
+        25.000003814697266,
+        -4.0,
+        3.0
+      ],
+      [
+        25.000003814697266,
+        11.0,
+        3.0
+      ],
+      [
+        25.000003814697266,
+        -4.0,
+        3.0
+      ],
+      [
+        50.0,
+        11.0,
+        3.0
+      ],
+      [
+        50.0,
+        -4.0,
+        3.0
+      ],
+      [
+        75.0,
+        11.0,
+        3.0
+      ],
+      [
+        75.0,
+        -4.0,
+        3.0
+      ],
+      [
+        100.0,
+        -4.0,
+        3.0
+      ],
+      [
+        100.0,
+        11.0,
+        3.0
+      ]
+    ]
+  }
+]

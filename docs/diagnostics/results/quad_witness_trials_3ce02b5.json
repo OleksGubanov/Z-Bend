@@ -1,0 +1,502 @@
+[
+  {
+    "trial": 0,
+    "status": "PASS",
+    "tol": 0.0,
+    "faces": [
+      {
+        "trial": 0,
+        "tol": 0.0,
+        "face": 0,
+        "label": "pair A",
+        "expected_matches": [
+          [
+            1,
+            3
+          ]
+        ],
+        "actual_count": 1,
+        "actual_candidate": 1,
+        "actual_shift": 3,
+        "expected_reciprocal": true,
+        "actual_reciprocal": 1
+      },
+      {
+        "trial": 0,
+        "tol": 0.0,
+        "face": 1,
+        "label": "pair B",
+        "expected_matches": [
+          [
+            0,
+            3
+          ]
+        ],
+        "actual_count": 1,
+        "actual_candidate": 0,
+        "actual_shift": 3,
+        "expected_reciprocal": true,
+        "actual_reciprocal": 1
+      },
+      {
+        "trial": 0,
+        "tol": 0.0,
+        "face": 2,
+        "label": "final broken A",
+        "expected_matches": [],
+        "actual_count": 0,
+        "actual_candidate": -1,
+        "actual_shift": -1,
+        "expected_reciprocal": false,
+        "actual_reciprocal": 0
+      },
+      {
+        "trial": 0,
+        "tol": 0.0,
+        "face": 3,
+        "label": "final broken B",
+        "expected_matches": [],
+        "actual_count": 0,
+        "actual_candidate": -1,
+        "actual_shift": -1,
+        "expected_reciprocal": false,
+        "actual_reciprocal": 0
+      },
+      {
+        "trial": 0,
+        "tol": 0.0,
+        "face": 4,
+        "label": "source broken A",
+        "expected_matches": [],
+        "actual_count": 0,
+        "actual_candidate": -1,
+        "actual_shift": -1,
+        "expected_reciprocal": false,
+        "actual_reciprocal": 0
+      },
+      {
+        "trial": 0,
+        "tol": 0.0,
+        "face": 5,
+        "label": "source broken B",
+        "expected_matches": [],
+        "actual_count": 0,
+        "actual_candidate": -1,
+        "actual_shift": -1,
+        "expected_reciprocal": false,
+        "actual_reciprocal": 0
+      },
+      {
+        "trial": 0,
+        "tol": 0.0,
+        "face": 6,
+        "label": "joint reversal broken A",
+        "expected_matches": [],
+        "actual_count": 0,
+        "actual_candidate": -1,
+        "actual_shift": -1,
+        "expected_reciprocal": false,
+        "actual_reciprocal": 0
+      },
+      {
+        "trial": 0,
+        "tol": 0.0,
+        "face": 7,
+        "label": "joint reversal broken B",
+        "expected_matches": [],
+        "actual_count": 0,
+        "actual_candidate": -1,
+        "actual_shift": -1,
+        "expected_reciprocal": false,
+        "actual_reciprocal": 0
+      },
+      {
+        "trial": 0,
+        "tol": 0.0,
+        "face": 8,
+        "label": "duplicate target A",
+        "expected_matches": [
+          [
+            9,
+            3
+          ],
+          [
+            10,
+            1
+          ]
+        ],
+        "actual_count": 2,
+        "actual_candidate": 10,
+        "actual_shift": 1,
+        "expected_reciprocal": false,
+        "actual_reciprocal": 0
+      },
+      {
+        "trial": 0,
+        "tol": 0.0,
+        "face": 9,
+        "label": "duplicate target B",
+        "expected_matches": [
+          [
+            8,
+            3
+          ]
+        ],
+        "actual_count": 1,
+        "actual_candidate": 8,
+        "actual_shift": 3,
+        "expected_reciprocal": false,
+        "actual_reciprocal": 0
+      },
+      {
+        "trial": 0,
+        "tol": 0.0,
+        "face": 10,
+        "label": "duplicate target duplicate",
+        "expected_matches": [
+          [
+            8,
+            1
+          ]
+        ],
+        "actual_count": 1,
+        "actual_candidate": 8,
+        "actual_shift": 1,
+        "expected_reciprocal": false,
+        "actual_reciprocal": 0
+      },
+      {
+        "trial": 0,
+        "tol": 0.0,
+        "face": 11,
+        "label": "jitter A",
+        "expected_matches": [],
+        "actual_count": 0,
+        "actual_candidate": -1,
+        "actual_shift": -1,
+        "expected_reciprocal": false,
+        "actual_reciprocal": 0
+      },
+      {
+        "trial": 0,
+        "tol": 0.0,
+        "face": 12,
+        "label": "jitter B",
+        "expected_matches": [],
+        "actual_count": 0,
+        "actual_candidate": -1,
+        "actual_shift": -1,
+        "expected_reciprocal": false,
+        "actual_reciprocal": 0
+      },
+      {
+        "trial": 0,
+        "tol": 0.0,
+        "face": 13,
+        "label": "central self",
+        "expected_matches": [
+          [
+            13,
+            3
+          ]
+        ],
+        "actual_count": 1,
+        "actual_candidate": 13,
+        "actual_shift": 3,
+        "expected_reciprocal": true,
+        "actual_reciprocal": 1
+      },
+      {
+        "trial": 0,
+        "tol": 0.0,
+        "face": 14,
+        "label": "same direction A",
+        "expected_matches": [],
+        "actual_count": 0,
+        "actual_candidate": -1,
+        "actual_shift": -1,
+        "expected_reciprocal": false,
+        "actual_reciprocal": 0
+      },
+      {
+        "trial": 0,
+        "tol": 0.0,
+        "face": 15,
+        "label": "same direction B",
+        "expected_matches": [],
+        "actual_count": 0,
+        "actual_candidate": -1,
+        "actual_shift": -1,
+        "expected_reciprocal": false,
+        "actual_reciprocal": 0
+      },
+      {
+        "trial": 0,
+        "tol": 0.0,
+        "face": 16,
+        "label": "triangle",
+        "expected_matches": [],
+        "actual_count": 0,
+        "actual_candidate": -1,
+        "actual_shift": -1,
+        "expected_reciprocal": false,
+        "actual_reciprocal": 0
+      }
+    ]
+  },
+  {
+    "trial": 1,
+    "status": "PASS",
+    "tol": 1e-05,
+    "faces": [
+      {
+        "trial": 1,
+        "tol": 1e-05,
+        "face": 0,
+        "label": "pair A",
+        "expected_matches": [
+          [
+            1,
+            3
+          ]
+        ],
+        "actual_count": 1,
+        "actual_candidate": 1,
+        "actual_shift": 3,
+        "expected_reciprocal": true,
+        "actual_reciprocal": 1
+      },
+      {
+        "trial": 1,
+        "tol": 1e-05,
+        "face": 1,
+        "label": "pair B",
+        "expected_matches": [
+          [
+            0,
+            3
+          ]
+        ],
+        "actual_count": 1,
+        "actual_candidate": 0,
+        "actual_shift": 3,
+        "expected_reciprocal": true,
+        "actual_reciprocal": 1
+      },
+      {
+        "trial": 1,
+        "tol": 1e-05,
+        "face": 2,
+        "label": "final broken A",
+        "expected_matches": [],
+        "actual_count": 0,
+        "actual_candidate": -1,
+        "actual_shift": -1,
+        "expected_reciprocal": false,
+        "actual_reciprocal": 0
+      },
+      {
+        "trial": 1,
+        "tol": 1e-05,
+        "face": 3,
+        "label": "final broken B",
+        "expected_matches": [],
+        "actual_count": 0,
+        "actual_candidate": -1,
+        "actual_shift": -1,
+        "expected_reciprocal": false,
+        "actual_reciprocal": 0
+      },
+      {
+        "trial": 1,
+        "tol": 1e-05,
+        "face": 4,
+        "label": "source broken A",
+        "expected_matches": [],
+        "actual_count": 0,
+        "actual_candidate": -1,
+        "actual_shift": -1,
+        "expected_reciprocal": false,
+        "actual_reciprocal": 0
+      },
+      {
+        "trial": 1,
+        "tol": 1e-05,
+        "face": 5,
+        "label": "source broken B",
+        "expected_matches": [],
+        "actual_count": 0,
+        "actual_candidate": -1,
+        "actual_shift": -1,
+        "expected_reciprocal": false,
+        "actual_reciprocal": 0
+      },
+      {
+        "trial": 1,
+        "tol": 1e-05,
+        "face": 6,
+        "label": "joint reversal broken A",
+        "expected_matches": [],
+        "actual_count": 0,
+        "actual_candidate": -1,
+        "actual_shift": -1,
+        "expected_reciprocal": false,
+        "actual_reciprocal": 0
+      },
+      {
+        "trial": 1,
+        "tol": 1e-05,
+        "face": 7,
+        "label": "joint reversal broken B",
+        "expected_matches": [],
+        "actual_count": 0,
+        "actual_candidate": -1,
+        "actual_shift": -1,
+        "expected_reciprocal": false,
+        "actual_reciprocal": 0
+      },
+      {
+        "trial": 1,
+        "tol": 1e-05,
+        "face": 8,
+        "label": "duplicate target A",
+        "expected_matches": [
+          [
+            9,
+            3
+          ],
+          [
+            10,
+            1
+          ]
+        ],
+        "actual_count": 2,
+        "actual_candidate": 10,
+        "actual_shift": 1,
+        "expected_reciprocal": false,
+        "actual_reciprocal": 0
+      },
+      {
+        "trial": 1,
+        "tol": 1e-05,
+        "face": 9,
+        "label": "duplicate target B",
+        "expected_matches": [
+          [
+            8,
+            3
+          ]
+        ],
+        "actual_count": 1,
+        "actual_candidate": 8,
+        "actual_shift": 3,
+        "expected_reciprocal": false,
+        "actual_reciprocal": 0
+      },
+      {
+        "trial": 1,
+        "tol": 1e-05,
+        "face": 10,
+        "label": "duplicate target duplicate",
+        "expected_matches": [
+          [
+            8,
+            1
+          ]
+        ],
+        "actual_count": 1,
+        "actual_candidate": 8,
+        "actual_shift": 1,
+        "expected_reciprocal": false,
+        "actual_reciprocal": 0
+      },
+      {
+        "trial": 1,
+        "tol": 1e-05,
+        "face": 11,
+        "label": "jitter A",
+        "expected_matches": [
+          [
+            12,
+            3
+          ]
+        ],
+        "actual_count": 1,
+        "actual_candidate": 12,
+        "actual_shift": 3,
+        "expected_reciprocal": true,
+        "actual_reciprocal": 1
+      },
+      {
+        "trial": 1,
+        "tol": 1e-05,
+        "face": 12,
+        "label": "jitter B",
+        "expected_matches": [
+          [
+            11,
+            3
+          ]
+        ],
+        "actual_count": 1,
+        "actual_candidate": 11,
+        "actual_shift": 3,
+        "expected_reciprocal": true,
+        "actual_reciprocal": 1
+      },
+      {
+        "trial": 1,
+        "tol": 1e-05,
+        "face": 13,
+        "label": "central self",
+        "expected_matches": [
+          [
+            13,
+            3
+          ]
+        ],
+        "actual_count": 1,
+        "actual_candidate": 13,
+        "actual_shift": 3,
+        "expected_reciprocal": true,
+        "actual_reciprocal": 1
+      },
+      {
+        "trial": 1,
+        "tol": 1e-05,
+        "face": 14,
+        "label": "same direction A",
+        "expected_matches": [],
+        "actual_count": 0,
+        "actual_candidate": -1,
+        "actual_shift": -1,
+        "expected_reciprocal": false,
+        "actual_reciprocal": 0
+      },
+      {
+        "trial": 1,
+        "tol": 1e-05,
+        "face": 15,
+        "label": "same direction B",
+        "expected_matches": [],
+        "actual_count": 0,
+        "actual_candidate": -1,
+        "actual_shift": -1,
+        "expected_reciprocal": false,
+        "actual_reciprocal": 0
+      },
+      {
+        "trial": 1,
+        "tol": 1e-05,
+        "face": 16,
+        "label": "triangle",
+        "expected_matches": [],
+        "actual_count": 0,
+        "actual_candidate": -1,
+        "actual_shift": -1,
+        "expected_reciprocal": false,
+        "actual_reciprocal": 0
+      }
+    ]
+  }
+]

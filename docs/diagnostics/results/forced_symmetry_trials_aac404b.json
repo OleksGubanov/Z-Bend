@@ -1,0 +1,90 @@
+[
+  {
+    "trial": 0,
+    "name": "mirrored concave pair",
+    "expected_result": true,
+    "vertices": 8,
+    "faces": 4,
+    "status": "PASS"
+  },
+  {
+    "trial": 1,
+    "name": "central unique invariant",
+    "expected_result": true,
+    "vertices": 4,
+    "faces": 2,
+    "status": "PASS"
+  },
+  {
+    "trial": 2,
+    "name": "pair center and existing triangle",
+    "expected_result": true,
+    "vertices": 15,
+    "faces": 7,
+    "status": "PASS"
+  },
+  {
+    "trial": 3,
+    "name": "triangle only",
+    "expected_result": true,
+    "vertices": 3,
+    "faces": 1,
+    "status": "PASS"
+  },
+  {
+    "trial": 4,
+    "name": "unresolved two choices",
+    "expected_result": false,
+    "vertices": 0,
+    "faces": 0,
+    "status": "PASS"
+  },
+  {
+    "trial": 5,
+    "name": "central swap",
+    "expected_result": false,
+    "vertices": 0,
+    "faces": 0,
+    "status": "PASS"
+  },
+  {
+    "trial": 6,
+    "name": "unmatched concave",
+    "expected_result": false,
+    "vertices": 0,
+    "faces": 0,
+    "status": "PASS"
+  },
+  {
+    "trial": 7,
+    "name": "nonplanar pair",
+    "expected_result": false,
+    "vertices": 0,
+    "faces": 0,
+    "status": "PASS"
+  },
+  {
+    "trial": 8,
+    "name": "ngon not yet implemented",
+    "expected_result": false,
+    "vertices": 0,
+    "faces": 0,
+    "status": "PASS"
+  },
+  {
+    "trial": 9,
+    "name": "invalid upstream",
+    "expected_result": false,
+    "vertices": 0,
+    "faces": 0,
+    "status": "PASS"
+  },
+  {
+    "trial": 10,
+    "name": "no partial output",
+    "expected_result": false,
+    "vertices": 0,
+    "faces": 0,
+    "status": "PASS"
+  }
+]

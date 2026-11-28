@@ -1,0 +1,71 @@
+[
+  {
+    "trial": 0,
+    "faces": 25,
+    "edges": 82,
+    "strip_sizes": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      3,
+      3
+    ],
+    "strip_count": 7,
+    "status": "PASS",
+    "edge_types": {
+      "0": 73,
+      "1": 4,
+      "2": 5
+    },
+    "regular_faces": 11
+  },
+  {
+    "trial": 1,
+    "faces": 4,
+    "edges": 14,
+    "strip_sizes": [
+      1,
+      1
+    ],
+    "strip_count": 2,
+    "status": "PASS",
+    "edge_types": {
+      "0": 13,
+      "-1": 1
+    },
+    "regular_faces": 2
+  },
+  {
+    "trial": 2,
+    "faces": 3,
+    "edges": 7,
+    "strip_sizes": [],
+    "strip_count": 0,
+    "status": "PASS",
+    "edge_types": {
+      "0": 6,
+      "-2": 1
+    },
+    "regular_faces": 0
+  },
+  {
+    "trial": 3,
+    "faces": 32,
+    "edges": 100,
+    "strip_sizes": [
+      1,
+      1,
+      14
+    ],
+    "strip_count": 3,
+    "status": "PASS",
+    "edge_types": {
+      "0": 86,
+      "1": 13,
+      "2": 1
+    },
+    "regular_faces": 16
+  }
+]

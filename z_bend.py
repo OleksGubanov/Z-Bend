@@ -1,0 +1,5592 @@
+"""Z-Bend — TEST 09 (G3-58), Blender 5.3.x ONLY.
+
+Run Script on an active mesh in Object Mode. Builds a NEW independent GN
+modifier; enables it only after graph assembly and link checks succeed.
+Python constructs nodes; all geometry computation is in Geometry Nodes.
+Internal manual-test candidate, NOT native-verified or production-ready.
+Preview replaces the output for viewport, Render and Apply.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from math import pi, isclose
+from hashlib import sha256
+import json
+import time
+import traceback
+
+CHECKPOINT = "G3-58"
+TEST_BUILD = "TEST 09"
+EPS_MERGE = 1e-6
+EPS_GUIDE = 1e-5
+# Private correspondence only; no weld or geometric drift.
+TRI_MATCH_EPS = 1e-5
+MIN_ZERO_SPAN = 1e-4
+RESERVE = .02
+INCOMPLETE = ( "D04 full profile/asymmetric/equal-chord, D05 full dedup/roles, "
+              "D06 joint mapping, D07 full cut plan, D08 full native plane/topology/precision, "
+              "D09 full deformation, D10 full support acceptance, D11 curved symmetry candidate, n-gons/Alternate unresolved cases, D12 full integration/cleanup, "
+              "D13 Bounds visual certification and complete preview acceptance, M10/M11 and V01-V16 acceptance")
+
+
+@dataclass(frozen=True)
+class Param:
+    key: str
+    panel: str
+    label: str
+    kind: str
+    default: object
+    limits: tuple = (None, None)
+    entries: tuple = ()
+    description: str = ""
+
+
+def P(key, panel, label, kind, default, limits=(None,None), entries=(), description=""):
+    return Param(key,panel,label,kind,default,limits,entries,description)
+
+
+PANELS = (
+    ("Orientation",False), ("Shape",False), ("Bounds",False),
+    ("Mapping",False), ("Freeze",True), ("Straight Margins",True),
+    ("Supports",True), ("Topology",False), ("Advanced",True),
+)
+# Stable IDs, not labels (the two Distance sockets deliberately share a label).
+PARAMS = (
+    P("selective","","Selective","BOOL",True,description="FACE field: only selected faces are processed."),
+    P("axis","Orientation","Bend Axis","MENU","Z",entries=("X","Y","Z"),description="Rotation axis in object-local coordinates. Z bends the X/Y plane."),
+    P("invert","Orientation","Invert Bend","BOOL",False,description="Independent reflection along incoming working Length."),
+    P("mirror_x","Orientation","Mirror X","BOOL",False),
+    P("mirror_y","Orientation","Mirror Y","BOOL",False),
+    P("mirror_z","Orientation","Mirror Z","BOOL",False),
+    P("bend_mode","Shape","Bend Mode","MENU","Offset Bend",entries=("Offset Bend","Uniform Fillet")),
+    P("angle","Shape","Angle","ANGLE",pi/2,(-pi,pi),description="Signed angle, ±180° inclusive; |Angle| > 120° not recommended."),
+    P("length","Shape","Length Before/After","PAIR",(1.5,0.),(0.,None),description="Second value 0 inherits first; measured from virtual Corner."),
+    P("size_mode","Shape","Size Mode","MENU","Setback",entries=("Setback","Radius","Straight Length")),
+    P("setback","Shape","Setback","PAIR",(.5,0.),(0.,None)),
+    P("radius","Shape","Radius","PAIR",(.5,0.),(0.,None)),
+    P("straight_length","Shape","Straight Length","PAIR",(1.,0.),(0.,None)),
+    P("profile","Shape","Profile","FLOAT",.5,(-1.,1.)),
+    P("segments","Shape","Segments","INT",8,(1,None)),
+    P("optimize","Shape","Optimize Cuts","BOOL",True),
+    P("curve_depth","Shape","Curve Depth","DIST",0.),
+    P("bounds_mode","Bounds","Bounds Mode","MENU","Auto",entries=("Auto","Custom")),
+    P("bounds_min","Bounds","Min","VECTOR",(0.,-.5,0.),description="Lower corner in working coordinates after Mirror and Bend Axis."),
+    P("bounds_max","Bounds","Max","VECTOR",(4.,.5,1.),description="Upper corner in working coordinates after Mirror and Bend Axis."),
+    P("show_bounds","Bounds","Show Bounds","BOOL",False,description="Viewport setup: original incoming mesh and the active bounds wire. Turn off before Apply."),
+    P("length_mode","Mapping","Length Mode","MENU","Fit Guide",entries=("Fit Guide","Original Length","Custom Length")),
+    P("custom_length","Mapping","Custom Mesh Length","DIST",4.,(0.,None)),
+    P("alignment","Mapping","Guide Alignment","MENU","Guide Start",entries=("Guide Start","Bend Start","Bend Middle","Bend End","Guide End")),
+    P("placement","Mapping","Placement Offset","DIST",0.),
+    P("manual","Mapping","Manual Mapping","BOOL",False),
+    P("width","Mapping","Bend Width","PERCENT",0.,(-100.,100.),description="Relative correction of automatic bend width. UI drag range -100% to +100%; larger values are not clamped in the graph."),
+    P("bias","Mapping","Allocation Bias","FLOAT",0.,(-1.,1.)),
+    P("freeze","Freeze","Distance","PAIR",(0.,0.),(0.,None),description="Independent sides; second 0 is inactive."),
+    P("snap_freeze","Freeze","Snap Freeze","BOOL",False),
+    P("margins","Straight Margins","Distance","PAIR",(0.,0.),(0.,None),description="Minimum straight reference shoulder length from its outer endpoint. Independent sides; 0 or a value at/below the existing shoulder leaves it unchanged. Reserve and Snap may limit the request."),
+    P("snap_margins","Straight Margins","Snap Straights","BOOL",False),
+    P("support_start","Supports","Start","BOOL",False),
+    P("support_end","Supports","End","BOOL",False),
+    P("support_gap","Supports","Gap","PAIR",(.02,0.),(0.,None),description="Second value 0 inherits first; toggles independent."),
+    P("support_placement","Supports","Placement","MENU","Planar",entries=("Planar","Follow Profile")),
+    P("triangulate","Topology","Triangulate","BOOL",False),
+    P("tri_method","Topology","Method","MENU","Symmetric",entries=("Beauty","Symmetric","Symmetric Alternate")),
+    P("snap_rule","Advanced","Snap Rule","MENU","Nearest",entries=("Previous","Nearest","Next")),
+    P("preview","Advanced","Preview","MENU","Result",entries=("Result","Bent Guide","Flat Guide","Prepared Mesh","Sliced Mesh"),description="Preview replaces Result, including Render/Apply."),
+    P("point_size","Advanced","Point Size","DIST",.025,(0.,None)),
+    P("realize","Advanced","Realize Instances","BOOL",False),
+)
+INHERITED = frozenset(("length","setback","radius","straight_length","support_gap"))
+INDEPENDENT = frozenset(("freeze","margins"))
+TYPES = dict(BOOL="NodeSocketBool", MENU="NodeSocketMenu", ANGLE="NodeSocketFloatAngle",
+             PAIR="NodeSocketVectorTranslation2D", VECTOR="NodeSocketVectorTranslation",
+             FLOAT="NodeSocketFloat", INT="NodeSocketInt", DIST="NodeSocketFloatDistance",
+             PERCENT="NodeSocketFloatPercentage", GEO="NodeSocketGeometry")
+# Blender 5.3 interface.new_socket accepts only base socket types. The
+# effective subtype/dimensions must be set on the new interface item.
+BASE_TYPES = {**TYPES, "ANGLE":"NodeSocketFloat","DIST":"NodeSocketFloat",
+              "PERCENT":"NodeSocketFloat","PAIR":"NodeSocketVector","VECTOR":"NodeSocketVector"}
+SUBTYPES = {"ANGLE":"ANGLE","DIST":"DISTANCE","PERCENT":"PERCENTAGE","PAIR":"TRANSLATION","VECTOR":"TRANSLATION"}
+BY_KEY = {p.key:p for p in PARAMS}
+
+
+class BuildError(RuntimeError):
+    pass
+
+
+def require_target(bpy):
+    if tuple(bpy.app.version[:2]) != (5,3):
+        raise BuildError("Z-Bend requires Blender 5.3.x; no generation performed")
+
+
+def socket(sockets, name, identifier=False, kind=None):
+    items = [s for s in sockets if s.enabled and
+             (s.identifier if identifier else s.name)==name and
+             (kind is None or s.bl_idname==kind)]
+    if len(items)!=1:
+        raise BuildError(f"socket {name!r}/{kind} not unique: "
+                         f"{[(s.name,s.identifier,s.bl_idname) for s in sockets if s.enabled]}")
+    return items[0]
+
+
+class Graph:
+    """Strict node builder, stable IDs and logical routes; estimated initial layout only."""
+    def __init__(self, bpy, name, stage):
+        self.bpy=bpy
+        self.tree=bpy.data.node_groups.new(name,"GeometryNodeTree")
+        self.tree["Z_Bend_stage"]=stage
+        self.nodes={}
+        self.routes=[]
+        self.io={}
+        self.io_kind={}
+        self.depth={}
+        self.counts={}
+
+    def interface(self,key,label,kind,direction="INPUT",default=None,panel=None,limits=(None,None),description="",field=False):
+        if key in self.io:raise BuildError(f"{self.tree.name}: duplicate logical interface key {key}")
+        params=dict(name=label,in_out=direction,socket_type=BASE_TYPES[kind],description=description)
+        if panel is not None:params["parent"]=panel
+        s=self.tree.interface.new_socket(**params)
+        uid=s.identifier
+        def current():
+            return next(item for item in self.tree.interface.items_tree
+                        if item.item_type=="SOCKET" and item.identifier==uid)
+        if kind=="PAIR":
+            s.dimensions=2
+            s=current()
+            if s.dimensions!=2:raise BuildError("native 2D vector dimensions unavailable")
+        if kind in SUBTYPES:
+            s.subtype=SUBTYPES[kind]
+            s=current()
+            if s.subtype!=SUBTYPES[kind]:raise BuildError(f"{key}: incorrect socket subtype")
+        if direction=="INPUT" and kind not in ("MENU","GEO"):
+            lo,hi=limits
+            if lo is not None:s.min_value=lo
+            if hi is not None:s.max_value=hi
+            if default is not None:s.default_value=default
+            # Selective remains a field; other UI inputs are uniform values.
+            if not field:s.force_non_field=True
+        self.io[key]=s
+        self.io_kind[key]=kind
+        return s
+
+    def node(self,key,typ,**properties):
+        if key in self.nodes:raise BuildError(f"duplicate node ID {key}")
+        n=self.tree.nodes.new(typ)
+        # Blender stores node names in a bounded UTF-8 buffer. Preserve the
+        # full logical key, but give long names a stable distinct physical
+        # ID, rather than letting Blender silently truncate it. Layout depth
+        # and routes use the actual read-back physical name.
+        raw=key.encode("utf-8")
+        physical=key if len(raw)<=63 else raw[:46].decode("utf-8",errors="ignore")+"_"+sha256(raw).hexdigest()[:16]
+        n.name=physical;n.label=key.replace("_"," ")
+        for k,v in properties.items():
+            setattr(n,k,v)
+            if getattr(n,k)!=v:raise BuildError(f"{key}: {k} not set")
+        self.nodes[key]=n;self.depth[n.name]=0
+        return n
+
+    def ins(self,n,key):return socket(n.inputs,self.io[key].identifier,True)
+    def outs(self,n,key):return socket(n.outputs,self.io[key].identifier,True)
+
+    def put(self,target,value):
+        if isinstance(value,self.bpy.types.NodeSocket):
+            if not value.is_output or target.is_output:raise BuildError("incorrect link directions")
+            self.tree.links.new(value,target)
+            self.routes.append((value.node.name,value.identifier,target.node.name,target.identifier))
+            self.depth[target.node.name]=max(self.depth[target.node.name],self.depth[value.node.name]+1)
+        else:target.default_value=value
+
+    def wire(self,n,**fields):
+        for k,v in fields.items():self.put(socket(n.inputs,k.replace("_"," ")),v)
+        return n
+
+    def output(self,n,name="Geometry"):return socket(n.outputs,name)
+    def inputs(self):return self.node("Group Input","NodeGroupInput")
+    def outputs(self):return self.node("Group Output","NodeGroupOutput")
+
+    def math(self,key,op,a,b=None):
+        n=self.node(key,"ShaderNodeMath",operation=op)
+        self.put(n.inputs[0],a)
+        if b is not None:self.put(n.inputs[1],b)
+        return n.outputs[0]
+
+    def boolean(self,key,op,a,b=None):
+        n=self.node(key,"FunctionNodeBooleanMath",operation=op)
+        self.put(n.inputs[0],a)
+        if b is not None:self.put(n.inputs[1],b)
+        return n.outputs[0]
+
+    def compare(self,key,op,a,b,kind="FLOAT"):
+        n=self.node(key,"FunctionNodeCompare",data_type=kind,operation=op)
+        socktype="NodeSocketInt" if kind=="INT" else "NodeSocketFloat"
+        self.put(socket(n.inputs,"A",kind=socktype),a);self.put(socket(n.inputs,"B",kind=socktype),b)
+        if op in ("EQUAL","NOT_EQUAL") and kind=="FLOAT":socket(n.inputs,"Epsilon").default_value=0.
+        return self.output(n,"Result")
+
+    def switch(self,key,kind,condition,no,yes):
+        n=self.node(key,"GeometryNodeSwitch",input_type=kind)
+        self.wire(n,**{"Switch":condition,"False":no,"True":yes})
+        return self.output(n,"Output")
+
+    def select_menu(self,key,menu,param):
+        n=self.node("Decode "+key,"GeometryNodeMenuSwitch",data_type="INT")
+        n.enum_items.clear()
+        for label in param.entries:n.enum_items.new(label)
+        self.put(socket(n.inputs,"Menu"),menu)
+        for idx,label in enumerate(param.entries):socket(n.inputs,label).default_value=idx
+        # The connected node defines the menu items. Never silently substitute an integer UI.
+        self.io[key].default_value=param.default
+        return self.output(n,"Output")
+
+    def xyz(self,key,v):
+        n=self.node(key,"ShaderNodeSeparateXYZ");self.put(n.inputs[0],v)
+        return tuple(socket(n.outputs,k) for k in ("X","Y","Z"))
+
+    def combine(self,key,x,y,z=0.):
+        n=self.node(key,"ShaderNodeCombineXYZ");self.wire(n,X=x,Y=y,Z=z)
+        return n.outputs[0]
+
+    def vector_math(self,key,op,a,b):
+        n=self.node(key,"ShaderNodeVectorMath",operation=op)
+        self.put(n.inputs[0],a);self.put(n.inputs[1],b)
+        return self.output(n,"Vector")
+
+    def set_position(self,key,mesh,pos):
+        n=self.node(key,"GeometryNodeSetPosition")
+        return self.output(self.wire(n,Geometry=mesh,Position=pos))
+
+    def join(self,key,*geometries):
+        n=self.node(key,"GeometryNodeJoinGeometry")
+        for v in geometries:self.put(socket(n.inputs,"Geometry"),v)
+        return self.output(n)
+
+    def delete(self,key,geo,domain,mode,selection):
+        n=self.node(key,"GeometryNodeDeleteGeometry",domain=domain,mode=mode)
+        return self.output(self.wire(n,Geometry=geo,Selection=selection))
+
+    def call(self,key,child,**values):
+        n=self.node(key,"GeometryNodeGroup");n.node_tree=child.tree
+        for k,v in values.items():self.put(socket(n.inputs,child.io[k].identifier,True),v)
+        return {k:socket(n.outputs,s.identifier,True) for k,s in child.io.items() if s.in_out=="OUTPUT"}
+
+    def finish(self):
+        # Topological columns; conservative initial spacing, not viewport-certified.
+        for key,n in self.nodes.items():
+            d=self.depth[n.name];r=self.counts.get(d,0);self.counts[d]=r+1
+            n.location=(d*250,-r*460);n.width=200
+            if n.bl_idname=="NodeGroupInput":n.hide=True
+        invalid=[(l.from_node.name,l.to_node.name) for l in self.tree.links if not l.is_valid]
+        if invalid:raise BuildError(f"{self.tree.name}: invalid logical links {invalid}")
+        if len(self.routes)!=len(self.tree.links):raise BuildError(f"{self.tree.name}: logical/physical mismatch")
+        return dict(stage=self.tree["Z_Bend_stage"],nodes=len(self.nodes),
+                    links=len(self.routes),layout="initial estimate; not viewport verified")
+
+
+def stage(bpy,name,inputs,outputs):
+    g=Graph(bpy,"Z-Bend | "+name,name)
+    for key,label,kind in inputs:g.interface(key,label,kind,field=(key=="mask"))
+    for key,label,kind in outputs:g.interface(key,label,kind,"OUTPUT")
+    i=g.inputs();o=g.outputs()
+    return g,{key:g.outs(i,key) for key,_,_ in inputs},o
+
+
+def build_selective(bpy):
+    """D02 candidate. Explicit separation of mesh from all other components."""
+    g,i,o=stage(bpy,"D02 Selective",(("geo","Geometry","GEO"),("mask","Selective","BOOL"),("realize","Realize Instances","BOOL")),
+                (("selected","Selected","GEO"),("bypass","Bypass","GEO"),("has_faces","Has selected faces","BOOL")))
+    real=g.node("Realize when requested","GeometryNodeRealizeInstances")
+    g.wire(real,Geometry=i["geo"])
+    src=g.switch("Optional Realize","GEOMETRY",i["realize"],i["geo"],g.output(real))
+    comp=g.node("Separate Components","GeometryNodeSeparateComponents");g.wire(comp,Geometry=src)
+    mesh=g.output(comp,"Mesh")
+    # Mesh with faces only: drop loose edges first (keep points), then loose points.
+    edge=g.node("Edge Face Count","GeometryNodeInputMeshEdgeNeighbors")
+    loose_edges=g.compare("Loose edges","EQUAL",g.output(edge,"Face Count"),0,"INT")
+    surface=g.delete("Remove loose edges from surface",mesh,"EDGE","EDGE_FACE",loose_edges)
+    vertex=g.node("Vertex Face Count","GeometryNodeInputMeshVertexNeighbors")
+    loose_points=g.compare("No adjacent faces","EQUAL",g.output(vertex,"Face Count"),0,"INT")
+    surface=g.delete("Remove loose vertices from surface",surface,"POINT","ALL",loose_points)
+    # Preserve bypass as one mesh, including loose edges attached to FALSE
+    # faces. Native FACE/ALL deletion erased the loose complement in 5.3 CI.
+    # Capture source incidence anonymously BEFORE deleting any faces/edges.
+    def capture(key,geo,domain,field):
+        n=g.node(key,"GeometryNodeCaptureAttribute",domain=domain)
+        n.capture_items.clear()
+        n.capture_items.new("INT","Source incidence")
+        g.wire(n,Geometry=geo)
+        g.put(socket(n.inputs,"Source incidence"),field)
+        return g.output(n),g.output(n,"Source incidence")
+    captured,original_face_count=capture("Capture original edge incidence",mesh,"EDGE",g.output(edge,"Face Count"))
+    captured,original_degree=capture("Capture original vertex incidence",captured,"POINT",g.output(vertex,"Vertex Count"))
+    keep_false=g.delete("Remove selected faces only",captured,"FACE","ONLY_FACE",i["mask"])
+    dead_edge=g.boolean("Former face edges now unused","AND",
+        g.compare("Originally attached to a face","GREATER_THAN",original_face_count,0,"INT"),
+        g.compare("No remaining adjacent faces","EQUAL",g.output(edge,"Face Count"),0,"INT"))
+    keep_false=g.delete("Remove selected-only surface edges",keep_false,"EDGE","EDGE_FACE",dead_edge)
+    dead_point=g.boolean("Former surface points now unused","AND",
+        g.compare("Originally attached to an edge","GREATER_THAN",original_degree,0,"INT"),
+        g.compare("No remaining adjacent vertices","EQUAL",g.output(vertex,"Vertex Count"),0,"INT"))
+    keep_false=g.delete("Remove selected-only surface points",keep_false,"POINT","ALL",dead_point)
+    split=g.node("Selective FACE","GeometryNodeSeparateGeometry",domain="FACE")
+    g.wire(split,Geometry=surface,Selection=i["mask"])
+    selected=g.output(split,"Selection")
+    size=g.node("Selected Face Count","GeometryNodeAttributeDomainSize",component="MESH")
+    g.wire(size,Geometry=selected)
+    has=g.compare("Has selected faces","GREATER_THAN",g.output(size,"Face Count"),0,"INT")
+    others=[s for s in comp.outputs if s.enabled and s.bl_idname=="NodeSocketGeometry" and s.name!="Mesh"]
+    joined=g.join("Join only bypass",keep_false,*others)
+    # Exact all-False pass-through, including non-mesh and loose, without rejoining.
+    bypass=g.switch("Empty selection exact bypass","GEOMETRY",has,src,joined)
+    for key,value in (("selected",selected),("bypass",bypass),("has_faces",has)):g.put(g.ins(o,key),value)
+    return g
+
+
+def axis_coordinates(g,p,axis,inverse=False):
+    """R30: object-local rotation axis, not the incoming length axis.
+    T maps into the working XY plane: X=(+Z,+Y,-X), Y=(+X,+Z,-Y),
+    Z=(+X,+Y,+Z). These are the exact signed permutations of legacy
+    rotations Ry(+pi/2), Rx(-pi/2), identity. Restore with T^T.
+    Public menu indices stay X=0, Y=1, Z=2; both Mirror and Invert
+    remain independent of the basis.
+    """
+    x,y,z=g.xyz("Read Position",p)
+    nx=g.math("Negative X","MULTIPLY",x,-1.)
+    ny=g.math("Negative Y","MULTIPLY",y,-1.)
+    nz=g.math("Negative Z","MULTIPLY",z,-1.)
+    v_x=g.combine("X rotation axis basis",nz if inverse else z,y,x if inverse else nx)
+    v_y=g.combine("Y rotation axis basis",x,nz if inverse else z,y if inverse else ny)
+    is_x=g.compare("Axis X","EQUAL",axis,0,"INT");is_y=g.compare("Axis Y","EQUAL",axis,1,"INT")
+    return g.switch("Axis X choice","VECTOR",is_x,g.switch("Axis Y choice","VECTOR",is_y,p,v_y),v_x)
+
+
+def build_prepare(bpy):
+    """D03 canonical coordinate permutation, winding, actual/design/effective bounds."""
+    fields=(("geo","Selected","GEO"),("axis","Axis","INT"),("mx","Mirror X","BOOL"),("my","Mirror Y","BOOL"),("mz","Mirror Z","BOOL"),
+            ("custom","Custom Bounds","BOOL"),("min","Custom Min","VECTOR"),("max","Custom Max","VECTOR"))
+    g,i,o=stage(bpy,"D03 Prepare",fields,(("geo_out","Prepared Source","GEO"),("actual_min","Actual Min","VECTOR"),("actual_max","Actual Max","VECTOR"),
+                   ("design_min","Design Min","VECTOR"),("design_max","Design Max","VECTOR"),("eff_min","Effective Min","VECTOR"),("eff_max","Effective Max","VECTOR")))
+    p=g.output(g.node("Position","GeometryNodeInputPosition"),"Position")
+    m=[g.switch("Mirror "+k,"FLOAT",i[k],1.,-1.) for k in ("mx","my","mz")]
+    mirrored=g.vector_math("Mirror local coordinates","MULTIPLY",p,g.combine("Mirror factors",*m))
+    parity=g.boolean("Mirror parity XYZ","XOR",g.boolean("Mirror parity XY","XOR",i["mx"],i["my"]),i["mz"])
+    pos=axis_coordinates(g,mirrored,i["axis"])
+    oriented=g.set_position("To working coordinates",i["geo"],pos)
+    flip=g.node("Correct mirrored winding","GeometryNodeFlipFaces");g.wire(flip,Mesh=oriented,Selection=parity)
+    prepared=g.output(flip,"Mesh")
+    b=g.node("Actual selected bounds","GeometryNodeBoundBox");g.wire(b,Geometry=prepared)
+    amin,amax=g.output(b,"Min"),g.output(b,"Max")
+    mn=g.xyz("Custom lower input",i["min"]);mx=g.xyz("Custom upper input",i["max"])
+    ordered_min=g.combine("Order lower",*[g.math(f"Order lower {k}","MINIMUM",a,c) for k,a,c in zip("XYZ",mn,mx)])
+    ordered_max=g.combine("Order upper",*[g.math(f"Order upper {k}","MAXIMUM",a,c) for k,a,c in zip("XYZ",mn,mx)])
+    dmin=g.switch("Design lower","VECTOR",i["custom"],amin,ordered_min)
+    dmax=g.switch("Design upper","VECTOR",i["custom"],amax,ordered_max)
+    d0=g.xyz("Design lower components",dmin);d1=g.xyz("Design upper components",dmax)
+    lo=[];hi=[]
+    for k,a,c in zip("XYZ",d0,d1):
+        zero=g.compare("Zero span "+k,"EQUAL",a,c)
+        lo.append(g.switch("Effective lower "+k,"FLOAT",zero,a,g.math("Pad lower "+k,"SUBTRACT",a,MIN_ZERO_SPAN/2)))
+        hi.append(g.switch("Effective upper "+k,"FLOAT",zero,c,g.math("Pad upper "+k,"ADD",c,MIN_ZERO_SPAN/2)))
+    for k,v in dict(geo_out=prepared,actual_min=amin,actual_max=amax,design_min=dmin,design_max=dmax,
+                    eff_min=g.combine("Effective Min",*lo),eff_max=g.combine("Effective Max",*hi)).items():g.put(g.ins(o,k),v)
+    return g
+
+
+def build_bounds_preview(bpy):
+    """R31: exactly one design box on the untouched incoming mesh.
+    Inputs remain in D03 working coordinates; for overlay on the original
+    source, transform ONLY the wire by M*T^T, undoing axis and input Mirror.
+    Auto uses actual selected extrema, Custom uses ordered entered extrema.
+    Never show the effective zero-span padding or cutter envelope.
+    """
+    fields=(("geo","Original incoming geometry","GEO"),("min","Design Min","VECTOR"),
+            ("max","Design Max","VECTOR"),("defined","Design bounds defined","BOOL"),
+            ("axis","Rotation axis","INT"),("mx","Mirror X","BOOL"),("my","Mirror Y","BOOL"),("mz","Mirror Z","BOOL"))
+    g,i,o=stage(bpy,"D13 Bounds setup",fields,(("setup","Original mesh and one bounds wire","GEO"),("valid","Bounds defined","BOOL")))
+    lower=g.xyz("Design lower",i["min"]);upper=g.xyz("Design upper",i["max"])
+    cube=g.node("One unit cube","GeometryNodeMeshCube")
+    g.wire(cube,Size=(2.,2.,2.),Vertices_X=2,Vertices_Y=2,Vertices_Z=2)
+    pos=g.output(g.node("Cube corner position","GeometryNodeInputPosition"),"Position")
+    signs=g.xyz("Cube corner signs",pos)
+    coords=[g.switch("Design endpoint "+k,"FLOAT",g.compare("Positive corner "+k,"GREATER_THAN",v,0.),lo,hi)
+            for k,v,lo,hi in zip("XYZ",signs,lower,upper)]
+    wire=g.delete("Keep twelve wire edges only",g.output(cube,"Mesh"),"FACE","ONLY_FACE",True)
+    working=g.combine("Exact design corner",*coords)
+    local=axis_coordinates(g,working,i["axis"],inverse=True)
+    m=[g.switch("Undo Mirror "+k,"FLOAT",i[k],1.,-1.) for k in ("mx","my","mz")]
+    local=g.vector_math("Return bounds to original source coordinates","MULTIPLY",local,g.combine("Inverse mirror factors",*m))
+    placed=g.set_position("Place bounds wire on source",wire,local)
+    valid=[i["defined"]]
+    for k,a,b in zip("XYZ",lower,upper):
+        valid.extend((g.compare("Ordered "+k,"LESS_EQUAL",a,b),
+            g.compare("Finite lower "+k,"LESS_EQUAL",g.math("Absolute lower "+k,"ABSOLUTE",a),3.402823e38),
+            g.compare("Finite upper "+k,"LESS_EQUAL",g.math("Absolute upper "+k,"ABSOLUTE",b),3.402823e38)))
+    ok=and_all(g,"Defined design bounds",*valid)
+    # No selected faces in Auto: display the raw source, without a fictitious
+    # cube. Custom remains available for setup even if Selective is all False.
+    setup=g.join("Original input and one wire box",i["geo"],empty_when(g,"Only defined box",ok,placed))
+    g.put(g.ins(o,"setup"),g.switch("No valid box means unchanged source","GEOMETRY",ok,i["geo"],setup))
+    g.put(g.ins(o,"valid"),ok)
+    return g
+
+
+def decode_pair(g,key,value,inherit):
+    a,b,_=g.xyz("Read "+key,value)
+    a=g.math(key+" nonnegative first","MAXIMUM",a,0.)
+    b=g.math(key+" nonnegative second","MAXIMUM",b,0.)
+    if inherit:b=g.switch(key+" second inherits","FLOAT",g.compare(key+" second zero","EQUAL",b,0.),b,a)
+    return a,b
+
+
+def build_seed(bpy):
+    """D04 initial five-point guide, not the Bent Guide/bevel result."""
+    g,i,o=stage(bpy,"D04 Five Point Seed",(("l0","Length Before","DIST"),("l1","Length After","DIST"),
+            ("s0","Setback Before","DIST"),("s1","Setback After","DIST"),("angle","Angle","ANGLE")),(("seed","Seed","GEO"),))
+    c=i["l0"]
+    ct=g.math("Cos Angle","COSINE",i["angle"]);st=g.math("Sin Angle","SINE",i["angle"])
+    halfturn=g.compare("Exact halfturn","EQUAL",g.math("Absolute seed angle","ABSOLUTE",i["angle"]),pi)
+    ct=g.switch("Exact antiparallel X","FLOAT",halfturn,ct,-1.)
+    st=g.switch("Exact antiparallel Y","FLOAT",halfturn,st,0.)
+    positions=[(0.,0.,0.),g.combine("Bend Start",g.math("Corner minus setback","SUBTRACT",c,i["s0"]),0.),
+               g.combine("Virtual Corner",c,0.)]
+    for suffix,d in (("Bend End",i["s1"]),("Guide End",i["l1"])):
+        positions.append(g.combine(suffix,g.math(suffix+" X","ADD",c,g.math(suffix+" dx","MULTIPLY",ct,d)),
+                                    g.math(suffix+" Y","MULTIPLY",st,d)))
+    line=g.node("Five ordered vertices","GeometryNodeMeshLine")
+    g.wire(line,Count=5)
+    index=g.output(g.node("Seed Index","GeometryNodeInputIndex"),"Index")
+    pos=positions[0]
+    for j,v in enumerate(positions[1:],1):
+        pos=g.switch("Seed position "+str(j),"VECTOR",g.compare("Index "+str(j),"EQUAL",index,j,"INT"),pos,v)
+    g.put(g.ins(o,"seed"),g.set_position("Set five guide positions",g.output(line,"Mesh"),pos))
+    return g
+
+
+def set_menu(n,name,*allowed):
+    """Same enum value with native identifier or display spelling, no solver fallback."""
+    s=socket(n.inputs,name)
+    for value in allowed:
+        try:
+            s.default_value=value
+            if s.default_value==value:return
+        except (TypeError,ValueError):continue
+    raise BuildError(f"{n.name}: menu {name} cannot set {allowed}")
+
+
+def and_all(g,key,*conditions):
+    result=conditions[0]
+    for j,c in enumerate(conditions[1:],1):
+        result=g.boolean(key+" "+str(j),"AND",result,c)
+    return result
+
+
+def vlength(g,key,a):
+    n=g.node(key,"ShaderNodeVectorMath",operation="LENGTH")
+    g.put(n.inputs[0],a)
+    return g.output(n,"Value")
+
+
+def vdist(g,key,a,b):
+    n=g.node(key,"ShaderNodeVectorMath",operation="DISTANCE")
+    g.put(n.inputs[0],a);g.put(n.inputs[1],b)
+    return g.output(n,"Value")
+
+
+def vdot(g,key,a,b):
+    n=g.node(key,"ShaderNodeVectorMath",operation="DOT_PRODUCT")
+    g.put(n.inputs[0],a);g.put(n.inputs[1],b)
+    return g.output(n,"Value")
+
+
+def vscale(g,key,a,k):
+    n=g.node(key,"ShaderNodeVectorMath",operation="SCALE")
+    g.put(n.inputs[0],a);g.put(socket(n.inputs,"Scale"),k)
+    return g.output(n,"Vector")
+
+
+def empty_when(g,key,valid,geometry):
+    # The false geometry input is deliberately unlinked/empty. No substitute.
+    n=g.node(key,"GeometryNodeSwitch",input_type="GEOMETRY")
+    g.put(socket(n.inputs,"Switch"),valid)
+    g.put(socket(n.inputs,"True"),geometry)
+    return g.output(n,"Output")
+
+
+def build_size(bpy):
+    """D01/04 size decode with stable precompare at the radius limit (M02/Audit07)."""
+    fields=(("l0","Length Before","DIST"),("l1","Length After","DIST"),
+            ("a0","Requested Setback Before","DIST"),("a1","Requested Setback After","DIST"),
+            ("r0","Radius Before","DIST"),("r1","Radius After","DIST"),
+            ("h0","Straight Length Before","DIST"),("h1","Straight Length After","DIST"),
+            ("mode","Size Mode","INT"),("angle","Angle","ANGLE"))
+    g,i,o=stage(bpy,"D01 Effective Setbacks",fields,(("s0","Effective Before","DIST"),("s1","Effective After","DIST")))
+    absangle=g.math("Abs Angle","ABSOLUTE",i["angle"])
+    half=g.math("Half Angle","MULTIPLY",absangle,.5)
+    sin=g.math("Half Sine","SINE",half)
+    cos=g.math("Half Cosine","COSINE",half)
+    halfturn=g.compare("Exact half turn","EQUAL",absangle,pi)
+    cos=g.switch("Canonical half turn cosine","FLOAT",halfturn,g.math("Nonnegative cosine","MAXIMUM",cos,0.),0.)
+    denominator=g.switch("Safe radius denominator","FLOAT",g.compare("Positive cosine","GREATER_THAN",cos,0.),1.,cos)
+    min_length=g.math("Shorter Length","MINIMUM",i["l0"],i["l1"])
+    same_radius=g.compare("Equal radii","EQUAL",i["r0"],i["r1"])
+    same_setback=g.compare("Equal setback requests","EQUAL",i["a0"],i["a1"])
+    sharp=[g.math("Requested straight conversion "+str(j),"SUBTRACT",i["l"+str(j)],i["h"+str(j)]) for j in range(2)]
+    same_straight=g.compare("Equal converted straight requests","EQUAL",*sharp)
+    is_radius=g.compare("Radius Mode","EQUAL",i["mode"],1,"INT")
+    is_straight=g.compare("Straight Length Mode","EQUAL",i["mode"],2,"INT")
+    for j in range(2):
+        suffix=str(j)
+        L=i["l"+suffix];R=i["r"+suffix]
+        cap_a=g.switch("Setback symmetric cap "+suffix,"FLOAT",same_setback,L,min_length)
+        cap_h=g.switch("Straight symmetric cap "+suffix,"FLOAT",same_straight,L,min_length)
+        cap_r=g.switch("Radius symmetric cap "+suffix,"FLOAT",same_radius,L,min_length)
+        # Compare numerator against cap*cos before any division. At ±pi,
+        # positive radius saturates to cap; zero radius still gives zero.
+        num=g.math("Radius numerator "+suffix,"MULTIPLY",R,sin)
+        limit=g.math("Radius cap times cosine "+suffix,"MULTIPLY",cap_r,cos)
+        at_cap=g.compare("Radius exceeds cap "+suffix,"GREATER_EQUAL",num,limit)
+        s_radius=g.switch("Radius before divide clamp "+suffix,"FLOAT",at_cap,
+                          g.math("Bounded radius quotient "+suffix,"DIVIDE",num,denominator),cap_r)
+        s_radius=g.switch("Zero radius exactly zero "+suffix,"FLOAT",g.compare("Zero radius "+suffix,"EQUAL",R,0.),s_radius,0.)
+        s_setback=g.math("Setback clamp "+suffix,"MINIMUM",i["a"+suffix],cap_a)
+        s_straight=g.math("Straight clamp "+suffix,"MINIMUM",g.math("Straight nonnegative "+suffix,"MAXIMUM",sharp[j],0.),cap_h)
+        s=g.switch("Select Straight Length "+suffix,"FLOAT",is_straight,
+                   g.switch("Select Radius "+suffix,"FLOAT",is_radius,s_setback,s_radius),s_straight)
+        g.put(g.ins(o,"s"+suffix),s)
+    return g
+
+
+def build_bent_guide(bpy,diagnostic=False):
+    """D04 native Bevel candidate: symmetric setbacks; round ±.5 or flat 0.
+    One segment uses a chord. Positive shoulders and distinct stations required.
+    Not the general D04 solver. Unsupported requests return an empty diagnostic
+    artifact, never an approximate substitute or a product Result.
+    """
+    fields=(("seed","Five Point Seed","GEO"),("l0","Length Before","DIST"),("l1","Length After","DIST"),
+            ("s0","Effective Setback Before","DIST"),("s1","Effective Setback After","DIST"),
+            ("angle","Angle","ANGLE"),("profile","Profile","FLOAT"),("segments","Segments","INT"))
+    outputs=(("curve","Ordered Poly Curve","GEO"),("valid","Topology Valid","BOOL"),("supported","Candidate Scope","BOOL"))
+    if diagnostic:outputs+=(("raw","Raw native Bevel","GEO"),("stitched","Stitched native mesh","GEO"))
+    g,i,o=stage(bpy,"D04 Native Bent Guide Candidate",fields,outputs)
+    a=g.combine("Reference A",g.math("A X","SUBTRACT",i["l0"],i["s0"]),0.)
+    c=g.combine("Reference Corner",i["l0"],0.)
+    tx=g.math("Cos Angle","COSINE",i["angle"]);ty=g.math("Sin Angle","SINE",i["angle"])
+    tangent=g.combine("End direction",tx,ty)
+    b=g.vector_math("Reference B","ADD",c,vscale(g,"End setback vector",tangent,i["s1"]))
+    end=g.vector_math("Reference End","ADD",c,vscale(g,"End length vector",tangent,i["l1"]))
+    absangle=g.math("Absolute Angle","ABSOLUTE",i["angle"])
+    absprofile=g.math("Absolute Profile","ABSOLUTE",i["profile"])
+    line=g.boolean("Chord requested","OR",g.compare("Flat Profile","EQUAL",absprofile,0.),
+                   g.compare("One Segment","EQUAL",i["segments"],1,"INT"))
+    profile_ok=g.boolean("Supported profile","OR",line,g.compare("Round Profile","EQUAL",absprofile,.5))
+    shoulder0=g.math("Before shoulder","SUBTRACT",i["l0"],i["s0"])
+    shoulder1=g.math("After shoulder","SUBTRACT",i["l1"],i["s1"])
+    supported=and_all(g,"Scope",
+        g.compare("Symmetric setbacks","EQUAL",i["s0"],i["s1"]),
+        g.compare("Setback above station tolerance","GREATER_THAN",i["s0"],EPS_GUIDE),
+        g.compare("Positive distinct start shoulder","GREATER_THAN",shoulder0,EPS_GUIDE),
+        g.compare("Positive distinct end shoulder","GREATER_THAN",shoulder1,EPS_GUIDE),
+        g.compare("Nonzero angle","GREATER_THAN",absangle,0.),
+        g.compare("Distinct direction not exact halfturn","LESS_THAN",absangle,pi),
+        g.compare("Distinct bend boundaries","GREATER_THAN",vdist(g,"A B distance",a,b),2*EPS_GUIDE),
+        g.compare("Distinct guide terminals","GREATER_THAN",vlength(g,"End distance",end),2*EPS_GUIDE),
+        g.compare("Positive segment count","GREATER_EQUAL",i["segments"],1,"INT"),profile_ok)
+    safe_seed=empty_when(g,"Only supported seed",supported,i["seed"])
+
+    bevel=g.node("Native vertex Mesh Bevel","GeometryNodeMeshBevel")
+    set_menu(bevel,"Affect Kind","VERTICES","Vertices")
+    idx=g.output(g.node("Source index","GeometryNodeInputIndex"),"Index")
+    g.wire(bevel,Mesh=safe_seed,Selection=g.compare("Central corner only","EQUAL",idx,2,"INT"),
+           Offset=i["s0"],Segments=i["segments"],Shape=.5)
+    profile_line=g.node("Native linear profile","GeometryNodeCurvePrimitiveLine",mode="POINTS")
+    g.wire(profile_line,Start=(0.,1.,0.),End=(1.,0.,0.))
+    g.put(socket(bevel.inputs,"Profile"),empty_when(g,"Line profile only for chord",line,g.output(profile_line,"Curve")))
+
+    raw=g.output(bevel,"Mesh")
+    pos=g.output(g.node("Raw bevel position","GeometryNodeInputPosition"),"Position")
+    # Actual 5.3 Bevel output at 30 and 150 degrees moves one arc endpoint
+    # about 5e-5 BU away from the exact boundary. Do NOT enlarge EPS_GUIDE.
+    # Only the isolated five-point temporary guide is processed here.
+    # Verify the raw expected six degree-one endpoints: two outer terminals,
+    # two in each disjoint nearest-boundary class (strict comparison).
+    # Require at least one exact reference-boundary anchor in each class.
+    neighbors=g.node("Raw guide vertex degree","GeometryNodeInputMeshVertexNeighbors")
+    tip=g.compare("Degree one chain endpoint","EQUAL",g.output(neighbors,"Vertex Count"),1,"INT")
+    d0=vlength(g,"Raw distance to Guide Start",pos);d1=vdist(g,"Raw distance to Guide End",pos,end)
+    da=vdist(g,"Distance to A",pos,a);db=vdist(g,"Distance to B",pos,b)
+    outer0=and_all(g,"Start tip",tip,g.compare("At outer start","LESS_EQUAL",d0,EPS_GUIDE))
+    outer1=and_all(g,"End tip",tip,g.compare("At outer end","LESS_EQUAL",d1,EPS_GUIDE))
+    boundary=and_all(g,"Nonterminal chain tip",tip,
+        g.boolean("Not either terminal","NOT",g.boolean("Either terminal","OR",outer0,outer1)))
+    at_a=and_all(g,"A endpoint pair",boundary,g.compare("Strictly nearer A","LESS_THAN",da,db))
+    at_b=and_all(g,"B endpoint pair",boundary,g.compare("Strictly nearer B","LESS_THAN",db,da))
+    anchor_a=and_all(g,"A exact reference anchor",at_a,g.compare("At A","LESS_EQUAL",da,EPS_GUIDE))
+    anchor_b=and_all(g,"B exact reference anchor",at_b,g.compare("At B","LESS_EQUAL",db,EPS_GUIDE))
+    def selected_count(key,selection):
+        separate=g.node(key+" selection","GeometryNodeSeparateGeometry",domain="POINT")
+        g.wire(separate,Geometry=raw,Selection=selection)
+        size=g.node(key+" count","GeometryNodeAttributeDomainSize",component="MESH")
+        g.wire(size,Geometry=g.output(separate,"Selection"))
+        return g.output(size,"Point Count")
+    raw_size=g.node("Raw guide mesh size","GeometryNodeAttributeDomainSize",component="MESH")
+    g.wire(raw_size,Geometry=raw)
+    raw_expected=g.math("Raw N plus 5 points","ADD",i["segments"],5.)
+    raw_edges=g.math("Raw N plus 2 edges","ADD",i["segments"],2.)
+    raw_curve=g.node("Inspect raw chain components","GeometryNodeMeshToCurve")
+    g.wire(raw_curve,Mesh=raw)
+    raw_splines=g.node("Raw spline count","GeometryNodeAttributeDomainSize",component="CURVE")
+    g.wire(raw_splines,Geometry=g.output(raw_curve,"Curve"))
+    pair_valid=and_all(g,"Verified raw seam provenance",
+        g.compare("Raw expected points","EQUAL",g.output(raw_size,"Point Count"),raw_expected,"INT"),
+        g.compare("Raw expected edges","EQUAL",g.output(raw_size,"Edge Count"),raw_edges,"INT"),
+        g.compare("Raw no faces","EQUAL",g.output(raw_size,"Face Count"),0,"INT"),
+        g.compare("Three separate edge strings","EQUAL",g.output(raw_splines,"Spline Count"),3,"INT"),
+        g.compare("Exactly six degree one points","EQUAL",selected_count("All tips",tip),6,"INT"),
+        g.compare("Unique Start terminal","EQUAL",selected_count("Start",outer0),1,"INT"),
+        g.compare("Unique End terminal","EQUAL",selected_count("End",outer1),1,"INT"),
+        g.compare("Exactly two A endpoints","EQUAL",selected_count("A tips",at_a),2,"INT"),
+        g.compare("Exactly two B endpoints","EQUAL",selected_count("B tips",at_b),2,"INT"),
+        g.compare("A reference anchor exists","GREATER_EQUAL",selected_count("A anchor",anchor_a),1,"INT"),
+        g.compare("B reference anchor exists","GREATER_EQUAL",selected_count("B anchor",anchor_b),1,"INT"))
+    select=g.boolean("Only proven boundary endpoint pairs","OR",at_a,at_b)
+    snap=g.node("Put validated native seam endpoints on references","GeometryNodeSetPosition")
+    g.wire(snap,Geometry=empty_when(g,"Reject ambiguous seam provenance",pair_valid,raw),
+           Selection=select,Position=g.switch("Choose corresponding reference","VECTOR",at_b,a,b))
+    merge=g.node("Stitch the two native bevel seams","GeometryNodeMergeByDistance")
+    # Guide topology seam only; product mesh merge remains R26 EPS_MERGE.
+    g.wire(merge,Geometry=g.output(snap),Selection=select,Distance=EPS_GUIDE)
+    set_menu(merge,"Mode","ALL","All")
+    stitched=g.output(merge)
+    if diagnostic:
+        g.put(g.ins(o,"raw"),raw)
+        g.put(g.ins(o,"stitched"),stitched)
+    convert=g.node("Follow connected edges","GeometryNodeMeshToCurve")
+    g.wire(convert,Mesh=stitched)
+    poly=g.output(convert,"Curve")
+    size=g.node("Check one poly chain","GeometryNodeAttributeDomainSize",component="CURVE")
+    g.wire(size,Geometry=poly)
+    expected=g.math("Expected N plus 3 stations","ADD",i["segments"],3.)
+    topology=and_all(g,"Chain topology",
+        g.compare("Exactly one spline","EQUAL",g.output(size,"Spline Count"),1,"INT"),
+        g.compare("Exact point count","EQUAL",g.output(size,"Point Count"),expected,"INT"))
+
+    # Mesh to Curve orders by connectivity, not by pre-Bevel point IDs.
+    def sample(key,factor):
+        n=g.node(key,"GeometryNodeSampleCurve",data_type="FLOAT",mode="FACTOR")
+        g.wire(n,Curves=poly,Factor=factor)
+        return g.output(n,"Position")
+    first=sample("Read first endpoint",0.);last=sample("Read last endpoint",1.)
+    first0=g.compare("First is Guide Start","LESS_EQUAL",vlength(g,"First distance from origin",first),EPS_GUIDE)
+    last0=g.compare("Last is Guide Start","LESS_EQUAL",vlength(g,"Last distance from origin",last),EPS_GUIDE)
+    first1=g.compare("First is Guide End","LESS_EQUAL",vdist(g,"First distance to end",first,end),EPS_GUIDE)
+    last1=g.compare("Last is Guide End","LESS_EQUAL",vdist(g,"Last distance to end",last,end),EPS_GUIDE)
+    forward=g.boolean("Forward endpoints","AND",first0,last1)
+    reverse=g.boolean("Reverse endpoints","AND",last0,first1)
+    topology=and_all(g,"Valid supported endpoints",supported,topology,g.boolean("Matched terminals","XOR",forward,reverse))
+    flip=g.node("Orient Guide Start to End","GeometryNodeReverseCurve")
+    g.wire(flip,Curve=poly,Selection=reverse)
+    ordered=g.output(flip,"Curve")
+
+    # R15/76 explicitly allows correcting native bevel discretization.
+    # In 5.3 at 120 degrees the native round Bevel did not sample equal
+    # circular chords. Preserve its verified connected topology, but compute
+    # the scoped symmetric round/chord station positions in GN by index.
+    # Exact A/B and shoulders are kept; no replacement topology or resampling.
+    index=g.output(g.node("Ordered station index","GeometryNodeInputIndex"),"Index")
+    k_end=g.math("Bend End index","ADD",i["segments"],1.)
+    k=g.math("Bend station number","SUBTRACT",index,1.)
+    n_safe=g.math("Safe positive segment divisor","MAXIMUM",i["segments"],1.)
+    t=g.math("Equal chord parameter","DIVIDE",k,n_safe)
+    phi=g.math("Station unsigned sweep","MULTIPLY",absangle,t)
+    half=g.math("Unsigned half angle","MULTIPLY",absangle,.5)
+    sh=g.math("Half angle sine","SINE",half)
+    ch=g.math("Half angle cosine","COSINE",half)
+    sin_ok=g.compare("Representable half angle sine","GREATER_THAN",sh,0.)
+    topology=g.boolean("Nonzero representable half angle","AND",topology,sin_ok)
+    sh_safe=g.switch("Safe half angle sine","FLOAT",sin_ok,1.,sh)
+    sc=g.math("Setback times half angle cosine","MULTIPLY",i["s0"],ch)
+    # R*sin(phi) expressed as bounded trigonometric ratios; y uses
+    # 1-cos(phi)=2*sin(phi/2)^2, avoiding cancellation for small angles.
+    dx=g.math("Circular station delta X","MULTIPLY",sc,
+        g.math("Sine ratio X","DIVIDE",g.math("Station sine","SINE",phi),sh_safe))
+    sph=g.math("Station half sine","SINE",g.math("Station half sweep","MULTIPLY",phi,.5))
+    dy=g.math("Circular station unsigned delta Y","MULTIPLY",
+        g.math("Twice setback projected","MULTIPLY",sc,2.),
+        g.math("Stable one minus cosine ratio","MULTIPLY",sph,
+            g.math("Half sine ratio","DIVIDE",sph,sh_safe)))
+    signed_y=g.math("Signed circle delta Y","MULTIPLY",dy,g.math("Angle sign","SIGN",i["angle"]))
+    circular=g.vector_math("Circular station","ADD",a,g.combine("Circle delta",dx,signed_y))
+    ab=g.vector_math("Chord vector","SUBTRACT",b,a)
+    chord=g.vector_math("Chord station","ADD",a,vscale(g,"Chord station delta",ab,t))
+    corrected=g.switch("Choose exact scoped station","VECTOR",line,circular,chord)
+    corrected=g.switch("Exact A at boundary","VECTOR",g.compare("At Bend Start index","EQUAL",index,1,"INT"),corrected,a)
+    corrected=g.switch("Exact B at boundary","VECTOR",g.compare("At Bend End index","EQUAL",index,k_end,"INT"),corrected,b)
+    bend_only=and_all(g,"Bend station selection",
+        g.compare("At or after A","GREATER_EQUAL",index,1,"INT"),
+        g.compare("At or before B","LESS_EQUAL",index,k_end,"INT"))
+    correct=g.node("Correct native bevel discretization","GeometryNodeSetPosition")
+    g.wire(correct,Geometry=ordered,Selection=bend_only,Position=corrected)
+    ordered=g.output(correct)
+
+    # Negative profile is a geometric reflection across A-B, not a sign of Angle.
+    # Only curvature stations are reflected; exact seam points are unchanged.
+    # The chord branch is also invariant under reflection.
+    interior=and_all(g,"Negative interior",
+        g.compare("Behind A","GREATER_THAN",index,1,"INT"),
+        g.compare("Before B","LESS_THAN",index,k_end,"INT"),
+        g.compare("Negative profile","LESS_THAN",i["profile"],0.),
+        g.boolean("Not chord","NOT",line))
+    point=g.output(g.node("Ordered point position","GeometryNodeInputPosition"),"Position")
+    ap=g.vector_math("Point from A","SUBTRACT",point,a)
+    denom=vdot(g,"Chord squared",ab,ab)
+    safe=g.switch("Safe chord denominator","FLOAT",supported,1.,denom)
+    t=g.math("Chord projection factor","DIVIDE",vdot(g,"Chord projection numerator",ap,ab),safe)
+    proj=g.vector_math("Chord projection","ADD",a,vscale(g,"Projection vector",ab,t))
+    reflected=g.vector_math("Reflect over chord","SUBTRACT",vscale(g,"Twice projection",proj,2.),point)
+    out=g.node("Reflect only negative-profile interior","GeometryNodeSetPosition")
+    g.wire(out,Geometry=ordered,Selection=interior,Position=reflected)
+    curve=empty_when(g,"Reject invalid candidate topology",topology,g.output(out))
+    g.put(g.ins(o,"curve"),curve)
+    g.put(g.ins(o,"valid"),topology)
+    g.put(g.ins(o,"supported"),supported)
+    return g
+
+
+def store_point(g,key,geo,name,kind,value):
+    n=g.node(key,"GeometryNodeStoreNamedAttribute",data_type=kind,domain="POINT")
+    g.wire(n,Geometry=geo,Name=name,Value=value)
+    return g.output(n)
+
+
+# G3-03 mathematical field and point-table solver. All data is evaluated
+# in GN on temporary guide geometry, never on the user's mesh.
+def build_profile_field(bpy):
+    """Audit04/Audit13 forward skew weights in a corner-relative basis.
+
+    Positive magnitude only. Negative reflection is applied AFTER solving.
+    s0,s1 are normalized by the caller to improve float32 conditioning.
+    """
+    g=Graph(bpy,"Z-Bend | D04 Profile field","D04 Profile field")
+    for k,label,kind,field in (("u","Parameter","FLOAT",True),("s0","Before","FLOAT",False),
+            ("s1","After","FLOAT",False),("angle","Angle","ANGLE",False),("p","Magnitude","FLOAT",False)):
+        g.interface(k,label,kind,field=field)
+    for k,label in (("point","Position"),("derivative","Derivative")):g.interface(k,label,"VECTOR","OUTPUT")
+    i0=g.inputs();o=g.outputs();i={k:g.outs(i0,k) for k in ("u","s0","s1","angle","p")}
+    u=i["u"];v=g.math("One minus u","SUBTRACT",1.,u)
+    h=g.math("Half angle","MULTIPLY",g.math("Unsigned angle","ABSOLUTE",i["angle"]),.5)
+    sh=g.math("Sine half angle","SINE",h)
+    safe=g.switch("Defined nonzero sine","FLOAT",g.compare("Sine nonzero","NOT_EQUAL",sh,0.),1.,sh)
+    h_over_sin=g.math("Half angle over sine","DIVIDE",h,safe)
+    lo=g.compare("Chord to arc","LESS_EQUAL",i["p"],.5)
+    double_p=g.math("Double profile","MULTIPLY",i["p"],2.)
+    t=g.switch("Subrange blend","FLOAT",lo,g.math("Upper blend","SUBTRACT",double_p,1.),double_p)
+    first=g.compare("Before sharp corner","LESS_THAN",u,.5)
+    after=g.compare("After sharp corner","GREATER_EQUAL",u,.5)
+    def mix(key,a,b):
+        return g.math(key+" sum","ADD",a,g.math(key+" fraction","MULTIPLY",
+                      g.math(key+" difference","SUBTRACT",b,a),t))
+    def weight(key,q,chord_d,sharp_active):
+        angle=g.math(key+" half sweep","MULTIPLY",q,h)
+        ratio=g.math(key+" sine ratio","DIVIDE",g.math(key+" sine","SINE",angle),safe)
+        arc=g.math(key+" square","MULTIPLY",ratio,ratio)
+        # d( sin(q h)^2 / sin(h)^2 )/du = +/- 2 (h/sin h)
+        # * sin(q h)/sin h * cos(q h).
+        factor=g.math(key+" signed derivative","MULTIPLY",h_over_sin,2.*chord_d)
+        arc_d=g.math(key+" derivative","MULTIPLY",factor,g.math(key+" ratio cosine","MULTIPLY",ratio,g.math(key+" cosine","COSINE",angle)))
+        sharp=g.math(key+" sharp weight","MAXIMUM",g.math(key+" sharp scale","SUBTRACT",g.math(key+" twice q","MULTIPLY",q,2.),1.),0.)
+        # At u=.5 right derivative is used; exact sharp is handled separately.
+        sharp_d=g.switch(key+" sharp derivative","FLOAT",sharp_active,0.,2.*chord_d)
+        return (g.switch(key+" blended weight","FLOAT",lo,mix(key+" upper",arc,sharp),mix(key+" lower",q,arc)),
+                g.switch(key+" blended derivative","FLOAT",lo,mix(key+" upper derivative",arc_d,sharp_d),mix(key+" lower derivative",chord_d,arc_d)))
+    a,da=weight("A",v,-1.,first)
+    b,db=weight("B",u,1.,after)
+    t1=g.combine("Outgoing tangent",g.math("Cos theta","COSINE",i["angle"]),g.math("Sin theta","SINE",i["angle"]))
+    def position(key,x,y):
+        v0=g.math(key+" incoming","MULTIPLY",g.math(key+" negative before","MULTIPLY",i["s0"],-1.),x)
+        v1=vscale(g,key+" outgoing",t1,g.math(key+" after scale","MULTIPLY",i["s1"],y))
+        return g.vector_math(key,"ADD",g.combine(key+" incoming vector",v0,0.),v1)
+    g.put(g.ins(o,"point"),position("Profile position",a,b))
+    g.put(g.ins(o,"derivative"),position("Profile derivative",da,db))
+    return g
+
+
+def build_profile_delta(bpy):
+    """Stable analytic P(v)-P(u), not subtraction of nearby rounded positions.
+
+    sin²(x)-sin²(y)=sin(x+y)*sin(x-y).
+    Retains Audit04 profile and derivatives; improves small chord residuals.
+    """
+    g=Graph(bpy,"Z-Bend | D04 Profile chord field","D04 Profile chord field")
+    for k,label,kind,field in (("u","Start parameter","FLOAT",True),("v","End parameter","FLOAT",True),
+        ("s0","Before","FLOAT",False),("s1","After","FLOAT",False),("angle","Angle","ANGLE",False),("p","Magnitude","FLOAT",False)):
+        g.interface(k,label,kind,field=field)
+    g.interface("delta","Exact analytic chord","VECTOR","OUTPUT")
+    inp=g.inputs();o=g.outputs();i={k:g.outs(inp,k) for k in ("u","v","s0","s1","angle","p")}
+    h=g.math("Unsigned half angle","MULTIPLY",g.math("Unsigned angle","ABSOLUTE",i["angle"]),.5)
+    sh=g.math("Sine half angle","SINE",h)
+    safe=g.switch("Safe nonzero sine","FLOAT",g.compare("Nonzero sine","NOT_EQUAL",sh,0.),1.,sh)
+    diff=g.math("Parameter difference","SUBTRACT",i["v"],i["u"])
+    sumuv=g.math("Parameter sum","ADD",i["u"],i["v"])
+    delta_sin=g.math("Sine diff ratio","DIVIDE",g.math("Sine of half sweep difference","SINE",g.math("Half sweep difference","MULTIPLY",diff,h)),safe)
+    def arc_weight(key,qq,sign):
+        ratio=g.math(key+" sum sine ratio","DIVIDE",g.math(key+" sum sine","SINE",g.math(key+" sum sweep","MULTIPLY",qq,h)),safe)
+        return g.math(key+" arc weight difference","MULTIPLY",g.math(key+" ratio product","MULTIPLY",ratio,delta_sin),sign)
+    a_arc=arc_weight("A",g.math("A parameter sum","SUBTRACT",2.,sumuv),-1.)
+    b_arc=arc_weight("B",sumuv,1.)
+    a_chord=g.math("A chord difference","MULTIPLY",diff,-1.)
+    b_chord=diff
+    # Difference of piecewise linear sharp weights, no subtraction of
+    # near-unit transformed weights; exact even across the midpoint.
+    a_sharp=g.math("A sharp difference","MULTIPLY",
+        g.math("First half overlap","SUBTRACT",g.math("V first half","MINIMUM",i["v"],.5),g.math("U first half","MINIMUM",i["u"],.5)),-2.)
+    b_sharp=g.math("B sharp difference","MULTIPLY",
+        g.math("Second half overlap","SUBTRACT",g.math("V second half","MAXIMUM",i["v"],.5),g.math("U second half","MAXIMUM",i["u"],.5)),2.)
+    low=g.compare("Chord to arc","LESS_EQUAL",i["p"],.5)
+    twice=g.math("Twice profile","MULTIPLY",i["p"],2.)
+    t=g.switch("Blend factor","FLOAT",low,g.math("Upper blend","SUBTRACT",twice,1.),twice)
+    def mix(key,a,b):
+        return g.math(key+" mix","ADD",a,g.math(key+" blend","MULTIPLY",t,g.math(key+" delta","SUBTRACT",b,a)))
+    a=g.switch("A blended chord weight","FLOAT",low,mix("A upper",a_arc,a_sharp),mix("A lower",a_chord,a_arc))
+    b=g.switch("B blended chord weight","FLOAT",low,mix("B upper",b_arc,b_sharp),mix("B lower",b_chord,b_arc))
+    before=g.combine("Incoming delta",g.math("Before signed delta","MULTIPLY",g.math("Negative Before","MULTIPLY",i["s0"],-1.),a),0.)
+    tangent=g.combine("Outgoing tangent",g.math("Cos theta","COSINE",i["angle"]),g.math("Sin theta","SINE",i["angle"]))
+    after=vscale(g,"Outgoing delta",tangent,g.math("After scale","MULTIPLY",i["s1"],b))
+    g.put(g.ins(o,"delta"),g.vector_math("Actual analytic chord","ADD",before,after))
+    return g
+
+
+
+def read_point(g,key,name,kind):
+    n=g.node(key,"GeometryNodeInputNamedAttribute",data_type=kind)
+    g.wire(n,Name=name)
+    return g.output(n,"Attribute")
+
+
+def sample_point(g,key,geo,value,index,kind):
+    n=g.node(key,"GeometryNodeSampleIndex",data_type=kind,domain="POINT",clamp=True)
+    g.wire(n,Geometry=geo,Value=value,Index=index)
+    return g.output(n,"Value")
+
+
+def point_stat(g,key,geo,value,selection=True,output="Max"):
+    n=g.node(key,"GeometryNodeAttributeStatistic",data_type="FLOAT",domain="POINT")
+    g.wire(n,Geometry=geo,Selection=selection,Attribute=value)
+    return g.output(n,output)
+
+
+def repeat_geo(g,key,iterations,geo):
+    ri=g.node(key+" input","GeometryNodeRepeatInput")
+    ro=g.node(key+" output","GeometryNodeRepeatOutput")
+    ri.pair_with_output(ro)
+    g.wire(ri,Iterations=iterations,Geometry=geo)
+    return ri,ro,g.output(ri,"Geometry")
+
+
+SOLVER_U="Z_Bend_Internal_u"
+SOLVER_ROW="Z_Bend_Internal_row"
+SOLVER_RHS="Z_Bend_Internal_rhs"
+SOLVER_STEP="Z_Bend_Internal_step"
+SOLVER_VALID="Z_Bend_Internal_pivot_valid"
+
+
+def build_pcr(bpy):
+    """Parallel cyclic reduction; one previous/current geometry state per level."""
+    g,i,o=stage(bpy,"D04 PCR tridiagonal",(("geo","Point table","GEO"),("count","Point count","INT")),
+                (("geo_out","Solved table","GEO"),("valid","Pivot valid","BOOL")))
+    # Include identity rows at fixed endpoints and shoulders; ceil(log2(M)).
+    count=g.math("Safe point count","MAXIMUM",i["count"],1.)
+    levels=g.math("PCR levels","CEIL",g.math("Log2 point count","LOGARITHM",count,2.))
+    initial=store_point(g,"Initialize pivot flag",i["geo"],SOLVER_VALID,"BOOLEAN",True)
+    ri,ro,geo=repeat_geo(g,"PCR reduction",levels,initial)
+    stride=g.math("Double stride each level","POWER",2.,g.output(ri,"Iteration"))
+    idx=g.output(g.node("Row index","GeometryNodeInputIndex"),"Index")
+    left=g.math("Left row index","SUBTRACT",idx,stride)
+    right=g.math("Right row index","ADD",idx,stride)
+    has_l=g.compare("Left row exists","GREATER_EQUAL",left,0,"INT")
+    has_r=g.compare("Right row exists","LESS_THAN",right,i["count"],"INT")
+    row=read_point(g,"Previous coefficient row",SOLVER_ROW,"FLOAT_VECTOR")
+    rhs=read_point(g,"Previous rhs",SOLVER_RHS,"FLOAT")
+    prev_valid=read_point(g,"Previous valid flag",SOLVER_VALID,"BOOLEAN")
+    a,b,c=g.xyz("Current abc",row)
+    la,lb,lc=g.xyz("Left abc",sample_point(g,"Read left row",geo,row,left,"FLOAT_VECTOR"))
+    ra,rb,rc=g.xyz("Right abc",sample_point(g,"Read right row",geo,row,right,"FLOAT_VECTOR"))
+    ly=sample_point(g,"Read left rhs",geo,rhs,left,"FLOAT");ry=sample_point(g,"Read right rhs",geo,rhs,right,"FLOAT")
+    def factor(key,coeff,pivot,exists):
+        needed=g.boolean(key+" coefficient needed","AND",exists,g.compare(key+" nonzero coeff","NOT_EQUAL",coeff,0.))
+        ok=g.compare(key+" pivot nonzero","NOT_EQUAL",pivot,0.)
+        ok=g.boolean(key+" relevant valid","OR",g.boolean(key+" not needed","NOT",needed),ok)
+        safe=g.switch(key+" safe pivot","FLOAT",g.compare(key+" safe nonzero","NOT_EQUAL",pivot,0.),1.,pivot)
+        value=g.math(key+" negate quotient","MULTIPLY",g.math(key+" quotient","DIVIDE",coeff,safe),-1.)
+        return g.switch(key+" omit absent row","FLOAT",needed,0.,value),ok
+    alpha,alok=factor("Alpha",a,lb,has_l);gamma,gok=factor("Gamma",c,rb,has_r)
+    def mul(key,x,y):return g.math(key,"MULTIPLY",x,y)
+    def add3(key,x,y,z):return g.math(key,"ADD",g.math(key+" first sum","ADD",x,y),z)
+    na=mul("New a",alpha,la);nc=mul("New c",gamma,rc)
+    nb=add3("New b",b,mul("Alpha left c",alpha,lc),mul("Gamma right a",gamma,ra))
+    ny=add3("New y",rhs,mul("Alpha left y",alpha,ly),mul("Gamma right y",gamma,ry))
+    # Separate current-state fields from stores. Sample explicitly from previous
+    # table at Index, including the row's own input. Store coefficients and rhs
+    # together in one immutable Capture evaluation via temporary outputs.
+    validity=and_all(g,"Valid row",prev_valid,alok,gok)
+    # Store rhs first; coefficients only depend on old coefficient and validity.
+    # All previous rhs/row accesses above are evaluated on the pre-update table.
+    # Freeze self row and inputs with Sample Index to avoid attribute shadowing.
+    # (The self values read at each use must refer to the repeat input geometry.)
+    # Use Capture Attribute to compute all outputs on the same old geometry.
+    cap=g.node("Capture next PCR state","GeometryNodeCaptureAttribute",domain="POINT")
+    cap.capture_items.clear()
+    for kind,label in (("VECTOR","Coefficients"),("FLOAT","RHS"),("BOOLEAN","Valid")):cap.capture_items.new(kind,label)
+    g.wire(cap,Geometry=geo,Coefficients=g.combine("New abc",na,nb,nc),RHS=ny,Valid=validity)
+    update=store_point(g,"Write rhs",g.output(cap),SOLVER_RHS,"FLOAT",g.output(cap,"RHS"))
+    update=store_point(g,"Write coefficients",update,SOLVER_ROW,"FLOAT_VECTOR",g.output(cap,"Coefficients"))
+    update=store_point(g,"Write pivot flag",update,SOLVER_VALID,"BOOLEAN",g.output(cap,"Valid"))
+    g.wire(ro,Geometry=update)
+    solved=g.output(ro,"Geometry")
+    _,diag,_=g.xyz("Reduced diagonal",read_point(g,"Reduced row",SOLVER_ROW,"FLOAT_VECTOR"))
+    y=read_point(g,"Reduced rhs",SOLVER_RHS,"FLOAT")
+    nz=g.compare("Reduced diagonal nonzero","NOT_EQUAL",diag,0.)
+    divisor=g.switch("Safe reduced diagonal","FLOAT",nz,1.,diag)
+    dx=g.math("Solve diagonal system","DIVIDE",y,divisor)
+    finite=g.compare("Representable step","LESS_EQUAL",g.math("Absolute step","ABSOLUTE",dx),3.402823e38)
+    good=and_all(g,"Final pivot valid",read_point(g,"Reduced pivot flag",SOLVER_VALID,"BOOLEAN"),nz,finite)
+    flag=g.switch("Invalid pivot indicator","FLOAT",good,1.,0.)
+    valid=g.compare("All pivots valid","EQUAL",point_stat(g,"Any invalid row",solved,flag),0.)
+    solved=store_point(g,"Store Newton step",solved,SOLVER_STEP,"FLOAT",dx)
+    g.put(g.ins(o,"geo_out"),solved);g.put(g.ins(o,"valid"),valid)
+    return g
+
+
+def build_equal_chord(bpy,profile,pcr,delta):
+    """Candidate single-seed damped Newton/PCR numerical kernel.
+    Explicit residual/order acceptance, no implied proof of global feasibility.
+    """
+    fields=(("geo","Ordered mesh table","GEO"),("s0","Normalized before","FLOAT"),("s1","Normalized after","FLOAT"),
+            ("angle","Angle","ANGLE"),("p","Magnitude","FLOAT"),("segments","Segments","INT"))
+    g,i,o=stage(bpy,"D04 Equal chord candidate",fields,(("geo_out","Last numerical table","GEO"),
+             ("valid","Converged and ordered","BOOL"),("spread","Relative chord spread","FLOAT")))
+    N=i["segments"];M=g.math("Total table points","ADD",N,3.)
+    idx=g.output(g.node("Table index","GeometryNodeInputIndex"),"Index")
+    at_end=g.math("B index","ADD",N,1.)
+    internal=and_all(g,"Unknown row",g.compare("After A","GREATER_THAN",idx,1,"INT"),
+                     g.compare("Before B","LESS_THAN",idx,at_end,"INT"))
+    chord_row=and_all(g,"Measured bend edge",g.compare("After or at A","GREATER_EQUAL",idx,1,"INT"),
+                      g.compare("Before B edge","LESS_THAN",idx,at_end,"INT"))
+    left_idx=g.math("Previous point","SUBTRACT",idx,1.);right_idx=g.math("Next point","ADD",idx,1.)
+    u0=g.math("Initial normalized parameter","DIVIDE",g.math("Index minus A","SUBTRACT",idx,1.),g.math("Safe N","MAXIMUM",N,1.))
+    u0=g.math("Clamp upper one","MINIMUM",g.math("Clamp lower zero","MAXIMUM",u0,0.),1.)
+    table=store_point(g,"Initial ordered parameter",i["geo"],SOLVER_U,"FLOAT",u0)
+    sym=g.compare("Symmetric setbacks","EQUAL",i["s0"],i["s1"])
+    def evaluate(key,geo):
+        u=read_point(g,key+" read u",SOLVER_U,"FLOAT")
+        result=g.call(key+" analytic profile",profile,u=u,s0=i["s0"],s1=i["s1"],angle=i["angle"],p=i["p"])
+        x=result["point"];d=result["derivative"]
+        ul=sample_point(g,key+" left u",geo,u,left_idx,"FLOAT")
+        ur=sample_point(g,key+" right u",geo,u,right_idx,"FLOAT")
+        e0=g.call(key+" stable incoming chord",delta,u=ul,v=u,s0=i["s0"],s1=i["s1"],angle=i["angle"],p=i["p"])["delta"]
+        e1=g.call(key+" stable outgoing chord",delta,u=u,v=ur,s0=i["s0"],s1=i["s1"],angle=i["angle"],p=i["p"])["delta"]
+        r=g.math(key+" squared chord residual","SUBTRACT",vdot(g,key+" left squared",e0,e0),vdot(g,key+" right squared",e1,e1))
+        cost=point_stat(g,key+" residual cost",geo,g.math(key+" residual square","MULTIPLY",r,r),internal,"Sum")
+        length=vlength(g,key+" outgoing length",e1)
+        maximum=point_stat(g,key+" max chord",geo,length,chord_row,"Max")
+        minimum=point_stat(g,key+" min chord",geo,length,chord_row,"Min")
+        mean=point_stat(g,key+" mean chord",geo,length,chord_row,"Mean")
+        gap=g.math(key+" parameter gap","SUBTRACT",ur,u)
+        order=g.compare(key+" strict order","GREATER_THAN",point_stat(g,key+" smallest gap",geo,gap,chord_row,"Min"),0.)
+        positive=g.compare(key+" positive mean","GREATER_THAN",mean,0.)
+        denom=g.switch(key+" safe mean","FLOAT",positive,1.,mean)
+        spread=g.math(key+" spread","DIVIDE",g.math(key+" max minus min","SUBTRACT",maximum,minimum),denom)
+        valid=and_all(g,key+" finite ordered",order,positive,
+            g.compare(key+" positive chords","GREATER_THAN",minimum,0.),
+            g.compare(key+" representable cost","LESS_EQUAL",cost,3.402823e38))
+        converged=and_all(g,key+" converged",valid,g.compare(key+" research spread threshold","LESS_EQUAL",spread,2e-6))
+        return u,x,d,e0,e1,r,cost,spread,valid,converged
+    # Research budget, not established product resource limit. A nonconvergent
+    # single seed supplies an explicitly named diagnostic table only.
+    ri,ro,geo=repeat_geo(g,"Newton iteration",24,table)
+    u,x,d,e0,e1,r,cost,spread,valid,converged=evaluate("Current",geo)
+    dl=sample_point(g,"Previous derivative",geo,d,left_idx,"FLOAT_VECTOR")
+    dr=sample_point(g,"Next derivative",geo,d,right_idx,"FLOAT_VECTOR")
+    a=g.math("Jacobian lower","MULTIPLY",vdot(g,"Lower dot",e0,dl),-2.)
+    b=g.math("Jacobian diagonal","MULTIPLY",vdot(g,"Diagonal dot",g.vector_math("Adjacent edge sum","ADD",e0,e1),d),2.)
+    c=g.math("Jacobian upper","MULTIPLY",vdot(g,"Upper dot",e1,dr),-2.)
+    # Fixed rows are identity; fixed parameter steps = 0.
+    row=g.switch("Identity fixed rows","VECTOR",internal,(0.,1.,0.),g.combine("Jacobian row",a,b,c))
+    rhs=g.switch("Zero fixed rhs","FLOAT",internal,0.,g.math("Negative residual","MULTIPLY",r,-1.))
+    coeff=store_point(g,"Record row",geo,SOLVER_ROW,"FLOAT_VECTOR",row)
+    coeff=store_point(g,"Record rhs",coeff,SOLVER_RHS,"FLOAT",rhs)
+    reduced=g.call("Linear PCR solve",pcr,geo=coeff,count=M)
+    solved=reduced["geo_out"]
+    # Backtracking always compares to this iteration's immutable table.
+    li,lo,accepted=repeat_geo(g,"Backtracking search",12,geo)
+    step=sample_point(g,"Read immutable Newton step",solved,read_point(g,"Step attribute",SOLVER_STEP,"FLOAT"),idx,"FLOAT")
+    orig=sample_point(g,"Read immutable original u",geo,read_point(g,"Original parameter attribute",SOLVER_U,"FLOAT"),idx,"FLOAT")
+    factor=g.math("Backtracking factor","POWER",.5,g.output(li,"Iteration"))
+    trial_u=g.math("Proposed u","ADD",orig,g.math("Scaled Newton step","MULTIPLY",factor,step))
+    # Enforce reflection symmetry on parameters for symmetric setbacks.
+    mirror_idx=g.math("Reflected station index","SUBTRACT",g.math("Last station index","ADD",N,2.),idx)
+    mirror_u=sample_point(g,"Reflected original u",geo,read_point(g,"Mirror original attribute",SOLVER_U,"FLOAT"),mirror_idx,"FLOAT")
+    mirror_step=sample_point(g,"Reflected Newton step",solved,read_point(g,"Mirror step attribute",SOLVER_STEP,"FLOAT"),mirror_idx,"FLOAT")
+    mirror_trial=g.math("Reflected proposed u","ADD",mirror_u,g.math("Reflected scaled step","MULTIPLY",factor,mirror_step))
+    symmetric_u=g.math("Symmetric projection","MULTIPLY",g.math("Symmetric numerator","ADD",trial_u,g.math("One minus reflected","SUBTRACT",1.,mirror_trial)),.5)
+    trial_u=g.switch("Preserve symmetry where applicable","FLOAT",sym,trial_u,symmetric_u)
+    trial_u=g.switch("Only free parameters","FLOAT",internal,orig,trial_u)
+    candidate=store_point(g,"Trial parameter table",geo,SOLVER_U,"FLOAT",trial_u)
+    _,_,_,_,_,_,new_cost,_,new_valid,new_converged=evaluate("Trial",candidate)
+    # Only strictly better valid candidates can replace accepted. Because
+    # factors decrease, choose the best residual, not an unchecked update.
+    _,_,_,_,_,_,best_cost,_,_,best_converged=evaluate("Accepted",accepted)
+    improve=and_all(g,"Accept valid improvement",reduced["valid"],new_valid,
+                g.boolean("Not already converged","NOT",best_converged),
+                g.boolean("Improvement or target","OR",new_converged,g.compare("Lower cost","LESS_THAN",new_cost,best_cost)))
+    chosen=g.switch("Accept or retain best valid table","GEOMETRY",improve,accepted,candidate)
+    g.wire(lo,Geometry=chosen)
+    active=and_all(g,"Continue solving",valid,g.boolean("Not yet converged","NOT",converged))
+    g.wire(ro,Geometry=g.switch("Retain converged or invalid state","GEOMETRY",active,geo,g.output(lo,"Geometry")))
+    final=g.output(ro,"Geometry")
+    _,_,_,_,_,_,_,spread,_,converged=evaluate("Final",final)
+    g.put(g.ins(o,"geo_out"),final);g.put(g.ins(o,"valid"),converged);g.put(g.ins(o,"spread"),spread)
+    return g
+
+
+def build_general_guide(bpy,seed,bent,profile,solver):
+    """Regular nondegenerate D04 candidate, canonical native Bevel topology.
+    No sharp/zero/full-setback/half-turn claim. Failed solver output is diagnostic,
+    never a hidden alternate curve. Existing scoped solver remains a regression.
+    """
+    fields=(("l0","Length Before","DIST"),("l1","Length After","DIST"),("s0","Effective Setback Before","DIST"),
+            ("s1","Effective Setback After","DIST"),("angle","Angle","ANGLE"),("profile","Profile","FLOAT"),("segments","Segments","INT"))
+    g,i,o=stage(bpy,"D04 General profile candidate",fields,(("curve","Converged guide","GEO"),("candidate","Last numerical guide","GEO"),
+             ("supported","Candidate scope","BOOL"),("valid","Numerical valid","BOOL"),("spread","Relative chord spread","FLOAT")))
+    N=i["segments"];p=g.math("Profile magnitude","ABSOLUTE",i["profile"]);theta=g.math("Unsigned angle","ABSOLUTE",i["angle"])
+    # Regular sharp and degenerate contracts will be separate representations,
+    # not forced through a topology containing zero-length edges.
+    supported=and_all(g,"Regular scope",
+        g.compare("Positive angle","GREATER_THAN",theta,0.),g.compare("Before exact halfturn","LESS_THAN",theta,pi),
+        g.compare("Non-sharp profile","LESS_THAN",p,1.),g.compare("At least one segment","GREATER_EQUAL",N,1,"INT"),
+        g.compare("Positive before setback","GREATER_THAN",i["s0"],EPS_GUIDE),
+        g.compare("Positive after setback","GREATER_THAN",i["s1"],EPS_GUIDE),
+        g.compare("Nonnegative before shoulder","GREATER_EQUAL",g.math("Before shoulder","SUBTRACT",i["l0"],i["s0"]),0.),
+        g.compare("Nonnegative after shoulder","GREATER_EQUAL",g.math("After shoulder","SUBTRACT",i["l1"],i["s1"]),0.))
+    # One canonical Bevel input for all regular profiles; geometry retains
+    # the proven five-point central vertex Bevel, connectivity and station IDs.
+    s=g.call("Canonical five-point seed",seed,l0=2.,l1=2.,s0=1.,s1=1.,angle=pi/2)
+    canon=g.call("Canonical native Bevel topology",bent,seed=s["seed"],l0=2.,l1=2.,s0=1.,s1=1.,angle=pi/2,profile=.5,segments=N)
+    base=empty_when(g,"Supported canonical topology",supported,canon["curve"])
+    to_mesh=g.node("Canonical point table","GeometryNodeCurveToMesh");g.wire(to_mesh,Curve=base)
+    table=g.output(to_mesh,"Mesh")
+    scale=g.math("Setback normalization scale","MAXIMUM",i["s0"],i["s1"])
+    safe=g.switch("Safe normalized scale","FLOAT",g.compare("Scale positive","GREATER_THAN",scale,0.),1.,scale)
+    a=g.math("Normalized before setback","DIVIDE",i["s0"],safe);b=g.math("Normalized after setback","DIVIDE",i["s1"],safe)
+    n1=g.compare("One segment flat","EQUAL",N,1,"INT")
+    magnitude=g.switch("One segment uses chord","FLOAT",n1,p,0.)
+    result=g.call("Solve actual world chord lengths",solver,geo=table,s0=a,s1=b,angle=i["angle"],p=magnitude,segments=N)
+    idx=g.output(g.node("Ordered station ID","GeometryNodeInputIndex"),"Index")
+    u=sample_point(g,"Read solved u by station",result["geo_out"],read_point(g,"Read parameter",SOLVER_U,"FLOAT"),idx,"FLOAT")
+    q=g.call("Evaluate converged profile",profile,u=u,s0=a,s1=b,angle=i["angle"],p=magnitude)["point"]
+    # Reflect in normalized space, then reapply absolute scale/Corner.
+    A=g.combine("Normalized A",g.math("Negative A","MULTIPLY",a,-1.),0.)
+    tangent=g.combine("End direction",g.math("Cos Angle","COSINE",i["angle"]),g.math("Sin Angle","SINE",i["angle"]))
+    B=vscale(g,"Normalized B",tangent,b)
+    AB=g.vector_math("Normalized chord","SUBTRACT",B,A)
+    dd=vdot(g,"Chord squared",AB,AB)
+    chord_ok=g.compare("Distinct normalized bend endpoints","GREATER_THAN",dd,0.)
+    div=g.switch("Safe chord squared","FLOAT",chord_ok,1.,dd)
+    f=g.math("Projection factor","DIVIDE",vdot(g,"Projection numerator",g.vector_math("Point from A","SUBTRACT",q,A),AB),div)
+    pro=g.vector_math("Projection onto chord","ADD",A,vscale(g,"Projection delta",AB,f))
+    neg=g.vector_math("Reflect profile","SUBTRACT",vscale(g,"Twice projection",pro,2.),q)
+    q=g.switch("Signed profile","VECTOR",g.compare("Negative profile","LESS_THAN",i["profile"],0.),q,neg)
+    corner=g.combine("Actual virtual corner",i["l0"],0.)
+    q=g.vector_math("Restore actual guide position","ADD",corner,vscale(g,"Denormalize profile",q,scale))
+    # Fix exact endpoints and shoulders; these are not optimization variables.
+    eidx=g.math("B index","ADD",N,1.);last=g.math("Guide End index","ADD",N,2.)
+    for k,test,value in (
+        ("Start",g.compare("Guide Start index","EQUAL",idx,0,"INT"),(0.,0.,0.)),
+        ("A",g.compare("Bend Start index","EQUAL",idx,1,"INT"),g.combine("Actual A",g.math("Actual A X","SUBTRACT",i["l0"],i["s0"]),0.)),
+        ("B",g.compare("Bend End index","EQUAL",idx,eidx,"INT"),g.vector_math("Actual B","ADD",corner,vscale(g,"Actual after setback",tangent,i["s1"]))),
+        ("End",g.compare("Guide End index exact","EQUAL",idx,last,"INT"),g.vector_math("Actual End","ADD",corner,vscale(g,"Actual after length",tangent,i["l1"])))):
+        q=g.switch("Exact "+k,"VECTOR",test,q,value)
+    candidate=g.set_position("Restore ordered Bevel station positions",base,q)
+    valid=and_all(g,"Candidate accepted",supported,canon["valid"],chord_ok,result["valid"])
+    g.put(g.ins(o,"candidate"),candidate)
+    g.put(g.ins(o,"curve"),empty_when(g,"Only converged regular guide",valid,candidate))
+    g.put(g.ins(o,"supported"),supported);g.put(g.ins(o,"valid"),valid);g.put(g.ins(o,"spread"),result["spread"])
+    return g
+
+
+# G3-04 isolated guide representation. Tags are independent bit flags, not
+# mutually exclusive roles; two boundaries may occupy the same station.
+TAG_START=1
+TAG_A=2
+TAG_B=4
+TAG_END=8
+TAG_CORNER=16
+GUIDE_TAG="Z_Bend_Tags"
+
+
+def exact_tangent(g,key,angle):
+    halfturn=g.compare(key+" exact halfturn","EQUAL",g.math(key+" abs","ABSOLUTE",angle),pi)
+    x=g.switch(key+" canonical X","FLOAT",halfturn,g.math(key+" cosine","COSINE",angle),-1.)
+    y=g.switch(key+" canonical Y","FLOAT",halfturn,g.math(key+" sine","SINE",angle),0.)
+    return g.combine(key+" tangent",x,y),halfturn
+
+
+def build_special_guide(bpy,seed,bent):
+    """Exact sharp, straight, zero setback and defined collinear halfturn.
+    Canonical native Bevel supplies the ordered topology. No solver fallback.
+    """
+    fields=(("l0","Length Before","DIST"),("l1","Length After","DIST"),("s0","Effective Before","DIST"),
+            ("s1","Effective After","DIST"),("angle","Angle","ANGLE"),("profile","Profile","FLOAT"),("segments","Segments","INT"))
+    g,i,o=stage(bpy,"D04 Exact profile cases",fields,
+        (("curve","Ordered raw guide","GEO"),("supported","Exact case","BOOL"),("valid","Defined case","BOOL"),
+         ("collapse","Collapsed bend","BOOL"),("corner_idx","Sharp corner index","INT")))
+    s0,s1,N=i["s0"],i["s1"],i["segments"]
+    theta=i["angle"];p=g.math("Magnitude","ABSOLUTE",i["profile"])
+    tangent,halfturn=exact_tangent(g,"End",theta)
+    zero=g.compare("Zero angle","EQUAL",theta,0.)
+    z0=g.compare("Zero before setback","EQUAL",s0,0.)
+    z1=g.compare("Zero after setback","EQUAL",s1,0.)
+    either_zero=g.boolean("Degenerate setback","OR",z0,z1)
+    both_zero=g.boolean("Both setbacks zero","AND",z0,z1)
+    n1=g.compare("One segment","EQUAL",N,1,"INT")
+    sharp=g.compare("Exact sharp profile","EQUAL",p,1.)
+    low=g.compare("Halfturn monotone profile","LESS_EQUAL",p,.5)
+    equal=g.compare("Same setbacks","EQUAL",s0,s1)
+    negative=g.compare("Negative requested","LESS_THAN",i["profile"],0.)
+    nonflat=g.compare("Nonflat requested","GREATER_THAN",p,0.)
+    angle_ok=g.compare("Angle inside inclusive range","LESS_EQUAL",g.math("Abs angle","ABSOLUTE",theta),pi)
+    request_valid=and_all(g,"Input domain",angle_ok,g.compare("Profile inside range","LESS_EQUAL",p,1.),
+        g.compare("Positive resolution","GREATER_EQUAL",N,1,"INT"),
+        g.compare("Before nonnegative","GREATER_EQUAL",s0,0.),g.compare("After nonnegative","GREATER_EQUAL",s1,0.),
+        g.compare("Before fits length","LESS_EQUAL",s0,i["l0"]),g.compare("After fits length","LESS_EQUAL",s1,i["l1"]))
+    special=g.boolean("Straight or zero setback","OR",zero,either_zero)
+    special=g.boolean("Or sharp","OR",special,sharp)
+    special=g.boolean("Or one chord","OR",special,n1)
+    special=g.boolean("Or exact halfturn","OR",special,halfturn)
+    supported=and_all(g,"Exact supported",request_valid,special)
+    # Only exact halfturn intermediate >.5 and <1 has unresolved retracing
+    # equal-chord discretization. Do not substitute chord or uniform u.
+    unresolved=and_all(g,"Unresolved halfturn intermediate",halfturn,
+        g.boolean("Not monotone or sharp","NOT",g.boolean("Monotone or sharp","OR",low,sharp)),
+        g.boolean("Not single chord","NOT",n1),g.boolean("Both setbacks positive","NOT",either_zero))
+    undefined=and_all(g,"Undefined negative reflection",halfturn,equal,negative,nonflat,
+        g.boolean("More than one segment","NOT",n1),g.boolean("Nondegenerate setbacks","NOT",either_zero))
+    defined=and_all(g,"Defined exact branch",supported,g.boolean("No unresolved case","NOT",unresolved),
+        g.boolean("No undefined reflection","NOT",undefined))
+    # Positive collinear monotone halfturn uses evenly spaced X between A/B
+    # because the continuous curve is monotone on that segment. A==B collapses.
+    use_sharp=and_all(g,"Use two-leg sharp",sharp,g.boolean("Not one chord","NOT",n1),
+        g.boolean("Nonzero angle","NOT",zero),g.boolean("Both setbacks positive for two-leg","NOT",either_zero))
+    collapse=g.boolean("Straight or both zero","OR",zero,both_zero)
+    half_collapse=and_all(g,"Exact collapsed halfturn chord",halfturn,equal,g.boolean("Not two-leg sharp","NOT",use_sharp))
+    collapse=g.boolean("Collapsed bend","OR",collapse,half_collapse)
+    # Candidate subdivision counts for ±1: minimize |s0/k - s1/(N-k)|.
+    # Test only adjacent integers around continuous minimizer. Exact ties
+    # choose lower k. This does not claim discrete mirror symmetry for odd N.
+    scale=g.math("Normalize sharp allocation","MAXIMUM",s0,s1)
+    safe_scale=g.switch("Safe scale","FLOAT",g.compare("Positive scale","GREATER_THAN",scale,0.),1.,scale)
+    a=g.math("Normalized before","DIVIDE",s0,safe_scale);b=g.math("Normalized after","DIVIDE",s1,safe_scale)
+    ab=g.math("Sum normalized spans","ADD",a,b)
+    safe_ab=g.switch("Safe span sum","FLOAT",g.compare("Nonzero spans","GREATER_THAN",ab,0.),1.,ab)
+    kstar=g.math("Continuous best split","MULTIPLY",N,g.math("Before share","DIVIDE",a,safe_ab))
+    maxk=g.math("Maximum positive before count","MAXIMUM",g.math("N minus one","SUBTRACT",N,1.),1.)
+    def clamp_k(key,k):return g.math(key+" high","MINIMUM",g.math(key+" low","MAXIMUM",k,1.),maxk)
+    k0=clamp_k("Floor",g.math("Floor split","FLOOR",kstar))
+    k1=clamp_k("Ceil",g.math("Ceil split","CEIL",kstar))
+    def cost(key,k):
+        m=g.math(key+" after positive divisor","MAXIMUM",g.math(key+" after segment count","SUBTRACT",N,k),1.)
+        return g.math(key+" absolute imbalance","ABSOLUTE",g.math(key+" imbalance","SUBTRACT",
+            g.math(key+" mean before","DIVIDE",a,k),g.math(key+" mean after","DIVIDE",b,m)))
+    k=g.switch("Minimum sharp chord imbalance","FLOAT",g.compare("Upper strictly better","LESS_THAN",cost("Upper",k1),cost("Lower",k0)),k0,k1)
+    # For a zero setback the unique virtual corner is A or B. For both
+    # zero / straight it coincides with the collapsed bend station.
+    corner_idx=g.switch("No interior sharp corner","INT",use_sharp,-1,g.math("Sharp corner index","ADD",k,1.))
+    corner_idx=g.switch("Before zero corner","INT",z0,corner_idx,1)
+    corner_idx=g.switch("After zero corner","INT",z1,corner_idx,g.math("B corner index","ADD",N,1.))
+    corner_idx=g.switch("Collapsed virtual corner at A","INT",g.boolean("Straight or both zero corner","OR",zero,both_zero),corner_idx,1)
+    # θ=0 has no sharp joint even if the virtual corner is a retained tag.
+    # Preserve virtual Corner for later semantic alignment; no bend length.
+    s=g.call("Canonical five point seed",seed,l0=2.,l1=2.,s0=1.,s1=1.,angle=pi/2)
+    canon=g.call("Canonical native Bevel topology",bent,seed=s["seed"],l0=2.,l1=2.,s0=1.,s1=1.,angle=pi/2,profile=.5,segments=N)
+    base=empty_when(g,"Only defined exact topology",defined,canon["curve"])
+    idx=g.output(g.node("Station index","GeometryNodeInputIndex"),"Index")
+    j=g.math("Bend station number","SUBTRACT",idx,1.)
+    eidx=g.math("B index","ADD",N,1.);last=g.math("End index","ADD",N,2.)
+    C=g.combine("Virtual corner",i["l0"],0.)
+    A=g.combine("Before relative A",g.math("Negative before","MULTIPLY",s0,-1.),0.)
+    B=vscale(g,"After relative B",tangent,s1)
+    chord=g.vector_math("AB delta","SUBTRACT",B,A)
+    t=g.math("Uniform chord parameter","DIVIDE",j,g.math("Safe N","MAXIMUM",N,1.))
+    line=g.vector_math("Chord point","ADD",A,vscale(g,"Chord displacement",chord,t))
+    tk=g.math("Before leg parameter","DIVIDE",j,k)
+    before=vscale(g,"Before leg position",A,g.math("Remainder before","SUBTRACT",1.,tk))
+    after=vscale(g,"After leg position",B,g.math("After leg parameter","DIVIDE",
+        g.math("After corner station","SUBTRACT",j,k),g.math("Safe after count","MAXIMUM",g.math("After count","SUBTRACT",N,k),1.)))
+    qsharp=g.switch("Piecewise sharp position","VECTOR",g.compare("Station before or at corner","LESS_EQUAL",j,k),after,before)
+    # Reflection after asymmetric geometry. At exact antiparallel unequal
+    # setbacks the line is the X axis, hence reflection leaves qsharp intact.
+    dd=vdot(g,"Chord length squared",chord,chord)
+    denom=g.switch("Safe reflection denominator","FLOAT",g.compare("Nonzero chord squared","GREATER_THAN",dd,0.),1.,dd)
+    proj=g.vector_math("Projection on chord","ADD",A,vscale(g,"Projection displacement",chord,
+          g.math("Projection factor","DIVIDE",vdot(g,"Projection dot",g.vector_math("From A","SUBTRACT",qsharp,A),chord),denom)))
+    reflected=g.vector_math("Reflected sharp","SUBTRACT",vscale(g,"Twice projection",proj,2.),qsharp)
+    qsharp=g.switch("Signed sharp profile","VECTOR",negative,qsharp,reflected)
+    q=g.switch("Chord or mandatory sharp","VECTOR",use_sharp,line,qsharp)
+    q=g.switch("True collapse","VECTOR",collapse,q,A)
+    q=g.switch("Zero angle virtual corner","VECTOR",zero,q,(0.,0.,0.))
+    q=g.vector_math("Actual position","ADD",C,q)
+    actual_a=g.vector_math("A with corner","ADD",C,A);actual_b=g.vector_math("B with corner","ADD",C,B)
+    actual_a=g.switch("Straight A at corner","VECTOR",zero,actual_a,C)
+    actual_b=g.switch("Straight B at corner","VECTOR",zero,actual_b,C)
+    # Explicit endpoint assignment prevents represented rounding drift.
+    for key,condition,value in (
+        ("Start",g.compare("Start index","EQUAL",idx,0,"INT"),(0.,0.,0.)),
+        ("A",g.compare("A index","EQUAL",idx,1,"INT"),actual_a),
+        ("B",g.compare("B index exact","EQUAL",idx,eidx,"INT"),actual_b),
+        ("End",g.compare("End index exact","EQUAL",idx,last,"INT"),g.vector_math("Actual guide end","ADD",C,vscale(g,"End displacement",tangent,i["l1"])))):
+        q=g.switch("Exact "+key,"VECTOR",condition,q,value)
+    raw=g.set_position("Replace canonical stations with exact profile",base,q)
+    reflection_needed=and_all(g,"Reflection required",use_sharp,negative)
+    reflection_ok=g.boolean("Reflection axis available","OR",g.boolean("Reflection not required","NOT",reflection_needed),
+        g.compare("Required reflection chord positive","GREATER_THAN",dd,0.))
+    valid=and_all(g,"Exact topology valid",defined,canon["valid"],reflection_ok)
+    for key,value in (("curve",empty_when(g,"Valid exact raw guide",valid,raw)),("supported",supported),
+                     ("valid",valid),("collapse",collapse),("corner_idx",corner_idx)):
+        g.put(g.ins(o,key),value)
+    return g
+
+
+def build_station_pair(bpy):
+    """D05 variable guide stations: remove declared adjacent zero spans only.
+    Preserve all distinct traversal stations, even at identical spatial XYZ.
+    Future-cut epsilon dedup (Q85) is a later plan operation, not a weld here.
+    """
+    fields=(("curve","Raw ordered guide","GEO"),("segments","Segments","INT"),("collapse","Collapsed bend","BOOL"),
+            ("corner_idx","Corner index","INT"),("drop_start","Zero start shoulder","BOOL"),("drop_end","Zero end shoulder","BOOL"))
+    g,i,o=stage(bpy,"D05 Ordered semantic guide pair",fields,
+        (("curve_out","Reduced curve","GEO"),("bent","Bent Guide","GEO"),("flat","Flat Guide","GEO"),
+         ("length","Guide length","DIST"),("valid","Station validity","BOOL")))
+    idx=g.output(g.node("Original station index","GeometryNodeInputIndex"),"Index")
+    N=i["segments"];B=g.math("B index","ADD",N,1.);last=g.math("End index","ADD",N,2.)
+    start=g.compare("Original Start","EQUAL",idx,0,"INT")
+    a=g.compare("Original A","EQUAL",idx,1,"INT")
+    b=g.compare("Original B","EQUAL",idx,B,"INT")
+    end=g.compare("Original End","EQUAL",idx,last,"INT")
+    b_rep=g.switch("B representative","BOOLEAN",i["collapse"],b,a)
+    tag_start=g.switch("Start representative","BOOLEAN",i["drop_start"],start,a)
+    tag_end=g.switch("End representative","BOOLEAN",i["drop_end"],end,b_rep)
+    tag_corner=g.compare("Corner station","EQUAL",idx,i["corner_idx"],"INT")
+    tag_corner=g.switch("Corner follows collapsed bend","BOOLEAN",i["collapse"],tag_corner,
+                         g.boolean("Represent actual collapsed corner","AND",a,g.compare("Corner exists","GREATER_EQUAL",i["corner_idx"],0,"INT")))
+    tags=0
+    for flag,cond in ((TAG_START,tag_start),(TAG_A,a),(TAG_B,b_rep),(TAG_END,tag_end),(TAG_CORNER,tag_corner)):
+        tags=g.math("Accumulate tag "+str(flag),"ADD",tags,g.switch("Tag "+str(flag),"INT",cond,0,flag))
+    curve=store_point(g,"Capture all semantic tags",i["curve"],GUIDE_TAG,"INT",tags)
+    collapsed_tail=and_all(g,"Remove later collapsed bend stations",i["collapse"],
+       g.compare("After A","GREATER_THAN",idx,1,"INT"),g.compare("Through B","LESS_EQUAL",idx,B,"INT"))
+    drop=and_all(g,"Remove zero start shoulder",start,i["drop_start"])
+    drop=g.boolean("Or zero end shoulder","OR",drop,and_all(g,"Remove coincident End",end,i["drop_end"]))
+    drop=g.boolean("Or collapsed bend tail","OR",drop,collapsed_tail)
+    reduced=g.delete("Remove only declared consecutive duplicate points",curve,"POINT","ALL",drop)
+    size=g.node("Reduced spline size","GeometryNodeAttributeDomainSize",component="CURVE");g.wire(size,Geometry=reduced)
+    param=g.node("Measured traversal length field","GeometryNodeSplineParameter")
+    reduced=store_point(g,"Capture immutable station distance",reduced,"Z_Bend_S","FLOAT",g.output(param,"Length"))
+    reduced=store_point(g,"Capture new ordered station ID",reduced,"Z_Bend_Station","INT",idx)
+    length=g.node("Measured polygonal length","GeometryNodeCurveLength");g.wire(length,Curve=reduced)
+    L=g.output(length,"Length")
+    # Validate actual represented station distances, not just input sizes:
+    # convert to mesh table, sample next S, require strictly positive gaps.
+    wire=g.node("Verify represented station mesh","GeometryNodeCurveToMesh");g.wire(wire,Curve=reduced)
+    mesh=g.output(wire,"Mesh");ms=g.node("Check wire table","GeometryNodeAttributeDomainSize",component="MESH");g.wire(ms,Geometry=mesh)
+    cnt=g.output(ms,"Point Count")
+    ss=read_point(g,"Stored S","Z_Bend_S","FLOAT")
+    nxt=sample_point(g,"Next S",mesh,ss,g.math("Next index","ADD",idx,1.),"FLOAT")
+    gap=g.math("Represented station gap","SUBTRACT",nxt,ss)
+    active=g.compare("Has next station","LESS_THAN",idx,g.math("Last reduced point index","SUBTRACT",cnt,1.),"INT")
+    valid=and_all(g,"Reduced valid guide",g.compare("One ordered spline","EQUAL",g.output(size,"Spline Count"),1,"INT"),
+        g.compare("At least two stations","GREATER_EQUAL",cnt,2,"INT"),g.compare("Finite positive length","GREATER_THAN",L,0.),
+        g.compare("Representable length","LESS_EQUAL",L,3.402823e38),
+        g.compare("All actual station gaps positive","GREATER_THAN",point_stat(g,"Minimum represented gap",mesh,gap,active,"Min"),0.))
+    curve_valid=empty_when(g,"Reject nonrepresentable guide",valid,reduced)
+    flat=g.set_position("Unfold actual traversal",curve_valid,g.combine("Flat X",read_point(g,"Read immutable S","Z_Bend_S","FLOAT"),0.))
+    for key,geo in (("bent",curve_valid),("flat",flat)):
+        n=g.node("Output "+key+" mesh","GeometryNodeCurveToMesh");g.wire(n,Curve=geo);g.put(g.ins(o,key),g.output(n,"Mesh"))
+    g.put(g.ins(o,"curve_out"),curve_valid);g.put(g.ins(o,"length"),L);g.put(g.ins(o,"valid"),valid)
+    return g
+
+
+def build_guide_pair_candidate(bpy,general,special,pair):
+    fields=(("l0","Length Before","DIST"),("l1","Length After","DIST"),("s0","Effective Setback Before","DIST"),
+        ("s1","Effective Setback After","DIST"),("angle","Angle","ANGLE"),("profile","Profile","FLOAT"),("segments","Segments","INT"))
+    g,i,o=stage(bpy,"D04 D05 Unified guide candidate",fields,
+        (("bent","Bent Guide","GEO"),("flat","Flat Guide","GEO"),("curve","Ordered guide curve","GEO"),("valid","Guide valid","BOOL"),("length","Length","DIST")))
+    regular=g.call("Regular numerical guide",general,**i)
+    exact=g.call("Exact mathematical cases",special,**i)
+    # Dispatch on requested mathematics, not a failure of the other solver.
+    e=exact["supported"]
+    raw=g.switch("Choose by exact case", "GEOMETRY",e,regular["curve"],exact["curve"])
+    collapse=g.switch("Collapse declared", "BOOLEAN",e,False,exact["collapse"])
+    corner=g.switch("Corner declared","INT",e,-1,exact["corner_idx"])
+    zero=g.compare("Angle zero","EQUAL",i["angle"],0.)
+    z0=g.switch("Zero start shoulder","BOOLEAN",zero,g.compare("Start exhausted","EQUAL",i["l0"],i["s0"]),g.compare("Zero incoming length","EQUAL",i["l0"],0.))
+    z1=g.switch("Zero end shoulder","BOOLEAN",zero,g.compare("End exhausted","EQUAL",i["l1"],i["s1"]),g.compare("Zero outgoing length","EQUAL",i["l1"],0.))
+    r=g.call("Reduce semantic stations and unfold",pair,curve=raw,segments=i["segments"],collapse=collapse,corner_idx=corner,drop_start=z0,drop_end=z1)
+    valid=g.boolean("Guide stages both valid","AND",g.switch("Selected stage valid","BOOLEAN",e,regular["valid"],exact["valid"]),r["valid"])
+    for k,v in (("bent",r["bent"]),("flat",r["flat"]),("curve",r["curve_out"]),("length",r["length"]),("valid",valid)):
+        g.put(g.ins(o,k),v)
+    return g
+
+
+def build_flat_guide(bpy):
+    """D05: keep ordered station IDs, accumulate true polygonal arc length.
+    Input contract is ONE ordered open poly curve; no resampling or new grid.
+    """
+    g,i,o=stage(bpy,"D05 Matching Flat Guide",(("curve","Ordered Bent Curve","GEO"),("segments","Bend Segments","INT")),
+        (("bent","Bent Guide","GEO"),("flat","Flat Guide","GEO"),("length","Guide Length","DIST")))
+    param=g.node("Cumulative actual edge lengths","GeometryNodeSplineParameter")
+    s=g.output(param,"Length")
+    idx=g.output(g.node("Stable ordered station ID","GeometryNodeInputIndex"),"Index")
+    bend_end=g.math("Bend End Station","ADD",i["segments"],1.)
+    last=g.math("Guide End Station","ADD",i["segments"],2.)
+    # Scoped D04 topology: two nonzero shoulders and N bevel segments.
+    role=3
+    for k,value,code in (("Guide Start",0,1),("Bend Start",1,2),("Bend End",bend_end,4),("Guide End",last,5)):
+        role=g.switch("Role "+k,"INT",g.compare("Is "+k,"EQUAL",idx,value,"INT"),role,code)
+    curve=store_point(g,"Capture ordered Station",i["curve"],"Z_Bend_Station","INT",idx)
+    curve=store_point(g,"Capture semantic Role",curve,"Z_Bend_Role","INT",role)
+    curve=store_point(g,"Capture immutable S",curve,"Z_Bend_S","FLOAT",s)
+    length=g.node("Measured polygonal guide length","GeometryNodeCurveLength");g.wire(length,Curve=curve)
+    named=g.node("Read captured S","GeometryNodeInputNamedAttribute",data_type="FLOAT");g.wire(named,Name="Z_Bend_S")
+    flat=g.set_position("Unfold to X without resampling",curve,g.combine("Flat station X",g.output(named,"Attribute"),0.))
+    for key,geometry in (("bent",curve),("flat",flat)):
+        n=g.node("Wire mesh "+key,"GeometryNodeCurveToMesh");g.wire(n,Curve=geometry)
+        g.put(g.ins(o,key),g.output(n,"Mesh"))
+    g.put(g.ins(o,"length"),g.output(length,"Length"))
+    return g
+
+
+
+# G3-05: fixed/automatic Mapping in an isolated native GN pipeline.
+# One immutable station table and one paired knot table; no mesh deformation.
+MAP_X="Z_Bend_X"
+MAP_S="Z_Bend_S"
+MAP_ROLE="Z_Bend_MapRole"
+
+
+def build_affine_map_field(bpy):
+    """Map scalar field through protected ends + one proportional free class.
+
+    Domain may be source X or target S; swapping intervals yields the inverse.
+    Outside the occupied interval continue 1:1. Denominator is guarded;
+    validity of the actual represented intervals is owned by the caller.
+    """
+    g=Graph(bpy,"Z-Bend | D06 Piecewise affine field","D06 Piecewise affine field")
+    keys=(("x","Coordinate"),("a","Domain start"),("b","Domain end"),("q","Image start"),
+          ("r","Image end"),("f0","Protected start length"),("f1","Protected end length"),
+          ("cx","Free reference domain coordinate"),("cy","Free reference image coordinate"))
+    for k,label in keys:g.interface(k,label,"FLOAT",field=(k=="x"))
+    g.interface("center","Use interior reference","BOOL")
+    g.interface("value","Mapped coordinate","FLOAT","OUTPUT")
+    i0=g.inputs();o=g.outputs();i={k:g.outs(i0,k) for k,_ in keys};i["center"]=g.outs(i0,"center")
+    a,b,q,r,f0,f1=[i[k] for k in ("a","b","q","r","f0","f1")]
+    u=g.math("Domain start protected boundary","ADD",a,f0)
+    v=g.math("Domain end protected boundary","SUBTRACT",b,f1)
+    U=g.math("Image start protected boundary","ADD",q,f0)
+    V=g.math("Image end protected boundary","SUBTRACT",r,f1)
+    free=g.math("Domain free span","SUBTRACT",v,u)
+    safe=g.switch("Guard zero free span","FLOAT",g.compare("Positive free span","GREATER_THAN",free,0.),1.,free)
+    t=g.math("Free fraction","DIVIDE",g.math("From free start","SUBTRACT",i["x"],u),safe)
+    middle=g.math("Free image","ADD",U,g.math("Scale free fraction","MULTIPLY",
+        g.math("Image free span","SUBTRACT",V,U),t))
+    # Same affine class, evaluated about the known anchor instead of the
+    # distant start. This avoids catastrophic loss when inverse slope is large.
+    # Endpoint identities below still use the very same paired boundaries.
+    centered=g.math("Free image from interior reference","ADD",i["cy"],g.math("Scale relative to interior reference","MULTIPLY",
+        g.math("Free slope","DIVIDE",g.math("Centered image free span","SUBTRACT",V,U),safe),
+        g.math("From interior reference","SUBTRACT",i["x"],i["cx"])))
+    middle=g.switch("Stable free reference","FLOAT",i["center"],middle,centered)
+    left=g.math("Protected and outside start","ADD",q,g.math("Signed offset from start","SUBTRACT",i["x"],a))
+    right=g.math("Protected and outside end","ADD",r,g.math("Signed offset from end","SUBTRACT",i["x"],b))
+    result=g.switch("End branch","FLOAT",g.compare("At or beyond end protection","GREATER_EQUAL",i["x"],v),middle,right)
+    result=g.switch("Start branch","FLOAT",g.compare("At or before start protection","LESS_EQUAL",i["x"],u),result,left)
+    # Explicit boundary identities, avoiding a second rounding of q+f0.
+    result=g.switch("Exact free start","FLOAT",g.compare("Exactly free start","EQUAL",i["x"],u),result,U)
+    result=g.switch("Exact free end","FLOAT",g.compare("Exactly free end","EQUAL",i["x"],v),result,V)
+    result=g.switch("Exact start","FLOAT",g.compare("Exactly domain start","EQUAL",i["x"],a),result,q)
+    result=g.switch("Exact end","FLOAT",g.compare("Exactly domain end","EQUAL",i["x"],b),result,r)
+    g.put(g.ins(o,"value"),result)
+    return g
+
+
+def tag_flag(g,key,bits,flag):
+    # Exact on the small nonnegative integer flag combinations used in D05.
+    val=g.math(key+" quotient floor","FLOOR",g.math(key+" divide","DIVIDE",bits,float(flag)))
+    return g.compare(key+" flag set","EQUAL",g.math(key+" low bit","FLOORED_MODULO",val,2.),1.)
+
+
+
+def build_snap_straights(bpy, *, freeze_fit=False, exterior=False):
+    """Finite represented station rank, before any shape change.
+    Linear candidate storage per row (outer Repeat over Start stations).
+    All comparisons are exact in the represented fields; near-equality
+    tolerance certification remains open, not a new product tolerance.
+    """
+    fields=(("guide","Immutable station guide","GEO"),("A","Original bend start","FLOAT"),("B","Original bend end","FLOAT"),
+         ("length","Reference length","FLOAT"),("ai","Bend start index","INT"),("bi","Bend end index","INT"),
+         ("m0","Clamped start request","FLOAT"),("m1","Clamped end request","FLOAT"),
+         ("active0","Original start active","BOOL"),("active1","Original end active","BOOL"),("rule","Snap rule","INT"))
+    if exterior and not freeze_fit:raise ValueError("Exterior rank is Freeze only")
+    if freeze_fit:
+        fields+=(("source_span","Source span","FLOAT"),("shoulder0","Actual start shoulder","FLOAT"),("shoulder1","Actual end shoulder","FLOAT"))
+    if exterior:fields+=(("target_span","Requested occupied target span","FLOAT"),)
+    g,i,o=stage(bpy,"D06 Fixed exterior Freeze pair rank" if exterior else "D06 Fit Freeze pair rank" if freeze_fit else "D06 Before Margins pair rank",fields,
+        (("found","Compatible pair found","BOOL"),("u","Chosen start S","FLOAT"),("v","Chosen end S","FLOAT"),
+         ("m0_out","Chosen start distance","FLOAT"),("m1_out","Chosen end distance","FLOAT"),
+         ("violations","Direction violations","INT"),("symmetric_grid","Exact reflected grid","BOOL")))
+    A,B=i["A"],i["B"];guide=i["guide"]
+    ss=read_point(g,"Immutable S",MAP_S,"FLOAT")
+    idx=g.output(g.node("Point index","GeometryNodeInputIndex"),"Index")
+    add=lambda k,x,y:g.math(k,"ADD",x,y)
+    sub=lambda k,x,y:g.math(k,"SUBTRACT",x,y)
+    eq=lambda k,x,y:g.compare(k,"EQUAL",x,y)
+    abs_=lambda k,x:g.math(k,"ABSOLUTE",x)
+    not_=lambda k,x:g.boolean(k,"NOT",x)
+    or_=lambda k,x,y:g.boolean(k,"OR",x,y)
+    # Exact represented reflection. Never classify a near-symmetric grid as
+    # symmetric using either cutter or guide-dedup epsilon.
+    inside=and_all(g,"Before bend station range",g.compare("After A index","GREATER_EQUAL",idx,i["ai"],"INT"),
+        g.compare("Before B index","LESS_EQUAL",idx,i["bi"],"INT"))
+    mirror=sub("Reflected station index",add("Bend endpoint indices",i["ai"],i["bi"]),idx)
+    other=sample_point(g,"Reflected immutable S",guide,ss,mirror,"FLOAT")
+    mismatch=g.switch("Reflection mismatch","FLOAT",eq("Equal reflected distances",sub("Distance from A",ss,0. if exterior else A),sub("Mirror distance from B",i["length"] if exterior else B,other)),1.,0.)
+    symmetric=eq("Exact before grid reflection",point_stat(g,"Any asymmetric represented station",guide,mismatch,inside),0.)
+    prefer_sym=and_all(g,"Applicable symmetry",symmetric,i["active0"],i["active1"],eq("Symmetric request",i["m0"],i["m1"]))
+    count=add("Candidate count",sub("Number of bend edges",i["bi"],i["ai"]),1.)
+    # Scan one Start row at a time. Incumbent is a single candidate point.
+    empty=g.delete("Empty incumbent",guide,"POINT","ALL",True)
+    ri,ro,prev=repeat_geo(g,"Scan original start stations",count,empty)
+    j=add("Start station index",i["ai"],g.output(ri,"Iteration"))
+    u=sample_point(g,"This original Start boundary",guide,ss,j,"FLOAT")
+    line=g.node("One row of End candidates","GeometryNodeMeshLine");g.wire(line,Count=count)
+    v=sample_point(g,"Each original End boundary",guide,ss,add("End station index",i["ai"],idx),"FLOAT")
+    if exterior:
+        # Inactive sides have a fixed occupied endpoint, not an extra Snap station.
+        u=g.switch("Inactive Start endpoint","FLOAT",i["active0"],A,u)
+        v=g.switch("Inactive End endpoint","FLOAT",i["active1"],B,v)
+    row=g.set_position("Candidate pair coordinates",g.output(line,"Mesh"),g.combine("Actual immutable U V",u,v))
+    pair=g.join("One candidate row and previous winner",row,prev)
+    U,V,_=g.xyz("Read actual candidate boundaries",g.output(g.node("Pair coordinates","GeometryNodeInputPosition"),"Position"))
+    d0=sub("Candidate Start conversion",U,A);d1=sub("Candidate End conversion",B,V)
+    unchanged=and_all(g,"No conversion",eq("Start zero",d0,0.),eq("End zero",d1,0.))
+    available=i["target_span"] if exterior else sub("Bend length",B,A)
+    if freeze_fit:available=g.math("Shorter occupied interval","MINIMUM",available,i["source_span"])
+    cap=g.math("MAX nonnegative capacity","MAXIMUM",0.,sub("Bend less reserve",available,RESERVE))
+    total=add("Candidate total conversion",d0,d1)
+    keep=and_all(g,"Hard-compatible pair",
+        g.compare("Start inside bend","GREATER_EQUAL",U,A),g.compare("End inside bend","LESS_EQUAL",V,B),
+        g.compare("Nonoverlap","LESS_EQUAL",U,V),
+        or_("Start inactive stays A",i["active0"],eq("Inactive Start identity",U,A)),
+        or_("End inactive stays B",i["active1"],eq("Inactive End identity",V,B)),
+        g.compare("Within total reserve","LESS_EQUAL",total,cap),
+        or_("Noop or retained span >= reserve",unchanged,g.compare("Actual retained reserve","GREATER_EQUAL",sub("Actual retained length",V,U),RESERVE)))
+    pair=g.delete("Only compatible candidates",pair,"POINT","ALL",not_("Exclude incompatible",keep))
+    def violation(k,d,req,active):
+        previous=and_all(g,k+" previous violation",g.compare(k+" rule Previous","EQUAL",i["rule"],0,"INT"),
+            g.compare(k+" exceeds request","GREATER_THAN",d,req))
+        next_=and_all(g,k+" next violation",g.compare(k+" rule Next","EQUAL",i["rule"],2,"INT"),
+            g.compare(k+" below request","LESS_THAN",d,req))
+        return and_all(g,k+" active violation",active,or_(k+" direction mismatch",previous,next_))
+    violations=add("Count directional violations",violation("Start",d0,i["m0"],i["active0"]),violation("End",d1,i["m1"],i["active1"]))
+    sym=g.switch("Symmetry priority","FLOAT",and_all(g,"Asymmetry in applicable tier",prefer_sym,g.compare("Unequal pair","NOT_EQUAL",d0,d1)),0.,1.)
+    e0=abs_("Start absolute distance",sub("Start difference",d0,i["m0"]));e1=abs_("End absolute distance",sub("End difference",d1,i["m1"]))
+    short_end=i["shoulder1"] if freeze_fit else sub("Actual before end shoulder",i["length"],B)
+    short_start=i["shoulder0"] if freeze_fit else A
+    both=and_all(g,"Both sides active",i["active0"],i["active1"])
+    longer=g.switch("Longer side distance","FLOAT",g.compare("Start shoulder longer","GREATER_THAN",short_start,short_end),
+        g.switch("End shoulder longer","FLOAT",g.compare("End longer","GREATER_THAN",short_end,short_start),0.,e1),e0)
+    longer=g.switch("No long side priority on single active","FLOAT",both,0.,longer)
+    req_sum=add("Total clamped request",i["m0"],i["m1"])
+    def ratio(k,x,y):
+        return g.math(k,"DIVIDE",x,g.switch(k+" safe denominator","FLOAT",g.compare(k+" positive denominator","GREATER_THAN",y,0.),1.,y))
+    share=abs_("Absolute share error",sub("Share difference",ratio("Candidate start share",d0,total),ratio("Requested start share",i["m0"],req_sum)))
+    share=g.switch("Undefined nonzero-request proportion","FLOAT",and_all(g,"Undefined ratio",eq("Candidate zero total",total,0.),
+        g.compare("Request nonzero","GREATER_THAN",req_sum,0.)),share,2.)
+    share=g.switch("No proportion priority on single active","FLOAT",both,0.,share)
+    # Exact global lexicographic rank: each tier filters the minimum from the
+    # whole current candidate row plus its incumbent. For exact ordering this
+    # yields the same winner as exhaustive comparison; no pairwise epsilon.
+    for key,metric in (("Direction count",violations),("Applicable symmetry",sym),("Distance",add("Total absolute distance",e0,e1)),
+                       ("Long shoulder tie",longer),("Proportions tie",share),("Smaller total",total),("Smaller start",d0)):
+        best=point_stat(g,"Best "+key,pair,metric,output="Min")
+        pair=g.delete("Retain global minimum "+key,pair,"POINT","ALL",g.compare("Not minimum "+key,"NOT_EQUAL",metric,best))
+    # The same pair can be carried twice (incumbent and current row); keep
+    # exactly one identical winner record. No geometric weld.
+    pair=g.delete("One winning record",pair,"POINT","ALL",g.compare("Only first winner","NOT_EQUAL",idx,0,"INT"))
+    g.wire(ro,Geometry=pair)
+    result=g.output(ro)
+    size=g.node("Winning row count","GeometryNodeAttributeDomainSize",component="MESH");g.wire(size,Geometry=result)
+    found=g.compare("Winner exists","EQUAL",g.output(size,"Point Count"),1,"INT")
+    P=sample_point(g,"Winner U V",result,g.output(g.node("Winner position","GeometryNodeInputPosition"),"Position"),0,"FLOAT_VECTOR")
+    u,v,_=g.xyz("Winner boundaries",P)
+    d0=sub("Winner Start conversion",u,A);d1=sub("Winner End conversion",B,v)
+    count_v=add("Winner direction count",violation("Winner Start",d0,i["m0"],i["active0"]),violation("Winner End",d1,i["m1"],i["active1"]))
+    for k,x in (("found",found),("u",u),("v",v),("m0_out",d0),("m1_out",d1),("violations",count_v),("symmetric_grid",symmetric)):
+        g.put(g.ins(o,k),x)
+    return g
+
+
+def straight_margin_conversions(g,A,B,L,m0,m1):
+    """R33/Q139: convert endpoint minima to additional profile lengths."""
+    return (g.math("Start conversion beyond existing shoulder","MAXIMUM",0.,
+                   g.math("Requested minus original start shoulder","SUBTRACT",m0,A)),
+            g.math("End conversion beyond existing shoulder","MAXIMUM",0.,
+                   g.math("Requested minus original end shoulder","SUBTRACT",m1,
+                          g.math("Original end shoulder length","SUBTRACT",L,B))))
+
+
+def build_straight_margins(bpy,selector=None, *, arc_requests=False):
+    """D06 pre-Mapping geometry, one ordered wire table.
+
+    Public Distance is the minimum reference shoulder length from the
+    outer endpoint (R33). arc_requests is for historical internal stage
+    regression fixtures expressed directly in profile-conversion lengths.
+
+    The reference S is preserved, not re-measured to move retained stations.
+    Active shoulders are tangent extensions from the retained inner segment.
+    Old before-margin geometry remains immutable; after-margin IDs are new.
+    """
+    fields=(("before_bent","Before Bent Guide","GEO"),("before_flat","Before Flat Guide","GEO"),
+        ("before_valid","Before guide valid","BOOL"),("before_length","Guide length","DIST"),
+        ("m0","Start margin request","DIST"),("m1","End margin request","DIST"),("snap","Snap Straights","BOOL"))
+    outputs=(("bent","After Bent Guide","GEO"),("flat","After Flat Guide","GEO"),
+         ("length","Guide length","DIST"),("valid","After guide valid","BOOL"),("supported","Scope supported","BOOL"),
+         ("m0_out","Effective start margin","DIST"),("m1_out","Effective end margin","DIST"))
+    if selector is not None:
+        fields+=(("rule","Snap rule","INT"),)
+        outputs+=(("snap_found","Snap pair found","BOOL"),("violations","Direction violations","INT"),("sym_grid","Exact symmetric grid","BOOL"))
+    g,i,o=stage(bpy,"D06 Straight Margins candidate",fields,outputs)
+    geo=i["before_bent"];L=i["before_length"]
+    ss=read_point(g,"Before station S",MAP_S,"FLOAT");tags=read_point(g,"Before tags",GUIDE_TAG,"INT")
+    idx=g.output(g.node("Point index","GeometryNodeInputIndex"),"Index")
+    pos=g.output(g.node("Position","GeometryNodeInputPosition"),"Position")
+    size=g.node("Before table size","GeometryNodeAttributeDomainSize",component="MESH");g.wire(size,Geometry=geo)
+    last=g.math("Last before index","SUBTRACT",g.output(size,"Point Count"),1.)
+    sel_a=tag_flag(g,"Before A",tags,TAG_A);sel_b=tag_flag(g,"Before B",tags,TAG_B)
+    A=point_stat(g,"Before A distance",geo,ss,sel_a,"Max");B=point_stat(g,"Before B distance",geo,ss,sel_b,"Max")
+    ai=point_stat(g,"Before A index",geo,idx,sel_a,"Max");bi=point_stat(g,"Before B index",geo,idx,sel_b,"Max")
+    bend=g.math("Original bend length","SUBTRACT",B,A)
+    capacity=g.math("Available conversion length","MAXIMUM",0.,g.math("Reserve remaining profile","SUBTRACT",bend,RESERVE))
+    requested=(i["m0"],i["m1"]) if arc_requests else straight_margin_conversions(g,A,B,L,i["m0"],i["m1"])
+    request=g.math("Maximum margin conversion request","MAXIMUM",*requested)
+    active=g.compare("Positive request","GREATER_THAN",request,0.)
+    supported=g.boolean("No active Snap Straights","NOT",g.boolean("Active snapped margin request","AND",active,i["snap"]))
+    div=g.switch("Safe request normalization","FLOAT",active,1.,request)
+    ratios=[g.math("Request ratio "+k,"DIVIDE",v,div) for k,v in zip(("m0","m1"),requested)]
+    normsum=g.math("Normalized request sum","ADD",*ratios)
+    unit=g.math("Allowed maximum request","DIVIDE",capacity,g.switch("Safe normalized sum","FLOAT",active,1.,normsum))
+    clamp=g.compare("Requests exceed capacity","GREATER_THAN",request,unit)
+    m0,m1=[g.switch("Effective "+k,"FLOAT",clamp,v,g.math("Proportional "+k,"MULTIPLY",ratio,unit)) for k,ratio,v in zip(("m0","m1"),ratios,requested)]
+    U=g.math("Retained start station","ADD",A,m0);V=g.math("Retained end station","SUBTRACT",B,m1)
+    if selector is not None:
+        snap_on=and_all(g,"Active Snap request",i["snap"],active,i["before_valid"])
+        rule_ok=and_all(g,"Snap rule valid",g.compare("Rule lower","GREATER_EQUAL",i["rule"],0,"INT"),g.compare("Rule upper","LESS_EQUAL",i["rule"],2,"INT"))
+        supported=g.boolean("Inactive Snap or supported rule","OR",g.boolean("Snap inactive","NOT",snap_on),rule_ok)
+        r=g.call("Rank immutable before-margin stations",selector,guide=geo,A=A,B=B,length=L,ai=ai,bi=bi,m0=m0,m1=m1,
+            active0=g.compare("Start conversion requested","GREATER_THAN",requested[0],0.),active1=g.compare("End conversion requested","GREATER_THAN",requested[1],0.),rule=i["rule"])
+        use=and_all(g,"Use valid snapped pair",snap_on,rule_ok,r["found"])
+        # Boundaries use selected stored S directly, without ADD/SUBTRACT
+        # reconstruction or another clamp after the Snap.
+        U=g.switch("Final U","FLOAT",use,U,r["u"]);V=g.switch("Final V","FLOAT",use,V,r["v"])
+        m0=g.switch("Final start distance","FLOAT",use,m0,r["m0_out"]);m1=g.switch("Final end distance","FLOAT",use,m1,r["m1_out"])
+        for k,val in (("snap_found",use),("violations",g.switch("Reported violations","INT",use,0,r["violations"])),("sym_grid",r["symmetric_grid"])):
+            g.put(g.ins(o,k),val)
+    M0=g.compare("Effective start active","GREATER_THAN",m0,0.);M1=g.compare("Effective end active","GREATER_THAN",m1,0.)
+    changed=g.boolean("Actual shape changed","OR",M0,M1)
+    nidx=g.math("Next before point","ADD",idx,1.)
+    nxt=sample_point(g,"Next before S",geo,ss,nidx,"FLOAT")
+    edge=g.compare("Not last point","LESS_THAN",idx,last,"INT")
+    # Half-open intervals choose the retained side at exact vertices.
+    start_sel=and_all(g,"Retained start segment",edge,g.compare("Start segment left closed","LESS_EQUAL",ss,U),g.compare("Start segment right open","GREATER_THAN",nxt,U))
+    end_sel=and_all(g,"Retained end segment",edge,g.compare("End segment left open","LESS_THAN",ss,V),g.compare("End segment right closed","GREATER_EQUAL",nxt,V))
+    j0=point_stat(g,"Start inner edge index",geo,idx,start_sel,"Max")
+    j1=point_stat(g,"End inner edge index",geo,idx,end_sel,"Max")
+    def sample(key,values,j,kind):return sample_point(g,key,geo,values,j,kind)
+    def boundary(key,j,d):
+        k=g.math(key+" next index","ADD",j,1.)
+        x=sample(key+" edge start S",ss,j,"FLOAT");y=sample(key+" edge end S",ss,k,"FLOAT")
+        p=sample(key+" edge start P",pos,j,"FLOAT_VECTOR");q=sample(key+" edge end P",pos,k,"FLOAT_VECTOR")
+        delta=g.vector_math(key+" edge vector","SUBTRACT",q,p)
+        span=g.math(key+" station span","SUBTRACT",y,x)
+        safe=g.switch(key+" safe station span","FLOAT",g.compare(key+" positive span","GREATER_THAN",span,0.),1.,span)
+        fact=g.math(key+" interpolation fraction","DIVIDE",g.math(key+" station offset","SUBTRACT",d,x),safe)
+        interp=g.vector_math(key+" interpolated boundary","ADD",p,vscale(g,key+" interpolated displacement",delta,fact))
+        interp=g.switch(key+" exact left vertex","VECTOR",g.compare(key+" exact left S","EQUAL",d,x),interp,p)
+        interp=g.switch(key+" exact right vertex","VECTOR",g.compare(key+" exact right S","EQUAL",d,y),interp,q)
+        norm=g.node(key+" actual unit tangent","ShaderNodeVectorMath",operation="NORMALIZE");g.put(norm.inputs[0],delta)
+        # Check chosen segment contains d; statistics returning zero for empty
+        # selection is not a valid alternative.
+        ok=and_all(g,key+" edge covers boundary",g.compare(key+" left bound","LESS_EQUAL",x,d),g.compare(key+" right bound","GREATER_EQUAL",y,d),
+            g.compare(key+" edge positive","GREATER_THAN",vlength(g,key+" actual edge length",delta),0.),g.compare(key+" positive coordinate span","GREATER_THAN",span,0.))
+        return interp,g.output(norm,"Vector"),ok
+    P,T0,ok0=boundary("Start",j0,U);Q,T1,ok1=boundary("End",j1,V)
+    # Preserve exactly the inactive shoulder and boundary.
+    P=g.switch("Unchanged A","VECTOR",M0,sample("Old A position",pos,ai,"FLOAT_VECTOR"),P)
+    Q=g.switch("Unchanged B","VECTOR",M1,sample("Old B position",pos,bi,"FLOAT_VECTOR"),Q)
+    S=g.switch("Outer start","VECTOR",M0,sample("Old outer start",pos,0,"FLOAT_VECTOR"),
+        g.vector_math("Extend start backward","SUBTRACT",P,vscale(g,"New entire start shoulder",T0,U)))
+    tail=g.math("New end shoulder length","SUBTRACT",L,V)
+    E=g.switch("Outer end","VECTOR",M1,sample("Old outer end",pos,last,"FLOAT_VECTOR"),
+        g.vector_math("Extend end forward","ADD",Q,vscale(g,"New entire end shoulder",T1,tail)))
+    # Retain original points strictly inside U,V. j0+1 through j1 inclusive.
+    interior=g.math("Strict interior count","SUBTRACT",j1,j0)
+    sh0=g.compare("Start shoulder exists","GREATER_THAN",U,0.)
+    sh1=g.compare("End shoulder exists","GREATER_THAN",tail,0.)
+    count=g.math("After station count","ADD",g.math("Boundary plus interior count","ADD",interior,2.),g.math("Shoulder count","ADD",sh0,sh1))
+    line=g.node("Ordered After station wire","GeometryNodeMeshLine",mode="OFFSET");g.wire(line,Count=g.math("Safe after count","MAXIMUM",count,2.))
+    final=g.math("After last index","SUBTRACT",count,1.);bend_end=g.math("After B index","SUBTRACT",final,sh1)
+    is0=g.compare("After first","EQUAL",idx,0,"INT");is1=g.compare("After last","EQUAL",idx,final,"INT")
+    isA=g.compare("After A","EQUAL",idx,sh0,"INT");isB=g.compare("After B","EQUAL",idx,bend_end,"INT")
+    old_i=g.math("Original interior index","ADD",j0,g.math("After index beyond A","SUBTRACT",idx,sh0))
+    xyz=sample("Retained inner positions",pos,old_i,"FLOAT_VECTOR");s=sample("Retained inner S",ss,old_i,"FLOAT")
+    corner=tag_flag(g,"Retained sharp corner",sample("Old interior tags",tags,old_i,"INT"),TAG_CORNER)
+    ca=and_all(g,"Unchanged A corner",g.boolean("No start conversion","NOT",M0),tag_flag(g,"Old A corner",sample("Old A tags",tags,ai,"INT"),TAG_CORNER))
+    cb=and_all(g,"Unchanged B corner",g.boolean("No end conversion","NOT",M1),tag_flag(g,"Old B corner",sample("Old B tags",tags,bi,"INT"),TAG_CORNER))
+    corner=g.switch("A corner remains only if inactive","BOOLEAN",isA,corner,ca)
+    corner=g.switch("B corner remains only if inactive","BOOLEAN",isB,corner,cb)
+    outer_only=g.boolean("Pure outer point","OR",and_all(g,"Distinct start endpoint",is0,sh0),and_all(g,"Distinct end endpoint",is1,sh1))
+    corner=g.boolean("No spurious outer corner","AND",corner,g.boolean("Not pure outer point","NOT",outer_only))
+    for key,test,p,d in (("A",isA,P,U),("B",isB,Q,V),("Start",is0,S,0.),("End",is1,E,L)):
+        xyz=g.switch(key+" exact position","VECTOR",test,xyz,p);s=g.switch(key+" exact S","FLOAT",test,s,d)
+    out_tags=0.
+    for flag,test in ((TAG_START,is0),(TAG_A,isA),(TAG_B,isB),(TAG_END,is1),(TAG_CORNER,corner)):
+        out_tags=g.math("After tag sum "+str(flag),"ADD",out_tags,g.switch("After tag "+str(flag),"INT",test,0,flag))
+    after=store_point(g,"Store after distance",g.output(line,"Mesh"),MAP_S,"FLOAT",s)
+    after=store_point(g,"Store after station ID",after,"Z_Bend_Station","INT",idx)
+    after=store_point(g,"Store after semantic tags",after,GUIDE_TAG,"INT",out_tags)
+    after=g.set_position("Set After Bent Guide positions",after,xyz)
+    # Validate represented row spacing AND metric consistency rather than
+    # re-measuring S and perturbing the preserved profile.
+    ds=g.math("After actual S difference","SUBTRACT",sample_point(g,"After next S",after,ss,nidx,"FLOAT"),ss)
+    dp=vdist(g,"After actual edge length",pos,sample_point(g,"After next P",after,pos,nidx,"FLOAT_VECTOR"))
+    usable=g.compare("After has next","LESS_THAN",idx,final,"INT")
+    metric=g.math("After metric residual","ABSOLUTE",g.math("Actual minus arc distance","SUBTRACT",dp,ds))
+    # 16 binary32 eps of total path length is a research arithmetic bound,
+    # not a merge/cut tolerance or a new user-facing setting.
+    metric_bound=g.math("Arithmetic residual budget","MULTIPLY",L,16.*2.**-23)
+    representation=and_all(g,"Represented conversion valid",ok0,ok1,g.compare("Retained interval positive","GREATER_THAN",V,U),
+        g.compare("Interior count nonnegative","GREATER_EQUAL",interior,0.),
+        g.boolean("Start request represented","OR",g.boolean("Start inactive","NOT",M0),g.compare("Start advances","GREATER_THAN",U,A)),
+        g.boolean("End request represented","OR",g.boolean("End inactive","NOT",M1),g.compare("End retreats","LESS_THAN",V,B)),
+        g.compare("Positive actual After gaps","GREATER_THAN",point_stat(g,"Min After S gap",after,ds,usable,"Min"),0.),
+        g.compare("Positive actual After edges","GREATER_THAN",point_stat(g,"Min After edge length",after,dp,usable,"Min"),0.),
+        g.compare("Actual metric consistent","LESS_EQUAL",point_stat(g,"Max After metric residual",after,metric,usable,"Max"),metric_bound))
+    valid=and_all(g,"Valid margin stage",i["before_valid"],supported,
+        g.compare("Request start nonnegative","GREATER_EQUAL",i["m0"],0.),g.compare("Request end nonnegative","GREATER_EQUAL",i["m1"],0.),
+        g.compare("Request start finite","LESS_EQUAL",i["m0"],3.402823e38),g.compare("Request end finite","LESS_EQUAL",i["m1"],3.402823e38),
+        g.boolean("No change or represented conversion","OR",g.boolean("No effective change","NOT",changed),representation))
+    flat=g.set_position("After Flat Guide",after,g.combine("After flat X",ss,0.))
+    for k,v in (("bent",g.switch("Unchanged original Bent Guide","GEOMETRY",changed,i["before_bent"],after)),
+                ("flat",g.switch("Unchanged original Flat Guide","GEOMETRY",changed,i["before_flat"],flat))):
+        g.put(g.ins(o,k),empty_when(g,"Only valid "+k,valid,v))
+    for k,v in (("valid",valid),("supported",supported),("length",L),("m0_out",m0),("m1_out",m1)):g.put(g.ins(o,k),v)
+    return g
+
+
+
+def build_auto_mapping(bpy,field):
+    """D06 automatic candidate, all three Length Modes, unsnapped Freeze.
+    No Manual Mapping, active Straight Margins or active Snap Freeze.
+    It is not a substitute for the unresolved coupled solver.
+    """
+    fields=(("guide","Bent guide stations","GEO"),("guide_valid","Guide valid","BOOL"),("length","Guide length","DIST"),
+        ("selected","Has selected faces","BOOL"),("a","Effective source min","FLOAT"),("b","Effective source max","FLOAT"),
+        ("mode","Length mode","INT"),("custom","Custom length","DIST"),("alignment","Guide alignment","INT"),
+        ("offset","Placement offset","DIST"),("f0","Freeze Start request","DIST"),("f1","Freeze End request","DIST"),
+        ("manual","Manual Mapping","BOOL"),("snap","Snap Freeze","BOOL"),("m0","Start margin","DIST"),("m1","End margin","DIST"))
+    g,i,o=stage(bpy,"D06 Automatic mapping candidate",fields,
+        (("knots","Paired mapping knots","GEO"),("stations","Immutable guide stations in source space","GEO"),
+        ("valid","Mapping valid","BOOL"),("supported","Candidate scope","BOOL"),("q","Target start","FLOAT"),
+        ("r","Target end","FLOAT"),("f0_out","Effective Freeze Start","DIST"),("f1_out","Effective Freeze End","DIST"),
+        ("anchor","Requested anchor","FLOAT"),("target_length","Requested occupied length","FLOAT"),("clamped","Freeze proportionally limited","BOOL"),("center","Use interior reference","BOOL")))
+    a,b=i["a"],i["b"]
+    S=g.math("Source span","SUBTRACT",b,a)
+    fit=g.compare("Fit Guide","EQUAL",i["mode"],0,"INT")
+    original=g.compare("Original Length","EQUAL",i["mode"],1,"INT")
+    T=g.switch("Requested occupied length","FLOAT",fit,g.switch("Original or custom","FLOAT",original,i["custom"],S),i["length"])
+    zero0=g.compare("No start margin","EQUAL",i["m0"],0.);zero1=g.compare("No end margin","EQUAL",i["m1"],0.)
+    positive_request=g.boolean("Any Freeze requested","OR",g.compare("Start Freeze active","GREATER_THAN",i["f0"],0.),g.compare("End Freeze active","GREATER_THAN",i["f1"],0.))
+    active_snap=g.boolean("Active snapped request","AND",i["snap"],positive_request)
+    supported=and_all(g,"Automatic mode scope",g.boolean("Manual not enabled","NOT",i["manual"]),
+        g.boolean("No active Snap Freeze","NOT",active_snap),zero0,zero1)
+    finite_max=3.402823e38
+    def finite(key,x):return g.compare(key+" finite","LESS_EQUAL",g.math(key+" absolute","ABSOLUTE",x),finite_max)
+    inputs_ok=and_all(g,"Valid requested mapping",i["selected"],i["guide_valid"],supported,
+        g.compare("Source span positive","GREATER_THAN",S,0.),g.compare("Occupied length positive","GREATER_THAN",T,0.),
+        g.compare("Guide length positive","GREATER_THAN",i["length"],0.),
+        g.compare("Length mode lower","GREATER_EQUAL",i["mode"],0,"INT"),g.compare("Length mode upper","LESS_EQUAL",i["mode"],2,"INT"),
+        g.compare("Alignment lower","GREATER_EQUAL",i["alignment"],0,"INT"),g.compare("Alignment upper","LESS_EQUAL",i["alignment"],4,"INT"),
+        g.compare("Nonnegative start Freeze","GREATER_EQUAL",i["f0"],0.),g.compare("Nonnegative end Freeze","GREATER_EQUAL",i["f1"],0.),
+        finite("Source start",a),finite("Source end",b),finite("Source span",S),finite("Target length",T),finite("Guide length",i["length"]),
+        finite("Start Freeze",i["f0"]),finite("End Freeze",i["f1"]),
+        g.boolean("Offset unused or finite","OR",fit,finite("Placement offset",i["offset"])))
+    # Proportional clamp with reserve .02; normalize the request pair first,
+    # so a large finite request cannot overflow on f0+f1.
+    capacity=g.math("Freeze capacity","MAXIMUM",0.,g.math("Reserve free interval","SUBTRACT",g.math("Shorter occupied span","MINIMUM",S,T),RESERVE))
+    max_req=g.math("Maximum Freeze request","MAXIMUM",i["f0"],i["f1"])
+    req_any=g.compare("Nonzero request","GREATER_THAN",max_req,0.)
+    divisor=g.switch("Safe request scale","FLOAT",req_any,1.,max_req)
+    norm=[g.math("Request ratio "+k,"DIVIDE",i[k],divisor) for k in ("f0","f1")]
+    normsum=g.math("Sum normalized requests","ADD",*norm)
+    nd=g.switch("Safe normalized sum","FLOAT",req_any,1.,normsum)
+    cap_unit=g.math("Allowed max proportional request","DIVIDE",capacity,nd)
+    clamped=g.compare("Proportional Freeze exceeds capacity","GREATER_THAN",max_req,cap_unit)
+    freeze=[g.switch("Effective "+k,"FLOAT",clamped,i[k],g.math("Scaled "+k,"MULTIPLY",v,cap_unit)) for k,v in zip(("f0","f1"),norm)]
+    f0,f1=freeze
+    # A/B are retrieved from exactly one immutable tagged guide point each.
+    ss=read_point(g,"Immutable guide distance",MAP_S,"FLOAT")
+    tags=read_point(g,"Guide semantic tags",GUIDE_TAG,"INT")
+    def boundary(key,flag):
+        sel=tag_flag(g,key,tags,flag)
+        sep=g.node(key+" select tagged point","GeometryNodeSeparateGeometry",domain="POINT")
+        g.wire(sep,Geometry=i["guide"],Selection=sel)
+        size=g.node(key+" tagged count","GeometryNodeAttributeDomainSize",component="MESH")
+        g.wire(size,Geometry=g.output(sep,"Selection"))
+        return point_stat(g,key+" station",i["guide"],ss,sel,"Max"),g.compare(key+" unique tag","EQUAL",g.output(size,"Point Count"),1,"INT")
+    A,av=boundary("Bend Start",TAG_A);B,bv=boundary("Bend End",TAG_B)
+    G0,g0v=boundary("Guide Start",TAG_START);G1,g1v=boundary("Guide End",TAG_END)
+    tag_ok=and_all(g,"Guide role preconditions",av,bv,g0v,g1v,
+        g.compare("Start at zero","EQUAL",G0,0.),
+        g.compare("Bend starts inside guide","GREATER_EQUAL",A,0.),g.compare("Bend boundaries ordered","LESS_EQUAL",A,B),
+        g.compare("Bend ends inside guide","LESS_EQUAL",B,G1),
+        g.compare("Positive tagged guide length","GREATER_THAN",G1,0.))
+    # Bend Middle is the midpoint of immutable arc-length boundaries,
+    # not the arithmetic midpoint of 3D coordinates.
+    middle=g.math("Bend middle station","ADD",A,g.math("Half bend span","MULTIPLY",g.math("Bend length","SUBTRACT",B,A),.5))
+    anchor=0.
+    for k,v in enumerate((G0,A,middle,B,G1)):
+        anchor=g.switch("Alignment choice "+str(k),"FLOAT",g.compare("Alignment "+str(k),"EQUAL",i["alignment"],k,"INT"),anchor,v)
+    anchor=g.math("Requested aligned station","ADD",anchor,i["offset"])
+    # Automatic free slope does not depend on how target crosses the bend.
+    # Thus f_rel(0) from the zero-based target interval is exact for interior,
+    # protected and external anchors; q=anchor-f_rel(0). Fit always q=0.
+    origin=g.call("Evaluate unplaced source Origin",field,x=0.,a=a,b=b,q=0.,r=T,f0=f0,f1=f1)["value"]
+    q=g.switch("Fit ignores alignment and placement","FLOAT",fit,g.math("Place source Origin at anchor","SUBTRACT",anchor,origin),0.)
+    r=g.math("Occupied interval end","ADD",q,T)
+    x0=g.math("Start protected source knot","ADD",a,f0);x1=g.math("End protected source knot","SUBTRACT",b,f1)
+    t0=g.math("Start protected target knot","ADD",q,f0);t1=g.math("End protected target knot","SUBTRACT",r,f1)
+    # Center only if the known source Origin AND its requested anchor are
+    # strictly inside the represented free class. It is a numeric reference,
+    # not an extra station or cutter.
+    center=and_all(g,"Interior reference available",g.boolean("Not fit","NOT",fit),
+        g.compare("Origin after protected start","LESS_THAN",x0,0.),g.compare("Origin before protected end","GREATER_THAN",x1,0.),
+        g.compare("Anchor after protected start","GREATER_THAN",anchor,t0),g.compare("Anchor before protected end","LESS_THAN",anchor,t1))
+    have0=g.compare("Start protected interval exists","GREATER_THAN",f0,0.)
+    have1=g.compare("End protected interval exists","GREATER_THAN",f1,0.)
+    def represented(key,active,x,y,z,w):
+        actual=and_all(g,key+" represented positive",g.compare(key+" source positive","GREATER_THAN",y,x),g.compare(key+" target positive","GREATER_THAN",w,z))
+        return g.boolean(key+" absent or represented","OR",g.boolean(key+" absent","NOT",active),actual)
+    valid=and_all(g,"Representable automatic solution",inputs_ok,tag_ok,finite("Target start",q),finite("Target end",r),
+        g.compare("Representable target interval","GREATER_THAN",r,q),
+        g.compare("Actual source free span","GREATER_THAN",x1,x0),g.compare("Actual target free span","GREATER_THAN",t1,t0),
+        represented("Start",have0,a,x0,q,t0),represented("End",have1,x1,b,t1,r))
+    # One exact paired knot table, omit inactive protected boundaries.
+    count=g.math("Knot count","ADD",2.,g.math("Active boundary count","ADD",have0,have1))
+    line=g.node("Paired knot table","GeometryNodeMeshLine");g.wire(line,Count=count)
+    idx=g.output(g.node("Knot index","GeometryNodeInputIndex"),"Index")
+    last=g.math("Last knot ID","SUBTRACT",count,1.)
+    is0=g.compare("First knot","EQUAL",idx,0,"INT");is1=g.compare("Last knot","EQUAL",idx,last,"INT")
+    start_knot=and_all(g,"Internal start freeze knot",have0,g.compare("Second knot","EQUAL",idx,1,"INT"))
+    x=g.switch("Internal X","FLOAT",start_knot,x1,x0);s=g.switch("Internal S","FLOAT",start_knot,t1,t0)
+    role=g.switch("Protected boundary role","INT",start_knot,4,2)
+    for k,test,X,Y,Role in (("First",is0,a,q,1),("Last",is1,b,r,8)):
+        x=g.switch(k+" X","FLOAT",test,x,X);s=g.switch(k+" S","FLOAT",test,s,Y);role=g.switch(k+" role","INT",test,role,Role)
+    knots=store_point(g,"Store source knot X",g.output(line,"Mesh"),MAP_X,"FLOAT",x)
+    knots=store_point(g,"Store paired target S",knots,MAP_S,"FLOAT",s)
+    knots=store_point(g,"Store mandatory knot role",knots,MAP_ROLE,"INT",role)
+    knots=g.set_position("Knot table in working source space",knots,g.combine("Source coordinate",read_point(g,"Stored source X",MAP_X,"FLOAT"),0.))
+    # No guide resampling and no future cut pruning. Retain outside-occupied
+    # guide stations too; D07 will determine which cuts affect actual source.
+    inv=g.call("Inverse mapping of immutable stations",field,x=ss,a=q,b=r,q=a,r=b,f0=f0,f1=f1,center=center,cx=anchor,cy=0.)["value"]
+    stations=store_point(g,"Attach inverse mapped source X",i["guide"],MAP_X,"FLOAT",inv)
+    stations=g.set_position("Source positions of guide stations",stations,g.combine("Mapped station X",read_point(g,"Mapped source X",MAP_X,"FLOAT"),0.))
+    for key,value in (("knots",empty_when(g,"Only valid knot table",valid,knots)),("stations",empty_when(g,"Only valid mapped stations",valid,stations)),
+        ("valid",valid),("supported",supported),("q",q),("r",r),("f0_out",f0),("f1_out",f1),("anchor",anchor),("target_length",T),("clamped",clamped),("center",center)):
+        g.put(g.ins(o,key),value)
+    return g
+
+
+
+def build_paired_map_field(bpy):
+    """Evaluate a validated monotone X/S knot table in either direction."""
+    g=Graph(bpy,"Z-Bend | D06 Paired knot field","D06 Paired knot field")
+    for k,label,kind in (("knots","Paired knots","GEO"),("x","Query","FLOAT"),("inverse","Inverse","BOOL")):
+        g.interface(k,label,kind,field=k=="x")
+    g.interface("value","Image","FLOAT","OUTPUT")
+    n=g.inputs();o=g.outputs();i={k:g.outs(n,k) for k in ("knots","x","inverse")}
+    xx=read_point(g,"Source coordinate",MAP_X,"FLOAT")
+    ss=read_point(g,"Reference coordinate",MAP_S,"FLOAT")
+    domain=g.switch("Lookup domain","FLOAT",i["inverse"],xx,ss)
+    image=g.switch("Lookup image","FLOAT",i["inverse"],ss,xx)
+    table=g.set_position("Monotone search coordinates",i["knots"],g.combine("Domain along X",domain,0.))
+    size=g.node("Knot count","GeometryNodeAttributeDomainSize",component="MESH");g.wire(size,Geometry=table)
+    last=g.math("Last row","SUBTRACT",g.output(size,"Point Count"),1.)
+    def sample(key,v,k):return sample_point(g,key,table,v,k,"FLOAT")
+    search=g.node("Nearest domain row","GeometryNodeSampleNearest",domain="POINT")
+    g.wire(search,Geometry=table,Sample_Position=g.combine("Domain query",i["x"],0.))
+    j=g.output(search,"Index")
+    near=sample("Nearest domain",domain,j)
+    lower=g.switch("Bracket lower index","INT",g.compare("Before nearest","LESS_THAN",i["x"],near),j,g.math("Previous row","SUBTRACT",j,1.))
+    lo=g.math("Lower clamped","MAXIMUM",0.,g.math("At most penultimate","MINIMUM",lower,g.math("Penultimate","SUBTRACT",last,1.)))
+    hi=g.math("Upper row","ADD",lo,1.)
+    a=sample("Interval domain start",domain,lo);b=sample("Interval domain end",domain,hi)
+    u=sample("Interval image start",image,lo);v=sample("Interval image end",image,hi)
+    span=g.math("Domain interval","SUBTRACT",b,a)
+    denom=g.switch("Guard empty interval","FLOAT",g.compare("Positive interval","GREATER_THAN",span,0.),1.,span)
+    frac=g.math("Interval fraction","DIVIDE",g.math("From domain start","SUBTRACT",i["x"],a),denom)
+    val=g.math("Interpolate paired rows","ADD",u,g.math("Scaled interval","MULTIPLY",frac,g.math("Image interval","SUBTRACT",v,u)))
+    # Exact coincident knot values and unit slope beyond occupied ends.
+    for key,k,op in (("Start",0,"LESS_EQUAL"),("End",last,"GREATER_EQUAL")):
+        d=sample(key+" domain",domain,k);im=sample(key+" image",image,k)
+        val=g.switch(key+" tail","FLOAT",g.compare(key+" outside",op,i["x"],d),val,
+            g.math(key+" unit tail","ADD",im,g.math(key+" offset","SUBTRACT",i["x"],d)))
+    val=g.switch("Return exact paired row","FLOAT",g.compare("Exactly at nearest row","EQUAL",i["x"],near),val,sample("Exact image",image,j))
+    g.put(g.ins(o,"value"),val)
+    return g
+
+
+def build_manual_fixed(bpy,field):
+    """D06 fixed-q preserved allocation candidate; no provisional positive floor.
+    Caller provides a validated preliminary automatic solution. Fit and
+    protected/exterior Origin, or an interior exact anchor at q_auto, permit
+    q_auto unchanged. No active Snap; no
+    correction or saturation of conflicting positive-class requests yet.
+    """
+    fields=(("guide","After margins guide","GEO"),("auto_valid","Automatic valid","BOOL"),
+        ("a","Source start","FLOAT"),("b","Source end","FLOAT"),("q","Occupied start","FLOAT"),("r","Occupied end","FLOAT"),
+        ("f0","Effective Freeze start","FLOAT"),("f1","Effective Freeze end","FLOAT"),("fit","Fit Guide","BOOL"),
+        ("anchor","Requested Origin image","FLOAT"),("width","Bend Width percent","FLOAT"),("bias","Allocation Bias","FLOAT"))
+    g,i,o=stage(bpy,"D06 Fixed placement Manual allocation",fields,
+        (("knots","Paired mapping knots","GEO"),("stations","Mapped immutable guide","GEO"),
+         ("valid","Defined preserved solution","BOOL"),("supported","Fixed placement scope","BOOL"),
+         ("width_ok","Positive class allocation","BOOL")))
+    a,b,q,r,f0,f1=[i[k] for k in ("a","b","q","r","f0","f1")]
+    add=lambda k,x,y:g.math(k,"ADD",x,y)
+    sub=lambda k,x,y:g.math(k,"SUBTRACT",x,y)
+    mul=lambda k,x,y:g.math(k,"MULTIPLY",x,y)
+    maximum=lambda k,x,y:g.math(k,"MAXIMUM",x,y)
+    minimum=lambda k,x,y:g.math(k,"MINIMUM",x,y)
+    def divide(k,x,y):
+        safe=g.switch(k+" safe","FLOAT",g.compare(k+" denominator positive","GREATER_THAN",y,0.),1.,y)
+        return g.math(k,"DIVIDE",x,safe)
+    def clamp(k,x,lo,hi):return minimum(k+" max",maximum(k+" min",x,lo),hi)
+    def positive(k,x):return g.compare(k,"GREATER_THAN",x,0.)
+    def eq(k,x,y):return g.compare(k,"EQUAL",x,y)
+    def or_(k,x,y):return g.boolean(k,"OR",x,y)
+    def not_(k,x):return g.boolean(k,"NOT",x)
+    x0=add("Free source start",a,f0);x1=sub("Free source end",b,f1)
+    L=add("Free reference start",q,f0);R=sub("Free reference end",r,f1)
+    S=sub("Free source length",x1,x0);T=sub("Free reference length",R,L)
+    ss=read_point(g,"Immutable reference S",MAP_S,"FLOAT");tags=read_point(g,"Semantic guide tags",GUIDE_TAG,"INT")
+    A=point_stat(g,"Bend start metric",i["guide"],ss,tag_flag(g,"Start tag",tags,TAG_A))
+    B=point_stat(g,"Bend end metric",i["guide"],ss,tag_flag(g,"End tag",tags,TAG_B))
+    c0=clamp("Free bend start",A,L,R);c1=clamp("Free bend end",B,L,R)
+    A0=sub("Start class length",c0,L);Ab=sub("Bend class length",c1,c0);A1=sub("End class length",R,c1)
+    p0=positive("Start active",A0);pb=positive("Bend active",Ab);p1=positive("End active",A1)
+    E=sub("Protected bend overlap",maximum("Occupied bend overlap",0.,sub("Occupied overlap distance",minimum("Occupied overlap end",B,r),maximum("Occupied overlap start",A,q))),Ab)
+    N=mul("Automatic free width",S,divide("Bend target fraction",Ab,T))
+    full=add("Automatic full bend width",N,E)
+    requested=add("Requested free bend width",N,mul("Width percentage effect",mul("Width ratio",i["width"],.01),full))
+    shoulders=or_("Any free shoulder",p0,p1)
+    wb=g.switch("No free bend width","FLOAT",pb,0.,g.switch("No free shoulders","FLOAT",shoulders,S,requested))
+    rem=sub("Shoulder remainder",S,wb)
+    alpha=divide("Neutral start share",A0,add("Total free shoulders",A0,A1))
+    beta=g.switch("Bias signed interpolation","FLOAT",g.compare("Bias is positive","GREATER_EQUAL",i["bias"],0.),
+        sub("Bias toward start",alpha,mul("Negative bias contribution",i["bias"],sub("Remaining share",1.,alpha))),
+        mul("Bias toward end",alpha,sub("End bias reduction",1.,i["bias"])))
+    w0=g.switch("Absent start width","FLOAT",p0,0.,g.switch("Only start shoulder","FLOAT",p1,rem,mul("Allocate start width",rem,beta)))
+    w1=sub("Allocate remaining end width",rem,w0)
+    # Boundary coordinates inherit the *exact* endpoint when a class is absent.
+    sx0=g.switch("First class boundary","FLOAT",p0,x0,add("After start width",x0,w0))
+    sx0=g.switch("Only free start exact end","FLOAT",and_all(g,"Only start class",p0,not_("No bend",pb),not_("No end",p1)),sx0,x1)
+    sx1=g.switch("Last class boundary","FLOAT",p1,x1,sub("Before end width",x1,w1))
+    sx1=g.switch("Zero bend shares one boundary","FLOAT",pb,sx0,sx1)
+    # Validate all nonempty *represented* intervals and absent-class identities.
+    def class_ok(k,t,u,v):
+        return g.switch(k+" represented width","BOOLEAN",t,eq(k+" zero source",u,v),g.compare(k+" positive source","GREATER_THAN",v,u))
+    width_ok=and_all(g,"Positive preserved class widths",class_ok("Start class",p0,x0,sx0),
+        class_ok("Bend class",pb,sx0,sx1),class_ok("End class",p1,sx1,x1),
+        g.compare("Requested Width lower","GREATER_EQUAL",i["width"],-100.),
+        g.compare("Requested Bias lower","GREATER_EQUAL",i["bias"],-1.),g.compare("Requested Bias upper","LESS_EQUAL",i["bias"],1.),
+        g.compare("Finite width request","LESS_EQUAL",g.math("Absolute request","ABSOLUTE",i["width"]),3.402823e38))
+    protected=or_("Origin not inside free interval",g.compare("Origin <= protected start","GREATER_EQUAL",x0,0.),
+        g.compare("Origin >= protected end","LESS_EQUAL",x1,0.))
+    # Six possible ordered records; only genuinely distinct interior class
+    # boundaries become knot rows. A/B keep their immutable guide tags.
+    line=g.node("Six ordered possible knots","GeometryNodeMeshLine");g.wire(line,Count=6)
+    idx=g.output(g.node("Candidate row index","GeometryNodeInputIndex"),"Index")
+    startf=positive("Start Freeze active",f0);endf=positive("End Freeze active",f1)
+    interior0=and_all(g,"First class boundary inside free",g.compare("First after L","GREATER_THAN",c0,L),g.compare("First before R","LESS_THAN",c0,R))
+    interior1=and_all(g,"Second distinct class boundary inside free",g.compare("Second after L","GREATER_THAN",c1,L),
+        g.compare("Second before R","LESS_THAN",c1,R),g.compare("Distinct from first","NOT_EQUAL",c1,c0))
+    # Zero Bend span has one shared boundary; first records it once.
+    X,Y,role,keep=a,q,1,True
+    for j,u,v,rr,k in ((1,x0,L,2,startf),(2,sx0,c0,16,interior0),(3,sx1,c1,32,interior1),(4,x1,R,4,endf),(5,b,r,8,True)):
+        sel=g.compare("Row "+str(j),"EQUAL",idx,j,"INT")
+        X=g.switch("X row "+str(j),"FLOAT",sel,X,u);Y=g.switch("S row "+str(j),"FLOAT",sel,Y,v)
+        role=g.switch("Role row "+str(j),"INT",sel,role,rr);keep=g.switch("Keep row "+str(j),"BOOLEAN",sel,keep,k)
+    table=store_point(g,"Store source X",g.output(line,"Mesh"),MAP_X,"FLOAT",X)
+    table=store_point(g,"Store target S",table,MAP_S,"FLOAT",Y)
+    table=store_point(g,"Store mapping role",table,MAP_ROLE,"INT",role)
+    table=g.delete("Remove inactive and duplicate boundary rows",table,"POINT","ALL",not_("Drop inactive rows",keep))
+    table=g.set_position("Paired source coordinates",table,g.combine("Stored X positions",read_point(g,"Knot source X",MAP_X,"FLOAT"),0.))
+    # Fixed q plus protected or exterior Origin automatically retains its
+    # anchor in real arithmetic. Do not declare an interior solution or adjust q.
+    at_origin=g.call("Verify actual represented Origin",field,knots=table,x=0.,inverse=False)["value"]
+    exact_anchor=eq("Actual Origin image",at_origin,i["anchor"])
+    # q_auto itself is the closest possible placement. If an uncorrected
+    # interior allocation already gives the exact requested anchor, no
+    # continuous q search is needed. Other interior cases remain unresolved.
+    supported=or_("Fixed q or exact interior solution",or_("Fit or protected",i["fit"],protected),exact_anchor)
+    anchor_ok=or_("Fit or exact represented anchor",i["fit"],exact_anchor)
+    valid=and_all(g,"Valid fixed placement allocation",i["auto_valid"],supported,width_ok,anchor_ok,positive("Free S positive",S),positive("Free T positive",T))
+    inv=g.call("Inverse from the same paired knot table",field,knots=table,x=ss,inverse=True)["value"]
+    stations=store_point(g,"Map immutable guide station X",i["guide"],MAP_X,"FLOAT",inv)
+    stations=g.set_position("Mapped station coordinates",stations,g.combine("Mapped X",read_point(g,"Station X",MAP_X,"FLOAT"),0.))
+    for k,v in (("knots",empty_when(g,"Valid table only",valid,table)),("stations",empty_when(g,"Valid stations only",valid,stations)),
+                ("valid",valid),("supported",supported),("width_ok",width_ok)):g.put(g.ins(o,k),v)
+    return g
+
+
+
+
+def build_manual_unsnapped(bpy,fixed):
+    """Exact preserved interior placement specialization of R28.
+
+    For an Origin strictly inside the free source interval and H inside
+    the bend, T_free > B-A and 0 < Wb(full bend) < S_free, solve the
+    three overlap regimes. With Freeze, partial overlap includes the
+    protected bend length in the Width request and is piecewise quadratic.
+    Require k-p >= 0 when Freeze can contribute: a sufficient global
+    uniqueness certificate, not a clamp on the requested parameters.
+    No correction,
+    trial grid, saturation, epsilon or optimization of a different request.
+    """
+    fields=(("guide","After margins guide","GEO"),("auto_valid","Automatic valid","BOOL"),
+        ("a","Source start","FLOAT"),("b","Source end","FLOAT"),("q","Automatic occupied start","FLOAT"),
+        ("r","Automatic occupied end","FLOAT"),("target_length","Requested occupied length","FLOAT"),
+        ("f0","Effective Freeze start","FLOAT"),("f1","Effective Freeze end","FLOAT"),("fit","Fit Guide","BOOL"),
+        ("anchor","Requested Origin image","FLOAT"),("width","Bend Width percent","FLOAT"),("bias","Allocation Bias","FLOAT"))
+    outputs=(("knots","Paired mapping knots","GEO"),("stations","Mapped immutable guide","GEO"),
+        ("valid","Defined preserved solution","BOOL"),("supported","Preserved scope","BOOL"),("width_ok","Positive class allocation","BOOL"),
+        ("q_out","Actual occupied start","FLOAT"),("r_out","Actual occupied end","FLOAT"))
+    g,i,o=stage(bpy,"D06 Unsnapped preserved Manual placement",fields,outputs)
+    common={k:i[k] for k in ("guide","auto_valid","a","b","f0","f1","fit","anchor","width","bias")}
+    base=g.call("Exact fixed placement allocation",fixed,q=i["q"],r=i["r"],**common)
+    add=lambda k,x,y:g.math(k,"ADD",x,y)
+    sub=lambda k,x,y:g.math(k,"SUBTRACT",x,y)
+    mul=lambda k,x,y:g.math(k,"MULTIPLY",x,y)
+    def div(k,x,y):
+        safe=g.switch(k+" safe","FLOAT",g.compare(k+" positive denominator","GREATER_THAN",y,0.),1.,y)
+        return g.math(k,"DIVIDE",x,safe)
+    def eq(k,x,y):return g.compare(k,"EQUAL",x,y)
+    def lt(k,x,y):return g.compare(k,"LESS_THAN",x,y)
+    def finite(k,x):return g.compare(k,"LESS_EQUAL",g.math(k+" magnitude","ABSOLUTE",x),3.402823e38)
+    ss=read_point(g,"Immutable reference S",MAP_S,"FLOAT");tags=read_point(g,"Guide tags",GUIDE_TAG,"INT")
+    A=point_stat(g,"Bend start station",i["guide"],ss,tag_flag(g,"Start tag",tags,TAG_A))
+    B=point_stat(g,"Bend end station",i["guide"],ss,tag_flag(g,"End tag",tags,TAG_B))
+    a,b,H,d,T0,f0,f1=(i[k] for k in ("a","b","anchor","bias","target_length","f0","f1"))
+    x0=add("Free source start",a,f0);x1=sub("Free source end",b,f1)
+    S=sub("Free source span",x1,x0)
+    T=sub("Free target span",sub("Target without start Freeze",T0,f0),f1)
+    D=sub("Full target bend span",B,A);U=sub("Full target shoulders",T,D)
+    N=mul("Neutral full bend width",S,div("Bend fraction",D,T))
+    p=mul("Requested Width ratio",i["width"],.01)
+    wb=add("Requested full bend width",N,mul("Width request effect",p,N))
+    rem=sub("Source shoulder remainder",S,wb)
+    inside=mul("Origin offset inside source bend",wb,div("Anchor fraction in bend",sub("Anchor beyond A",H,A),D))
+    beta=div("Required biased shoulder share",sub("Source start to bend start",sub("Origin from free source start",0.,x0),inside),rem)
+    alpha=g.switch("Invert signed Bias","FLOAT",g.compare("Nonnegative Bias","GREATER_EQUAL",d,0.),
+        div("Negative bias inverse",add("Undo negative additive bias",beta,d),add("Negative bias slope",1.,d)),
+        div("Positive bias inverse",beta,sub("Positive bias slope",1.,d)))
+    qc=sub("Both shoulders occupied start",sub("Calculated full bend free start",A,mul("Target start shoulder length",alpha,U)),f0)
+    k=mul("Partial bend source slope",div("Neutral source slope",S,T),add("Width slope factor",1.,p))
+    kp=sub("Clipped protected bend slope",k,p)
+    no_protected_width=g.boolean("No protected Width contribution","OR",eq("Neutral Width ratio",p,0.),
+        and_all(g,"Both Freeze intervals absent",eq("No Start Freeze",f0,0.),eq("No End Freeze",f1,0.)))
+    domain=and_all(g,"Interior anchor preserved root domain",i["auto_valid"],g.boolean("Not Fit","NOT",i["fit"]),
+        finite("Finite requested Width",i["width"]),lt("Positive width factor",-1.,p),
+        lt("Bias above negative endpoint",-1.,d),lt("Bias below positive endpoint",d,1.),
+        lt("Origin after free source start",x0,0.),lt("Origin before free source end",0.,x1),
+        lt("Anchor strictly after A",A,H),lt("Anchor strictly before B",H,B),
+        lt("Positive target shoulder total",0.,U),lt("Positive requested bend source width",0.,wb),
+        lt("Positive source shoulder total",0.,rem),lt("Positive bend slope",0.,k),
+        g.boolean("Certified partial overlap monotonicity","OR",no_protected_width,g.compare("Clipped slope nonnegative","GREATER_EQUAL",kp,0.)),
+        eq("Represented source Start Freeze",sub("Source start Freeze span",x0,a),f0),
+        eq("Represented source End Freeze",sub("Source end Freeze span",b,x1),f1))
+    def interval(label,q):
+        r=add(label+" occupied end",q,T0)
+        L=add(label+" free start",q,f0);R=sub(label+" free end",r,f1)
+        valid=and_all(g,label+" exact occupied and free intervals",domain,
+            finite(label+" finite start",q),finite(label+" finite end",r),
+            lt(label+" free start before H",L,H),lt(label+" free end after H",H,R),
+            eq(label+" exact occupied length",sub(label+" represented occupied length",r,q),T0),
+            eq(label+" exact free length",sub(label+" represented free length",R,L),T),
+            eq(label+" exact Start Freeze",sub(label+" Start Freeze span",L,q),f0),
+            eq(label+" exact End Freeze",sub(label+" End Freeze span",r,R),f1))
+        return r,L,R,valid
+    candidates=[]
+    rc,Lc,Rc,okc=interval("Both shoulders",qc)
+    center=and_all(g,"Both shoulder root",okc,lt("Positive alpha",0.,alpha),lt("Alpha below one",alpha,1.),
+        lt("Both shoulders free start before A",Lc,A),lt("Both shoulders free end after B",B,Rc))
+    candidates.append(("Both shoulders",center,qc,rc))
+    def quadratic(label,c2,c1,c):
+        # Solve c2*u^2+c1*u-c=0 for u>0, c>0, c2>=0.
+        # Stable positive branch avoids cancellation for c1>=0.
+        linear=eq(label+" degree one",c2,0.)
+        disc=add(label+" discriminant",mul(label+" linear squared",c1,c1),
+            mul(label+" four quadratic constant",mul(label+" four quadratic",4.,c2),c))
+        root=g.math(label+" discriminant root","SQRT",disc)
+        den=add(label+" positive denominator",c1,root)
+        pos=div(label+" positive linear radical",mul(label+" double constant",2.,c),den)
+        neg=div(label+" negative linear radical",sub(label+" radical minus linear",root,c1),mul(label+" double quadratic",2.,c2))
+        y=g.switch(label+" stable quadratic root","FLOAT",g.compare(label+" linear nonnegative","GREATER_EQUAL",c1,0.),neg,pos)
+        y=g.switch(label+" degree selected","FLOAT",linear,y,div(label+" linear root",c,c1))
+        ok=and_all(g,label+" finite positive root",finite(label+" coefficient A",c2),finite(label+" coefficient B",c1),
+            finite(label+" coefficient C",c),lt(label+" positive constant",0.,c),finite(label+" root",y),lt(label+" root positive",0.,y),
+            g.switch(label+" valid degree","BOOLEAN",linear,
+                and_all(g,label+" quadratic valid",lt(label+" quadratic positive",0.,c2),finite(label+" finite discriminant",disc),
+                    lt(label+" positive discriminant",0.,disc),
+                    g.switch(label+" radical denominator valid","BOOLEAN",g.compare(label+" choose positive formula","GREATER_EQUAL",c1,0.),
+                        finite(label+" finite double quadratic",mul(label+" double quadratic check",2.,c2)),
+                        and_all(g,label+" positive formula valid",finite(label+" finite denominator",den),lt(label+" denominator positive",0.,den)))),
+                lt(label+" linear coefficient positive",0.,c1)))
+        return y,ok
+    # Start+Bend: u=R-H, h=H-A, e=B-H, z=x1, F=f1.
+    # Bend+End is its reflection: u=H-L, h=B-H, e=H-A, z=-x0, F=f0.
+    # Required origin equation: z = k*u + p*min(F,e-u)*u/(h+u).
+    h0=sub("Anchor beyond bend start",H,A);h1=sub("Anchor before bend end",B,H)
+    for name,is_left,h,e,z,F in (("Start and bend",True,h0,h1,x1,f1),
+                                  ("Bend and end",False,h1,h0,sub("Origin before free end mirror",0.,x0),f0)):
+        simple=g.boolean(name+" no protected contribution","OR",eq(name+" neutral Width",p,0.),eq(name+" no relevant Freeze",F,0.))
+        constant=mul(name+" quadratic constant",z,h)
+        kh=mul(name+" bend slope times anchor offset",k,h)
+        fixed_b=sub(name+" fixed protection linear coefficient",add(name+" fixed linear sum",kh,mul(name+" fixed protected effect",p,F)),z)
+        clip_b=sub(name+" clipped protection linear coefficient",add(name+" clipped linear sum",kh,mul(name+" clipped protected effect",p,e)),z)
+        yf,okf=quadratic(name+" Full Freeze overlap",k,fixed_b,constant)
+        yc,okq=quadratic(name+" Clipped Freeze overlap",kp,clip_b,constant)
+        for typ,u,root_ok in (("Affine",div(name+" affine root",z,k),simple),
+            ("Full Freeze",yf,and_all(g,name+" full protection root active",okf,g.boolean(name+" full protection not affine","NOT",simple))),
+            ("Clipped Freeze",yc,and_all(g,name+" clipped protection root active",okq,g.boolean(name+" clipped protection not affine","NOT",simple)))):
+            label=name+" "+typ
+            if is_left:
+                q=sub(label+" occupied start",sub(label+" calculated free start",add(label+" calculated free end",H,u),T),f0)
+            else:
+                q=sub(label+" occupied start",sub(label+" calculated free start",H,u),f0)
+            r,L,R,ok=interval(label,q)
+            if is_left:
+                regime=and_all(g,label+" Start and Bend overlap",lt(label+" L before A",L,A),g.compare(label+" R at or before B","LESS_EQUAL",R,B))
+                full=g.compare(label+" entire End Freeze inside bend","LESS_EQUAL",r,B)
+            else:
+                regime=and_all(g,label+" Bend and End overlap",g.compare(label+" L at or after A","GREATER_EQUAL",L,A),lt(label+" R after B",B,R))
+                full=g.compare(label+" entire Start Freeze inside bend","GREATER_EQUAL",q,A)
+            event=True if typ=="Affine" else full if typ=="Full Freeze" else g.boolean(label+" clipped protection event","NOT",full)
+            accepted=and_all(g,label+" unique regime candidate",ok,regime,root_ok,event)
+            candidates.append((label,accepted,q,r))
+    count=0.;q=i["q"];r=i["r"]
+    for label,accept,start,end in candidates:
+        count=add(label+" cumulative root count",count,accept)
+        q=g.switch(label+" select analytic start","FLOAT",accept,q,start)
+        r=g.switch(label+" select analytic end","FLOAT",accept,r,end)
+    scope=eq("Exactly one represented regime root",count,1.)
+    # q_auto is already the nearest possible preserved placement if the
+    # actual paired field certifies it. Otherwise the analytic root is the
+    # only possible preserved root in this domain, not a fallback mode.
+    choose=and_all(g,"Use unique analytic preserved placement",scope,g.boolean("No exact preserved q_auto","NOT",base["valid"]))
+    v={**common,"auto_valid":scope}
+    solved=g.call("Validate analytic placement using the same paired allocator",fixed,q=q,r=r,**v)
+    for k,kind in (("knots","GEOMETRY"),("stations","GEOMETRY"),("valid","BOOLEAN"),("supported","BOOLEAN"),("width_ok","BOOLEAN")):
+        g.put(g.ins(o,k),g.switch("Selected preserved "+k,kind,choose,base[k],solved[k]))
+    g.put(g.ins(o,"q_out"),g.switch("Selected occupied start","FLOAT",choose,i["q"],q))
+    g.put(g.ins(o,"r_out"),g.switch("Selected occupied end","FLOAT",choose,i["r"],r))
+    return g
+
+
+def build_fit_snap_manual(bpy,auto,selector,manual):
+    """Fit Guide only: jointly select immutable After-Margins Freeze stations
+    and allocate Manual at the forced q=0, r=guide length.
+
+    Fit has no Origin constraint; in exact arithmetic every physically legal
+    pair admits the physical allocation (R24 needs no extra anchor correction).
+    Rank *all* pairs before attempting the selected allocation. Unimplemented
+    physical saturation or unrepresentable protected knots block this candidate;
+    they must not be mistaken for a reason to choose a lower-ranked pair.
+    """
+    fields=(("guide","After margins guide","GEO"),("guide_valid","Guide valid","BOOL"),
+        ("length","Guide length","DIST"),("selected","Has selected faces","BOOL"),
+        ("a","Source start","FLOAT"),("b","Source end","FLOAT"),("mode","Length mode","INT"),
+        ("f0","Freeze Start request","DIST"),("f1","Freeze End request","DIST"),
+        ("snap","Snap Freeze","BOOL"),("rule","Snap rule","INT"),("manual","Manual Mapping","BOOL"),
+        ("width","Bend Width percent","FLOAT"),("bias","Allocation Bias","FLOAT"))
+    g,i,o=stage(bpy,"D06 Fit Guide joint Snap Freeze Manual candidate",fields,
+        (("knots","Paired mapping knots","GEO"),("stations","Mapped immutable guide","GEO"),
+         ("valid","Defined Fit snapped solution","BOOL"),("supported","Fit active Snap scope","BOOL"),
+         ("found","Ranked pair found","BOOL"),("f0_out","Selected Freeze Start","FLOAT"),("f1_out","Selected Freeze End","FLOAT"),
+         ("u","Selected Start station","FLOAT"),("v","Selected End station","FLOAT"),("violations","Direction violations","INT"),
+         ("sym_grid","Exact reflected grid","BOOL"),("represented","Protected knots represented","BOOL"),("width_ok","Preserved allocation represented","BOOL")))
+    a,b,L=i["a"],i["b"],i["length"]
+    add=lambda k,x,y:g.math(k,"ADD",x,y)
+    sub=lambda k,x,y:g.math(k,"SUBTRACT",x,y)
+    eq=lambda k,x,y:g.compare(k,"EQUAL",x,y)
+    positive=lambda k,x:g.compare(k,"GREATER_THAN",x,0.)
+    act0=positive("Raw Start active",i["f0"]);act1=positive("Raw End active",i["f1"])
+    active=g.boolean("Any active raw request","OR",act0,act1)
+    fit=g.compare("Fit Guide only","EQUAL",i["mode"],0,"INT")
+    rule_ok=and_all(g,"Recognized snap rule",g.compare("Rule minimum","GREATER_EQUAL",i["rule"],0,"INT"),
+             g.compare("Rule maximum","LESS_EQUAL",i["rule"],2,"INT"))
+    supported=and_all(g,"Scoped Fit snapped request",fit,i["snap"],active,rule_ok)
+    # Use the existing safe proportional clamp. Do not feed the chosen distances
+    # back through it. Fit is evaluated only with q=0 and no placement anchor.
+    pre=g.call("Preliminary unsnapped Fit clamp",auto,guide=i["guide"],guide_valid=i["guide_valid"],
+        length=L,selected=i["selected"],a=a,b=b,mode=0,custom=L,alignment=0,offset=0.,
+        f0=i["f0"],f1=i["f1"],manual=False,snap=False,m0=0.,m1=0.)
+    ss=read_point(g,"After immutable S",MAP_S,"FLOAT")
+    tags=read_point(g,"After guide roles",GUIDE_TAG,"INT")
+    A=point_stat(g,"Actual after Start shoulder",i["guide"],ss,tag_flag(g,"After A",tags,TAG_A))
+    B=point_stat(g,"Actual after Bend end",i["guide"],ss,tag_flag(g,"After B",tags,TAG_B))
+    size=g.node("Actual after station count","GeometryNodeAttributeDomainSize",component="MESH");g.wire(size,Geometry=i["guide"])
+    last=sub("Actual last station ID",g.output(size,"Point Count"),1.)
+    span=sub("Source span",b,a)
+    choice=g.call("Rank entire After-Margins candidate table",selector,guide=i["guide"],A=0.,B=L,length=L,ai=0,bi=last,
+        m0=pre["f0_out"],m1=pre["f1_out"],active0=act0,active1=act1,rule=i["rule"],source_span=span,shoulder0=A,shoulder1=sub("Actual after End shoulder",L,B))
+    f0,f1=choice["m0_out"],choice["m1_out"]
+    U,V=choice["u"],choice["v"]
+    x0=add("Represented protected source start",a,f0);x1=sub("Represented protected source end",b,f1)
+    t1=sub("Reconstructed End knot",L,f1)
+    changed=g.boolean("Any positive chosen conversion","OR",positive("Start chosen positive",f0),positive("End chosen positive",f1))
+    retained=sub("Represented source free span",x1,x0)
+    reserve_ok=g.boolean("Identity or actual source reserve","OR",g.boolean("No positive Freeze","NOT",changed),
+        g.compare("Source reserve retained","GREATER_EQUAL",retained,RESERVE))
+    rep=and_all(g,"Exact selected coordinates and represented protected spans",eq("Start station identity",f0,U),eq("End station identity",t1,V),
+        eq("Start protected source 1:1",sub("Represented Start span",x0,a),f0),
+        eq("End protected source 1:1",sub("Represented End span",b,x1),f1),
+        positive("Free source interval positive",retained),positive("Free target interval positive",sub("Target free span",V,U)),reserve_ok)
+    verified=and_all(g,"Valid candidate prerequisites",supported,pre["valid"],choice["found"],rep)
+    # At Fit q=0 there is no continuous placement choice. Absent Manual is
+    # represented by the same allocation kernel with neutral effective values.
+    r=g.call("Allocate chosen Fit Freeze pair",manual,guide=i["guide"],auto_valid=verified,a=a,b=b,q=0.,r=L,
+        f0=f0,f1=f1,fit=True,anchor=0.,width=g.switch("Effective Manual Width","FLOAT",i["manual"],0.,i["width"]),
+        bias=g.switch("Effective Manual Bias","FLOAT",i["manual"],0.,i["bias"]))
+    for key,value in (("knots",r["knots"]),("stations",r["stations"]),("valid",r["valid"]),("supported",supported),
+        ("found",choice["found"]),("f0_out",f0),("f1_out",f1),("u",U),("v",V),("violations",choice["violations"]),
+        ("sym_grid",choice["symmetric_grid"]),("represented",rep),("width_ok",r["width_ok"])):
+        g.put(g.ins(o,key),value)
+    return g
+
+
+def build_exterior_snap_manual(bpy,auto,selector,manual,field, *, extended=False, witness=False):
+    """Original/Custom with source Origin outside or at a source endpoint.
+
+    Exterior unit tails force a unique q independent of any Manual allocation,
+    so no inner q search or extra R28 anchor correction is necessary. Active
+    Freeze stations are actual After-guide rows within the occupied interval.
+    Exact represented rank only. No inference of infeasibility from failed
+    representation; a missing pair remains diagnostic pending empty proof.
+    """
+    fields=(("guide","After margins guide","GEO"),("guide_valid","Guide valid","BOOL"),
+        ("length","Guide length","DIST"),("selected","Has selected faces","BOOL"),
+        ("a","Source start","FLOAT"),("b","Source end","FLOAT"),("mode","Length mode","INT"),
+        ("custom","Custom length","DIST"),("alignment","Alignment","INT"),("offset","Placement offset","DIST"),
+        ("f0","Freeze Start request","DIST"),("f1","Freeze End request","DIST"),("snap","Snap Freeze","BOOL"),
+        ("rule","Snap rule","INT"),("manual","Manual Mapping","BOOL"),("width","Bend Width percent","FLOAT"),("bias","Allocation Bias","FLOAT"))
+    outputs=(("knots","Paired mapping knots","GEO"),("stations","Mapped immutable guide","GEO"),
+         ("valid","Defined exterior snapped solution","BOOL"),("supported","Exterior active Snap scope","BOOL"),
+         ("found","Ranked pair found","BOOL"),("q","Occupied start","FLOAT"),("r","Occupied end","FLOAT"),("anchor","Requested Origin image","FLOAT"),
+         ("f0_out","Selected Freeze Start","FLOAT"),("f1_out","Selected Freeze End","FLOAT"),
+         ("u","Selected Start station or inactive endpoint","FLOAT"),("v","Selected End station or inactive endpoint","FLOAT"),
+         ("violations","Direction violations","INT"),("sym_grid","Exact reflected grid","BOOL"),
+         ("represented","Protected knots represented","BOOL"),("width_ok","Preserved allocation represented","BOOL"))
+    if witness and not extended:raise ValueError("Witness requires extended fixed scope")
+    if extended:outputs+=(("unsnapped","Proven no station: unsnapped","BOOL"),("neutral_interior","Neutral Original interior scope","BOOL"))
+    if witness:outputs+=(("witness","Exact request at preliminary q","BOOL"),)
+    g,i,o=stage(bpy,"D06 Fixed placement joint Snap extended" if extended else "D06 Exterior Origin joint Snap Freeze Manual candidate",fields,outputs)
+    a,b,L=i["a"],i["b"],i["length"]
+    add=lambda k,x,y:g.math(k,"ADD",x,y)
+    sub=lambda k,x,y:g.math(k,"SUBTRACT",x,y)
+    eq=lambda k,x,y:g.compare(k,"EQUAL",x,y)
+    positive=lambda k,x:g.compare(k,"GREATER_THAN",x,0.)
+    or_=lambda k,x,y:g.boolean(k,"OR",x,y)
+    act0=positive("Raw Start active",i["f0"]);act1=positive("Raw End active",i["f1"])
+    orig=g.compare("Original Length","EQUAL",i["mode"],1,"INT")
+    custom=g.compare("Custom Length","EQUAL",i["mode"],2,"INT")
+    outside=or_("Origin at or outside source interval",g.compare("Origin before start","GREATER_EQUAL",a,0.),g.compare("Origin after end","LESS_EQUAL",b,0.))
+    rule_ok=and_all(g,"Recognized rule",g.compare("Rule minimum","GREATER_EQUAL",i["rule"],0,"INT"),
+             g.compare("Rule maximum","LESS_EQUAL",i["rule"],2,"INT"))
+    neutral_interior=False
+    fixed_scope=outside
+    if extended:
+        neutral=or_("Manual disabled or neutral parameters",g.boolean("Manual disabled","NOT",i["manual"]),
+            and_all(g,"Both Manual parameters neutral",eq("Width zero",i["width"],0.),eq("Bias zero",i["bias"],0.)))
+        neutral_interior=and_all(g,"Neutral Original within source",orig,neutral,g.boolean("Origin interior","NOT",outside))
+        fixed_scope=or_("Unique q fixed cases",outside,neutral_interior)
+    active_scope=and_all(g,"Valid active requested Snap",or_("Non Fit length",orig,custom),i["snap"],or_("Any active request",act0,act1),rule_ok)
+    supported=and_all(g,"Scoped fixed snapped request",active_scope,fixed_scope)
+    pre=g.call("Preliminary unsnapped automatic placement",auto,guide=i["guide"],guide_valid=i["guide_valid"],length=L,
+        selected=i["selected"],a=a,b=b,mode=i["mode"],custom=i["custom"],alignment=i["alignment"],offset=i["offset"],
+        f0=i["f0"],f1=i["f1"],manual=False,snap=False,m0=0.,m1=0.)
+    q,r,H=pre["q"],pre["r"],pre["anchor"]
+    ss=read_point(g,"Actual immutable S",MAP_S,"FLOAT");tags=read_point(g,"Actual guide tags",GUIDE_TAG,"INT")
+    A=point_stat(g,"Actual After shoulder Start",i["guide"],ss,tag_flag(g,"Actual A",tags,TAG_A))
+    B=point_stat(g,"Actual After bend End",i["guide"],ss,tag_flag(g,"Actual B",tags,TAG_B))
+    size=g.node("Actual After station count","GeometryNodeAttributeDomainSize",component="MESH");g.wire(size,Geometry=i["guide"])
+    last=sub("Actual last station ID",g.output(size,"Point Count"),1.)
+    span=sub("Source span",b,a);T=g.switch("Requested target length","FLOAT",orig,i["custom"],span)
+    choice=g.call("Rank fixed occupied interval against entire guide",selector,guide=i["guide"],A=q,B=r,length=L,ai=0,bi=last,
+        m0=pre["f0_out"],m1=pre["f1_out"],active0=act0,active1=act1,rule=i["rule"],
+        source_span=span,target_span=T,shoulder0=A,shoulder1=sub("Actual End shoulder",L,B))
+    f0,f1=choice["m0_out"],choice["m1_out"];U,V=choice["u"],choice["v"]
+    exact_witness=False
+    if witness:
+        exact_witness=and_all(g,"Global lower bound attained at automatic q",active_scope,
+            g.boolean("General placement outside fixed scope","NOT",fixed_scope),pre["valid"],choice["found"],
+            eq("Start request exactly attained",f0,pre["f0_out"]),eq("End request exactly attained",f1,pre["f1_out"]),
+            g.compare("No direction violations","EQUAL",choice["violations"],0,"INT"))
+    fallback=False
+    if extended:
+        # If the entire occupied interval is strictly separated from the
+        # closed guide domain, no actual station can lie in either snapped
+        # protected interval. This is a proof independent of rank/tolerance.
+        disjoint=or_("Entire occupied interval outside guide",g.compare("Before guide start","LESS_THAN",r,0.),
+            g.compare("After guide end","GREATER_THAN",q,L))
+        fallback=and_all(g,"Proved-empty snapped domain",supported,pre["valid"],disjoint,g.boolean("No ranked pair","NOT",choice["found"]))
+        f0=g.switch("Diagnostic fallback Start","FLOAT",fallback,f0,pre["f0_out"])
+        f1=g.switch("Diagnostic fallback End","FLOAT",fallback,f1,pre["f1_out"])
+        U=g.switch("Diagnostic fallback boundary Start","FLOAT",fallback,U,add("Unsnapped Start boundary",q,f0))
+        V=g.switch("Diagnostic fallback boundary End","FLOAT",fallback,V,sub("Unsnapped End boundary",r,f1))
+    x0=add("Protected source start",a,f0);x1=sub("Protected source end",b,f1)
+    u=add("Reconstructed target start",q,f0);v=sub("Reconstructed target end",r,f1)
+    free=sub("Actual free source span",x1,x0);target=sub("Actual free target span",V,U)
+    changed=or_("Any chosen positive length",positive("Positive Start",f0),positive("Positive End",f1))
+    reserve=or_("Identity or actual source reserve",g.boolean("No chosen positive length","NOT",changed),
+        g.compare("Source reserve held","GREATER_EQUAL",free,RESERVE))
+    rep=and_all(g,"Actual represented protected 1:1 and station identity",eq("Exact Start target station",u,U),eq("Exact End target station",v,V),
+        eq("Exact occupied span",sub("Represented occupied span",r,q),T),
+        eq("Start source length",sub("Actual protected Start source length",x0,a),f0),
+        eq("End source length",sub("Actual protected End source length",b,x1),f1),
+        positive("Positive free source",free),positive("Positive free target",target),reserve)
+    has_pair=choice["found"]
+    if extended:
+        # Neutral Original is a real translation. Require the represented q
+        # obtained by preliminary Auto to match the exact forced placement.
+        q_ok=or_("Exterior or forced neutral shift",g.boolean("Not neutral interior","NOT",neutral_interior),
+            eq("Forced Original q",q,add("Anchor plus source start",H,a)))
+        rep=and_all(g,"Extended fixed placement representation",rep,q_ok,
+            eq("Actual protected target Start",sub("Target Start span",U,q),f0),
+            eq("Actual protected target End",sub("Target End span",r,V),f1),
+            or_("Identity or actual target reserve",g.boolean("No protected extent","NOT",changed),
+                g.compare("Retained target reserve","GREATER_EQUAL",target,RESERVE)))
+        has_pair=or_("Actual Snap or proven empty domain fallback",choice["found"],fallback)
+    if witness:supported=or_("Fixed scope or lower-bound candidate",supported,exact_witness)
+    valid=and_all(g,"Verified exterior pair prerequisites",supported,pre["valid"],has_pair,rep)
+    rmap=g.call("Selected exterior Manual allocation",manual,guide=i["guide"],auto_valid=valid,a=a,b=b,q=q,r=r,
+        f0=f0,f1=f1,fit=False,anchor=H,width=g.switch("Effective Manual Width","FLOAT",i["manual"],0.,i["width"]),
+        bias=g.switch("Effective Manual Bias","FLOAT",i["manual"],0.,i["bias"]))
+    final_valid=rmap["valid"]
+    knots,stations=rmap["knots"],rmap["stations"]
+    vio=choice["violations"]
+    if extended:
+        kx=read_point(g,"Final knot X",MAP_X,"FLOAT");ks=read_point(g,"Final knot S",MAP_S,"FLOAT")
+        shift_ok=eq("Translation for every row",ks,add("Source knot plus Anchor",kx,H))
+        mismatch=point_stat(g,"Any nontranslation row",knots,g.switch("Translation mismatch","FLOAT",shift_ok,1.,0.))
+        final_valid=and_all(g,"Verified final fixed placement",final_valid,or_("No neutral translation check needed",
+            g.boolean("Not neutral inside","NOT",neutral_interior),eq("All knots translate exactly",mismatch,0.)))
+        knots=empty_when(g,"Final verified knots",final_valid,knots)
+        stations=empty_when(g,"Final verified mapped stations",final_valid,stations)
+        vio=g.switch("No snapped direction count on fallback","INT",fallback,vio,0)
+        g.put(g.ins(o,"unsnapped"),fallback);g.put(g.ins(o,"neutral_interior"),neutral_interior)
+    if witness:g.put(g.ins(o,"witness"),and_all(g,"Witness validated with uncorrected allocation",exact_witness,final_valid))
+    for k,v in (("knots",knots),("stations",stations),("valid",final_valid),("supported",supported),("found",choice["found"]),
+        ("q",q),("r",r),("anchor",H),("f0_out",f0),("f1_out",f1),("u",U),("v",V),("violations",vio),
+        ("sym_grid",choice["symmetric_grid"]),("represented",rep),("width_ok",rmap["width_ok"])):
+        g.put(g.ins(o,k),v)
+    return g
+
+
+def store_face(g,key,geom,name,value):
+    n=g.node(key,"GeometryNodeStoreNamedAttribute",data_type="INT",domain="FACE")
+    return g.output(g.wire(n,Geometry=geom,Name=name,Value=value))
+
+
+def strip_boolean_remnants(g,key,mesh):
+    """The selected slicer input has only faces; the original loose mesh
+    already belongs to D02's untouched bypass. Any face-less edge or point
+    produced by the Boolean pair is therefore not an authored loose element.
+    Delete edges first, keeping their endpoints until face incidence is read.
+    This also removes a loose edge whose two endpoints still belong to faces.
+    """
+    edge=g.node(key+" edge face incidence","GeometryNodeInputMeshEdgeNeighbors")
+    no_face=g.compare(key+" edge has no faces","EQUAL",g.output(edge,"Face Count"),0,"INT")
+    mesh=g.delete(key+" remove face-less edges",mesh,"EDGE","EDGE_FACE",no_face)
+    vert=g.node(key+" point face incidence","GeometryNodeInputMeshVertexNeighbors")
+    no_face=g.compare(key+" point has no faces","EQUAL",g.output(vert,"Face Count"),0,"INT")
+    return g.delete(key+" remove face-less points",mesh,"POINT","ALL",no_face)
+
+
+def build_axis_cut(bpy, *, diagnostic_local_x=False, diagnostic_right_triangle=False, diagnostic_dyadic_triangle=False, diagnostic_circle=False, planar=False):
+    """D08 primitive: ONE original island, ONE plane X=cut; not full Slicer.
+    No rotation: coordinate permutation makes cutter X exactly equal to CutX.
+    Caller must supply a face-only original island and a validated cut plan.
+    Production uses the legacy analytical bounding triangle and removes
+    generated face-less edges/points before the next Boolean iteration.
+    Diagnostic switches are private, test-only, never selected by generate().
+    They are separate numerical experiments, not an automatic recovery path.
+    """
+    if planar and (diagnostic_local_x or diagnostic_right_triangle or diagnostic_dyadic_triangle or diagnostic_circle):raise ValueError("Diagnostic X variants only")
+    if diagnostic_dyadic_triangle and (diagnostic_local_x or diagnostic_right_triangle or diagnostic_circle):raise ValueError("Separate dyadic experiment")
+    fields=(("geo","Island","GEO"),)+((("p","Plane origin","VECTOR"),("n","Unit plane normal","VECTOR")) if planar else (("x","Cut X","DIST"),))
+    g,i,o=stage(bpy,"D08 Single Island Planar Cut" if planar else "D08 Single Island X Cut",fields,(("cut","Cut mesh","GEO"),("valid","Necessary partition checks pass","BOOL")))
+    mark="Z_Bend_CutterOrigin"
+    working=i["geo"]
+    cut_x=0. if planar else i["x"]
+    if diagnostic_local_x:
+        p=g.output(g.node("Experimental source position","GeometryNodeInputPosition"),"Position")
+        px,py,pz=g.xyz("Experimental source coordinates",p)
+        local=g.combine("Cut-relative X",g.math("Subtract cut origin","SUBTRACT",px,cut_x),py,pz)
+        working=g.set_position("Experimental cut-relative source",working,local)
+        cut_x=0.
+    source=store_face(g,"Mark source faces",working,mark,1)
+    if planar:
+        # No mesh rotation or translation. Project the envelope only; preserve
+        # every authored coordinate through the FLOAT cut itself.
+        nx,ny,_=g.xyz("Unit normal components",i["n"])
+        uaxis=g.combine("Transverse plane unit axis",g.math("Negative normal Y","MULTIPLY",ny,-1.),nx)
+        p=g.output(g.node("Source position for envelope","GeometryNodeInputPosition"),"Position")
+        rel=g.vector_math("Relative to plane origin","SUBTRACT",p,i["p"])
+        yy=vdot(g,"Projected in-plane coordinate",rel,uaxis);_,_,zz=g.xyz("Relative source height",rel)
+        y0=point_stat(g,"Projected min U",source,yy,output="Min");y1=point_stat(g,"Projected max U",source,yy)
+        z0=point_stat(g,"Projected min Z",source,zz,output="Min");z1=point_stat(g,"Projected max Z",source,zz)
+    else:
+        b=g.node("Island bounds","GeometryNodeBoundBox");g.wire(b,Geometry=source)
+        _,y0,z0=g.xyz("Lower bound",g.output(b,"Min"));_,y1,z1=g.xyz("Upper bound",g.output(b,"Max"))
+    sy=g.math("Y span","SUBTRACT",y1,y0);sz=g.math("Z span","SUBTRACT",z1,z0)
+    cy=g.math("Y center","ADD",y0,g.math("Y halfspan","MULTIPLY",sy,.5))
+    pad=g.math("Padding min 0.01","MAXIMUM",.01,g.math("Padding 2 percent","MULTIPLY",.02,g.math("Max span","MAXIMUM",sy,sz)))
+    circ=g.node("Triangle from Mesh Circle","GeometryNodeMeshCircle",fill_type="NGON")
+    # The production cutter is exactly one filled triangle; Set Position
+    # determines all three corners analytically (legacy 4.0.9 / 5.1).
+    circle_variant=diagnostic_circle or diagnostic_local_x
+    radius=1.
+    if circle_variant:
+        radius=g.math("Covering triangle radius","ADD",g.math("Span sum","ADD",sy,sz),g.math("Double padding","MULTIPLY",pad,2.))
+    g.wire(circ,Vertices=3,Radius=radius)
+    if diagnostic_dyadic_triangle:
+        # Test an exact axis-aligned FLOAT cutter plane independently of
+        # source transforms: equal power-of-two legs, hence exact cross-axis
+        # normal for representable ordinary ranges. The triangle encloses
+        # [-R,R]^2, which includes every padded transverse bound.
+        # This is a fixed diagnostic variant, never automatic recovery.
+        magnitudes=[g.math("Absolute transverse bound "+str(k),"ABSOLUTE",v) for k,v in enumerate((y0,y1,z0,z1))]
+        maximum=g.math("Greatest bound magnitude","MAXIMUM",g.math("Largest Y magnitude","MAXIMUM",*magnitudes[:2]),g.math("Largest Z magnitude","MAXIMUM",*magnitudes[2:]))
+        extent=g.math("Padded absolute extent","ADD",maximum,pad)
+        exponent=g.math("Conservative binary exponent","ADD",g.math("Ceiling base two logarithm","CEIL",g.math("Logarithm of extent","LOGARITHM",extent,2.)),1.)
+        R=g.math("Dyadic extent","POWER",2.,exponent)
+        lo=g.math("Negative dyadic extent","MULTIPLY",R,-1.)
+        hi=g.math("Triple dyadic extent","MULTIPLY",R,3.)
+        idx=g.output(g.node("Dyadic triangle index","GeometryNodeInputIndex"),"Index")
+        Y=g.switch("Dyadic triangle Y","FLOAT",g.compare("Dyadic second point","EQUAL",idx,1,"INT"),lo,hi)
+        Z=g.switch("Dyadic triangle Z","FLOAT",g.compare("Dyadic third point","EQUAL",idx,2,"INT"),lo,hi)
+        xyz=g.combine("Exactly axial dyadic triangle",cut_x,Y,Z)
+    elif diagnostic_right_triangle:
+        # Retain Mesh Circle(3) NGON topology. Place its vertices at a right
+        # triangle enclosing the entire padded transverse bounding rectangle.
+        # In local normalized rectangle coordinates the hypotenuse is u+v=2.
+        idx=g.output(g.node("Experimental triangle index","GeometryNodeInputIndex"),"Index")
+        lo_y=g.math("Padded lower Y","SUBTRACT",y0,pad)
+        lo_z=g.math("Padded lower Z","SUBTRACT",z0,pad)
+        def far(key,lo,span):
+            twice_pad=g.math(key+" double pad","MULTIPLY",pad,2.)
+            return g.math(key+" far endpoint","ADD",lo,g.math(key+" double padded span","MULTIPLY",
+                g.math(key+" padded span","ADD",span,twice_pad),2.))
+        Y=g.switch("Experimental triangle Y","FLOAT",g.compare("Triangle second point","EQUAL",idx,1,"INT"),lo_y,far("Y",lo_y,sy))
+        Z=g.switch("Experimental triangle Z","FLOAT",g.compare("Triangle third point","EQUAL",idx,2,"INT"),lo_z,far("Z",lo_z,sz))
+        xyz=g.combine("Exact right triangle X plane",cut_x,Y,Z)
+    else:
+        if circle_variant:
+            # Preserve historical numerical circle experiment, not a fallback.
+            cz=g.math("Z center","ADD",z0,g.math("Z halfspan","MULTIPLY",sz,.5))
+            p=g.output(g.node("Circle local position","GeometryNodeInputPosition"),"Position")
+            u,v,_=g.xyz("Circle XY",p)
+            U=g.math("Center cutter Y","ADD",u,cy);Z=g.math("Center cutter Z","ADD",v,cz)
+        else:
+            # Legacy triangle: A=(yc, zmax+m+H), B=(yc-W,zmin-m),
+            # C=(yc+W,zmin-m). W/H are padded transverse spans.
+            # At padded top, the triangle covers [yc-W/2,yc+W/2].
+            # Actual source bounds lie strictly inside; winding A,B,C
+            # gives normal +X (or +n in the planar support frame).
+            double_pad=g.math("Twice envelope padding","MULTIPLY",pad,2.)
+            W=g.math("Padded transverse width","ADD",sy,double_pad)
+            H=g.math("Padded transverse height","ADD",sz,double_pad)
+            bottom=g.math("Triangle bottom","SUBTRACT",z0,pad)
+            top=g.math("Triangle apex","ADD",g.math("Padded upper height","ADD",z1,pad),H)
+            left=g.math("Triangle left","SUBTRACT",cy,W)
+            right=g.math("Triangle right","ADD",cy,W)
+            idx=g.output(g.node("Triangle vertex index","GeometryNodeInputIndex"),"Index")
+            first=g.compare("Triangle apex index","EQUAL",idx,0,"INT")
+            second=g.compare("Triangle left index","EQUAL",idx,1,"INT")
+            U=g.switch("Triangle Y by vertex","FLOAT",first,g.switch("Triangle base Y","FLOAT",second,right,left),cy)
+            Z=g.switch("Triangle Z by vertex","FLOAT",first,bottom,top)
+        if planar:
+            planar_offset=g.vector_math("In-plane triangle offset","ADD",vscale(g,"Transverse offset",uaxis,U),g.combine("Height offset",0.,0.,Z))
+            xyz=g.vector_math("Place Planar triangle","ADD",i["p"],planar_offset)
+        else:xyz=g.combine("Exact X plane",cut_x,U,Z)
+    cutter=store_face(g,"Mark cutter faces",g.set_position("Place triangle",g.output(circ,"Mesh"),xyz),mark,2)
+    result=[]
+    for op in ("DIFFERENCE","INTERSECT"):
+        n=g.node("FLOAT "+op,"GeometryNodeMeshBoolean",operation=op,solver="FLOAT")
+        # 5.3 Difference has Mesh 1/2; Intersect may use a single multi-input.
+        inputs=[s for s in n.inputs if s.enabled and s.bl_idname=="NodeSocketGeometry"]
+        if op=="INTERSECT" and len(inputs)==1 and inputs[0].is_multi_input:
+            g.put(inputs[0],source);g.put(inputs[0],cutter)
+        else:
+            g.wire(n,Mesh_1=source,Mesh_2=cutter)
+        a=g.node(op+" Provenance","GeometryNodeInputNamedAttribute",data_type="INT");g.wire(a,Name=mark)
+        is_cutter=g.compare(op+" Cutter marker","EQUAL",g.output(a,"Attribute"),2,"INT")
+        result.append(g.delete(op+" Remove cutter faces",g.output(n,"Mesh"),"FACE","ALL",is_cutter))
+    j=g.join("Join both FLOAT partitions",*result)
+    # Cutter FACE provenance alone cannot remove edges or points that FLOAT
+    # emits without any adjacent face. Exclude them BEFORE welding and before
+    # the next Repeat step recomputes its bounds from the surface.
+    j=strip_boolean_remnants(g,"After Boolean pair",j)
+    pos=g.output(g.node("Cut mesh position","GeometryNodeInputPosition"),"Position")
+    if planar:signed=vdot(g,"Signed distance to Planar cut",g.vector_math("Relative output position","SUBTRACT",pos,i["p"]),i["n"])
+    else:
+        x,_,_=g.xyz("Cut mesh X",pos);signed=g.math("X minus CutX","SUBTRACT",x,cut_x)
+    dist=g.math("Distance to current plane","ABSOLUTE",signed)
+    on=g.compare("Only current plane","LESS_EQUAL",dist,EPS_MERGE)
+    merge=g.node("R26 Plane Local Merge","GeometryNodeMergeByDistance")
+    # Verified via Blender 5.3.0 CI run 45887974728: Mode is a MENU INPUT.
+    # Do not use node.mode and do not change the solver or EPS.
+    g.wire(merge,Geometry=j,Selection=on,Distance=EPS_MERGE)
+    set_menu(merge,"Mode","ALL","All")
+    out=strip_boolean_remnants(g,"After local merge",g.output(merge))
+    # Necessary (not sufficient) partition witness. Read the actual output
+    # positions in CORNER context at the same plane and EPS as R26. A retained
+    # face whose corners straddle the plane outside EPS proves a missed or
+    # drifted cut. This never changes geometry, the cutter, or merge selection.
+    corner=g.output(g.node("Actual post-merge corner index","GeometryNodeInputIndex"),"Index")
+    face_of=g.node("Actual post-merge face of corner","GeometryNodeFaceOfCorner")
+    g.wire(face_of,Corner_Index=corner);face=g.output(face_of,"Face Index")
+    def crossing_side(key,op,bound):
+        n=g.node(key+" corner count","GeometryNodeAccumulateField",data_type="INT",domain="CORNER")
+        g.wire(n,Value=g.compare(key+" outside R26 plane",op,signed,bound),Group_ID=face)
+        return g.compare(key+" has corners","GREATER_THAN",g.output(n,"Total"),0,"INT")
+    crosses=and_all(g,"Retained face straddles actual cut",
+        crossing_side("Negative side","LESS_THAN",-EPS_MERGE),
+        crossing_side("Positive side","GREATER_THAN",EPS_MERGE))
+    cross_stat=g.node("Any surviving crossed face","GeometryNodeAttributeStatistic",data_type="FLOAT",domain="CORNER")
+    g.wire(cross_stat,Geometry=out,Attribute=g.switch("Crossed face indicator","FLOAT",crosses,0.,1.))
+    no_cross=g.compare("All retained faces lie within one halfspace","EQUAL",g.output(cross_stat,"Max"),0.)
+    lineage=g.node("Post-merge source provenance","GeometryNodeInputNamedAttribute",data_type="INT");g.wire(lineage,Name=mark)
+    source_face=and_all(g,"Retained face is known source",g.output(lineage,"Exists"),
+        g.compare("Retained source face mark","EQUAL",g.output(lineage,"Attribute"),1,"INT"))
+    face_stat=g.node("Any ambiguous or retained cutter face","GeometryNodeAttributeStatistic",data_type="FLOAT",domain="FACE")
+    g.wire(face_stat,Geometry=out,Attribute=g.switch("Unknown origin indicator","FLOAT",source_face,1.,0.))
+    known=g.compare("No retained unknown face","EQUAL",g.output(face_stat,"Max"),0.)
+    # Complete loss of a nonempty source is also an explicit failure.
+    src_size=g.node("Count original source faces","GeometryNodeAttributeDomainSize",component="MESH");g.wire(src_size,Geometry=source)
+    out_size=g.node("Count retained output faces","GeometryNodeAttributeDomainSize",component="MESH");g.wire(out_size,Geometry=out)
+    nonempty=g.boolean("Empty input or nonempty partition","OR",
+        g.compare("Source already empty","EQUAL",g.output(src_size,"Face Count"),0,"INT"),
+        g.compare("Output retains a face","GREATER_THAN",g.output(out_size,"Face Count"),0,"INT"))
+    valid=and_all(g,"Necessary native partition postconditions",no_cross,known,nonempty)
+    g.put(g.ins(o,"valid"),valid)
+    if diagnostic_local_x:
+        p=g.output(g.node("Experimental output position","GeometryNodeInputPosition"),"Position")
+        px,py,pz=g.xyz("Experimental output coordinates",p)
+        restored=g.combine("Restore original coordinate frame",g.math("Add cut origin","ADD",px,i["x"]),py,pz)
+        out=g.set_position("Experimental restore source X",out,restored)
+    g.put(g.ins(o,"cut"),out)
+    return g
+
+
+def build_axis_repeat(bpy,cut, *, guard=False):
+    """D08 candidate: one original island, validated ordered X cut-plan mesh.
+    Plan point X is the cut coordinate; no independent cuts or sorting here.
+    Each repeat uses the *previous* cleaned and welded result as its only source.
+    Upstream D07 and per-island isolation are still required.
+    Raw diagnostic mode preserves historical failing geometry for evidence.
+    The guarded candidate carries sticky validity and never emits a partial
+    selected result when a necessary native partition check fails.
+    """
+    g,i,o=stage(bpy,"D08 Single Island X Repeat"+(" guarded" if guard else ""),
+        (("geo","Original island","GEO"),("plan","Validated ordered cut plan","GEO"),
+         ("plan_valid","Cut plan valid","BOOL")),
+        (("cut","Sliced island","GEO"),("valid","All partition checks pass","BOOL")))
+    size=g.node("Count cut plan points","GeometryNodeAttributeDomainSize",component="MESH")
+    g.wire(size,Geometry=i["plan"])
+    count=g.switch("Do not iterate invalid plan","INT",i["plan_valid"],0,g.output(size,"Point Count"))
+    ri,ro,previous=repeat_geo(g,"Apply each cut in order",count,i["geo"])
+    ro.repeat_items.new("BOOLEAN","AllCutsValid")
+    g.wire(ri,AllCutsValid=i["plan_valid"])
+    pos=g.output(g.node("Cut plan position","GeometryNodeInputPosition"),"Position")
+    station=sample_point(g,"Read immutable cut plan point",i["plan"],pos,g.output(ri,"Iteration"),"FLOAT_VECTOR")
+    x,_,_=g.xyz("Current cut X",station)
+    result=g.call("Cut previous iteration mesh",cut,geo=previous,x=x)
+    valid=and_all(g,"Keep earlier failure sticky",g.output(ri,"AllCutsValid"),result["valid"])
+    next_geo=empty_when(g,"No geometry after partition failure",valid,result["cut"]) if guard else result["cut"]
+    g.wire(ro,Geometry=next_geo,AllCutsValid=valid)
+    passed=g.output(ro,"AllCutsValid")
+    g.put(g.ins(o,"cut"),empty_when(g,"Only valid guarded result" if guard else "Only valid raw plan",passed if guard else i["plan_valid"],g.output(ro,"Geometry")))
+    g.put(g.ins(o,"valid"),passed)
+    return g
+
+
+# D09 uses reference distance S, not nearest spatial XY on a folded bend.
+SECTION_P="Z_Bend_SectionP"
+SECTION_M="Z_Bend_SectionM"
+SECTION_T="Z_Bend_SectionT"
+
+
+def build_section_table(bpy):
+    """Scoped M03: ordered planar guide with two positive straight shoulders.
+    Reject singular/undefined normals and unsupported full-round endpoints.
+    No modification of the guide itself; the lookup table is flattened by S.
+    """
+    g,i,o=stage(bpy,"D09 Reference section table",
+        (("guide","Final bent guide","GEO"),("guide_valid","Guide valid","BOOL"),("mode","Bend mode","INT")),
+        (("table","Sections by reference distance","GEO"),("valid","Section table valid","BOOL")))
+    geo=i["guide"]
+    size=g.node("Guide point count","GeometryNodeAttributeDomainSize",component="MESH");g.wire(size,Geometry=geo)
+    count=g.output(size,"Point Count");last=g.math("Last station","SUBTRACT",count,1.)
+    idx=g.output(g.node("Current ordered station","GeometryNodeInputIndex"),"Index")
+    pos=g.output(g.node("Reference position","GeometryNodeInputPosition"),"Position")
+    s=read_point(g,"Immutable reference distance",MAP_S,"FLOAT")
+    tags=read_point(g,"Reference roles",GUIDE_TAG,"INT")
+    def sample(key,field,j,kind="FLOAT_VECTOR"):
+        return sample_point(g,key,geo,field,j,kind)
+    prev=sample("Previous reference position",pos,g.math("Previous station","SUBTRACT",idx,1.))
+    nxt=sample("Next reference position",pos,g.math("Next station","ADD",idx,1.))
+    first=g.compare("At start","EQUAL",idx,0,"INT");end=g.compare("At end","EQUAL",idx,last,"INT")
+    incoming=g.vector_math("Incoming edge","SUBTRACT",pos,prev)
+    outgoing=g.vector_math("Outgoing edge","SUBTRACT",nxt,pos)
+    def normalized(key,v):
+        n=g.node(key,"ShaderNodeVectorMath",operation="NORMALIZE");g.put(n.inputs[0],v);return g.output(n,"Vector")
+    def normal(key,v):
+        x,y,_=g.xyz(key+" components",v)
+        return g.combine(key,g.math(key+" -Y","MULTIPLY",y,-1.),x)
+    before=normalized("Incoming unit tangent",g.switch("First incoming is outgoing","VECTOR",first,incoming,outgoing))
+    after=normalized("Outgoing unit tangent",g.switch("Last outgoing is incoming","VECTOR",end,outgoing,incoming))
+    n0=normal("Incoming left normal",before);n1=normal("Outgoing left normal",after)
+    def miter(key,n0,n1):
+        den=g.math(key+" denominator","ADD",1.,vdot(g,key+" normal dot",n0,n1))
+        good=g.compare(key+" denominator positive","GREATER_THAN",den,0.)
+        safe=g.switch(key+" safe denominator","FLOAT",good,1.,den)
+        m=vscale(g,key+" compensated miter",g.vector_math(key+" normal sum","ADD",n0,n1),
+            g.math(key+" reciprocal","DIVIDE",1.,safe))
+        return m,good
+    offset,offset_ok=miter("Local offset",n0,n1)
+    p0=sample("Start position",pos,0);p1=sample("Second position",pos,1)
+    pe=sample("End position",pos,last);pp=sample("Penultimate position",pos,g.math("Penultimate station","SUBTRACT",last,1.))
+    t0=normalized("Start shoulder tangent",g.vector_math("Start shoulder edge","SUBTRACT",p1,p0))
+    t1=normalized("End shoulder tangent",g.vector_math("End shoulder edge","SUBTRACT",pe,pp))
+    sn=normal("Start shoulder normal",t0);en=normal("End shoulder normal",t1)
+    uniform,uniform_ok=miter("Uniform bisector",sn,en)
+    tag_a=tag_flag(g,"Bend start",tags,TAG_A);tag_b=tag_flag(g,"Bend end",tags,TAG_B)
+    A=point_stat(g,"Bend start distance",geo,s,tag_a,"Max")
+    B=point_stat(g,"Bend end distance",geo,s,tag_b,"Max")
+    begin=sample("Start S",s,0,"FLOAT");finish=sample("End S",s,last,"FLOAT")
+    inside=and_all(g,"Within closed bend",g.compare("At or past A","GREATER_EQUAL",s,A),
+        g.compare("At or before B","LESS_EQUAL",s,B))
+    # With one edge on each straight shoulder, interpolation between its two
+    # endpoint sections is the exact affine normal-to-bisector transition.
+    uf=g.switch("After bend normal","VECTOR",g.compare("Before A","LESS_THAN",s,A),en,sn)
+    uf=g.switch("Uniform bend basis","VECTOR",inside,uf,uniform)
+    use_uniform=g.compare("Uniform mode","EQUAL",i["mode"],1,"INT")
+    basis=g.switch("Choose agreed bend mode","VECTOR",use_uniform,offset,uf)
+    ns=sample("Next distance",s,g.math("Next distance index","ADD",idx,1.),"FLOAT")
+    ds=g.math("Next distance gap","SUBTRACT",ns,s)
+    bad_local=g.math("Invalid offset section as number","SUBTRACT",1.,offset_ok)
+    # Scope deliberately excludes zero/full shoulders and unresolved reversals.
+    # No use of fictitious normal or substitute mode on a singular result.
+    offset_valid=g.compare("All local offsets defined","EQUAL",point_stat(g,"Maximum invalid local basis",geo,bad_local),0.)
+    good_mode=g.switch("Chosen basis defined","BOOLEAN",use_uniform,offset_valid,uniform_ok)
+    finite=g.compare("Finite section magnitude","LESS_EQUAL",point_stat(g,"Maximum basis magnitude",geo,vlength(g,"Basis length",basis)),3.402823e38)
+    valid=and_all(g,"Valid scoped section table",i["guide_valid"],
+        g.compare("At least two shoulders and bend","GREATER_EQUAL",count,3,"INT"),
+        g.compare("Supported mode","GREATER_EQUAL",i["mode"],0,"INT"),
+        g.compare("Known mode","LESS_EQUAL",i["mode"],1,"INT"),
+        g.compare("Positive start shoulder","GREATER_THAN",A,begin),
+        g.compare("Positive end shoulder","GREATER_THAN",finish,B),
+        g.compare("Ordered bend","GREATER_EQUAL",B,A),
+        g.compare("All reference gaps positive","GREATER_THAN",point_stat(g,"Minimum gap",geo,ds,g.boolean("Not last point","NOT",end),"Min"),0.),
+        good_mode,finite)
+    table=store_point(g,"Capture original reference position",geo,SECTION_P,"FLOAT_VECTOR",pos)
+    table=store_point(g,"Capture chosen section basis",table,SECTION_M,"FLOAT_VECTOR",basis)
+    # At endpoints the incoming/outgoing switch gives the real straight tail tangent.
+    table=store_point(g,"Capture tail tangent",table,SECTION_T,"FLOAT_VECTOR",after)
+    table=g.set_position("Index sections by monotone reference distance",table,g.combine("Reference lookup X",read_point(g,"Read reference S",MAP_S,"FLOAT"),0.))
+    g.put(g.ins(o,"table"),empty_when(g,"Only valid sections",valid,table))
+    g.put(g.ins(o,"valid"),valid)
+    return g
+
+
+def build_deform_sections(bpy):
+    """D09 isolated point deformation. Caller supplies already-sliced mesh,
+    validated section table and the actual D06 forward-mapped S field.
+    No slicing, remapping, UV/material operations, or topology changes here.
+    """
+    name="D09 Deform sliced mesh"
+    g=Graph(bpy,"Z-Bend | "+name,name)
+    fields=(("geo","Sliced source mesh","GEO"),("table","Section table","GEO"),("valid","Validated input","BOOL"),
+        ("s","Mapped reference distance","FLOAT"),("angle","Effective angle","ANGLE"),("depth","Curve depth","DIST"))
+    for k,label,kind in fields:g.interface(k,label,kind,field=(k=="s"))
+    g.interface("mesh","Deformed mesh","GEO","OUTPUT");g.interface("deform_valid","Deformation valid","BOOL","OUTPUT")
+    i0=g.inputs();o=g.outputs();i={k:g.outs(i0,k) for k,_,_ in fields}
+    table=i["table"];s=i["s"]
+    size=g.node("Section table count","GeometryNodeAttributeDomainSize",component="MESH");g.wire(size,Geometry=table)
+    last=g.math("Last section","SUBTRACT",g.output(size,"Point Count"),1.)
+    ds=read_point(g,"Reference S field",MAP_S,"FLOAT")
+    P=read_point(g,"Section point field",SECTION_P,"FLOAT_VECTOR")
+    M=read_point(g,"Section basis field",SECTION_M,"FLOAT_VECTOR")
+    T=read_point(g,"Tail tangent field",SECTION_T,"FLOAT_VECTOR")
+    def sample(key,value,index,kind="FLOAT_VECTOR"):
+        return sample_point(g,key,table,value,index,kind)
+    nearest=g.node("Nearest ordered distance","GeometryNodeSampleNearest",domain="POINT")
+    g.wire(nearest,Geometry=table,Sample_Position=g.combine("Mapped query in monotone table",s,0.))
+    near=g.output(nearest,"Index")
+    near_s=sample("Nearest S",ds,near,"FLOAT")
+    # Nearest can select either side on a tie. Select the unique bracketing
+    # segment by comparing S, not by spatial proximity to the folded guide.
+    lower=g.switch("Preceding interval","INT",g.compare("Query before nearest","LESS_THAN",s,near_s),
+                   near,g.math("Previous nearest index","SUBTRACT",near,1.))
+    lo=g.math("Clamp lower segment","MAXIMUM",0.,g.math("Clamp before last","MINIMUM",lower,g.math("Last interval","SUBTRACT",last,1.)))
+    hi=g.math("Next section","ADD",lo,1.)
+    a=sample("Segment start S",ds,lo,"FLOAT");b=sample("Segment end S",ds,hi,"FLOAT")
+    span=g.math("Segment S span","SUBTRACT",b,a)
+    safe=g.switch("Safe positive span","FLOAT",g.compare("Segment span positive","GREATER_THAN",span,0.),1.,span)
+    f=g.math("Fraction clamp high","MINIMUM",1.,g.math("Fraction clamp low","MAXIMUM",0.,g.math("Interpolate S","DIVIDE",g.math("S minus segment start","SUBTRACT",s,a),safe)))
+    def mix(key,v0,v1):
+        return g.vector_math(key+" interpolation","ADD",v0,vscale(g,key+" weighted delta",g.vector_math(key+" delta","SUBTRACT",v1,v0),f))
+    base=mix("Reference path",sample("Start section P",P,lo),sample("End section P",P,hi))
+    basis=mix("Section basis",sample("Start section M",M,lo),sample("End section M",M,hi))
+    for key,j,op in (("Before",0,"LESS_THAN"),("After",last,"GREATER_THAN")):
+        endpoint=sample(key+" endpoint S",ds,j,"FLOAT")
+        outside=g.compare(key+" guide",op,s,endpoint)
+        tail=g.vector_math(key+" linear tail","ADD",sample(key+" endpoint P",P,j),
+            vscale(g,key+" tangent extension",sample(key+" endpoint tangent",T,j),g.math(key+" signed distance","SUBTRACT",s,endpoint)))
+        base=g.switch(key+" reference path","VECTOR",outside,base,tail)
+        basis=g.switch(key+" constant normal","VECTOR",outside,basis,sample(key+" endpoint M",M,j))
+    p=g.output(g.node("Original sliced vertex","GeometryNodeInputPosition"),"Position")
+    _,y,z=g.xyz("Original vertex coordinates",p)
+    sign=g.math("Effective turn sign","SIGN",i["angle"])
+    depth=g.math("Effective depth","SUBTRACT",y,g.math("Signed Curve Depth","MULTIPLY",sign,i["depth"]))
+    shifted=g.vector_math("Apply cross-section displacement","ADD",base,vscale(g,"Depth times section basis",basis,depth))
+    xx,yy,_=g.xyz("Deformed planar coordinates",shifted)
+    outpos=g.combine("Preserve source height",xx,yy,z)
+    finite=g.compare("Finite represented output","LESS_EQUAL",point_stat(g,"Max output magnitude",i["geo"],vlength(g,"Output length",outpos)),3.402823e38)
+    valid=and_all(g,"Valid input and evaluated positions",i["valid"],g.compare("At least two sections","GREATER_EQUAL",g.output(size,"Point Count"),2,"INT"),finite)
+    out=g.set_position("Deform only sliced mesh positions",i["geo"],outpos)
+    g.put(g.ins(o,"mesh"),empty_when(g,"Only defined deformation",valid,out));g.put(g.ins(o,"deform_valid"),valid)
+    return g
+
+
+def build_cut_plan(bpy):
+    """D07 candidate for one prepared island with validated D06/D09 tables.
+    Mandatory source knots + guide stations, no independent sampling grid.
+    Exact duplicates combine roles. Distinct near mandatory coordinates are
+    rejected rather than silently changing the deformation function.
+    Supports and the general joint Manual/Snap solution remain out of scope.
+    """
+    g,i,o=stage(bpy,"D07 Ordered source cut plan",
+        (("stations","Mapped guide stations","GEO"),("knots","Paired mapping knots","GEO"),
+         ("sections","Reference section table","GEO"),("valid_in","Validated input","BOOL"),
+         ("min_x","Actual island minimum X","FLOAT"),("max_x","Actual island maximum X","FLOAT"),("optimize","Optimize Cuts","BOOL")),
+        (("plan","Ordered cut plan","GEO"),("valid","Cut plan valid","BOOL")))
+    def count(key,geo):
+        node=g.node(key,"GeometryNodeAttributeDomainSize",component="MESH");g.wire(node,Geometry=geo);return g.output(node,"Point Count")
+    def not_(key,v):return g.boolean(key,"NOT",v)
+    def or_(key,a,b):return g.boolean(key,"OR",a,b)
+    stations=i["stations"];knots=i["knots"];sections=i["sections"]
+    idx=g.output(g.node("Point index","GeometryNodeInputIndex"),"Index")
+    x=read_point(g,"Stored source X",MAP_X,"FLOAT")
+    s=read_point(g,"Stored reference S",MAP_S,"FLOAT")
+    tags=read_point(g,"Guide semantic tags",GUIDE_TAG,"INT")
+    roles=read_point(g,"Mapping semantic roles",MAP_ROLE,"INT")
+    n=count("Mapped guide count",stations);nk=count("Mapping knot count",knots)
+    last=g.math("Last guide point","SUBTRACT",n,1.)
+    prev=g.math("Previous guide index","SUBTRACT",idx,1.)
+    nxt=g.math("Next guide index","ADD",idx,1.)
+    ds0=g.math("Previous reference step","SUBTRACT",s,sample_point(g,"Previous guide S",stations,s,prev,"FLOAT"))
+    ds1=g.math("Next reference step","SUBTRACT",sample_point(g,"Next guide S",stations,s,nxt,"FLOAT"),s)
+    P=read_point(g,"Section reference position",SECTION_P,"FLOAT_VECTOR")
+    M=read_point(g,"Section basis",SECTION_M,"FLOAT_VECTOR")
+    def unchanged(key,val):
+        p0=sample_point(g,key+" previous",sections,val,prev,"FLOAT_VECTOR")
+        p=sample_point(g,key+" current",sections,val,idx,"FLOAT_VECTOR")
+        p1=sample_point(g,key+" next",sections,val,nxt,"FLOAT_VECTOR")
+        left=vscale(g,key+" left weighted delta",g.vector_math(key+" left delta","SUBTRACT",p,p0),ds1)
+        right=vscale(g,key+" right weighted delta",g.vector_math(key+" right delta","SUBTRACT",p1,p),ds0)
+        # No new tolerance: prune only represented exactly equal cross products.
+        equality=g.vector_math(key+" represented difference","SUBTRACT",left,right)
+        ex,ey,ez=g.xyz(key+" difference components",equality)
+        return and_all(g,key+" unchanged",*[g.compare(key+" exact "+k,"EQUAL",v,0.) for k,v in zip("XYZ",(ex,ey,ez))])
+    redundant=and_all(g,"Proven redundant basic subdivision",i["optimize"],
+        g.compare("Has preceding station","GREATER_THAN",idx,0,"INT"),g.compare("Has next station","LESS_THAN",idx,last,"INT"),
+        g.compare("No semantic guide role","EQUAL",tags,0,"INT"),
+        g.compare("Previous S step positive","GREATER_THAN",ds0,0.),g.compare("Next S step positive","GREATER_THAN",ds1,0.),
+        unchanged("Position slope",P),unchanged("Basis slope",M))
+    # Any mapping discontinuity is retained separately in the knot table.
+    # Only basic subdivisions with unchanged P(S) and M(S) are removed.
+    rows=store_point(g,"Initialize guide row mapping role",stations,MAP_ROLE,"INT",0)
+    rows=g.delete("Optimize proved redundant subdivisions",rows,"POINT","ALL",redundant)
+    krows=store_point(g,"Initialize knot row guide role",knots,GUIDE_TAG,"INT",0)
+    joined=g.join("Union mapped guide and mandatory knots",rows,krows)
+    joined=g.set_position("Canonical source cut positions",joined,g.combine("Source X only",x,0.))
+    inside=and_all(g,"Strict actual occupied island interior",g.compare("After true minimum","GREATER_THAN",x,i["min_x"]),
+        g.compare("Before true maximum","LESS_THAN",x,i["max_x"]))
+    interior=g.delete("No cuts outside or at actual endpoints",joined,"POINT","ALL",not_("Not interior",inside))
+    sort=g.node("Sort by source X","GeometryNodeSortElements",domain="POINT")
+    g.wire(sort,Geometry=interior,Sort_Weight=x)
+    ordered=g.output(sort);nc=count("Sorted candidate count",ordered)
+    olast=g.math("Last sorted row","SUBTRACT",nc,1.)
+    xp=sample_point(g,"Sorted previous X",ordered,x,prev,"FLOAT")
+    xn=sample_point(g,"Sorted next X",ordered,x,nxt,"FLOAT")
+    has_prev=g.compare("Has previous sorted row","GREATER_THAN",idx,0,"INT")
+    has_next=g.compare("Has next sorted row","LESS_THAN",idx,olast,"INT")
+    equal_prev=and_all(g,"Duplicate preceding X",has_prev,g.compare("Same previous coordinate","EQUAL",x,xp))
+    equal_next=and_all(g,"Duplicate following X",has_next,g.compare("Same next coordinate","EQUAL",x,xn))
+    next_tags=sample_point(g,"Next guide tag",ordered,tags,nxt,"INT")
+    next_roles=sample_point(g,"Next mapping tag",ordered,roles,nxt,"INT")
+    next_s=sample_point(g,"Next target S",ordered,s,nxt,"FLOAT")
+    # Exactly one guide row and one mapping row at a coincident coordinate.
+    this_knot=g.compare("Current is knot","NOT_EQUAL",roles,0,"INT")
+    next_knot=g.compare("Next is knot","NOT_EQUAL",next_roles,0,"INT")
+    duplicate_ok=and_all(g,"Coincident rows agree",g.boolean("Different row classes","XOR",this_knot,next_knot),
+                      g.compare("Same represented target coordinate","EQUAL",s,next_s))
+    bad_pair=and_all(g,"Conflicting duplicate pair",equal_next,not_("Pair not proven coincident",duplicate_ok))
+    triple=and_all(g,"More than two equal rows",equal_prev,equal_next)
+    gap=g.math("Sorted next X gap","SUBTRACT",xn,x)
+    near_distinct=and_all(g,"Distinct near coordinates",has_next,g.compare("Strict positive gap","GREATER_THAN",gap,0.),
+        g.compare("Within guide dedup tolerance","LESS_EQUAL",gap,EPS_GUIDE))
+    conflict=or_("Any conflicting coordinates",or_("Duplicates invalid",bad_pair,triple),near_distinct)
+    bad=point_stat(g,"Any conflict on actual cut rows",ordered,g.switch("Conflict flag","FLOAT",conflict,0.,1.))
+    # Only equal coordinates with equal S are combined. Preserve both role
+    # bitsets (the two classes have disjoint namespaces).
+    t=g.math("Union guide tags","ADD",tags,g.switch("Take following guide role","INT",equal_next,0,next_tags))
+    r=g.math("Union mapping roles","ADD",roles,g.switch("Take following mapping role","INT",equal_next,0,next_roles))
+    merged=store_point(g,"Capture combined guide tags",ordered,GUIDE_TAG,"INT",t)
+    merged=store_point(g,"Capture combined mapping tags",merged,MAP_ROLE,"INT",r)
+    plan=g.delete("Drop duplicate trailing row",merged,"POINT","ALL",equal_prev)
+    matched_s=g.compare("Section corresponds to mapped station","EQUAL",s,sample_point(g,"Paired section S",sections,s,idx,"FLOAT"))
+    mismatches=point_stat(g,"Any mismatched reference S",stations,g.switch("Mismatch indicator","FLOAT",matched_s,1.,0.))
+    valid=and_all(g,"Valid ordered plan",i["valid_in"],g.compare("At least two stations","GREATER_EQUAL",n,2,"INT"),
+        g.compare("Section and station counts agree","EQUAL",count("Section count",sections),n,"INT"),
+        g.compare("At least two map knots","GREATER_EQUAL",nk,2,"INT"),
+        g.compare("Section correspondence verified","EQUAL",mismatches,0.),
+        g.compare("Actual interval nonnegative","GREATER_EQUAL",i["max_x"],i["min_x"]),
+        g.compare("No unresolved dedup conflicts","EQUAL",bad,0.))
+    g.put(g.ins(o,"plan"),empty_when(g,"Only valid cut plan",valid,plan))
+    g.put(g.ins(o,"valid"),valid)
+    return g
+
+
+SUPPORT_ROLE="Z_Bend_SupportRole"
+
+
+def build_support_stations(bpy,paired):
+    """D10/Follow Profile: immutable After-Margins shoulder gap coordinates.
+    Gap inheritance is decoded upstream. Zero effective gap emits no new cut.
+    The inverse of the ONE validated paired map is used; no re-snap.
+    This table also provides S for later Planar support work.
+    """
+    g,i,o=stage(bpy,"D10 Support reference stations",
+        (("guide","After-Margins guide","GEO"),("guide_valid","Guide valid","BOOL"),
+         ("knots","Paired mapping knots","GEO"),("mapping_valid","Mapping valid","BOOL"),
+         ("start","Support Start","BOOL"),("end","Support End","BOOL"),
+         ("g0","Start gap request","FLOAT"),("g1","End gap request","FLOAT")),
+        (("rows","Active positive gap rows","GEO"),("valid","Support stations valid","BOOL"),
+         ("g0_out","Effective Start gap","FLOAT"),("g1_out","Effective End gap","FLOAT"),
+         ("clamp0","Start gap clamped","BOOL"),("clamp1","End gap clamped","BOOL")))
+    s=read_point(g,"Immutable guide reference S",MAP_S,"FLOAT")
+    tags=read_point(g,"Immutable guide semantic tags",GUIDE_TAG,"INT")
+    A=point_stat(g,"Actual bend start",i["guide"],s,tag_flag(g,"A role",tags,TAG_A))
+    B=point_stat(g,"Actual bend end",i["guide"],s,tag_flag(g,"B role",tags,TAG_B))
+    L=point_stat(g,"Actual guide end",i["guide"],s)
+    add=lambda k,x,y:g.math(k,"ADD",x,y)
+    sub=lambda k,x,y:g.math(k,"SUBTRACT",x,y)
+    eq=lambda k,x,y:g.compare(k,"EQUAL",x,y)
+    C=sub("Actual end shoulder length",L,B)
+    gaps=[];flags=[];enabled=[];checks=[]
+    for key,side,raw,upper in (("Start",i["start"],i["g0"],A),("End",i["end"],i["g1"],C)):
+        clamped=g.math(key+" upper bound","MINIMUM",upper,g.math(key+" lower bound","MAXIMUM",0.,raw))
+        effective=g.switch(key+" inactive gap","FLOAT",side,0.,clamped)
+        gaps.append(effective)
+        flags.append(and_all(g,key+" clamp diagnostic",side,g.compare(key+" request changed","NOT_EQUAL",raw,effective)))
+        enabled.append(and_all(g,key+" positive enabled gap",side,g.compare(key+" positive gap","GREATER_THAN",effective,0.)))
+        finite=g.compare(key+" finite request","LESS_EQUAL",g.math(key+" request magnitude","ABSOLUTE",raw),3.402823e38)
+        checks.append(g.boolean(key+" inactive or finite","OR",g.boolean(key+" inactive","NOT",side),finite))
+    t0=g.switch("Start exact endpoint","FLOAT",eq("Start reaches guide start",gaps[0],A),
+               sub("Start gap from bend",A,gaps[0]),0.)
+    t1=g.switch("End exact endpoint","FLOAT",eq("End reaches guide end",gaps[1],C),
+               add("End gap from bend",B,gaps[1]),L)
+    line=g.node("Two possible support rows","GeometryNodeMeshLine");g.wire(line,Count=2)
+    idx=g.output(g.node("Support row index","GeometryNodeInputIndex"),"Index")
+    end=g.compare("End row","EQUAL",idx,1,"INT")
+    target=g.switch("Support reference S","FLOAT",end,t0,t1)
+    keep=g.switch("Support row active","BOOLEAN",end,*enabled)
+    role=g.switch("Support role bit","INT",end,1,2)
+    rows=store_point(g,"Store support target",g.output(line,"Mesh"),MAP_S,"FLOAT",target)
+    rows=store_point(g,"Store support bit",rows,SUPPORT_ROLE,"INT",role)
+    rows=g.delete("Remove inactive or zero gap",rows,"POINT","ALL",g.boolean("Inactive support row","NOT",keep))
+    ss=read_point(g,"Stored support reference",MAP_S,"FLOAT")
+    inv=g.call("Inverse unchanged paired solution",paired,knots=i["knots"],x=ss,inverse=True)["value"]
+    rows=store_point(g,"Store support source",rows,MAP_X,"FLOAT",inv)
+    x=read_point(g,"Stored support X",MAP_X,"FLOAT")
+    rows=g.set_position("Support source positions",rows,g.combine("Source X",x,0.))
+    valid=and_all(g,"Valid support station table",i["guide_valid"],i["mapping_valid"],*checks,
+        g.compare("Guide A nonnegative","GREATER_EQUAL",A,0.),g.compare("Guide B after A","GREATER_EQUAL",B,A),
+        g.compare("Guide end after B","GREATER_EQUAL",L,B),g.compare("Finite guide length","LESS_EQUAL",L,3.402823e38),
+        g.compare("Finite support source rows","LESS_EQUAL",point_stat(g,"Max support X magnitude",rows,g.math("Support X magnitude","ABSOLUTE",x)),3.402823e38))
+    for key,value in (("rows",empty_when(g,"Only valid support rows",valid,rows)),("valid",valid),
+        ("g0_out",gaps[0]),("g1_out",gaps[1]),("clamp0",flags[0]),("clamp1",flags[1])):
+        g.put(g.ins(o,key),value)
+    return g
+
+
+SUPPORT_P="Z_Bend_SupportP"
+SUPPORT_N="Z_Bend_SupportN"
+
+
+def build_planar_support_rows(bpy):
+    """Convert the same selected support reference S to a world-space
+    (canonical bend space, pre-Invert) plane. No source mesh changes here.
+    Positive gap guarantees a corresponding nonzero reference shoulder.
+    """
+    g,i,o=stage(bpy,"D10 Planar support plane records",
+        (("guide","After-Margins guide","GEO"),("rows","Positive gap support rows","GEO"),("valid_in","Validated support input","BOOL")),
+        (("planes","Planar support records","GEO"),("valid","Plane records valid","BOOL")))
+    guide=i["guide"];rows=i["rows"]
+    tags=read_point(g,"Guide semantic roles",GUIDE_TAG,"INT")
+    S=read_point(g,"Guide reference S",MAP_S,"FLOAT")
+    idx=g.output(g.node("Guide point index","GeometryNodeInputIndex"),"Index")
+    pos=g.output(g.node("Guide point positions","GeometryNodeInputPosition"),"Position")
+    size=g.node("Guide point count","GeometryNodeAttributeDomainSize",component="MESH");g.wire(size,Geometry=guide)
+    last=g.math("Last guide index","SUBTRACT",g.output(size,"Point Count"),1.)
+    Ja=point_stat(g,"Bend start index",guide,idx,tag_flag(g,"Bend start role",tags,TAG_A))
+    Jb=point_stat(g,"Bend end index",guide,idx,tag_flag(g,"Bend end role",tags,TAG_B))
+    def smp(key,attr,j,kind):return sample_point(g,key,guide,attr,j,kind)
+    ps=smp("Reference start",pos,0,"FLOAT_VECTOR");pa=smp("Reference A",pos,Ja,"FLOAT_VECTOR")
+    pb=smp("Reference B",pos,Jb,"FLOAT_VECTOR");pe=smp("Reference end",pos,last,"FLOAT_VECTOR")
+    A=smp("Start shoulder end S",S,Ja,"FLOAT");B=smp("End shoulder begin S",S,Jb,"FLOAT");L=smp("Guide end S",S,last,"FLOAT")
+    t=read_point(g,"Support reference S",MAP_S,"FLOAT");role=read_point(g,"Support side",SUPPORT_ROLE,"INT")
+    end=g.compare("End support row","EQUAL",role,2,"INT")
+    p0=g.switch("Shoulder origin","VECTOR",end,ps,pb);p1=g.switch("Shoulder destination","VECTOR",end,pa,pe)
+    lo=g.switch("Shoulder starting metric","FLOAT",end,0.,B);hi=g.switch("Shoulder ending metric","FLOAT",end,A,L)
+    ds=g.math("Actual shoulder span","SUBTRACT",hi,lo)
+    span_ok=g.compare("Positive active shoulder metric","GREATER_THAN",ds,0.)
+    safe=g.switch("Safe nonzero shoulder metric","FLOAT",span_ok,1.,ds)
+    frac=g.math("Support shoulder fraction","DIVIDE",g.math("From shoulder start","SUBTRACT",t,lo),safe)
+    delta=g.vector_math("Actual shoulder direction","SUBTRACT",p1,p0)
+    ln=vlength(g,"Actual shoulder length",delta)
+    n=g.node("Normalize actual shoulder","ShaderNodeVectorMath",operation="NORMALIZE");g.put(n.inputs[0],delta)
+    direction=g.output(n,"Vector")
+    point=g.vector_math("Reference support plane point","ADD",p0,vscale(g,"Shoulder fraction distance",delta,frac))
+    point=g.switch("Exact support at shoulder start","VECTOR",g.compare("At lower endpoint","EQUAL",t,lo),point,p0)
+    point=g.switch("Exact support at shoulder end","VECTOR",g.compare("At upper endpoint","EQUAL",t,hi),point,p1)
+    eligible=and_all(g,"Represented actual shoulder plane",span_ok,g.compare("Actual shoulder direction nonzero","GREATER_THAN",ln,0.),
+        g.compare("Finite shoulder length","LESS_EQUAL",ln,3.402823e38),
+        g.compare("Support within shoulder start","GREATER_EQUAL",t,lo),
+        g.compare("Support within shoulder end","LESS_EQUAL",t,hi))
+    bad=point_stat(g,"Any invalid active plane",rows,g.switch("Invalid plane flag","FLOAT",eligible,1.,0.))
+    valid=and_all(g,"Valid Planar support table",i["valid_in"],g.compare("No invalid row","EQUAL",bad,0.))
+    planes=store_point(g,"Capture actual plane point",rows,SUPPORT_P,"FLOAT_VECTOR",point)
+    planes=store_point(g,"Capture actual plane normal",planes,SUPPORT_N,"FLOAT_VECTOR",direction)
+    planes=g.set_position("Reference support positions",planes,read_point(g,"Stored plane point",SUPPORT_P,"FLOAT_VECTOR"))
+    g.put(g.ins(o,"planes"),empty_when(g,"Defined planes",valid,planes));g.put(g.ins(o,"valid"),valid)
+    return g
+
+
+def build_planar_support_repeat(bpy,cut):
+    """Exactly the existing D08 partition/merge routine in Planar mode.
+    Caller preserves original island identity before pre-cutting/deformation.
+    No-op only if the physical plane does not strictly cross a single face.
+    """
+    g,i,o=stage(bpy,"D10 Planar cuts one original island",
+        (("geo","Deformed original island","GEO"),("planes","Validated reference planes","GEO"),("valid_in","Valid input","BOOL")),
+        (("mesh","Planar support mesh","GEO"),("valid","Support valid","BOOL")))
+    size=g.node("Planar support row count","GeometryNodeAttributeDomainSize",component="MESH");g.wire(size,Geometry=i["planes"])
+    count=g.output(size,"Point Count")
+    valid=and_all(g,"Validated at most two supports",i["valid_in"],g.compare("No extra support rows","LESS_EQUAL",count,2,"INT"))
+    count=g.switch("No iteration of invalid input","INT",valid,0,count)
+    ri,ro,previous=repeat_geo(g,"Apply requested shoulder planes",count,i["geo"])
+    ro.repeat_items.new("BOOLEAN","AllCutsValid")
+    g.wire(ri,AllCutsValid=valid)
+    idx=g.output(ri,"Iteration")
+    p=sample_point(g,"Plane reference point",i["planes"],read_point(g,"Stored support point",SUPPORT_P,"FLOAT_VECTOR"),idx,"FLOAT_VECTOR")
+    n=sample_point(g,"Plane unit tangent normal",i["planes"],read_point(g,"Stored support normal",SUPPORT_N,"FLOAT_VECTOR"),idx,"FLOAT_VECTOR")
+    pos=g.output(g.node("Deformed vertex position","GeometryNodeInputPosition"),"Position")
+    signed=vdot(g,"Signed distance",g.vector_math("Relative to plane","SUBTRACT",pos,p),n)
+    # Face Of Corner provides original grouping for an exact corner-side test:
+    # a nondegenerate polygon crosses iff at least one corner is on each side.
+    corner=g.output(g.node("Current corner index","GeometryNodeInputIndex"),"Index")
+    f=g.node("Face of current corner","GeometryNodeFaceOfCorner");g.wire(f,Corner_Index=corner)
+    face=g.output(f,"Face Index")
+    def count_side(key,op):
+        n=g.node(key,"GeometryNodeAccumulateField",data_type="INT",domain="CORNER")
+        g.wire(n,Value=g.compare(key+" signed side",op,signed,0.),Group_ID=face)
+        return g.compare(key+" has corners","GREATER_THAN",g.output(n,"Total"),0,"INT")
+    crosses=and_all(g,"Face contains both sides",count_side("Before plane","LESS_THAN"),count_side("After plane","GREATER_THAN"))
+    stat=g.node("Any crossed face corners","GeometryNodeAttributeStatistic",data_type="FLOAT",domain="CORNER")
+    g.wire(stat,Geometry=previous,Attribute=g.switch("Face crosses as float","FLOAT",crosses,0.,1.))
+    needed=g.compare("Actual crossing exists","GREATER_THAN",g.output(stat,"Max"),0.)
+    out=g.call("Shared FLOAT triangle partition",cut,geo=previous,p=p,n=n)
+    nxt=g.switch("Only cut an actual crossing","GEOMETRY",needed,previous,out["cut"])
+    step_ok=g.boolean("No actual crossing or valid partition","OR",g.boolean("No crossing","NOT",needed),out["valid"])
+    passed=and_all(g,"Keep earlier Planar failure sticky",g.output(ri,"AllCutsValid"),step_ok)
+    g.wire(ro,Geometry=empty_when(g,"No geometry after failed Planar partition",passed,nxt),AllCutsValid=passed)
+    passed=g.output(ro,"AllCutsValid")
+    g.put(g.ins(o,"mesh"),empty_when(g,"Only valid support result",passed,g.output(ro,"Geometry")))
+    g.put(g.ins(o,"valid"),passed)
+    return g
+
+
+def build_follow_cut_union(bpy):
+    """Merge active support rows with the already validated base cut plan.
+    R85 uses ordered adjacent coordinates, EPS_GUIDE, not EPS_MERGE.
+    One canonical retained base row has priority over support rows in an
+    adjacent cluster. Never replace two distinct retained base boundaries.
+    In a support-only cluster retain the first ordered support coordinate.
+    Support bits are disjoint and collected on the retained row.
+    """
+    g,i,o=stage(bpy,"D07 Follow Profile cut union",
+        (("base_plan","Validated base cut plan","GEO"),("base_valid","Base valid","BOOL"),
+         ("rows","Support station rows","GEO"),("support_valid","Supports valid","BOOL"),
+         ("min_x","Actual minimum X","FLOAT"),("max_x","Actual maximum X","FLOAT")),
+        (("plan","Combined ordered cut plan","GEO"),("valid","Combined plan valid","BOOL")))
+    base=store_point(g,"Zero support bits on base",i["base_plan"],SUPPORT_ROLE,"INT",0)
+    rows=store_point(g,"No mapping role on support",i["rows"],MAP_ROLE,"INT",0)
+    rows=store_point(g,"No guide role on support",rows,GUIDE_TAG,"INT",0)
+    x=read_point(g,"Row source X",MAP_X,"FLOAT")
+    roles=read_point(g,"Support role bits",SUPPORT_ROLE,"INT")
+    inside=and_all(g,"Actual island interior",
+        g.compare("After actual minimum","GREATER_THAN",x,i["min_x"]),
+        g.compare("Before actual maximum","LESS_THAN",x,i["max_x"]))
+    rows=g.delete("Ignore supports outside island",rows,"POINT","ALL",g.boolean("Not interior","NOT",inside))
+    merged=g.join("Union base and support rows",base,rows)
+    merged=g.set_position("Canonical row source positions",merged,g.combine("Source X only",x,0.))
+    sort=g.node("Sort all cut records by X","GeometryNodeSortElements",domain="POINT");g.wire(sort,Geometry=merged,Sort_Weight=x)
+    ordered=g.output(sort)
+    idx=g.output(g.node("Sorted row index","GeometryNodeInputIndex"),"Index")
+    prev=g.math("Previous row index","SUBTRACT",idx,1.)
+    xp=sample_point(g,"Previous sorted X",ordered,x,prev,"FLOAT")
+    is_first=g.compare("First row","EQUAL",idx,0,"INT")
+    gap=g.math("Previous adjacent gap","SUBTRACT",x,xp)
+    start=g.boolean("New adjacent cluster","OR",is_first,g.compare("Gap above dedup EPS","GREATER_THAN",gap,EPS_GUIDE))
+    def accumulate(key,val,group,output):
+        n=g.node(key,"GeometryNodeAccumulateField",data_type="INT",domain="POINT")
+        g.wire(n,Value=val,Group_ID=group)
+        return g.output(n,output)
+    group=accumulate("Adjacent cluster IDs",start,0,"Leading")
+    base_row=g.compare("Retained base row","EQUAL",roles,0,"INT")
+    base_count=accumulate("Base boundaries in cluster",base_row,group,"Total")
+    first_in_group=g.compare("First row in cluster","EQUAL",accumulate("Rows in cluster",1,group,"Leading"),1,"INT")
+    has_base=g.compare("Cluster contains base","GREATER_THAN",base_count,0,"INT")
+    keep=g.switch("Keep original base or first support","BOOLEAN",has_base,first_in_group,base_row)
+    conflict=g.compare("Multiple base boundaries","GREATER_THAN",base_count,1,"INT")
+    bad=point_stat(g,"Any unresolved boundary conflict",ordered,g.switch("Conflict indicator","FLOAT",conflict,0.,1.))
+    bits=accumulate("Support role union",roles,group,"Total")
+    combined=store_point(g,"Capture canonical row before bit union",ordered,"Z_Bend_InternalSupportKeep","BOOLEAN",keep)
+    combined=store_point(g,"Capture all cluster support bits",combined,SUPPORT_ROLE,"INT",bits)
+    retained=read_point(g,"Read captured canonical row","Z_Bend_InternalSupportKeep","BOOLEAN")
+    combined=g.delete("Remove noncanonical cut rows",combined,"POINT","ALL",g.boolean("Not canonical row","NOT",retained))
+    clean=g.node("Remove temporary plan bit","GeometryNodeRemoveAttribute")
+    g.wire(clean,Geometry=combined,Name="Z_Bend_InternalSupportKeep");combined=g.output(clean)
+    valid=and_all(g,"Valid support-augmented plan",i["base_valid"],i["support_valid"],
+        g.compare("No multi-base conflict","EQUAL",bad,0.))
+    g.put(g.ins(o,"plan"),empty_when(g,"Only valid augmented plan",valid,combined))
+    g.put(g.ins(o,"valid"),valid)
+    return g
+
+
+def build_follow_cut_plan(bpy,base,union):
+    fields=(("stations","Mapped guide stations","GEO"),("knots","Paired mapping knots","GEO"),
+        ("sections","Reference section table","GEO"),("valid_in","Validated input","BOOL"),
+        ("min_x","Actual island minimum X","FLOAT"),("max_x","Actual island maximum X","FLOAT"),("optimize","Optimize Cuts","BOOL"))
+    g,i,o=stage(bpy,"D07 Ordered Follow Profile plan",fields+(
+        ("support_rows","Support rows","GEO"),("support_valid","Support valid","BOOL")),
+        (("plan","Ordered cut plan","GEO"),("valid","Cut plan valid","BOOL")))
+    r=g.call("Base mandatory and basic cut plan",base,**{k:i[k] for k,_,_ in fields})
+    f=g.call("Union Follow Profile cuts",union,base_plan=r["plan"],base_valid=r["valid"],rows=i["support_rows"],
+        support_valid=i["support_valid"],min_x=i["min_x"],max_x=i["max_x"])
+    for key in ("plan","valid"):g.put(g.ins(o,key),f[key])
+    return g
+
+
+def build_finalized_flat_candidate(bpy,plan, *, follow=False):
+    """D07 full represented native row union and its one-to-one preview wire.
+
+    Uses the actual same cut-planning kernel over the entire finite range,
+    not a sampled independent grid. Finalize once before island filtering
+    (R05/85 A); local boundary placement must not change canonical rows.
+    """
+    fields=(("stations","Immutable mapped guide","GEO"),("knots","Paired mapping knots","GEO"),
+        ("sections","Reference section table","GEO"),("valid_in","Validated input","BOOL"),("optimize","Optimize Cuts","BOOL"))
+    if follow:fields+=(("support_rows","Follow Profile rows","GEO"),("support_valid","Support rows valid","BOOL"))
+    g,i,o=stage(bpy,"D07 Full-domain finalized Flat Guide candidate",fields,
+        (("rows","Canonical complete row table","GEO"),("wire","Actual final Flat Guide wire","GEO"),("valid","Full row table valid","BOOL")))
+    result=g.call("Actual D07 full-domain canonical union",plan,min_x=-3.402823e38,max_x=3.402823e38,
+        **{k:i[k] for k,_,_ in fields})
+    rows=result["plan"]
+    size=g.node("Count canonical rows","GeometryNodeAttributeDomainSize",component="MESH")
+    g.wire(size,Geometry=rows);count=g.output(size,"Point Count")
+    # D07 supplies sorted unique source positions and exact role data.
+    # Audit the strict order rather than trusting the native sort by itself.
+    idx=g.output(g.node("Canonical row index","GeometryNodeInputIndex"),"Index")
+    x=read_point(g,"Actual canonical source X",MAP_X,"FLOAT")
+    previous=sample_point(g,"Previous actual row X",rows,x,g.math("Previous row index","SUBTRACT",idx,1.),"FLOAT")
+    ordered=g.boolean("First row or increasing source coordinate","OR",
+        g.compare("First row","EQUAL",idx,0,"INT"),g.compare("Strict order","GREATER_THAN",x,previous))
+    contradiction=point_stat(g,"Any unordered source row",rows,g.switch("Order failure indicator","FLOAT",ordered,1.,0.))
+    valid=and_all(g,"Defined full-domain row table",result["valid"],
+        g.compare("At least two distinct source stations","GREATER_EQUAL",count,2,"INT"),
+        g.compare("No ordering contradiction","EQUAL",contradiction,0.))
+    line=g.node("One vertex per actual canonical row","GeometryNodeMeshLine")
+    g.wire(line,Count=count)
+    P=g.output(g.node("Actual canonical row position","GeometryNodeInputPosition"),"Position")
+    wire=g.set_position("Exact canonical source coordinates",g.output(line,"Mesh"),
+        sample_point(g,"Read ordered row position verbatim",rows,P,idx,"FLOAT_VECTOR"))
+    # Copy only documented INTERNAL guide data, not user geometry/UV/materials.
+    attrs=[(MAP_X,"FLOAT"),(MAP_S,"FLOAT"),(MAP_ROLE,"INT"),(GUIDE_TAG,"INT")]
+    if follow:attrs.append((SUPPORT_ROLE,"INT"))
+    for attr,kind in attrs:
+        value=sample_point(g,"Read actual row "+attr,rows,read_point(g,"Row field "+attr,attr,kind),idx,kind)
+        wire=store_point(g,"Guide row metadata "+attr,wire,attr,kind,value)
+    g.put(g.ins(o,"rows"),empty_when(g,"Valid complete rows only",valid,rows))
+    g.put(g.ins(o,"wire"),empty_when(g,"Valid complete wire only",valid,wire))
+    g.put(g.ins(o,"valid"),valid)
+    return g
+
+
+def build_finalized_plan_filter(bpy):
+    """Filter already-finalized rows for one original island; no recompute."""
+    g,i,o=stage(bpy,"D07 Filter finalized rows for original island",
+        (("rows","Validated full-domain rows","GEO"),("valid_in","Valid full-domain table","BOOL"),
+         ("min_x","Actual island minimum X","FLOAT"),("max_x","Actual island maximum X","FLOAT")),
+        (("plan","Ordered actual island cuts","GEO"),("valid","Filtered plan valid","BOOL")))
+    x=read_point(g,"Canonical row X",MAP_X,"FLOAT")
+    interior=and_all(g,"Strict original island interior",g.compare("Above island lower","GREATER_THAN",x,i["min_x"]),
+        g.compare("Below island upper","LESS_THAN",x,i["max_x"]))
+    plan=g.delete("No cuts at or outside actual island ends",i["rows"],"POINT","ALL",g.boolean("Exclude exterior row","NOT",interior))
+    valid=and_all(g,"Defined island interval",i["valid_in"],g.compare("Ordered actual bounds","LESS_EQUAL",i["min_x"],i["max_x"]))
+    g.put(g.ins(o,"plan"),empty_when(g,"Valid filtered plan only",valid,plan))
+    g.put(g.ins(o,"valid"),valid)
+    return g
+
+
+TRI_SOURCE = "Z_Bend_SourcePosition"
+TRI_PLAN = "Z_Bend_TrianglePlan"
+
+
+def capture_triangle_source(g,geo):
+    """D11 per-corner prepared position immediately before deformation.
+    D08 generated vertices have actual prepared coordinates; D10 must
+    interpolate these corner references along its final-space cut edges.
+    """
+    pos=g.output(g.node("Actual pre-deform position","GeometryNodeInputPosition"),"Position")
+    n=g.node("Preserve D11 source corner reference","GeometryNodeStoreNamedAttribute",data_type="FLOAT_VECTOR",domain="CORNER")
+    return g.output(g.wire(n,Geometry=geo,Name=TRI_SOURCE,Value=pos))
+
+
+def build_island_slicing(bpy,plan,repeat, *, follow=False, post=None, canonical=False):
+    """D07/D08: dispatch immutable original selected mesh islands independently.
+    All islands use the same global mapping and section table. No Join weld.
+    A zero-span island has an empty strict-interior cut plan, not a fallback.
+    """
+    fields=(("geo","Prepared selected mesh","GEO"),("stations","Mapped guide stations","GEO"),
+         ("knots","Mapping knots","GEO"),("sections","Section table","GEO"),
+         ("valid_in","Upstream valid","BOOL"),("optimize","Optimize Cuts","BOOL"))
+    if canonical:
+        # The root path receives exclusively the finalized global rows. Knots
+        # and sections are forwarded only for deformation, not cut planning.
+        fields=(("geo","Prepared selected mesh","GEO"),("rows","Canonical finalized cut rows","GEO"),
+            ("knots","Mapping knots","GEO"),("sections","Section table","GEO"),("valid_in","Validated finalized rows","BOOL"))
+    elif follow:fields+=(("support_rows","Support rows","GEO"),("support_valid","Supports valid","BOOL"))
+    outputs=(("cut","All original sliced islands","GEO"),("valid","All plans valid","BOOL"))
+    if post:
+        fields+=(("planes","Post-deform planes","GEO"),("planes_valid","Planes valid","BOOL"),("angle","Angle","ANGLE"),("depth","Curve Depth","DIST"))
+        outputs+=(("mesh","All original deformed islands with Planar supports","GEO"),("final_valid","Final islands valid","BOOL"),
+                  ("bent","All islands before Planar cuts","GEO"),("deform_valid","All islands deformed","BOOL"))
+    g,i,o=stage(bpy,"D08 D10 Original island pipeline" if post else "D08 Island dispatch with Follow Profile" if follow else "D08 Original island dispatch",fields,outputs)
+    island=g.node("Original mesh island field","GeometryNodeInputMeshIsland")
+    src=i["geo"]
+    count=sample_point(g,"Original island count",src,g.output(island,"Island Count"),0,"INT")
+    empty=g.delete("Empty original mesh accumulator",src,"POINT","ALL",True)
+    ri=g.node("Original islands input","GeometryNodeRepeatInput")
+    ro=g.node("Original islands output","GeometryNodeRepeatOutput")
+    ri.pair_with_output(ro)
+    ro.repeat_items.new("BOOLEAN","AllValid")
+    if post:
+        ro.repeat_items.new("GEOMETRY","FinalMesh")
+        ro.repeat_items.new("BOOLEAN","AllFinalValid")
+        ro.repeat_items.new("GEOMETRY","BentMesh")
+        ro.repeat_items.new("BOOLEAN","AllDeformValid")
+    g.wire(ri,Iterations=count,Geometry=empty,AllValid=i["valid_in"])
+    if post:g.wire(ri,FinalMesh=empty,AllFinalValid=i["planes_valid"],BentMesh=empty,AllDeformValid=i["valid_in"])
+    select=g.compare("Read index on immutable original mesh","EQUAL",g.output(island,"Island Index"),g.output(ri,"Iteration"),"INT")
+    sep=g.node("Extract one original island","GeometryNodeSeparateGeometry",domain="POINT")
+    g.wire(sep,Geometry=src,Selection=select)
+    component=g.output(sep,"Selection")
+    bounds=g.node("This island actual bounds","GeometryNodeBoundBox");g.wire(bounds,Geometry=component)
+    lo,_,_=g.xyz("This island minimum X",g.output(bounds,"Min"))
+    hi,_,_=g.xyz("This island maximum X",g.output(bounds,"Max"))
+    if canonical:
+        p=g.call("Filter finalized rows to this original island",plan,rows=i["rows"],valid_in=i["valid_in"],min_x=lo,max_x=hi)
+    else:
+        # Historical isolated stage fixtures, not the generated root route.
+        extra={k:i[k] for k in ("support_rows","support_valid")} if follow else {}
+        p=g.call("Plan restricted to this original island",plan,stations=i["stations"],knots=i["knots"],
+            sections=i["sections"],valid_in=i["valid_in"],min_x=lo,max_x=hi,optimize=i["optimize"],**extra)
+    sliced=g.call("Slice only this island",repeat,geo=component,plan=p["plan"],plan_valid=p["valid"])
+    island_valid=and_all(g,"Actual plan and partition checks",p["valid"],sliced["valid"])
+    result=empty_when(g,"Discard invalid island output",island_valid,sliced["cut"])
+    valid=g.boolean("Accumulate every island validity","AND",g.output(ri,"AllValid"),island_valid)
+    joined=g.join("Accumulate without cross-island welding",g.output(ri),result)
+    g.wire(ro,Geometry=joined,AllValid=valid)
+    if post:
+        paired,deform,planar_repeat=post
+        pos=g.output(g.node("Sliced component vertex","GeometryNodeInputPosition"),"Position")
+        x,_,_=g.xyz("Sliced source coordinate",pos)
+        mapped=g.call("Forward per-original-island map",paired,knots=i["knots"],x=x,inverse=False)["value"]
+        D=g.call("Actual original island deformation",deform,geo=capture_triangle_source(g,result),table=i["sections"],valid=island_valid,
+            s=mapped,angle=i["angle"],depth=i["depth"])
+        # Preserve a separate complete D09 checkpoint before optional Planar
+        # cuts. A single failed support must never discard a valid bend.
+        bent_size=g.node("Bent island face count","GeometryNodeAttributeDomainSize",component="MESH")
+        g.wire(bent_size,Geometry=D["mesh"])
+        d_ok=and_all(g,"Defined nonempty deformed island",D["deform_valid"],
+            g.compare("Bent island retains faces","GREATER_THAN",g.output(bent_size,"Face Count"),0,"INT"))
+        bent_all=g.boolean("Accumulate all island deformation validity","AND",g.output(ri,"AllDeformValid"),d_ok)
+        bent_join=g.join("Keep complete bend before Planar supports",g.output(ri,"BentMesh"),D["mesh"])
+        g.wire(ro,BentMesh=bent_join,AllDeformValid=bent_all)
+        post_ok=and_all(g,"All upstream island stages valid",d_ok,i["planes_valid"])
+        F=g.call("Post-deform cut original island",planar_repeat,geo=D["mesh"],planes=i["planes"],valid_in=post_ok)
+        final_valid=g.boolean("Accumulate original island final validity","AND",g.output(ri,"AllFinalValid"),F["valid"])
+        final_join=g.join("No weld between original islands",g.output(ri,"FinalMesh"),F["mesh"])
+        g.wire(ro,FinalMesh=final_join,AllFinalValid=final_valid)
+        passed=and_all(g,"No partial final result",g.output(ro,"AllValid"),g.output(ro,"AllFinalValid"))
+        g.put(g.ins(o,"mesh"),empty_when(g,"Only valid original islands",passed,g.output(ro,"FinalMesh")))
+        g.put(g.ins(o,"final_valid"),passed)
+        bend_passed=and_all(g,"All original islands deformed",g.output(ro,"AllValid"),g.output(ro,"AllDeformValid"))
+        g.put(g.ins(o,"bent"),empty_when(g,"Only complete checkpoint bend",bend_passed,g.output(ro,"BentMesh")))
+        g.put(g.ins(o,"deform_valid"),bend_passed)
+    valid=g.output(ro,"AllValid")
+    g.put(g.ins(o,"cut"),empty_when(g,"Refuse partial selected result",valid,g.output(ro)))
+    g.put(g.ins(o,"valid"),valid)
+    return g
+
+
+def build_paired_deform_pipeline(bpy,sections,plan,islands,paired,deform, *, supports=None, planar=None, finalized=None, recover=False):
+    """D06/D07/D08/D09 shared candidate consuming ONE validated paired table.
+
+    The source is the prepared selected mesh, not presliced or joined bypass.
+    The same paired solution supplies both inverse guide stations and the
+    forward field after slicing. In the root route, the same finalized rows
+    drive the preview and each original island's exact strict filter.
+    The legacy isolated stage fixtures retain their directly restricted plan.
+    """
+    fields=(("geo","Prepared selected mesh","GEO"),("guide","Actual After-Margins guide","GEO"),
+         ("guide_valid","Guide valid","BOOL"),("knots","Paired mapping knots","GEO"),("stations","Inverse mapped immutable guide","GEO"),("mapping_valid","Mapping valid","BOOL"),
+         ("bend_mode","Bend mode","INT"),("angle","Effective angle","ANGLE"),
+         ("depth","Curve Depth","DIST"),("optimize","Optimize Cuts","BOOL"))
+    outputs=(("mesh","Deformed selected mesh","GEO"),("sliced","Sliced selected mesh","GEO"),
+         ("plan","Whole-bounds diagnostic plan","GEO"),("mapping_sections_valid","Map and sections valid","BOOL"),
+         ("plan_valid","All original island plans valid","BOOL"),("valid","Deformation valid","BOOL"))
+    if supports:
+        fields+=(("start","Follow Profile Start","BOOL"),("end","Follow Profile End","BOOL"),("g0","Start gap","FLOAT"),("g1","End gap","FLOAT"))
+        outputs+=(("support_rows","Reference support rows","GEO"),("support_valid","Support stations valid","BOOL"),
+                  ("g0_out","Effective Start gap","FLOAT"),("g1_out","Effective End gap","FLOAT"),
+                  ("clamp0","Start gap clamped","BOOL"),("clamp1","End gap clamped","BOOL"))
+    if finalized:outputs+=(("flat","Finalized Flat Guide","GEO"),("flat_valid","Finalized guide valid","BOOL"))
+    if planar:
+        if not supports:raise ValueError("Planar requires the support resolver")
+        fields+=(("placement","Support placement","INT"),)
+        outputs+=(("planes","Planar support planes","GEO"),)
+        if recover:
+            outputs+=(("planar_valid","All Planar cuts valid","BOOL"),)
+    g,i,o=stage(bpy,"D06 D10 Support candidate" if planar else "D06 D09 Follow Profile candidate" if supports else "D06 D09 Paired mapping to actual selected mesh",fields,outputs)
+    sec=g.call("After guide sections",sections,guide=i["guide"],guide_valid=i["guide_valid"],mode=i["bend_mode"])
+    ok=and_all(g,"Shared upstream validity",i["mapping_valid"],sec["valid"])
+    bounds=g.node("Prepared whole bounds","GeometryNodeBoundBox");g.wire(bounds,Geometry=i["geo"])
+    lo,_,_=g.xyz("Diagnostic whole minimum",g.output(bounds,"Min"))
+    hi,_,_=g.xyz("Diagnostic whole maximum",g.output(bounds,"Max"))
+    common=dict(stations=i["stations"],knots=i["knots"],sections=sec["table"],valid_in=ok,optimize=i["optimize"])
+    if supports:
+        D=g.call("Reference support station resolver",supports,guide=i["guide"],guide_valid=i["guide_valid"],
+            knots=i["knots"],mapping_valid=i["mapping_valid"],**{k:i[k] for k in ("start","end","g0","g1")})
+        if planar:
+            is_planar=g.compare("Planar support mode","EQUAL",i["placement"],0,"INT")
+            is_follow=g.compare("Follow Profile support mode","EQUAL",i["placement"],1,"INT")
+            rows=g.switch("Only Follow Profile pre-deform rows","GEOMETRY",is_follow,g.delete("No pre-deform support rows",D["rows"],"POINT","ALL",True),D["rows"])
+            post_rows=g.switch("Only Planar post-deform rows","GEOMETRY",is_planar,g.delete("No post-deform support rows",D["rows"],"POINT","ALL",True),D["rows"])
+            mode_ok=g.boolean("Valid support placement","OR",is_planar,is_follow)
+            plane_valid=and_all(g,"Valid support stage mode",D["valid"],mode_ok)
+            plane=g.call("Actual reference planes",planar,guide=i["guide"],rows=post_rows,valid_in=plane_valid)
+            g.put(g.ins(o,"planes"),plane["planes"])
+            common.update(support_rows=rows,support_valid=plane_valid)
+        else:common.update(support_rows=D["rows"],support_valid=D["valid"])
+        for key,value in (("support_rows",D["rows"]),("support_valid",D["valid"]),*( (k,D[k]) for k in ("g0_out","g1_out","clamp0","clamp1"))):
+            g.put(g.ins(o,key),value)
+    if finalized:
+        # D05/R85: prioritize and deduplicate once across the complete ordered
+        # guide before filtering to physical islands. The guide's canonical
+        # point does not change merely because another island starts nearby.
+        full=g.call("One complete finalized guide and cut table",finalized,**common)
+        g.put(g.ins(o,"flat"),full["wire"]);g.put(g.ins(o,"flat_valid"),full["valid"])
+        whole=g.call("Filter same rows to whole physical bounds",plan,rows=full["rows"],valid_in=full["valid"],min_x=lo,max_x=hi)
+        slice_args=dict(rows=full["rows"],valid_in=full["valid"],knots=i["knots"],sections=sec["table"])
+    else:
+        whole=g.call("Whole-bounds diagnostic plan",plan,min_x=lo,max_x=hi,**common)
+        slice_args=common
+    post_args=dict(planes=plane["planes"],planes_valid=plane["valid"],angle=i["angle"],depth=i["depth"]) if planar else {}
+    sliced=g.call("Original island plans and FLOAT slicing",islands,geo=i["geo"],**slice_args,**post_args)
+    if planar:
+        geometry=sliced["mesh"];valid=sliced["final_valid"]
+        if recover:
+            # Transaction: either all requested Planar cuts are valid or
+            # show the whole pre-Planar bend. Never publish partial islands.
+            geometry=g.switch("Planar complete or complete pre-support bend","GEOMETRY",sliced["final_valid"],sliced["bent"],sliced["mesh"])
+            valid=sliced["deform_valid"]
+            g.put(g.ins(o,"planar_valid"),sliced["final_valid"])
+        for k,v in (("mesh",geometry),("sliced",sliced["cut"]),("plan",whole["plan"]),
+            ("mapping_sections_valid",ok),("plan_valid",sliced["valid"]),("valid",valid)):
+            g.put(g.ins(o,k),v)
+        return g
+    pos=g.output(g.node("Actual sliced position","GeometryNodeInputPosition"),"Position")
+    x,_,_=g.xyz("Actual sliced source X",pos)
+    mapped=g.call("Forward from the same paired table",paired,knots=i["knots"],x=x,inverse=False)["value"]
+    final=g.call("Actual selected deformation",deform,geo=sliced["cut"],table=sec["table"],valid=sliced["valid"],
+        s=mapped,angle=i["angle"],depth=i["depth"])
+    for k,v in (("mesh",final["mesh"]),("sliced",sliced["cut"]),("plan",whole["plan"]),
+        ("mapping_sections_valid",ok),("plan_valid",sliced["valid"]),("valid",final["deform_valid"])):
+        g.put(g.ins(o,k),v)
+    return g
+
+
+TRI_MATCH_COUNT = "Z_Bend_MatchCount"
+TRI_MATCH_FACE = "Z_Bend_MatchFace"
+TRI_MATCH_SHIFT = "Z_Bend_MatchShift"
+TRI_MATCH_RECIPROCAL = "Z_Bend_MatchReciprocal"
+
+
+TRI_REFLECTION_ERROR = "Z_Bend_ReflectionError"
+TRI_REFLECTION_ORIGIN = "Z_Bend_ReflectionOrigin"
+TRI_REFLECTION_NORMAL = "Z_Bend_ReflectionNormal"
+
+
+def build_reflection_witness(bpy,sections,paired,deform):
+    """D11 experimental global reflection certificate on the actual map.
+
+    A plane candidate is the perpendicular bisector of the two actual
+    mapped centerline endpoints of the source interval. Check the real D09
+    function at every Mapping knot and inverse mapped guide station in that
+    interval, plus its endpoints. At fixed source Y, the function is
+    piecewise affine in X; reflecting X also reflects its breakpoints.
+    Checking Y=0 and Y=1 certifies the two affine depth coefficients in the
+    mathematical model, not arbitrary-depth float32 tolerance.
+    Uncertified global symmetry is not proof of no partial face symmetry.
+    """
+    g,i,o=stage(bpy,"D11 Actual mapped reflection witness",
+        (("guide","Actual final guide","GEO"),("knots","Actual paired knots","GEO"),
+         ("stations","Actual inverse mapped stations","GEO"),("valid_in","Trusted upstream","BOOL"),
+         ("a","Source interval start","FLOAT"),("b","Source interval end","FLOAT"),
+         ("mode","Section mode","INT"),("angle","Effective angle","ANGLE"),("depth","Curve Depth","DIST"),
+         ("tol","Diagnostic reference distance","FLOAT")),
+        (("rows","Actual sampled reference witness","GEO"),("origin","Candidate plane origin","VECTOR"),
+         ("normal","Candidate plane normal","VECTOR"),("defined","Plane candidate defined","BOOL"),
+         ("valid","Global reflection witness valid","BOOL"),("error","Maximum sampled error","FLOAT")))
+    S=g.call("Actual D09 section table",sections,guide=i["guide"],guide_valid=i["valid_in"],mode=i["mode"])
+    coherent=and_all(g,"Actual section and mapping valid",i["valid_in"],S["valid"],
+        g.compare("Nonzero source interval","GREATER_THAN",i["b"],i["a"]))
+    xfield=read_point(g,"Immutable source breakpoint X",MAP_X,"FLOAT")
+    def evaluate_at(key,geo,x,y,depth):
+        posed=g.set_position(key+" source query rows",geo,g.combine(key+" coordinates",x,y,0.))
+        pos=g.output(g.node(key+" field Position","GeometryNodeInputPosition"),"Position")
+        X,_,_=g.xyz(key+" actual query X",pos)
+        mapped=g.call(key+" actual paired map",paired,knots=i["knots"],x=X,inverse=False)
+        return g.call(key+" actual D09 function",deform,geo=posed,table=S["table"],valid=coherent,
+            s=mapped["value"],angle=i["angle"],depth=depth)
+    line=g.node("Two endpoint source queries","GeometryNodeMeshLine");g.wire(line,Count=2)
+    ix=g.output(g.node("Actual point row index","GeometryNodeInputIndex"),"Index")
+    x=g.switch("Source endpoint coordinates","FLOAT",g.compare("Second endpoint","EQUAL",ix,1,"INT"),i["a"],i["b"])
+    E=evaluate_at("Centerline endpoints",g.output(line,"Mesh"),x,0.,0.)
+    pos=g.output(g.node("Actual evaluated sample Position","GeometryNodeInputPosition"),"Position")
+    A=sample_point(g,"Read evaluated centerline start",E["mesh"],pos,0,"FLOAT_VECTOR")
+    B=sample_point(g,"Read evaluated centerline end",E["mesh"],pos,1,"FLOAT_VECTOR")
+    delta=g.vector_math("Chord between actual mapped endpoints","SUBTRACT",B,A)
+    origin=g.vector_math("Midpoint of actual mapped endpoints","ADD",A,vscale(g,"Half actual chord",delta,.5))
+    n=g.node("Unit reflection normal of endpoint chord","ShaderNodeVectorMath",operation="NORMALIZE");g.put(n.inputs[0],delta)
+    normal=g.output(n,"Vector")
+    defined=and_all(g,"Noncoincident finite actual endpoints",E["deform_valid"],
+        g.compare("Actual chord nonzero","GREATER_THAN",vlength(g,"Actual chord length",delta),0.))
+    endpoints=store_point(g,"Include exact interval endpoints",g.output(line,"Mesh"),MAP_X,"FLOAT",x)
+    merged=g.join("All actual mapping and guide breakpoints",i["knots"],i["stations"],endpoints)
+    inside=and_all(g,"Source breakpoint in relevant interval",g.compare("At or past source a","GREATER_EQUAL",xfield,i["a"]),
+        g.compare("At or before source b","LESS_EQUAL",xfield,i["b"]))
+    rows=g.delete("Exclude unrelated breakpoints",merged,"POINT","ALL",g.boolean("Outside source interval","NOT",inside))
+    rows=g.set_position("Stable source query table",rows,g.combine("Breakpoint coordinates",xfield,0.))
+    mirror=g.math("Reflected source X","SUBTRACT",g.math("Source interval sum","ADD",i["a"],i["b"]),xfield)
+    errors=[];valid=[defined]
+    for k in (0,1):
+        L=evaluate_at("Direct depth "+str(k),rows,xfield,float(k),i["depth"])
+        R=evaluate_at("Mirrored depth "+str(k),rows,mirror,float(k),i["depth"])
+        valid.extend((L["deform_valid"],R["deform_valid"]))
+        p=sample_point(g,"Direct evaluated position "+str(k),L["mesh"],pos,ix,"FLOAT_VECTOR")
+        q=sample_point(g,"Mirrored evaluated position "+str(k),R["mesh"],pos,ix,"FLOAT_VECTOR")
+        r=g.vector_math("Relative actual sample "+str(k),"SUBTRACT",p,origin)
+        d=vdot(g,"Sample signed distance "+str(k),r,normal)
+        reflected=g.vector_math("Reflect actual sample "+str(k),"SUBTRACT",p,vscale(g,"Reflection displacement "+str(k),normal,
+            g.math("Twice sample signed distance "+str(k),"MULTIPLY",d,2.)))
+        errors.append(vdist(g,"Actual reflection residual "+str(k),reflected,q))
+    residual=g.math("Maximum of both depth witnesses","MAXIMUM",*errors)
+    error=point_stat(g,"Max actual breakpoint residual",rows,residual)
+    valid=and_all(g,"Numerical reflection witness",*valid,g.compare("Diagnostic distance nonnegative","GREATER_EQUAL",i["tol"],0.),
+        g.compare("All samples satisfy diagnostic bound","LESS_EQUAL",error,i["tol"]))
+    # Retain diagnostic data on query rows (not a user mesh operation).
+    rows=store_point(g,"Store actual point residual",rows,TRI_REFLECTION_ERROR,"FLOAT",residual)
+    rows=store_point(g,"Store candidate plane normal",rows,TRI_REFLECTION_NORMAL,"FLOAT_VECTOR",normal)
+    rows=store_point(g,"Store candidate plane origin",rows,TRI_REFLECTION_ORIGIN,"FLOAT_VECTOR",origin)
+    for key,val in (("rows",rows),("origin",origin),("normal",normal),("defined",defined),("valid",valid),("error",error)):
+        g.put(g.ins(o,key),val)
+    return g
+
+
+def build_quad_cycle_witness(bpy):
+    """D11 experimental exhaustive quad correspondence, no diagonal decision.
+
+    Both reflection planes and test tolerance are explicit inputs, not a new
+    product criterion. Compare ALL candidate face + cyclic reversal shifts
+    in both spaces, then check reciprocity. No nearest-face choice.
+    Nonquads remain out of scope, not "unmatched"/Beauty.
+    """
+    g,i,o=stage(bpy,"D11 Quad cycle witness",
+        (("geo","Post-support mesh","GEO"),("source_sum","Source interval a+b","FLOAT"),
+         ("origin","Independent final reflection origin","VECTOR"),("normal","Independent final reflection normal","VECTOR"),
+         ("tol","Diagnostic match distance","FLOAT")),
+        (("mesh","Actual FACE cycle evidence","GEO"),))
+    src=i["geo"]
+    size=g.node("Number of actual faces","GeometryNodeAttributeDomainSize",component="MESH");g.wire(size,Geometry=src)
+    face_idx=g.output(g.node("Current FACE index","GeometryNodeInputIndex"),"Index")
+    count=g.output(g.node("Actual face count field","GeometryNodeInputMeshFaceNeighbors"),"Vertex Count")
+    a_quad=g.compare("Current face is quad","EQUAL",count,4,"INT")
+    ref=g.node("Read preserved source corner vector","GeometryNodeInputNamedAttribute",data_type="FLOAT_VECTOR")
+    g.wire(ref,Name=TRI_SOURCE)
+    refpos=g.output(ref,"Attribute")
+    finalpos=g.output(g.node("Actual final corners Position","GeometryNodeInputPosition"),"Position")
+    normal_len=vlength(g,"Final plane normal length",i["normal"])
+    N=g.node("Normalize actual plane normal","ShaderNodeVectorMath",operation="NORMALIZE");g.put(N.inputs[0],i["normal"])
+    unit=g.output(N,"Vector")
+    valid=and_all(g,"Witness input validity",g.compare("Nonzero normal","GREATER_THAN",normal_len,0.),
+        g.compare("Nonnegative diagnostic tolerance","GREATER_EQUAL",i["tol"],0.))
+    def sample(domain,key,value,index,kind):
+        n=g.node(key,"GeometryNodeSampleIndex",data_type=kind,domain=domain,clamp=False)
+        g.wire(n,Geometry=src,Value=value,Index=index);return g.output(n,"Value")
+    def corner(key,index,j):
+        # Mesh loops are contiguous per face. Sorting on actual CORNER index
+        # rather than equal weights makes the native cyclic origin explicit.
+        n=g.node(key+" read corner","GeometryNodeCornersOfFace")
+        g.wire(n,Face_Index=index,Weights=face_idx,Sort_Index=j)
+        c=g.output(n,"Corner Index")
+        return (sample("CORNER",key+" source",refpos,c,"FLOAT_VECTOR"),sample("CORNER",key+" final",finalpos,c,"FLOAT_VECTOR"))
+    initial=src
+    for attr,v in ((TRI_MATCH_COUNT,0),(TRI_MATCH_FACE,-1),(TRI_MATCH_SHIFT,-1)):
+        initial=store_face(g,"Initialize "+attr,initial,attr,v)
+    ri,ro,previous=repeat_geo(g,"Exhaustive candidate face",g.output(size,"Face Count"),initial)
+    B=g.output(ri,"Iteration")
+    b_quad=g.compare("Candidate is quad","EQUAL",sample("FACE","Candidate actual corner count",count,B,"INT"),4,"INT")
+    ac=[corner("A"+str(j),face_idx,j) for j in range(4)]
+    bc=[corner("B"+str(j),B,j) for j in range(4)]
+    reflected=[]
+    for j,(a,p) in enumerate(ac):
+        tag="A"+str(j)
+        x,y,zz=g.xyz(tag+" source vector",a)
+        r=g.combine(tag+" source reflection",g.math(tag+" mirror X","SUBTRACT",i["source_sum"],x),y,zz)
+        rel=g.vector_math(tag+" plane relative","SUBTRACT",p,i["origin"])
+        d=vdot(g,tag+" signed distance",rel,unit)
+        offset=vscale(g,tag+" double normal offset",unit,g.math(tag+" twice distance","MULTIPLY",d,2.))
+        q=g.vector_math(tag+" final reflection","SUBTRACT",p,offset)
+        reflected.append((r,q))
+    pair_tests={}
+    for j,(a,p) in enumerate(reflected):
+        for k,(b,q) in enumerate(bc):
+            tag=f"Joint A{j} B{k}"
+            source_ok=g.compare(tag+" source match","LESS_EQUAL",vdist(g,tag+" source error",a,b),i["tol"])
+            final_ok=g.compare(tag+" final match","LESS_EQUAL",vdist(g,tag+" final error",p,q),i["tol"])
+            pair_tests[j,k]=g.boolean(tag+" both spaces","AND",source_ok,final_ok)
+    shifts=[]
+    for shift in range(4):
+        shifts.append(and_all(g,"Reverse cyclic shift "+str(shift),valid,a_quad,b_quad,g.output(ref,"Exists"),
+            *(pair_tests[j,(shift-j)%4] for j in range(4))))
+    # Accumulate all face+shift hits rather than selecting first/nearest.
+    match_n=0;match_shift=-1
+    for j,hit in enumerate(shifts):
+        match_n=g.math("Number of matching shifts "+str(j),"ADD",match_n,hit)
+        match_shift=g.switch("Latest matching shift "+str(j),"INT",hit,match_shift,j)
+    hit=g.compare("Any shift matches","GREATER_THAN",match_n,0.)
+    old_n=read_point(g,"Read previous count",TRI_MATCH_COUNT,"INT")
+    old_face=read_point(g,"Read previous face",TRI_MATCH_FACE,"INT")
+    old_shift=read_point(g,"Read previous shift",TRI_MATCH_SHIFT,"INT")
+    new_n=g.math("Accumulate all matching face shifts","ADD",old_n,match_n)
+    new_face=g.switch("Remember candidate index","INT",hit,old_face,B)
+    new_shift=g.switch("Remember reversal shift","INT",hit,old_shift,match_shift)
+    # Write all independent updated values to the same immutable topology.
+    out=store_face(g,"Accumulate count on FACE",previous,TRI_MATCH_COUNT,new_n)
+    out=store_face(g,"Keep candidate on FACE",out,TRI_MATCH_FACE,new_face)
+    out=store_face(g,"Keep shift on FACE",out,TRI_MATCH_SHIFT,new_shift)
+    g.wire(ro,Geometry=out)
+    all_hits=g.output(ro,"Geometry")
+    a_n=read_point(g,"Read completed match count",TRI_MATCH_COUNT,"INT")
+    a_match=read_point(g,"Read completed candidate",TRI_MATCH_FACE,"INT")
+    a_shift=read_point(g,"Read completed shift",TRI_MATCH_SHIFT,"INT")
+    def other(key,value):
+        node=g.node(key,"GeometryNodeSampleIndex",data_type="INT",domain="FACE",clamp=False)
+        g.wire(node,Geometry=all_hits,Value=value,Index=a_match)
+        return g.output(node,"Value")
+    reciprocal=and_all(g,"Unique reciprocal face and same reversal",g.compare("Current unique","EQUAL",a_n,1,"INT"),
+        g.compare("Other unique","EQUAL",other("Other count",a_n),1,"INT"),
+        g.compare("Other points back","EQUAL",other("Other reciprocal face",a_match),face_idx,"INT"),
+        g.compare("Inverse is same reversal shift","EQUAL",other("Other inverse shift",a_shift),a_shift,"INT"))
+    final=store_face(g,"Mark only reciprocal unique quad cycles",all_hits,TRI_MATCH_RECIPROCAL,reciprocal)
+    g.put(g.ins(o,"mesh"),final)
+    return g
+
+
+TRI_GENERAL_SCOPE = "Z_Bend_GeneralCycleScope"
+
+
+def build_general_cycle_witness(bpy):
+    """Exhaustive actual native polygon cycles, variable boundary length.
+
+    Read actual CORNER-domain positions and source reference, match complete
+    reverse cyclic sequences in both spaces, then require unique reciprocal
+    face AND shift. Nested native repeats, no per-vertex Python computation.
+    This test-only witness does not solve or emit arbitrary triangulations.
+    """
+    g,i,o=stage(bpy,"D11 General actual polygon cycle witness",
+        (("geo","Actual post-support mesh","GEO"),("source_sum","Source interval a+b","FLOAT"),
+         ("origin","Actual final reflection origin","VECTOR"),("normal","Actual final reflection normal","VECTOR"),
+         ("tol","Diagnostic correspondence distance","FLOAT")),
+        (("mesh","Actual variable-length cycle evidence","GEO"),))
+    src=i["geo"];ix=g.output(g.node("Actual domain index","GeometryNodeInputIndex"),"Index")
+    size=g.node("Actual mesh domain sizes","GeometryNodeAttributeDomainSize",component="MESH");g.wire(size,Geometry=src)
+    F=g.output(size,"Face Count");C=g.output(size,"Face Corner Count")
+    count=g.output(g.node("Actual polygon corner count","GeometryNodeInputMeshFaceNeighbors"),"Vertex Count")
+    ref=g.node("Actual preserved source CORNER reference","GeometryNodeInputNamedAttribute",data_type="FLOAT_VECTOR")
+    g.wire(ref,Name=TRI_SOURCE);source=g.output(ref,"Attribute")
+    final=g.output(g.node("Actual post-support corner positions","GeometryNodeInputPosition"),"Position")
+    fc=g.node("Actual face of each boundary corner","GeometryNodeFaceOfCorner");g.wire(fc,Corner_Index=ix)
+    face=g.output(fc,"Face Index")
+    def first(key,index):
+        n=g.node(key,"GeometryNodeCornersOfFace");g.wire(n,Face_Index=index,Weights=ix,Sort_Index=0)
+        return g.output(n,"Corner Index")
+    def sample(key,geo,domain,kind,value,index):
+        n=g.node(key,"GeometryNodeSampleIndex",domain=domain,data_type=kind,clamp=False)
+        g.wire(n,Geometry=geo,Value=value,Index=index);return g.output(n,"Value")
+    def src_sample(key,domain,kind,value,index):return sample(key,src,domain,kind,value,index)
+    # Exact address arithmetic in the scoped binary32 range (including
+    # shift + candidate count and count accumulation). Not a public limit.
+    range_ok=g.compare("Private address math range supported","LESS_EQUAL",C,8388608,"INT")
+    nlen=vlength(g,"Actual final normal length",i["normal"])
+    N=g.node("Normalize actual reflection normal","ShaderNodeVectorMath",operation="NORMALIZE");g.put(N.inputs[0],i["normal"]);unit=g.output(N,"Vector")
+    context=and_all(g,"Certified witness context",range_ok,g.compare("Nonzero normal","GREATER_THAN",nlen,0.),
+        g.compare("Nonnegative diagnostic match tolerance","GREATER_EQUAL",i["tol"],0.))
+    face_scope=and_all(g,"Complete actual polygon reference context",context,g.output(ref,"Exists"),
+        g.compare("At least three actual boundary corners","GREATER_EQUAL",count,3,"INT"))
+    # Current CORNER-domain ordinal: actual loops are contiguous per FACE.
+    start=first("Actual first corner of current FACE",face)
+    ordinal=g.math("Actual local cyclic ordinal","SUBTRACT",ix,start)
+    a_count=src_sample("Actual current corner FACE count","FACE","INT",count,face)
+    sx,sy,sz=g.xyz("Current source corner",source)
+    rsource=g.combine("Actual source reflection",g.math("Mirror actual source X","SUBTRACT",i["source_sum"],sx),sy,sz)
+    rel=g.vector_math("Actual final corner relative to plane","SUBTRACT",final,i["origin"])
+    d=vdot(g,"Actual signed plane distance",rel,unit)
+    rfinal=g.vector_math("Actual final corner reflection","SUBTRACT",final,
+        vscale(g,"Actual twice normal displacement",unit,g.math("Twice actual signed distance","MULTIPLY",d,2.)))
+    initial=src
+    for attr,v in ((TRI_MATCH_COUNT,0),(TRI_MATCH_FACE,-1),(TRI_MATCH_SHIFT,-1)):
+        initial=store_face(g,"Initialize "+attr,initial,attr,v)
+    initial=store_face(g,"Distinguish scoped unmatched from unresolved",initial,TRI_GENERAL_SCOPE,face_scope)
+    ri,ro,p=repeat_geo(g,"Every actual candidate polygon",g.switch("Candidate repeat only in supported range","INT",context,0,F),initial)
+    B=g.output(ri,"Iteration")
+    b_count=src_sample("Candidate actual boundary size","FACE","INT",count,B)
+    # Sample first corner address from candidate FACE field, so index
+    # evaluation remains in the correct actual FACE/CORNER domains.
+    b_first=src_sample("Candidate actual first corner address","FACE","INT",first("First corner address field",ix),B)
+    si,so,previous=repeat_geo(g,"Every actual cyclic reversal shift",b_count,p)
+    shift=g.output(si,"Iteration")
+    # For matching lengths, shift+n-ordinal is nonnegative and the exact
+    # residue lies in [0,n). Mismatched length comparisons are rejected.
+    off=g.math("Positive reversed corner offset","SUBTRACT",g.math("Shift plus actual candidate count","ADD",shift,b_count),ordinal)
+    rev=g.math("Actual reversed cyclic ordinal","MODULO",off,g.math("Safe actual candidate count","MAXIMUM",b_count,1.))
+    index=g.math("Candidate actual corner address","ADD",b_first,rev)
+    S=src_sample("Candidate actual source reference","CORNER","FLOAT_VECTOR",source,index)
+    P=src_sample("Candidate actual final position","CORNER","FLOAT_VECTOR",final,index)
+    match=and_all(g,"Every local corner correspondence required",g.compare("Equal actual polygon sizes","EQUAL",a_count,b_count,"INT"),
+        g.compare("Current shift actual source match","LESS_EQUAL",vdist(g,"Actual source corner mismatch",rsource,S),i["tol"]),
+        g.compare("Current shift actual final match","LESS_EQUAL",vdist(g,"Actual final corner mismatch",rfinal,P),i["tol"]))
+    acc=g.node("Count mismatched corners for each actual FACE","GeometryNodeAccumulateField",data_type="INT",domain="CORNER")
+    g.wire(acc,Value=g.boolean("Corner mismatch","NOT",match),Group_ID=face)
+    # CORNER statistic has the same total on every corner of a FACE;
+    # explicitly sample the first actual corner to read it on FACE.
+    bad=src_sample("Read actual FACE mismatch count","CORNER","INT",g.output(acc,"Total"),first("Current FACE first actual corner",ix))
+    hit=and_all(g,"Entire actual source and final cycles agree",face_scope,
+        g.compare("Corresponding actual boundary length","EQUAL",count,b_count,"INT"),g.compare("No mismatched corners","EQUAL",bad,0,"INT"))
+    old_n=read_point(g,"Prior candidate shift count",TRI_MATCH_COUNT,"INT")
+    old_face=read_point(g,"Prior candidate actual face",TRI_MATCH_FACE,"INT")
+    old_shift=read_point(g,"Prior candidate cyclic shift",TRI_MATCH_SHIFT,"INT")
+    out=store_face(g,"Accumulate every joint matching shift",previous,TRI_MATCH_COUNT,g.math("Add actual shift match","ADD",old_n,hit))
+    out=store_face(g,"Record matching candidate FACE",out,TRI_MATCH_FACE,g.switch("Current shift hit FACE","INT",hit,old_face,B))
+    out=store_face(g,"Record matching cyclic shift",out,TRI_MATCH_SHIFT,g.switch("Current shift hit ordinal","INT",hit,old_shift,shift))
+    g.wire(so,Geometry=out);g.wire(ro,Geometry=g.output(so,"Geometry"))
+    all_hits=g.output(ro,"Geometry")
+    n=read_point(g,"Actual completed match count",TRI_MATCH_COUNT,"INT")
+    mate=read_point(g,"Actual completed mate address",TRI_MATCH_FACE,"INT")
+    q=read_point(g,"Actual completed reversal shift",TRI_MATCH_SHIFT,"INT")
+    def other(key,val):return sample(key,all_hits,"FACE","INT",val,mate)
+    reciprocal=and_all(g,"Actual unique reciprocal general cycles",g.compare("Own exactly one match","EQUAL",n,1,"INT"),
+        g.compare("Mate exactly one match","EQUAL",other("Mate unique shift count",n),1,"INT"),
+        g.compare("Mate maps to current FACE","EQUAL",other("Mate reciprocal FACE address",mate),ix,"INT"),
+        g.compare("Mate inverse cyclic reversal","EQUAL",other("Mate reciprocal shift",q),q,"INT"))
+    all_hits=store_face(g,"Store actual reciprocal general cycles",all_hits,TRI_MATCH_RECIPROCAL,reciprocal)
+    g.put(g.ins(o,"mesh"),all_hits)
+    return g
+
+
+TRI_CONVEX_SCOPE = "Z_Bend_ConvexScope"
+
+
+def build_general_convex_witness(bpy):
+    """Strict convex planar polygon certification on actual final CORNERs.
+
+    For a nonzero actual oriented FACE normal, all nonincident vertices
+    must lie strictly on the positive side of each oriented boundary edge.
+    This simultaneously excludes concavity, repeated corners, collinearity,
+    and a self-crossing boundary. Plane-distance input remains diagnostic.
+    A negative witness is not a proof that triangulation is impossible.
+    """
+    g,i,o=stage(bpy,"D11 General strictly convex polygon witness",
+        (("geo","Actual post-support geometry","GEO"),("tol","Diagnostic plane tolerance","FLOAT")),
+        (("mesh","Actual convex-domain evidence","GEO"),))
+    src=i["geo"];ix=g.output(g.node("Actual domain index","GeometryNodeInputIndex"),"Index")
+    count=g.output(g.node("Actual polygon corner count","GeometryNodeInputMeshFaceNeighbors"),"Vertex Count")
+    pos=g.output(g.node("Actual final vertex positions","GeometryNodeInputPosition"),"Position")
+    normal=g.output(g.node("Actual polygon normal","GeometryNodeInputNormal"),"Normal")
+    fc=g.node("Actual FACE of CORNER","GeometryNodeFaceOfCorner");g.wire(fc,Corner_Index=ix)
+    face=g.output(fc,"Face Index")
+    def first(key,f):
+        n=g.node(key,"GeometryNodeCornersOfFace");g.wire(n,Face_Index=f,Weights=ix,Sort_Index=0);return g.output(n,"Corner Index")
+    def sample(key,domain,kind,value,address):
+        n=g.node(key,"GeometryNodeSampleIndex",domain=domain,data_type=kind,clamp=False);g.wire(n,Geometry=src,Value=value,Index=address)
+        return g.output(n,"Value")
+    size=g.node("Actual mesh address range","GeometryNodeAttributeDomainSize",component="MESH");g.wire(size,Geometry=src)
+    scope=and_all(g,"Initial actual planar convex scope",
+        g.compare("Finite private address range","LESS_EQUAL",g.output(size,"Face Corner Count"),8388608,"INT"),
+        g.compare("Actual polygon has at least three corners","GREATER_EQUAL",count,3,"INT"),
+        g.compare("Usable actual oriented normal","GREATER_THAN",vlength(g,"Face normal length",normal),0.),
+        g.compare("Nonnegative diagnostic plane bound","GREATER_EQUAL",i["tol"],0.))
+    initial=store_face(g,"Initialize strict polygon scope",src,TRI_CONVEX_SCOPE,scope)
+    stat=g.node("Largest actual boundary length","GeometryNodeAttributeStatistic",domain="FACE",data_type="FLOAT")
+    g.wire(stat,Geometry=src,Attribute=count)
+    ri,ro,prev=repeat_geo(g,"Every actual boundary vertex",g.output(stat,"Max"),initial)
+    j=g.output(ri,"Iteration");start=first("Actual first corner per FACE",face)
+    c=sample("Actual FACE boundary count","FACE","INT",count,face)
+    A=pos;next_corner=g.node("Next actual boundary corner","GeometryNodeOffsetCornerInFace")
+    g.wire(next_corner,Corner_Index=ix,Offset=1)
+    next_index=g.output(next_corner,"Corner Index")
+    B=sample("Actual oriented next corner","CORNER","FLOAT_VECTOR",pos,next_index)
+    at=g.math("Candidate actual CORNER address","ADD",start,j)
+    P=sample("Candidate actual boundary vertex","CORNER","FLOAT_VECTOR",pos,at)
+    N=sample("Actual oriented FACE normal on corner","FACE","FLOAT_VECTOR",normal,face)
+    base=sample("Actual first boundary position","CORNER","FLOAT_VECTOR",pos,start)
+    plane=g.math("Absolute distance to actual polygon plane","ABSOLUTE",vdot(g,"Signed planar distance",
+        g.vector_math("Vertex relative to actual face origin","SUBTRACT",P,base),N))
+    edge=g.vector_math("Current actual oriented edge","SUBTRACT",B,A)
+    offset=g.vector_math("Candidate relative to current edge","SUBTRACT",P,A)
+    side=vdot(g,"Strict actual oriented edge halfspace",g.vector_math("Actual edge and vertex cross","CROSS_PRODUCT",edge,offset),N)
+    incident=g.boolean("Candidate is either edge endpoint","OR",g.compare("Candidate is current endpoint","EQUAL",at,ix,"INT"),
+        g.compare("Candidate is next endpoint","EQUAL",at,next_index,"INT"))
+    good=and_all(g,"All actual boundary vertices in strict plane/halfspace",
+        g.compare("Within diagnostic plane tolerance","LESS_EQUAL",plane,i["tol"]),
+        g.boolean("Incident or strict positive side","OR",incident,g.compare("Strictly in positive halfspace","GREATER_THAN",side,0.)))
+    bad=and_all(g,"Only inspect real local candidate vertices",g.compare("Candidate within actual polygon","LESS_THAN",j,c,"INT"),
+        g.boolean("Invalid actual plane or convexity","NOT",good))
+    acc=g.node("Actual polygon bad-corner count","GeometryNodeAccumulateField",domain="CORNER",data_type="INT")
+    g.wire(acc,Value=bad,Group_ID=face)
+    n=sample("Actual per-face violations this iteration","CORNER","INT",g.output(acc,"Total"),first("Actual first corner field",ix))
+    old=read_point(g,"Previous strict convex scope",TRI_CONVEX_SCOPE,"INT")
+    valid=and_all(g,"Maintain only certified convex polygons",old,g.compare("No bad actual corners","EQUAL",n,0,"INT"))
+    out=store_face(g,"Update actual strict convex scope",prev,TRI_CONVEX_SCOPE,valid)
+    g.wire(ro,Geometry=out);g.put(g.ins(o,"mesh"),g.output(ro,"Geometry"))
+    return g
+
+
+TRI_SIMPLE_SCOPE = "Z_Bend_SimpleScope"
+
+
+def build_general_simple_witness(bpy):
+    """Actual simple planar polygon certificate, including concave polygons.
+
+    Require exact nonzero edges, positive actual area, no reversing
+    collinear consecutive edges, within supplied diagnostic plane bound,
+    and no crossing/touching between any nonincident boundary segments.
+    Straight collinear continuation is allowed, and is not a zero triangle
+    permission in the subsequent triangulation feasibility solver.
+    """
+    g,i,o=stage(bpy,"D11 General simple planar polygon witness",
+        (("geo","Actual post-support geometry","GEO"),("tol","Diagnostic plane tolerance","FLOAT")),
+        (("mesh","Actual simple polygon evidence","GEO"),))
+    src=i["geo"];ix=g.output(g.node("Actual domain index","GeometryNodeInputIndex"),"Index")
+    count=g.output(g.node("Actual polygon corner count","GeometryNodeInputMeshFaceNeighbors"),"Vertex Count")
+    pos=g.output(g.node("Actual final vertex positions","GeometryNodeInputPosition"),"Position")
+    normal=g.output(g.node("Actual polygon normal","GeometryNodeInputNormal"),"Normal")
+    area=g.output(g.node("Actual polygon area","GeometryNodeInputMeshFaceArea"),"Area")
+    fc=g.node("Actual FACE of CORNER","GeometryNodeFaceOfCorner");g.wire(fc,Corner_Index=ix);face=g.output(fc,"Face Index")
+    def corner(key,f):
+        n=g.node(key,"GeometryNodeCornersOfFace");g.wire(n,Face_Index=f,Weights=ix,Sort_Index=0);return g.output(n,"Corner Index")
+    def sample(key,domain,kind,v,addr):
+        n=g.node(key,"GeometryNodeSampleIndex",domain=domain,data_type=kind,clamp=False);g.wire(n,Geometry=src,Value=v,Index=addr)
+        return g.output(n,"Value")
+    def offset(key,addr,off):
+        n=g.node(key,"GeometryNodeOffsetCornerInFace");g.wire(n,Corner_Index=addr,Offset=off);return g.output(n,"Corner Index")
+    size=g.node("Actual source mesh size","GeometryNodeAttributeDomainSize",component="MESH");g.wire(size,Geometry=src)
+    cert=and_all(g,"Actual simple polygon initial domain",
+        g.compare("Private exact address range","LESS_EQUAL",g.output(size,"Face Corner Count"),8388608,"INT"),
+        g.compare("Actual polygon boundary count","GREATER_EQUAL",count,3,"INT"),g.compare("Nonzero actual FACE area","GREATER_THAN",area,0.),
+        g.compare("Usable actual normal","GREATER_THAN",vlength(g,"Actual normal magnitude",normal),0.),
+        g.compare("Diagnostic plane tolerance nonnegative","GREATER_EQUAL",i["tol"],0.))
+    initial=store_face(g,"Initialize actual simple polygon scope",src,TRI_SIMPLE_SCOPE,cert)
+    M=g.node("Actual maximum polygon boundary size","GeometryNodeAttributeStatistic",domain="FACE",data_type="FLOAT")
+    g.wire(M,Geometry=src,Attribute=count)
+    ri,ro,prev=repeat_geo(g,"Check every actual nonadjacent boundary segment",g.output(M,"Max"),initial)
+    j=g.output(ri,"Iteration");first=corner("Actual first corner of current face",face)
+    n=sample("Actual current face boundary count","FACE","INT",count,face)
+    N=sample("Actual oriented face normal on corner","FACE","FLOAT_VECTOR",normal,face)
+    bn=offset("Next actual corner",ix,1);ap=offset("Previous actual corner",ix,-1)
+    A=pos;B=sample("Actual next corner position","CORNER","FLOAT_VECTOR",pos,bn);W=sample("Actual previous corner position","CORNER","FLOAT_VECTOR",pos,ap)
+    ci=g.math("Candidate start ordinal","ADD",first,j)
+    di=offset("Candidate next corner",ci,1)
+    C=sample("Candidate actual edge start","CORNER","FLOAT_VECTOR",pos,ci);D=sample("Candidate actual edge end","CORNER","FLOAT_VECTOR",pos,di)
+    def sub(key,a,b):return g.vector_math(key,"SUBTRACT",a,b)
+    def orient(key,a,b,c):return vdot(g,key+" signed side",g.vector_math(key+" cross","CROSS_PRODUCT",sub(key+" AB",b,a),sub(key+" AC",c,a)),N)
+    def opposite(key,a,b):return g.boolean(key+" opposite strict signs","OR",
+        and_all(g,key+" positive negative",g.compare(key+" first positive","GREATER_THAN",a,0.),g.compare(key+" second negative","LESS_THAN",b,0.)),
+        and_all(g,key+" negative positive",g.compare(key+" first negative","LESS_THAN",a,0.),g.compare(key+" second positive","GREATER_THAN",b,0.)))
+    ABC=orient("ABC",A,B,C);ABD=orient("ABD",A,B,D);CDA=orient("CDA",C,D,A);CDB=orient("CDB",C,D,B)
+    proper=and_all(g,"Actual proper segment crossing",opposite("C-D against AB",ABC,ABD),opposite("A-B against CD",CDA,CDB))
+    def onseg(key,a,b,p,v):
+        return and_all(g,key+" actual inclusive segment",g.compare(key+" collinear","EQUAL",v,0.),
+            g.compare(key+" within endpoints","LESS_EQUAL",vdot(g,key+" endpoint relative dot",sub(key+" P-A",p,a),sub(key+" P-B",p,b)),0.))
+    touches=False
+    for key,a,b,p,v in (("C on AB",A,B,C,ABC),("D on AB",A,B,D,ABD),("A on CD",C,D,A,CDA),("B on CD",C,D,B,CDB)):
+        touches=g.boolean(key+" or prior touching","OR",touches,onseg(key,a,b,p,v))
+    shares=False
+    for k,x,y in (("AC",ix,ci),("AD",ix,di),("BC",bn,ci),("BD",bn,di)):
+        shares=g.boolean("Shared endpoint "+k,"OR",shares,g.compare("Same actual corner "+k,"EQUAL",x,y,"INT"))
+    intersect=and_all(g,"Nonincident actual edge intersection",
+        g.boolean("No shared boundary corner","NOT",shares),g.boolean("Crosses or touches","OR",proper,touches))
+    # At a shared endpoint, collinear reverse direction means overlapping
+    # adjacent edges and invalid polygon; collinear forward is permitted.
+    incoming=sub("Incoming actual edge",A,W);outgoing=sub("Outgoing actual edge",B,A)
+    turn=vdot(g,"Actual consecutive turn",g.vector_math("Actual consecutive edge cross","CROSS_PRODUCT",incoming,outgoing),N)
+    backtrack=and_all(g,"Collinear adjacent reversal",g.compare("No actual turn","EQUAL",turn,0.),
+        g.compare("Adjacent edges oppose","LESS_THAN",vdot(g,"Consecutive edge dot",incoming,outgoing),0.))
+    zero=g.compare("Zero actual boundary edge","EQUAL",vdist(g,"Actual edge length",A,B),0.)
+    O=sample("Actual first boundary position","CORNER","FLOAT_VECTOR",pos,first)
+    plane=g.math("Actual vertex absolute plane distance","ABSOLUTE",vdot(g,"Actual vertex plane signed distance",sub("Candidate relative to first",C,O),N))
+    offplane=g.compare("Actual vertex beyond diagnostic plane bound","GREATER_THAN",plane,i["tol"])
+    invalid=g.boolean("Any bad actual local condition","OR",g.boolean("Local topology invalid","OR",zero,backtrack),
+         and_all(g,"Candidate actual local address",g.compare("Actual candidate within same face","LESS_THAN",j,n,"INT"),g.boolean("Actual intersection or off plane","OR",intersect,offplane)))
+    acc=g.node("Count actual bad corners per FACE","GeometryNodeAccumulateField",data_type="INT",domain="CORNER")
+    g.wire(acc,Value=invalid,Group_ID=face)
+    num=sample("Actual current FACE failure count","CORNER","INT",g.output(acc,"Total"),corner("Actual first corner field",ix))
+    old=read_point(g,"Prior simple polygon certificate",TRI_SIMPLE_SCOPE,"INT")
+    out=store_face(g,"Retain only actual simple planar certificates",prev,TRI_SIMPLE_SCOPE,
+        and_all(g,"No actual boundary violations",old,g.compare("No bad actual corners","EQUAL",num,0,"INT")))
+    g.wire(ro,Geometry=out);g.put(g.ins(o,"mesh"),g.output(ro,"Geometry"))
+    return g
+
+
+TRI_NGON_COMMON_FEASIBLE = "Z_Bend_NgonCommonFeasible"
+
+
+def build_ngon_common_feasibility(bpy):
+    """Scoped interval DP of common planar triangulation existence.
+
+    Each private table cell (i,j) stores existence for the subchain i..j.
+    Base adjacent endpoints, then all increasing spans and pivots k.
+    Require positive oriented area triangle on both real reciprocal
+    boundaries, with actual reflection reversal on the mate. Because both
+    boundaries are certified simple and planar, summing the oriented
+    triangle chains yields their winding functions: all positive triangles
+    imply no overlap or exterior coverage. This proves common existence
+    without an arbitrary native emitter or product quality decision.
+    Central self-invariant cases are NOT solved by this witness.
+    """
+    g,i,o=stage(bpy,"D11 Native common polygon interval feasibility",
+        (("geo","Actual reciprocal simple polygon records","GEO"),),
+        (("mesh","Actual common triangulation feasibility evidence","GEO"),))
+    src=i["geo"];ix=g.output(g.node("Actual domain index","GeometryNodeInputIndex"),"Index")
+    Nface=g.output(g.node("Actual polygon corner count","GeometryNodeInputMeshFaceNeighbors"),"Vertex Count")
+    pos=g.output(g.node("Actual final corner position","GeometryNodeInputPosition"),"Position")
+    normal=g.output(g.node("Actual final polygon orientation","GeometryNodeInputNormal"),"Normal")
+    mate_field=read_point(g,"Actual reciprocal polygon index",TRI_MATCH_FACE,"INT")
+    shift_field=read_point(g,"Actual cyclic reverse shift",TRI_MATCH_SHIFT,"INT")
+    def sample(key,geo,domain,kind,v,addr):
+        n=g.node(key,"GeometryNodeSampleIndex",domain=domain,data_type=kind,clamp=False);g.wire(n,Geometry=geo,Value=v,Index=addr)
+        return g.output(n,"Value")
+    def read(key,domain,kind,v,addr):return sample(key,src,domain,kind,v,addr)
+    def first(key,f):
+        n=g.node(key,"GeometryNodeCornersOfFace");g.wire(n,Face_Index=f,Weights=ix,Sort_Index=0);return g.output(n,"Corner Index")
+    first_field=first("Actual first CORNER address on FACE",ix)
+    size=g.node("Actual source mesh domain size","GeometryNodeAttributeDomainSize",component="MESH");g.wire(size,Geometry=src)
+    F=g.output(size,"Face Count")
+    init=store_face(g,"Initialize unknown actual common feasibility",src,TRI_NGON_COMMON_FEASIBLE,-1)
+    ri,ro,prev=repeat_geo(g,"Solve each actual polygon correspondence",F,init)
+    j=g.output(ri,"Iteration")
+    mate=read("Current actual reciprocal FACE","FACE","INT",mate_field,j)
+    shift=read("Current actual reversal shift","FACE","INT",shift_field,j)
+    n=read("Current actual boundary count","FACE","INT",Nface,j)
+    a0=read("Current actual first corner","FACE","INT",first_field,j)
+    b0=read("Actual mate first corner","FACE","INT",first_field,mate)
+    A_N=read("Actual current oriented normal","FACE","FLOAT_VECTOR",normal,j)
+    B_N=read("Actual mate oriented normal","FACE","FLOAT_VECTOR",normal,mate)
+    simple=read_point(g,"Actual simple planar scope",TRI_SIMPLE_SCOPE,"INT")
+    context=and_all(g,"Distinct certified reciprocal simple polygons in diagnostic table range",
+        read("Current actual correspondence certificate","FACE","INT",read_point(g,"Actual general scope",TRI_GENERAL_SCOPE,"INT"),j),
+        read("Current actual reciprocal certificate","FACE","INT",read_point(g,"Actual reciprocal",TRI_MATCH_RECIPROCAL,"INT"),j),
+        read("Current polygon is actual simple","FACE","INT",simple,j),
+        read("Mate polygon is actual simple","FACE","INT",simple,mate),
+        g.compare("Distinct reciprocal polygon","NOT_EQUAL",mate,j,"INT"),
+        g.compare("Actual polygon has three or more corners","GREATER_EQUAL",n,3,"INT"),
+        g.compare("Diagnostic table size only","LESS_EQUAL",n,32,"INT"))
+    N=g.switch("Safe table size in supported scope","INT",context,3,n)
+    # Private point table, no changes to user topology. Contiguous address
+    # a*N+b is exact for the diagnostic N<=32 bound.
+    line=g.node("Private interval table vertices","GeometryNodeMeshLine");g.wire(line,Count=g.math("Private table size","MULTIPLY",N,N))
+    a=g.math("Table start ordinal","FLOOR",g.math("Table address divided by count","DIVIDE",ix,N))
+    b=g.math("Table end ordinal","MODULO",ix,N)
+    span=g.math("Table interval span","SUBTRACT",b,a)
+    base=and_all(g,"Digitally exact empty/adjacent interval cases",
+        g.compare("Nonnegative table interval","GREATER_EQUAL",span,0.),g.compare("At most one boundary edge","LESS_EQUAL",span,1.))
+    attr="Z_Bend_DPFeasible"
+    table=store_point(g,"Initialize private interval table",g.output(line,"Mesh"),attr,"INT",base)
+    si,so,prior_span=repeat_geo(g,"Increasing polygon subchain spans",g.math("Number of nontrivial spans","SUBTRACT",N,2.),table)
+    current_span=g.math("Current interval span","ADD",g.output(si,"Iteration"),2.)
+    ki,ko,prior_k=repeat_geo(g,"All internal triangle split ordinals",N,prior_span)
+    k=g.output(ki,"Iteration")
+    old=read_point(g,"Previously established interval feasibility",attr,"INT")
+    def cell(key,u,v):
+        address=g.math(key+" table address","ADD",g.math(key+" row","MULTIPLY",u,N),v)
+        return sample(key+" feasibility",prior_k,"POINT","INT",old,address)
+    left=cell("Left subinterval",a,k);right=cell("Right subinterval",k,b)
+    def pt(key,start,ordinal,reverse=False):
+        u=ordinal
+        if reverse:
+            u=g.math(key+" actual reversed ordinal","MODULO",g.math(key+" positive reversal offset","SUBTRACT",
+                g.math(key+" shift plus count","ADD",shift,N),ordinal),N)
+        return read(key+" real final corner","CORNER","FLOAT_VECTOR",pos,g.math(key+" actual corner address","ADD",start,u))
+    A,B,C=(pt(key,a0,v) for key,v in (("Own i",a),("Own k",k),("Own j",b)))
+    U,V,W=(pt(key,b0,v,True) for key,v in (("Mate i",a),("Mate k",k),("Mate j",b)))
+    def orient(key,p,q,r,norm):
+        return vdot(g,key+" oriented area",g.vector_math(key+" cross","CROSS_PRODUCT",
+            g.vector_math(key+" first vector","SUBTRACT",q,p),g.vector_math(key+" second vector","SUBTRACT",r,p)),norm)
+    own=orient("Own actual triangle",A,B,C,A_N);other=orient("Actual reversed mate triangle",U,W,V,B_N)
+    possible=and_all(g,"One common valid combinatorial triangle and both subchains",
+        g.compare("Current increasing interval span","EQUAL",span,current_span),
+        g.compare("Split after left endpoint","GREATER_THAN",k,a),
+        g.compare("Split before right endpoint","LESS_THAN",k,b),left,right,
+        g.compare("Strict positive own actual area","GREATER_THAN",own,0.),
+        g.compare("Strict positive reversed mate actual area","GREATER_THAN",other,0.))
+    out=store_point(g,"Record existence without selecting quality",prior_k,attr,"INT",g.boolean("Already feasible or current witness","OR",old,possible))
+    g.wire(ko,Geometry=out);g.wire(so,Geometry=g.output(ko,"Geometry"))
+    answer=sample("Root interval feasibility",g.output(so,"Geometry"),"POINT","INT",old,g.math("Root final corner index","SUBTRACT",N,1.))
+    result=g.switch("Uncertified is not impossible","INT",context,-1,answer)
+    old_answer=read_point(g,"Previously recorded polygon feasibility",TRI_NGON_COMMON_FEASIBLE,"INT")
+    out=store_face(g,"Write current actual reciprocal feasibility",prev,TRI_NGON_COMMON_FEASIBLE,
+        g.switch("Only current actual polygon","INT",g.compare("Current original FACE index","EQUAL",ix,j,"INT"),old_answer,result))
+    g.wire(ro,Geometry=out);g.put(g.ins(o,"mesh"),g.output(ro,"Geometry"))
+    return g
+
+
+TRI_DIAG_SCOPE = "Z_Bend_DiagonalScope"
+TRI_DIAG_MASK = "Z_Bend_DiagonalMask"
+TRI_COMMON_MASK = "Z_Bend_CommonMask"
+TRI_SELF_MASK = "Z_Bend_SelfInvariantMask"
+
+
+def build_quad_diagonal_witness(bpy, *, runtime=False):
+    """D11 diagnostic planar quad feasibility, then actual reciprocal mask.
+    No selected quality metric or final triangulation plan yet. Planarity
+    tolerance is a private experimental fixture input, never a public input.
+    A nonplanar / degenerate footprint is outside this witness, not Beauty.
+    """
+    g,i,o=stage(bpy,"D11 Planar quad diagonal witness",(("geo","Quad cycles with actual correspondence","GEO"),
+        ("tol","Diagnostic planarity distance","FLOAT")),(("mesh","Face feasibility evidence","GEO"),))
+    src=i["geo"]
+    ix=g.output(g.node("Actual FACE index","GeometryNodeInputIndex"),"Index")
+    count=g.output(g.node("Actual polygon corner count","GeometryNodeInputMeshFaceNeighbors"),"Vertex Count")
+    pos=g.output(g.node("Actual final positions","GeometryNodeInputPosition"),"Position")
+    pts=[]
+    for k in range(4):
+        c=g.node("Cyclic corner "+str(k),"GeometryNodeCornersOfFace")
+        g.wire(c,Face_Index=ix,Weights=ix,Sort_Index=k)
+        n=g.node("Read actual final corner "+str(k),"GeometryNodeSampleIndex",data_type="FLOAT_VECTOR",domain="CORNER",clamp=False)
+        g.wire(n,Geometry=src,Value=pos,Index=g.output(c,"Corner Index"));pts.append(g.output(n,"Value"))
+    def delta(key,j,k):return g.vector_math(key,"SUBTRACT",pts[k],pts[j])
+    def tri(key,j,k,l):
+        return g.vector_math(key,"CROSS_PRODUCT",delta(key+" e1",j,k),delta(key+" e2",j,l))
+    a=tri("Triangle 012",0,1,2);b=tri("Triangle 023",0,2,3)
+    c=tri("Triangle 123",1,2,3);d=tri("Triangle 130",1,3,0)
+    N=g.vector_math("Oriented polygon area vector","ADD",a,b)
+    n=g.node("Unit polygon orientation","ShaderNodeVectorMath",operation="NORMALIZE");g.put(n.inputs[0],N);unit=g.output(n,"Vector")
+    checks=[g.compare("Exactly four actual corners","EQUAL",count,4,"INT"),g.compare("Usable oriented area","GREATER_THAN",vlength(g,"Area vector length",N),0.),
+        g.compare("Nonnegative diagnostic tolerance","GREATER_EQUAL",i["tol"],0.)]
+    for k in range(1,4):
+        dist=g.math("Absolute corner plane distance "+str(k),"ABSOLUTE",vdot(g,"Signed corner plane distance "+str(k),delta("Corner plane relative "+str(k),0,k),unit))
+        checks.append(g.compare("Within diagnostic plane "+str(k),"LESS_EQUAL",dist,i["tol"]))
+    planar=and_all(g,"Planar quadrilateral witness",*checks)
+    # For a real bent nonplanar quad, two nondegenerate triangles with
+    # positive orientation in the polygon's own area projection constitute
+    # a usable native diagonal. No geometry is projected or moved.
+    if runtime:
+        planar=and_all(g,"Quad has usable oriented projection",*checks[:3])
+    def admissible(key,u,v):
+        # Both oriented triangles are positive; across their common diagonal
+        # the two triangle interiors are on opposite sides (simple footprint).
+        return and_all(g,key,planar,g.compare(key+" first positive","GREATER_THAN",vdot(g,key+" first oriented area",u,unit),0.),
+            g.compare(key+" second positive","GREATER_THAN",vdot(g,key+" second oriented area",v,unit),0.))
+    d0=admissible("Valid diagonal 0-2",a,b);d1=admissible("Valid diagonal 1-3",c,d)
+    def mask(key,u,v):
+        return g.math(key,"ADD",u,g.switch(key+" second bit","INT",v,0,2))
+    own=mask("Actual allowed diagonal mask",d0,d1)
+    # A finite simple planar polygon must have one valid triangulation.
+    # Zero here is an unresolved geometry/degeneracy witness, never a
+    # product proof of no possible triangulation.
+    scope=and_all(g,"Certified simple planar quad domain",planar,g.boolean("At least one valid diagonal","OR",d0,d1))
+    out=store_face(g,"Store actual diagonal feasibility mask",src,TRI_DIAG_MASK,own)
+    out=store_face(g,"Store geometric witness domain",out,TRI_DIAG_SCOPE,scope)
+    mate=read_point(g,"Other face index",TRI_MATCH_FACE,"INT")
+    shift=read_point(g,"Reciprocal cyclic shift",TRI_MATCH_SHIFT,"INT")
+    paired=read_point(g,"Actual reciprocal cycle",TRI_MATCH_RECIPROCAL,"INT")
+    own_mask=read_point(g,"Local geometric mask",TRI_DIAG_MASK,"INT")
+    own_scope=read_point(g,"Local geometric scope",TRI_DIAG_SCOPE,"INT")
+    def sample_mate(key,value):
+        n=g.node(key,"GeometryNodeSampleIndex",data_type="INT",domain="FACE",clamp=False)
+        g.wire(n,Geometry=out,Value=value,Index=mate);return g.output(n,"Value")
+    other_mask=sample_mate("Other actual geometric mask",own_mask)
+    other_scope=sample_mate("Other actual geometric scope",own_scope)
+    def bit0(key,m):return g.compare(key,"EQUAL",g.math(key+" mod2","MODULO",m,2.),1.)
+    def bit1(key,m):return g.compare(key,"GREATER_EQUAL",m,2,"INT")
+    b0=bit0("Other has 0-2",other_mask);b1=bit1("Other has 1-3",other_mask)
+    odd=g.compare("Reflection swaps native diagonals","EQUAL",g.math("Cyclic shift parity","MODULO",shift,2.),1.)
+    o0=g.switch("Mate diagonal corresponding to local 0-2","BOOLEAN",odd,b0,b1)
+    o1=g.switch("Mate diagonal corresponding to local 1-3","BOOLEAN",odd,b1,b0)
+    ok=and_all(g,"Both certified planar reciprocal quads",paired,own_scope,other_scope)
+    C0=and_all(g,"First common diagonal",ok,bit0("Local has 0-2",own_mask),o0)
+    C1=and_all(g,"Second common diagonal",ok,bit1("Local has 1-3",own_mask),o1)
+    common=mask("Actual pair common mask",C0,C1)
+    self_pair=and_all(g,"Same actual face with reciprocal match",ok,g.compare("Face reflects to itself","EQUAL",ix,mate,"INT"))
+    invariant=g.switch("Only invariant central diagonals","INT",and_all(g,"Central and does not swap",self_pair,g.boolean("Reflection retains diagonal parity","NOT",odd)),0,common)
+    # Store separate diagnostics; never use common mask alone as planner.
+    out=store_face(g,"Store paired common mask",out,TRI_COMMON_MASK,common)
+    out=store_face(g,"Store central invariant mask",out,TRI_SELF_MASK,invariant)
+    g.put(g.ins(o,"mesh"),out)
+    return g
+
+
+def triangulate_native(g,key,geometry,selection,quad_method,*,ngon_method="BEAUTY"):
+    """Native emitter only, never a Python topology edit or fallback solver."""
+    n=g.node(key,"GeometryNodeTriangulate")
+    for prop,label,value in (("quad_method","Quad Method",quad_method),("ngon_method","N-gon Method",ngon_method)):
+        if hasattr(n,prop):
+            try:
+                setattr(n,prop,value)
+                if getattr(n,prop)==value:continue
+            except (TypeError,ValueError,AttributeError):pass
+        set_menu(n,label,value,value.replace("_"," ").title(),value.replace("_"," ").capitalize())
+    g.wire(n,Mesh=geometry,Selection=selection)
+    if n.inputs.get("Minimum Vertices"):g.wire(n,Minimum_Vertices=4)
+    return g.output(n,"Mesh")
+
+
+TRI_BEAUTY_PARENT = "Z_Bend_BeautyParent"
+TRI_BEAUTY_CORNER = "Z_Bend_BeautyCorner"
+TRI_BEAUTY_CODE = "Z_Bend_BeautyCode"
+
+
+def build_quad_beauty_witness(bpy):
+    """Read the real native Beauty diagonal without changing source topology.
+
+    FACE address and CORNER ordinal identify lineage, never choose the
+    diagonal by index. Only quads are triangulated on a diagnostic branch.
+    The two native child triangles must be the complementary masks 7+13
+    (0-2) or 11+14 (1-3). Anything else yields an uncertified class 0.
+    """
+    g,i,o=stage(bpy,"D11 Native Beauty diagonal witness",(("geo","Actual final geometry","GEO"),),
+        (("mesh","Original mesh with Beauty witness","GEO"),("native","Diagnostic native quad triangles","GEO")))
+    src=i["geo"]
+    ix=g.output(g.node("Actual domain index","GeometryNodeInputIndex"),"Index")
+    count=g.output(g.node("Actual FACE corner count","GeometryNodeInputMeshFaceNeighbors"),"Vertex Count")
+    quad=g.compare("Original four corner FACE","EQUAL",count,4,"INT")
+    parent=store_face(g,"Capture current FACE address",src,TRI_BEAUTY_PARENT,ix)
+    fc=g.node("Actual FACE of each corner","GeometryNodeFaceOfCorner")
+    g.wire(fc,Corner_Index=ix)
+    start=g.node("First actual corner address","GeometryNodeCornersOfFace")
+    g.wire(start,Face_Index=g.output(fc,"Face Index"),Weights=ix,Sort_Index=0)
+    ordinal=g.math("Local cyclic corner ordinal","SUBTRACT",ix,g.output(start,"Corner Index"))
+    attr=g.node("Capture CORNER ordinal","GeometryNodeStoreNamedAttribute",data_type="INT",domain="CORNER")
+    g.wire(attr,Geometry=parent,Name=TRI_BEAUTY_CORNER,Value=ordinal)
+    marked=g.output(attr)
+    native=triangulate_native(g,"Actual Beauty on diagnostic quads",marked,quad,"BEAUTY")
+    g.put(g.ins(o,"native"),native)
+    # Evaluate CORNER ordinals on the actual triangulated diagnostic geometry.
+    # The bitset uses tiny exactly represented integers, not geometry keys.
+    old=read_point(g,"Read preserved actual corner ordinal",TRI_BEAUTY_CORNER,"INT")
+    weights=0
+    for k in range(4):
+        x=g.compare("Ordinal "+str(k),"EQUAL",old,k,"INT")
+        weights=g.switch("Ordinal bit "+str(k),"INT",x,weights,1<<k)
+    # Sum the presence bits of distinct ordinals. Separately certify that
+    # every ordinal occurs at most once and all three corners are in range.
+    face=g.output(fc,"Face Index")
+    bits=[];distinct=[]
+    for k in range(4):
+        a=g.node("Count child corners with ordinal "+str(k),"GeometryNodeAccumulateField",data_type="INT",domain="CORNER")
+        g.wire(a,Value=g.compare("Child ordinal equals "+str(k),"EQUAL",old,k,"INT"),Group_ID=face)
+        n=g.output(a,"Total")
+        distinct.append(g.compare("No repeated ordinal "+str(k),"LESS_EQUAL",n,1,"INT"))
+        bits.append(g.switch("Present ordinal bit "+str(k),"INT",g.compare("Contains ordinal "+str(k),"EQUAL",n,1,"INT"),0,1<<k))
+    mask=0
+    for k,bit in enumerate(bits):mask=g.math("Combine ordinal presence bits "+str(k),"ADD",mask,bit)
+    total=g.node("Count corners with valid ordinal","GeometryNodeAccumulateField",data_type="INT",domain="CORNER")
+    g.wire(total,Value=g.compare("Ordinal inside range","GREATER_THAN",weights,0,"INT"),Group_ID=face)
+    ok=and_all(g,"Valid native triangle ordinal set",g.compare("Child is a triangle","EQUAL",count,3,"INT"),
+        g.compare("Three valid ordinals","EQUAL",g.output(total,"Total"),3,"INT"),*distinct)
+    child_mask=g.switch("Only valid child ordinal mask","FLOAT",ok,0.,mask)
+    native_parent=read_point(g,"Read native child parent",TRI_BEAUTY_PARENT,"INT")
+    size=g.node("Source face count","GeometryNodeAttributeDomainSize",component="MESH");g.wire(size,Geometry=src)
+    initial=store_face(g,"Initialize no witnessed choice",src,TRI_BEAUTY_CODE,0)
+    ri,ro,previous=repeat_geo(g,"Read native children per source FACE",g.output(size,"Face Count"),initial)
+    j=g.output(ri,"Iteration")
+    child_group=g.compare("This FACE parent address","EQUAL",native_parent,j,"INT")
+    def statistic(key,value):
+        n=g.node(key,"GeometryNodeAttributeStatistic",domain="FACE",data_type="FLOAT")
+        g.wire(n,Geometry=native,Selection=child_group,Attribute=value);return g.output(n,"Sum")
+    n=statistic("Number of actual child faces",1.)
+    summed=statistic("Sum of actual child masks",child_mask)
+    two=g.compare("Exactly two native child triangles","EQUAL",n,2.)
+    d0=and_all(g,"Witness native diagonal 0-2",two,g.compare("Complementary masks 7 and 13","EQUAL",summed,20.))
+    d1=and_all(g,"Witness native diagonal 1-3",two,g.compare("Complementary masks 11 and 14","EQUAL",summed,25.))
+    code=g.switch("Classify actual native diagonal","INT",d0,g.switch("Second diagonal witness","INT",d1,0,2),1)
+    current=and_all(g,"Only original quad being read",quad,g.compare("On this original FACE","EQUAL",ix,j,"INT"))
+    oldcode=read_point(g,"Retain already witnessed FACE choice",TRI_BEAUTY_CODE,"INT")
+    result=store_face(g,"Write verified choice on immutable topology",previous,TRI_BEAUTY_CODE,g.switch("Update one current quad","INT",current,oldcode,code))
+    g.wire(ro,Geometry=result)
+    g.put(g.ins(o,"mesh"),g.output(ro,"Geometry"))
+    return g
+
+
+def build_triangulation(bpy):
+    """D11 scoped native emitter. Not the symmetric correspondence solver.
+    FACE plan 0=existing triangle, 1=known 0-2 quad diagonal,
+    2=known 1-3 quad diagonal, 3=explicitly authorized Beauty.
+    Caller must certify the actual geometric plan; an absent/incomplete
+    classification cannot silently fall back to Beauty.
+    """
+    g,i,o=stage(bpy,"D11 Native triangulation emitter",
+        (("geo","Post-support selected mesh","GEO"),("valid_in","Upstream valid","BOOL"),
+         ("enabled","Triangulate","BOOL"),("method","Method index","INT"),("plan_valid","Certified complete plan","BOOL")),
+        (("mesh","Triangulated candidate","GEO"),("valid","Triangulation valid","BOOL")))
+    count=g.output(g.node("Polygon vertex count","GeometryNodeInputMeshFaceNeighbors"),"Vertex Count")
+    triangle=g.compare("Already a triangle","EQUAL",count,3,"INT")
+    quad=g.compare("Exactly four corners","EQUAL",count,4,"INT")
+    polygon=g.compare("Four or more corners","GREATER_EQUAL",count,4,"INT")
+    a=g.node("Read certified FACE diagonal plan","GeometryNodeInputNamedAttribute",data_type="INT")
+    g.wire(a,Name=TRI_PLAN);code=g.output(a,"Attribute")
+    choices=[g.compare("Plan code "+str(k),"EQUAL",code,k,"INT") for k in range(4)]
+    valid_tri=and_all(g,"Valid triangle class",triangle,choices[0])
+    valid_quad=and_all(g,"Valid quad class",quad,g.boolean("Either explicit diagonal","OR",choices[1],choices[2]))
+    valid_beauty=and_all(g,"Authorized Beauty class",polygon,choices[3])
+    good=g.boolean("Any valid polygon class","OR",valid_tri,g.boolean("Valid nontriangle class","OR",valid_quad,valid_beauty))
+    stat=g.node("Detect incomplete or illegal FACE plan","GeometryNodeAttributeStatistic",data_type="FLOAT",domain="FACE")
+    g.wire(stat,Geometry=i["geo"],Attribute=g.switch("Illegal class indicator","FLOAT",and_all(g,"Known FACE class",good,g.output(a,"Exists")),1.,0.))
+    known=and_all(g,"Complete certified diagonal plan",i["plan_valid"],
+        g.compare("No invalid class","EQUAL",g.output(stat,"Max"),0.))
+    src=i["geo"]
+    planned=src
+    for k,mode in ((1,"FIXED"),(2,"FIXED_ALTERNATE"),(3,"BEAUTY")):
+        sel=and_all(g,"Emit assigned class "+str(k),choices[k],quad if k<3 else polygon)
+        planned=triangulate_native(g,"Emit certified "+mode,planned,sel,mode)
+    beauty=triangulate_native(g,"Native all-face Beauty",src,polygon,"BEAUTY")
+    is_beauty=g.compare("Beauty method","EQUAL",i["method"],0,"INT")
+    sym=g.compare("Symmetric method","EQUAL",i["method"],1,"INT")
+    alt=g.compare("Symmetric Alternate method","EQUAL",i["method"],2,"INT")
+    planned_ok=and_all(g,"Known symmetric mode and plan",g.boolean("Known symmetric method","OR",sym,alt),known)
+    active_ok=g.boolean("Valid active emission","OR",is_beauty,planned_ok)
+    valid=and_all(g,"Valid enabled or exact bypass",i["valid_in"],
+        g.boolean("Disabled or valid triangulation","OR",g.boolean("Triangulate disabled","NOT",i["enabled"]),active_ok))
+    active=g.switch("Choose native Beauty or certified plan","GEOMETRY",is_beauty,planned,beauty)
+    result=g.switch("Disabled leaves all topology unchanged","GEOMETRY",i["enabled"],src,active)
+    g.put(g.ins(o,"mesh"),empty_when(g,"No invalid partial triangulation",valid,result))
+    g.put(g.ins(o,"valid"),valid)
+    return g
+
+
+def build_forced_quad_symmetry(bpy,pairing,feasibility,emitter):
+    """D11 native end-to-end diagnostic Symmetric for forced planar quads.
+
+    Only cases with a unique admissible mirrored diagonal are fully proved
+    here. Existing triangles pass. Two candidates, n-gons, unmatched pairs,
+    nonplanarity and unresolved self-symmetric choices BLOCK this scoped
+    candidate, rather than being falsely called impossible or Beauty.
+    Reflection planes and experimental tolerances explicitly supplied.
+    """
+    g,i,o=stage(bpy,"D11 Forced quad Symmetric witness",
+        (("geo","Post-support selected mesh","GEO"),("valid_in","Trusted upstream","BOOL"),
+         ("source_sum","Source interval a+b","FLOAT"),("origin","Final reflection origin","VECTOR"),
+         ("normal","Final reflection normal","VECTOR"),("match_tol","Experimental match distance","FLOAT"),
+         ("plane_tol","Experimental plane distance","FLOAT")),
+        (("mesh","Native symmetry witness mesh","GEO"),("valid","Complete forced plan valid","BOOL")))
+    witness=g.call("Read actual reciprocal source and final cycles",pairing,geo=i["geo"],source_sum=i["source_sum"],
+        origin=i["origin"],normal=i["normal"],tol=i["match_tol"])
+    F=g.call("Check both actual planar polygons",feasibility,geo=witness["mesh"],tol=i["plane_tol"])
+    geo=F["mesh"]
+    count=g.output(g.node("Actual FACE corner count","GeometryNodeInputMeshFaceNeighbors"),"Vertex Count")
+    ix=g.output(g.node("Current FACE index","GeometryNodeInputIndex"),"Index")
+    mate=read_point(g,"Read unique mirror candidate",TRI_MATCH_FACE,"INT")
+    pair=read_point(g,"Read reciprocal pair witness",TRI_MATCH_RECIPROCAL,"INT")
+    sc=read_point(g,"Read planar geometric scope",TRI_DIAG_SCOPE,"INT")
+    common=read_point(g,"Read actual common diagonal mask",TRI_COMMON_MASK,"INT")
+    invariant=read_point(g,"Read self invariant mask",TRI_SELF_MASK,"INT")
+    same=g.compare("Central self pair","EQUAL",ix,mate,"INT")
+    candidate=g.switch("Use invariant mask only for central face","INT",same,common,invariant)
+    d0=g.compare("Only first diagonal feasible","EQUAL",candidate,1,"INT")
+    d1=g.compare("Only second diagonal feasible","EQUAL",candidate,2,"INT")
+    forced=and_all(g,"Actual reciprocal certified forced quad",g.compare("Quad boundary","EQUAL",count,4,"INT"),
+        pair,sc,g.boolean("Exactly one permitted diagonal","OR",d0,d1))
+    triangle=g.compare("Existing triangle","EQUAL",count,3,"INT")
+    good=g.boolean("Every face in forced scope","OR",triangle,forced)
+    code=g.switch("Unique diagonal code on quad","INT",forced,-1,candidate)
+    code=g.switch("Existing triangles code zero","INT",triangle,code,0)
+    stat=g.node("Validate all FACE classifications","GeometryNodeAttributeStatistic",data_type="FLOAT",domain="FACE")
+    g.wire(stat,Geometry=geo,Attribute=g.switch("Illegal scope bit","FLOAT",good,1.,0.))
+    certified=and_all(g,"Only fully forced symmetric plans",i["valid_in"],g.compare("All actual face classes certified","EQUAL",g.output(stat,"Max"),0.))
+    planned=store_face(g,"Assign actual native diagonal choice",geo,TRI_PLAN,code)
+    result=g.call("Native certified diagonal emission",emitter,geo=planned,valid_in=i["valid_in"],enabled=True,method=1,plan_valid=certified)
+    g.put(g.ins(o,"mesh"),result["mesh"]);g.put(g.ins(o,"valid"),result["valid"])
+    return g
+
+
+TRI_NGON_NATIVE_OK = "Z_Bend_NgonNativeOK"
+TRI_NGON_EMITTED = "Z_Bend_NgonEmitted"
+TRI_NGON_CHILD_HITS = "Z_Bend_NgonChildHits"
+TRI_NGON_CHILD_SCOPE = "Z_Bend_NgonChildScope"
+
+
+def build_ngon_native_witness(bpy, *, ngon_method="BEAUTY", only_ngons=False, runtime=False):
+    """Actual reflected native n-gon triangles on certified convex domain.
+
+    Record original FACE and CORNER identities prior to native operation.
+    Every emitted triangle must match exactly one triangle on the actual
+    reciprocal polygon after reversing its original corner ordinals.
+    Verify counts n-2 and complete child evidence on both parents.
+    Native incompatibility is not a proof of impossible triangulation.
+    """
+    g,i,o=stage(bpy,"D11 Actual n-gon "+ngon_method+" compatibility witness",
+        (("geo","Actual general cycles and convex certificates","GEO"),),
+        (("mesh","Original FACE with native compatibility evidence","GEO"),("native","Actual diagnostic triangles","GEO")))
+    src=i["geo"];ix=g.output(g.node("Actual domain index","GeometryNodeInputIndex"),"Index")
+    count=g.output(g.node("Actual polygon corner count","GeometryNodeInputMeshFaceNeighbors"),"Vertex Count")
+    fc=g.node("Actual parent of each original corner","GeometryNodeFaceOfCorner");g.wire(fc,Corner_Index=ix)
+    def first(key,f):
+        n=g.node(key,"GeometryNodeCornersOfFace");g.wire(n,Face_Index=f,Weights=ix,Sort_Index=0);return g.output(n,"Corner Index")
+    ordinal=g.math("Original actual cyclic corner ordinal","SUBTRACT",ix,first("First original CORNER of parent",g.output(fc,"Face Index")))
+    parent=store_face(g,"Capture actual original FACE identity",src,TRI_BEAUTY_PARENT,ix)
+    n=g.node("Capture actual cyclic CORNER ordinal","GeometryNodeStoreNamedAttribute",domain="CORNER",data_type="INT")
+    marked=g.output(g.wire(n,Geometry=parent,Name=TRI_BEAUTY_CORNER,Value=ordinal))
+    polygon=g.compare("Only requested nontriangle polygons","GREATER_EQUAL",count,5 if only_ngons else 4,"INT")
+    native=triangulate_native(g,"Actual native "+ngon_method,marked,polygon,"BEAUTY",ngon_method=ngon_method)
+    size=g.node("Actual triangulated mesh sizes","GeometryNodeAttributeDomainSize",component="MESH");g.wire(size,Geometry=native)
+    F=g.output(size,"Face Count")
+    def sample(key,geo,domain,kind,value,address):
+        n=g.node(key,"GeometryNodeSampleIndex",domain=domain,data_type=kind,clamp=False)
+        g.wire(n,Geometry=geo,Value=value,Index=address);return g.output(n,"Value")
+    own_parent=read_point(g,"Actual original parent on native child",TRI_BEAUTY_PARENT,"INT")
+    own_ord=read_point(g,"Actual native child corner ordinal",TRI_BEAUTY_CORNER,"INT")
+    n_original=sample("Original actual parent size",src,"FACE","INT",count,own_parent)
+    mate=sample("Original actual parent mirror address",src,"FACE","INT",read_point(g,"Original reciprocal face",TRI_MATCH_FACE,"INT"),own_parent)
+    shift=sample("Original actual parent reversal shift",src,"FACE","INT",read_point(g,"Original actual reversal",TRI_MATCH_SHIFT,"INT"),own_parent)
+    own_ok=sample("Original parent reciprocal and convex scope",src,"FACE","INT",
+        and_all(g,"Original pair is certified convex",read_point(g,"Actual general context",TRI_GENERAL_SCOPE,"INT"),
+            read_point(g,"Actual reciprocal general pair",TRI_MATCH_RECIPROCAL,"INT"),
+            True if runtime else read_point(g,"Actual strict convex certificate",TRI_CONVEX_SCOPE,"INT")),own_parent)
+    def corner(key,face,k):
+        n=g.node(key+" actual corner","GeometryNodeCornersOfFace");g.wire(n,Face_Index=face,Weights=ix,Sort_Index=k)
+        return sample(key+" actual inherited ordinal",native,"CORNER","INT",own_ord,g.output(n,"Corner Index"))
+    A=[corner("Actual child A "+str(k),ix,k) for k in range(3)]
+    valid_child=and_all(g,"Actual valid child ordinal set",g.compare("Native child exactly triangle","EQUAL",count,3,"INT"),
+        *(g.compare("Original ordinal nonnegative "+str(k),"GREATER_EQUAL",a,0,"INT") for k,a in enumerate(A)),
+        *(g.compare("Original ordinal inside boundary "+str(k),"LESS_THAN",a,n_original,"INT") for k,a in enumerate(A)),
+        *(g.compare("Distinct ordinal "+str(k),"NOT_EQUAL",A[k],A[(k+1)%3],"INT") for k in range(3)))
+    C=[g.math("Reflect original ordinal "+str(k),"MODULO",g.math("Positive reversal offset "+str(k),"SUBTRACT",
+         g.math("Shift plus original count "+str(k),"ADD",shift,n_original),a),g.math("Safe original size "+str(k),"MAXIMUM",n_original,1.))
+       for k,a in enumerate(A)]
+    initial=store_face(g,"Initialize native child hit count",native,TRI_NGON_CHILD_HITS,0)
+    initial=store_face(g,"Record actual child ordinal certification",initial,TRI_NGON_CHILD_SCOPE,valid_child)
+    ri,ro,prev=repeat_geo(g,"Every actual native triangle candidate",F,initial)
+    B=g.output(ri,"Iteration")
+    candidate_parent=sample("Actual candidate original FACE",native,"FACE","INT",own_parent,B)
+    candidate_count=sample("Actual candidate boundary count",native,"FACE","INT",count,B)
+    Q=[corner("Actual candidate B "+str(k),B,k) for k in range(3)]
+    matches=[]
+    for k,c in enumerate(C):
+        same=False
+        for l,q in enumerate(Q):same=g.boolean(f"Compare reflected {k} to candidate {l}","OR",same,g.compare(f"Ordinal equality {k} {l}","EQUAL",c,q,"INT"))
+        matches.append(same)
+    hit=and_all(g,"Actual reflected child set present",own_ok,valid_child,
+        g.compare("Candidate is actual mate FACE child","EQUAL",mate,candidate_parent,"INT"),
+        g.compare("Candidate is triangle","EQUAL",candidate_count,3,"INT"),*matches)
+    old=read_point(g,"Previous native child hit count",TRI_NGON_CHILD_HITS,"INT")
+    out=store_face(g,"Accumulate actual reflected native child hit",prev,TRI_NGON_CHILD_HITS,g.math("Add native child match","ADD",old,hit))
+    g.wire(ro,Geometry=out);witness=g.output(ro,"Geometry")
+    g.put(g.ins(o,"native"),witness)
+    orig_size=g.node("Actual original FACE count","GeometryNodeAttributeDomainSize",component="MESH");g.wire(orig_size,Geometry=src)
+    initial=store_face(g,"Initialize original native compatible evidence",src,TRI_NGON_NATIVE_OK,0)
+    initial=store_face(g,"Initialize actual emission evidence",initial,TRI_NGON_EMITTED,0)
+    ri,ro,prev=repeat_geo(g,"Verify actual native children per original FACE",g.output(orig_size,"Face Count"),initial)
+    j=g.output(ri,"Iteration")
+    own=read_point(g,"Actual native child parent identity",TRI_BEAUTY_PARENT,"INT")
+    selection=g.compare("Child of current original FACE","EQUAL",own,j,"INT")
+    ok=and_all(g,"Actual child origin and unique reflected match",read_point(g,"Actual child scope",TRI_NGON_CHILD_SCOPE,"INT"),
+        g.compare("One actual reflected native triangle","EQUAL",read_point(g,"Completed native child hits",TRI_NGON_CHILD_HITS,"INT"),1,"INT"))
+    def stat(key,value):
+        n=g.node(key,"GeometryNodeAttributeStatistic",domain="FACE",data_type="FLOAT");g.wire(n,Geometry=witness,Selection=selection,Attribute=value)
+        return g.output(n,"Sum")
+    total=stat("Number of actual native triangles for parent",1.)
+    good=stat("Number of unique actual reflected child triangles",ok)
+    nverts=sample("Actual current original polygon size",src,"FACE","INT",count,j)
+    expected=g.math("Expected original triangle count","SUBTRACT",nverts,2.)
+    complete=and_all(g,"Every actual original child triangle is uniquely mirrored",g.compare("Expected native child count","EQUAL",total,expected),
+        g.compare("Every child certified","EQUAL",total,good))
+    old=read_point(g,"Previous original native compatibility",TRI_NGON_NATIVE_OK,"INT")
+    out=store_face(g,"Store parent actual child-set compatibility",prev,TRI_NGON_NATIVE_OK,
+        g.switch("Update only current original FACE","INT",g.compare("Current FACE address","EQUAL",ix,j,"INT"),old,complete))
+    # The exact native output also verifies real triangle count and
+    # inherited source corner ordinals for authorized unmatched faces.
+    correct_count=g.compare("Expected emitted child count","EQUAL",total,expected)
+    ordinals=stat("Number of valid native child ordinal sets",read_point(g,"Actual child ordinal scope only",TRI_NGON_CHILD_SCOPE,"INT"))
+    emitted=and_all(g,"Actual child count and ordinal evidence",correct_count,g.compare("All children valid ordinals","EQUAL",ordinals,total))
+    old_emit=read_point(g,"Previous native emission evidence",TRI_NGON_EMITTED,"INT")
+    out=store_face(g,"Write actual emission certificate",out,TRI_NGON_EMITTED,
+        g.switch("Update emission evidence for current FACE","INT",g.compare("Emission FACE address","EQUAL",ix,j,"INT"),old_emit,emitted))
+    g.wire(ro,Geometry=out)
+    result=g.output(ro,"Geometry")
+    own=read_point(g,"Actual own complete native child set",TRI_NGON_NATIVE_OK,"INT")
+    mate=read_point(g,"Actual original reciprocal mate",TRI_MATCH_FACE,"INT")
+    remote=sample("Actual mate complete native child set",result,"FACE","INT",own,mate)
+    own_scope=and_all(g,"Both certified convex actual reciprocal parents",
+        read_point(g,"Actual general cycle context",TRI_GENERAL_SCOPE,"INT"),read_point(g,"Actual reciprocal cycle",TRI_MATCH_RECIPROCAL,"INT"),
+        True if runtime else read_point(g,"Actual own convex certificate",TRI_CONVEX_SCOPE,"INT"),
+        True if runtime else sample("Actual mate convex certificate",src,"FACE","INT",read_point(g,"Actual mate convex flag",TRI_CONVEX_SCOPE,"INT"),mate))
+    # -1: unproved scope, 0: valid convex scope but native mismatch, 1:
+    # actual native triangles match; no general product quality policy.
+    result=store_face(g,"Store reciprocal native n-gon compatibility class",result,TRI_NGON_NATIVE_OK,
+        g.switch("Actual native class or unknown scope","INT",own_scope,-1,g.boolean("Both actual native child sets compatible","AND",own,remote)))
+    g.put(g.ins(o,"mesh"),result)
+    return g
+
+
+# Host-proved uniquely triangulatable diagnostic proxy templates. Each
+# tuple is (n, exact integer CCW proxy points, unique triangles in local
+# cyclic ordinal order). Complete dihedral coverage for 5<=n<=8 only.
+# No runtime Python geometry; constants populate a private GN atlas.
+TRI_PROXY_ATLAS = (
+    (5, ((15, 3), (7, 9), (5, 11), (7, 3), (10, 6)), ((1, 2, 3), (1, 3, 4), (0, 1, 4))),
+    (6, ((10, 4), (8, 4), (3, 9), (2, 1), (15, 4), (7, 13)), ((1, 2, 3), (0, 1, 3), (0, 3, 4), (0, 4, 5))),
+    (6, ((3, 12), (6, 8), (1, 14), (3, 6), (13, 12), (8, 11)), ((1, 2, 3), (1, 3, 4), (1, 4, 5), (0, 1, 5))),
+    (6, ((0, 10), (5, 7), (5, 2), (10, 13), (11, 14), (5, 9)), ((1, 2, 3), (3, 4, 5), (1, 3, 5), (0, 1, 5))),
+    (7, ((15, 1), (13, 14), (3, 5), (6, 7), (10, 8), (7, 3), (2, 4)), ((1, 2, 3), (1, 3, 4), (0, 1, 4), (0, 4, 5), (0, 5, 6))),
+    (7, ((3, 14), (7, 6), (3, 2), (15, 0), (14, 15), (9, 2), (10, 12)), ((3, 4, 5), (2, 3, 5), (1, 2, 5), (1, 5, 6), (0, 1, 6))),
+    (7, ((6, 5), (8, 10), (11, 2), (12, 3), (6, 14), (3, 6), (7, 10)), ((1, 2, 3), (1, 3, 4), (4, 5, 6), (1, 4, 6), (0, 1, 6))),
+    (7, ((9, 10), (12, 0), (13, 6), (14, 10), (0, 12), (7, 10), (1, 3)), ((0, 1, 2), (0, 2, 3), (0, 3, 4), (0, 4, 5), (0, 5, 6))),
+    (8, ((5, 12), (8, 14), (1, 15), (6, 13), (5, 13), (1, 1), (7, 11), (9, 11)), ((1, 2, 3), (0, 1, 3), (0, 3, 4), (0, 4, 5), (0, 5, 6), (0, 6, 7))),
+    (8, ((3, 12), (4, 9), (5, 12), (11, 11), (7, 0), (12, 9), (13, 5), (11, 14)), ((0, 1, 2), (3, 4, 5), (5, 6, 7), (3, 5, 7), (2, 3, 7), (0, 2, 7))),
+    (8, ((15, 1), (13, 9), (11, 8), (12, 12), (2, 15), (2, 3), (4, 8), (8, 11)), ((0, 1, 2), (4, 5, 6), (4, 6, 7), (3, 4, 7), (2, 3, 7), (0, 2, 7))),
+    (8, ((6, 5), (5, 4), (6, 7), (11, 0), (11, 8), (12, 15), (1, 6), (7, 0)), ((2, 3, 4), (2, 4, 5), (2, 5, 6), (1, 2, 6), (1, 6, 7), (0, 1, 7))),
+    (8, ((9, 8), (1, 14), (8, 1), (2, 0), (8, 0), (12, 5), (8, 6), (14, 6)), ((2, 3, 4), (2, 4, 5), (2, 5, 6), (1, 2, 6), (0, 1, 6), (0, 6, 7))),
+    (8, ((5, 5), (1, 14), (0, 0), (9, 7), (14, 9), (8, 8), (15, 12), (9, 15)), ((0, 1, 2), (0, 2, 3), (3, 4, 5), (0, 3, 5), (5, 6, 7), (0, 5, 7))),
+    (8, ((2, 8), (13, 0), (10, 3), (9, 15), (7, 11), (5, 9), (1, 8), (7, 1)), ((0, 1, 2), (2, 3, 4), (2, 4, 5), (0, 2, 5), (0, 5, 6), (0, 6, 7))),
+    (8, ((3, 11), (6, 8), (3, 7), (10, 4), (12, 14), (7, 11), (2, 12), (9, 10)), ((1, 2, 3), (5, 6, 7), (4, 5, 7), (3, 4, 7), (1, 3, 7), (0, 1, 7))),
+    (8, ((3, 0), (10, 3), (2, 14), (10, 13), (0, 15), (3, 12), (4, 1), (2, 5)), ((2, 3, 4), (2, 4, 5), (1, 2, 5), (1, 5, 6), (0, 1, 6), (0, 6, 7))),
+    (8, ((13, 14), (13, 6), (11, 11), (9, 6), (2, 15), (7, 3), (1, 0), (14, 6)), ((1, 2, 3), (3, 4, 5), (1, 3, 5), (5, 6, 7), (1, 5, 7), (0, 1, 7))),
+    (8, ((6000, -7919), (1000, 8000), (5000, -4849), (4000, -5764), (2000, -7024), (0, -8000), (7000, -8000), (3000, 8000)), ((0, 1, 2), (0, 2, 3), (0, 3, 4), (0, 4, 5), (0, 5, 6), (0, 6, 7))),
+    (8, ((5000, 6222), (6000, 8000), (0, -1731), (1000, -1825), (2000, -8000), (3000, -2947), (4000, -3977), (7000, -8000)), ((0, 1, 2), (0, 2, 3), (3, 4, 5), (0, 3, 5), (0, 5, 6), (0, 6, 7))),
+)
+
+def index_vector_table(g,key,index,rows):
+    """Construction-time constants; selection is a native field at runtime."""
+    n=g.node(key,"GeometryNodeIndexSwitch",data_type="VECTOR")
+    n.index_switch_items.clear()
+    for _ in rows:n.index_switch_items.new()
+    g.wire(n,Index=index)
+    for j,v in enumerate(rows):g.put(socket(n.inputs,str(j)),v)
+    return g.output(n,"Output")
+
+
+def build_proxy_atlas_witness(bpy):
+    """Finite diagnostic exact plan-to-proxy lookup, no product cap.
+
+    Each n=5..8 has every labeled triangulation in the atlas. A plan mask
+    is exact: one bit per nonboundary cyclic diagonal in (a,b) order.
+    Python expands verified construction-time constants only, not mesh
+    data. Runtime selects native table entry by exact (n,mask) and emits
+    the appropriate oriented ordered proxy point positions in GN.
+    """
+    g,i,o=stage(bpy,"D11 Finite exact proxy atlas witness",
+        (("n","Actual polygon boundary count","INT"),("mask","Certified desired diagonal bitset","INT")),
+        (("proxy","Private exact ordered proxy coordinates","GEO"),("valid","Exact finite atlas lookup","BOOL")))
+    # Enumerate construction-time static dihedral aliases, not user mesh
+    # geometry. A reflected alias reflects proxy X as well as cyclic order.
+    rows={};positions=[]
+    for t,(n,P,T) in enumerate(TRI_PROXY_ATLAS):
+        positions.extend([(float(x),float(y),0.) for x,y in P]+[(0.,0.,0.)]*(8-n))
+        bits={(a,b):j for j,(a,b) in enumerate((a,b) for a in range(n) for b in range(a+2,n) if (a,b)!=(0,n-1))}
+        for sign in (1,-1):
+            for shift in range(n):
+                edges={}
+                for tri in T:
+                    q=[(sign*a+shift)%n for a in tri]
+                    for a,b in zip(q,q[1:]+q[:1]):
+                        d=tuple(sorted((a,b)));edges[d]=edges.get(d,0)+1
+                mask=sum(1<<bits[e] for e,c in edges.items() if c==2)
+                assert len([e for e,c in edges.items() if c==2])==n-3
+                rows.setdefault((n,mask),(float(t),float(shift),float(sign)))
+    assert len(rows)==193
+    keys=sorted(rows)
+    record_keys=[(float(n),float(m%4096),float(m//4096)) for n,m in keys]
+    values=[rows[k] for k in keys]
+    ix=g.output(g.node("Actual private table row index","GeometryNodeInputIndex"),"Index")
+    line=g.node("All exact labeled plan lookup rows","GeometryNodeMeshLine");g.wire(line,Count=len(keys))
+    table=g.set_position("Make exact integer lookup coordinates",g.output(line,"Mesh"),index_vector_table(g,"Static exact plan keys",ix,record_keys))
+    n=i["n"];mask=i["mask"]
+    query=g.combine("Exact requested private plan identity",n,g.math("Requested mask low digits","MODULO",mask,4096.),
+        g.math("Requested mask high digits","FLOOR",g.math("Requested mask quotient","DIVIDE",mask,4096.)))
+    nearest=g.node("Find exact finite plan table candidate","GeometryNodeSampleNearest",domain="POINT")
+    g.wire(nearest,Geometry=table,Sample_Position=query);j=g.output(nearest,"Index")
+    pos=g.output(g.node("Exact private lookup record coordinates","GeometryNodeInputPosition"),"Position")
+    actual=sample_point(g,"Read actual candidate identity",table,pos,j,"FLOAT_VECTOR")
+    valid=and_all(g,"Exact existing finite table identity",g.compare("Mask not negative","GREATER_EQUAL",mask,0,"INT"),
+        g.compare("Diagnostic 20-bit exact mask range","LESS_THAN",mask,1048576,"INT"),
+        g.compare("Finite atlas includes this exact requested key","EQUAL",vdist(g,"Actual lookup key residual",actual,query),0.))
+    rec=index_vector_table(g,"Static template alias records",j,values)
+    t,shift,sign=g.xyz("Read native template alias",rec)
+    count=g.switch("Safe finite diagnostic boundary count","INT",valid,5,n)
+    line=g.node("Private actual ordered proxy boundary","GeometryNodeMeshLine");g.wire(line,Count=count)
+    k=g.math("Inverse actual template ordinal","MODULO",g.math("Nonnegative inverse template ordinal","ADD",count,
+        g.math("Inverse signed ordinal","MULTIPLY",sign,g.math("Subtract template shift","SUBTRACT",ix,shift))),count)
+    address=g.math("Exact template coordinate row","ADD",g.math("Base template address","MULTIPLY",t,8.),k)
+    Q=index_vector_table(g,"Static proxy template coordinates",address,positions)
+    X,Y,Z=g.xyz("Selected actual proxy vertex",Q)
+    Q=g.combine("Restore oriented cyclic order",g.math("Reflect template X for reversed cyclic alias","MULTIPLY",sign,X),Y,Z)
+    proxy=g.set_position("Emit ordered exact diagnostic proxy",g.output(line,"Mesh"),Q)
+    g.put(g.ins(o,"proxy"),empty_when(g,"No unsupported or nonexact lookup",valid,proxy));g.put(g.ins(o,"valid"),valid)
+    return g
+
+
+TRI_PROXY_ORIGINAL_POINT = "Z_Bend_ProxyOriginalPoint"
+
+
+def build_native_polygon_proxy_witness(bpy, *, ngon_method="CLIP"):
+    """Diagnostic only: native one-face triangulation via a supplied proxy.
+
+    Snapshot exact POINT positions on the original mesh. Temporarily set
+    the vertices of one actual polygon to a private proxy boundary with
+    identical cyclic vertex correspondence. Native Triangulate selection
+    is ONLY that FACE. Restore every original position from its native
+    carried POINT field. No separation/rejoin, weld, new vertex or custom
+    UV/material transfer. Proxy construction and arbitrary-plan control
+    are NOT implemented in this marked witness.
+    """
+    g,i,o=stage(bpy,"D11 Native one-polygon proxy "+ngon_method,
+        (("geo","Actual connected mesh","GEO"),("proxy","Private ordered proxy boundary points","GEO"),("face","Actual selected polygon address","INT"),
+         ("valid_in","Independently certified proxy and original plan","BOOL")),
+        (("mesh","Restored actual native topology","GEO"),("posed","Diagnostic temporary proxy pose","GEO"),("valid","Scoped witness valid","BOOL")))
+    src=i["geo"];proxy=i["proxy"];target=i["face"];ix=g.output(g.node("Actual domain index","GeometryNodeInputIndex"),"Index")
+    pos=g.output(g.node("Actual POINT Position","GeometryNodeInputPosition"),"Position")
+    size=g.node("Actual original mesh sizes","GeometryNodeAttributeDomainSize",component="MESH");g.wire(size,Geometry=src)
+    qs=g.node("Actual proxy boundary size","GeometryNodeAttributeDomainSize",component="MESH");g.wire(qs,Geometry=proxy)
+    count=g.output(g.node("Actual original boundary count","GeometryNodeInputMeshFaceNeighbors"),"Vertex Count")
+    def sample(key,geo,domain,kind,v,addr):
+        n=g.node(key,"GeometryNodeSampleIndex",domain=domain,data_type=kind,clamp=False);g.wire(n,Geometry=geo,Value=v,Index=addr);return g.output(n,"Value")
+    n=sample("Actual selected boundary length",src,"FACE","INT",count,target)
+    qn=g.output(qs,"Point Count")
+    valid=and_all(g,"Explicit certified proxy scope",i["valid_in"],
+        g.compare("Actual target face nonnegative","GREATER_EQUAL",target,0,"INT"),
+        g.compare("Actual target face within mesh","LESS_THAN",target,g.output(size,"Face Count"),"INT"),
+        g.compare("Only n-gon trial","GREATER_EQUAL",n,5,"INT"),
+        g.compare("Actual proxy boundary length equals source","EQUAL",n,qn,"INT"))
+    original=store_point(g,"Snapshot exact original POINT positions",src,TRI_PROXY_ORIGINAL_POINT,"FLOAT_VECTOR",pos)
+    fc=g.node("Actual incident FACE of CORNER","GeometryNodeFaceOfCorner");g.wire(fc,Corner_Index=ix)
+    face=g.output(fc,"Face Index")
+    ordinal=g.output(fc,"Index in Face")
+    cv=g.node("Choose incident corner of the target actual polygon","GeometryNodeCornersOfVertex")
+    is_target=g.compare("Corner belongs to target polygon","EQUAL",face,target,"INT")
+    # The actual selected polygon's incident corner receives lowest weight.
+    g.wire(cv,Vertex_Index=ix,Weights=g.switch("Prefer target actual incident corner","FLOAT",is_target,1.,0.),Sort_Index=0)
+    corner=g.output(cv,"Corner Index")
+    has=g.compare("Actual point has incident corner","GREATER_THAN",g.output(cv,"Total"),0,"INT")
+    f=sample("Read selected actual incident face",src,"CORNER","INT",face,corner)
+    k=sample("Read actual selected cyclic ordinal",src,"CORNER","INT",ordinal,corner)
+    on=and_all(g,"This POINT belongs to selected actual polygon",has,g.compare("Actual incident selected FACE","EQUAL",f,target,"INT"))
+    Q=sample("Corresponding private proxy point",proxy,"POINT","FLOAT_VECTOR",pos,k)
+    posed=g.set_position("Temporarily pose only selected polygon vertices",original,g.switch("Other positions unchanged","VECTOR",on,pos,Q))
+    g.put(g.ins(o,"posed"),empty_when(g,"Only certified temporary diagnostic pose",valid,posed))
+    selected=g.compare("Only actual selected FACE triangulated","EQUAL",ix,target,"INT")
+    tri=triangulate_native(g,"Native single selected polygon triangulation",posed,selected,"BEAUTY",ngon_method=ngon_method)
+    saved=read_point(g,"Exact native carried original POINT positions",TRI_PROXY_ORIGINAL_POINT,"FLOAT_VECTOR")
+    restored=g.set_position("Restore original point positions exactly",tri,saved)
+    g.put(g.ins(o,"mesh"),empty_when(g,"No invalid proxy output",valid,restored))
+    g.put(g.ins(o,"valid"),valid)
+    return g
+
+
+TRI_CHOICE_STATUS = "Z_Bend_TriChoiceStatus"
+
+
+def build_quad_symmetry_plan(bpy,pairing,feasibility,beauty, *, runtime=False):
+    """Experimental D11 classification on the certified planar quad domain.
+
+    0 existing triangle; 1 forced common diagonal; 2 mutually compatible
+    native Beauty choice; 3 authorized unmatched/ambiguous native Beauty;
+    4 proven no common planar diagonal; -1 unresolved. Native compatible
+    choices are witnessed per evaluation, not a proof of stable quality ties.
+    A trusted actual plane and complete source reference are prerequisites.
+    """
+    g,i,o=stage(bpy,"D11 Quad symmetric plan witness",
+        (("geo","Actual post-support geometry","GEO"),("valid_in","Trusted upstream and reflection context","BOOL"),
+         ("source_sum","Source interval a+b","FLOAT"),("origin","Actual reflection origin","VECTOR"),
+         ("normal","Actual reflection normal","VECTOR"),("match_tol","Experimental match distance","FLOAT"),
+         ("plane_tol","Experimental plane distance","FLOAT")),
+        (("mesh","Actual FACE classification","GEO"),("valid","All face classes certified in scope","BOOL")))
+    pair=g.call("Reciprocal face cycle",pairing,geo=i["geo"],source_sum=i["source_sum"],origin=i["origin"],normal=i["normal"],tol=i["match_tol"])
+    mask=g.call("Actual common and invariant diagonals",feasibility,geo=pair["mesh"],tol=i["plane_tol"])
+    # Production symmetric quads are solved directly. The historical
+    # strict diagnostic still observes native Beauty for its old fixtures.
+    src=mask["mesh"] if runtime else g.call("Witness actual native Beauty choice",beauty,geo=mask["mesh"])["mesh"]
+    ix=g.output(g.node("Current face address","GeometryNodeInputIndex"),"Index")
+    count=g.output(g.node("Actual polygon corner count","GeometryNodeInputMeshFaceNeighbors"),"Vertex Count")
+    quad=g.compare("Quad boundary","EQUAL",count,4,"INT")
+    triangle=g.compare("Preserve existing triangle","EQUAL",count,3,"INT")
+    mate=read_point(g,"Read actual paired face",TRI_MATCH_FACE,"INT")
+    shift=read_point(g,"Read actual cyclic reversal",TRI_MATCH_SHIFT,"INT")
+    paired=read_point(g,"Read unique reciprocal witness",TRI_MATCH_RECIPROCAL,"INT")
+    scope=read_point(g,"Read proven planar domain",TRI_DIAG_SCOPE,"INT")
+    common=read_point(g,"Read common valid diagonal mask",TRI_COMMON_MASK,"INT")
+    inv=read_point(g,"Read central invariant mask",TRI_SELF_MASK,"INT")
+    code=read_point(g,"Read observed native choice",TRI_BEAUTY_CODE,"INT")
+    ref=g.node("Required actual source CORNER reference","GeometryNodeInputNamedAttribute",data_type="FLOAT_VECTOR");g.wire(ref,Name=TRI_SOURCE)
+    context=and_all(g,"Defined trusted diagnostic reflection",i["valid_in"],
+        g.compare("Nonzero final plane normal","GREATER_THAN",vlength(g,"Final normal length",i["normal"]),0.),
+        g.compare("Nonnegative match distance","GREATER_EQUAL",i["match_tol"],0.),
+        g.compare("Nonnegative plane distance","GREATER_EQUAL",i["plane_tol"],0.))
+    usable=and_all(g,"Complete source reference on planar quad",quad,scope,g.output(ref,"Exists"),context)
+    self_pair=g.compare("Actual central self pair","EQUAL",ix,mate,"INT")
+    candidate=g.switch("Central polygon uses invariant feasibility","INT",self_pair,common,inv)
+    B0=g.compare("Only first admissible","EQUAL",candidate,1,"INT");B1=g.compare("Only second admissible","EQUAL",candidate,2,"INT")
+    forced=and_all(g,"Geometrically forced mirror class",usable,paired,g.boolean("Exactly one geometric choice","OR",B0,B1))
+    def other(key,val):
+        n=g.node(key,"GeometryNodeSampleIndex",data_type="INT",domain="FACE",clamp=False)
+        g.wire(n,Geometry=src,Value=val,Index=mate);return g.output(n,"Value")
+    remote=other("Mate native code",code)
+    odd=g.compare("Reflection swaps diagonal parity","EQUAL",g.math("Actual reversal parity","MODULO",shift,2.),1.)
+    target=g.switch("Native code reflected by cyclic parity","INT",odd,code,g.math("Other native diagonal code","SUBTRACT",3.,code))
+    native_ok=and_all(g,"Known native diagonal",g.compare("Native code at least one","GREATER_EQUAL",code,1,"INT"),
+        g.compare("Native code at most two","LESS_EQUAL",code,2,"INT"))
+    compatible=and_all(g,"Both observed native choices satisfy reflection",usable,paired,native_ok,
+        g.compare("Both geometric choices valid","EQUAL",candidate,3,"INT"),g.compare("Remote native is reflected local","EQUAL",remote,target,"INT"))
+    # The public route tests complete corner cycles in BOTH spaces. A missing
+    # or ambiguous pair is Beauty under R105, even for a nonplanar quad.
+    # Historical diagnostic fixtures retain their stricter planar-only scope.
+    unmatched_scope=and_all(g,"Actual quad source and reflection available",quad,g.output(ref,"Exists"),context) if runtime else usable
+    unmatched=and_all(g,"Genuine missing or ambiguous reciprocal pair",unmatched_scope,g.boolean("No unique reciprocal witness","NOT",paired))
+    no_common=and_all(g,"Distinct pair proved no common planar diagonal",usable,paired,
+        g.boolean("Not central self polygon","NOT",self_pair),other("Mate planar scope",scope),
+        g.compare("No jointly valid planar diagonal","EQUAL",common,0,"INT"))
+    decisions=[("Unmatched",unmatched,3,3),("No common",no_common,4,3)]
+    if not runtime:
+        decisions.append(("Compatible native",compatible,2,code))
+    decisions.append(("Forced",forced,1,candidate))
+    if runtime:
+        # Give each reciprocal pair ONE geometric decision. Never require
+        # native Beauty to discover a diagonal on an ordinary matched quad.
+        source=g.output(ref,"Attribute")
+        source_corners=[];final_corners=[]
+        position=g.output(g.node("Actual choice final corner Position","GeometryNodeInputPosition"),"Position")
+        for j in range(4):
+            c=g.node("Actual choice corner "+str(j),"GeometryNodeCornersOfFace")
+            g.wire(c,Face_Index=ix,Weights=ix,Sort_Index=j)
+            for key,value,table in (("source",source,source_corners),("final",position,final_corners)):
+                n=g.node("Read choice "+key+" corner "+str(j),"GeometryNodeSampleIndex",data_type="FLOAT_VECTOR",domain="CORNER",clamp=False)
+                g.wire(n,Geometry=src,Value=value,Index=g.output(c,"Corner Index"))
+                table.append(g.output(n,"Value"))
+        def lex(key,p,q):
+            x,y,z=g.xyz(key+" lhs",p);X,Y,Z=g.xyz(key+" rhs",q)
+            return g.boolean(key+" less","OR",g.compare(key+" X","LESS_THAN",x,X),
+                and_all(g,key+" equal X",g.compare(key+" X equality","EQUAL",x,X),
+                    g.boolean(key+" YZ","OR",g.compare(key+" Y","LESS_THAN",y,Y),
+                        and_all(g,key+" equal Y",g.compare(key+" Y equality","EQUAL",y,Y),g.compare(key+" Z","LESS_THAN",z,Z)))))
+        def equal(key,p,q):
+            return g.compare(key,"EQUAL",vdist(g,key+" distance",p,q),0.)
+        # Tie the choice to geometry, not loop ordering. Source coordinates
+        # are primary; final coordinates break duplicate source-corner ties.
+        def less_corner(key,j,k):
+            return g.boolean(key+" order","OR",lex(key+" source",source_corners[j],source_corners[k]),
+                and_all(g,key+" equal source",equal(key+" same source",source_corners[j],source_corners[k]),
+                    lex(key+" final",final_corners[j],final_corners[k])))
+        tie_code=0
+        for j in range(4):
+            smallest=and_all(g,"Unique least geometric corner "+str(j),*(less_corner(f"Corner order {j} {k}",j,k) for k in range(4) if k!=j))
+            tie_code=g.switch("Geometric diagonal code "+str(j),"INT",smallest,tie_code,1+j%2)
+        d0=vdist(g,"Actual first diagonal length",final_corners[0],final_corners[2])
+        d1=vdist(g,"Actual second diagonal length",final_corners[1],final_corners[3])
+        tie=g.compare("Exact diagonal length equality","EQUAL",d0,d1)
+        shorter=g.switch("Shorter admissible diagonal","INT",g.compare("First shorter than second","LESS_THAN",d0,d1),2,1)
+        preferred=g.switch("Direct geometric diagonal","INT",tie,shorter,tie_code)
+        remote_preferred=other("Mate direct geometric diagonal",preferred)
+        # Compare sorted source corner sets lexicographically. This orders
+        # distinct paired polygons even if their source centroids have the
+        # same X. The sorting network is independent of corner storage order.
+        ordered=list(source_corners)
+        for k,(j,l) in enumerate(((0,1),(2,3),(0,2),(1,3),(1,2))):
+            p,q=ordered[j],ordered[l]
+            swap=lex("Canonical order sorting step "+str(k),q,p)
+            ordered[j]=g.switch("Sorted source low "+str(k),"VECTOR",swap,p,q)
+            ordered[l]=g.switch("Sorted source high "+str(k),"VECTOR",swap,q,p)
+        before=False;after=False;same=True
+        for j,p in enumerate(ordered):
+            n=g.node("Mate sorted source corner "+str(j),"GeometryNodeSampleIndex",data_type="FLOAT_VECTOR",domain="FACE",clamp=False)
+            g.wire(n,Geometry=src,Value=p,Index=mate);q=g.output(n,"Value")
+            before=g.boolean("Canonical earlier "+str(j),"OR",before,and_all(g,"First differing lower "+str(j),same,lex("Pair lower "+str(j),p,q)))
+            after=g.boolean("Canonical later "+str(j),"OR",after,and_all(g,"First differing higher "+str(j),same,lex("Pair higher "+str(j),q,p)))
+            same=and_all(g,"Equal source prefix "+str(j),same,equal("Pair equal source "+str(j),p,q))
+        reflected_remote=g.switch("Reflect mate chosen diagonal","INT",odd,remote_preferred,g.math("Other mate direct diagonal","SUBTRACT",3.,remote_preferred))
+        own_known=g.compare("Local direct diagonal known","GREATER_THAN",preferred,0,"INT")
+        mate_known=g.compare("Mate direct diagonal known","GREATER_THAN",remote_preferred,0,"INT")
+        agree=and_all(g,"Equal corner sets already agree",own_known,mate_known,g.compare("Direct choices mirror","EQUAL",preferred,reflected_remote,"INT"))
+        chosen=g.switch("Canonical pair direct choice","INT",after,reflected_remote,preferred)
+        chosen_known=g.boolean("Unique canonical geometric decision","OR",
+            and_all(g,"Canonical local decision",after,own_known),
+            g.boolean("Mate or already mirrored equal sets","OR",and_all(g,"Canonical mate decision",before,mate_known),and_all(g,"Equal sets with matching choices",same,agree)))
+        both=and_all(g,"Both common diagonals are feasible",usable,paired,g.compare("Two common valid diagonals","EQUAL",candidate,3,"INT"))
+        choose_pair=and_all(g,"Ordinary mirrored quad pair solved directly",both,g.boolean("Distinct actual mate","NOT",self_pair),chosen_known)
+        decisions.append(("Geometric pair decision",choose_pair,2,chosen))
+        decisions.append(("Central invariant geometric decision",and_all(g,"Central invariant diagonal available",both,self_pair,own_known),2,preferred))
+        # A central polygon whose reflection swaps diagonals cannot have
+        # invariant triangulation without inserting a new vertex (R106).
+        central=and_all(g,"Central face has no invariant diagonal",usable,paired,self_pair,
+            g.compare("Central common feasible choices","GREATER_THAN",common,0,"INT"),
+            g.compare("No invariant choice","EQUAL",inv,0,"INT"))
+        decisions.append(("Central invariant impossible",central,4,3))
+        central_choice=and_all(g,"Central admissible direct choice",central,own_known,
+            g.compare("Both central choices feasible","EQUAL",common,3,"INT"))
+        decisions.append(("Central geometric decision",central_choice,4,preferred))
+    decisions.append(("Existing triangle",triangle,0,0))
+    status=-1;plan=-1
+    for tag,condition,kind,value in decisions:
+        status=g.switch(tag+" diagnostic class","INT",condition,status,kind)
+        plan=g.switch(tag+" emitter plan","INT",condition,plan,value)
+    marked=store_face(g,"Store witnessed plan class",src,TRI_PLAN,plan)
+    marked=store_face(g,"Store diagnostic reason per FACE",marked,TRI_CHOICE_STATUS,status)
+    stat=g.node("Any unsupported FACE classification","GeometryNodeAttributeStatistic",data_type="FLOAT",domain="FACE")
+    g.wire(stat,Geometry=marked,Attribute=g.switch("Unclassified face indicator","FLOAT",g.compare("Class unresolved","LESS_THAN",status,0,"INT"),0.,1.))
+    valid=and_all(g,"All witnessed classes valid",context,g.compare("No unsupported face","EQUAL",g.output(stat,"Max"),0.))
+    if runtime:
+        written=read_point(g,"Actual written quad diagonal",TRI_PLAN,"INT")
+        addressed=g.node("Read actual reciprocal written quad diagonal","GeometryNodeSampleIndex",domain="FACE",data_type="INT",clamp=False)
+        g.wire(addressed,Geometry=marked,Value=written,Index=mate)
+        expected=g.switch("Reflection of actual written diagonal","INT",odd,written,g.math("Other written diagonal","SUBTRACT",3.,written))
+        sym_class=g.boolean("Actual symmetric quad class","OR",g.compare("Forced class","EQUAL",status,1,"INT"),g.compare("Direct class","EQUAL",status,2,"INT"))
+        inconsistent=and_all(g,"A claimed mirrored diagonal must mirror",sym_class,
+            g.compare("Written reflected diagonal mismatch","NOT_EQUAL",g.output(addressed,"Value"),expected,"INT"))
+        check=g.node("Verify reciprocal concrete quad choices","GeometryNodeAttributeStatistic",domain="FACE",data_type="FLOAT")
+        g.wire(check,Geometry=marked,Attribute=inconsistent)
+        valid=and_all(g,"All real quad choices mirror",valid,g.compare("No inconsistent reciprocal choice","EQUAL",g.output(check,"Max"),0.))
+    g.put(g.ins(o,"mesh"),marked);g.put(g.ins(o,"valid"),valid)
+    return g
+
+
+ALT_ROOT = "Z_Bend_AltRoot"
+ALT_ALLOWED = "Z_Bend_AltAllowed"
+ALT_PHASE = "Z_Bend_AltPhase"
+ALT_CONFLICT = "Z_Bend_AltConflict"
+
+
+def build_alternate_parity_witness(bpy):
+    """R27 solve a certified strip adjacency graph, not actual strip extraction.
+
+    Vertices stand for strips, mesh edges are certified actual neighboring
+    strips; one geometrically identified root per component. Allowed mask
+    bit0/bit1 is a common valid phase. Shortest unit edge distance from root
+    yields candidate parity; all edges must satisfy opposite phase. If
+    compatible, exactly two global phase possibilities exist per component.
+    Class -1 means component must use ordinary Symmetric under R27; -2
+    means input certification is incomplete, not mathematical conflict.
+    """
+    g,i,o=stage(bpy,"D11 Alternate component parity witness",
+        (("geo","Certified adjacency graph of strips","GEO"),("valid_in","Actual strip graph certified","BOOL")),
+        (("mesh","Per-strip phase evidence","GEO"),))
+    src=i["geo"]
+    root=g.node("Read uniquely identified geometric roots","GeometryNodeInputNamedAttribute",data_type="BOOLEAN")
+    g.wire(root,Name=ALT_ROOT)
+    mask=g.node("Read certified allowed phase mask","GeometryNodeInputNamedAttribute",data_type="INT")
+    g.wire(mask,Name=ALT_ALLOWED)
+    allowed=g.output(mask,"Attribute")
+    island=g.node("Connected component of strip graph","GeometryNodeInputMeshIsland")
+    island_id=g.output(island,"Island Index")
+    N=sample_point(g,"Read component count",src,g.output(island,"Island Count"),0,"INT")
+    path=g.node("Unit cost distance from component roots","GeometryNodeInputShortestEdgePaths")
+    g.wire(path,End_Vertex=g.output(root,"Attribute"),Edge_Cost=1.)
+    dist=g.output(path,"Total Cost")
+    parity=g.math("Distance parity from geometric root","MODULO",dist,2.)
+    is0=g.compare("At even root distance","EQUAL",parity,0.)
+    only0=g.compare("Phase zero allowed","EQUAL",allowed,1,"INT")
+    only1=g.compare("Phase one allowed","EQUAL",allowed,2,"INT")
+    either=g.compare("Both phases allowed","EQUAL",allowed,3,"INT")
+    # mask zero is a meaningful forced-masks conflict, not bad input.
+    known=and_all(g,"Certified input mask exists",g.output(root,"Exists"),g.output(mask,"Exists"),
+        g.compare("Mask not negative","GREATER_EQUAL",allowed,0,"INT"),g.compare("Mask within bits","LESS_EQUAL",allowed,3,"INT"))
+    first=g.boolean("Base parity compatible","OR",either,g.switch("Phase mask by base parity","BOOLEAN",is0,only1,only0))
+    second=g.boolean("Flipped parity compatible","OR",either,g.switch("Phase mask by inverse parity","BOOLEAN",is0,only0,only1))
+    E=g.node("Actual strip adjacency edge endpoints","GeometryNodeInputMeshEdgeVertices")
+    p=sample_point(g,"First strip distance parity",src,parity,g.output(E,"Vertex Index 1"),"FLOAT")
+    q=sample_point(g,"Second strip distance parity",src,parity,g.output(E,"Vertex Index 2"),"FLOAT")
+    edge_conflict=g.compare("Adjacent strips have identical parity","EQUAL",p,q)
+    initial=store_point(g,"Initialize unresolved strip phase",src,ALT_PHASE,"INT",-2)
+    initial=store_point(g,"Initialize unresolved strip reason",initial,ALT_CONFLICT,"INT",-2)
+    ri,ro,previous=repeat_geo(g,"Solve independent strip components",N,initial)
+    select=g.compare("Current connected component","EQUAL",island_id,g.output(ri,"Iteration"),"INT")
+    def stat(key,domain,field):
+        n=g.node(key,"GeometryNodeAttributeStatistic",domain=domain,data_type="FLOAT")
+        g.wire(n,Geometry=src,Selection=select,Attribute=field);return g.output(n,"Sum")
+    roots=stat("Count roots in current component","POINT",g.switch("Root as number","FLOAT",g.output(root,"Attribute"),0.,1.))
+    invalid=stat("Unknown phase records in component","POINT",g.switch("Unknown record as number","FLOAT",known,1.,0.))
+    valid=and_all(g,"Certified graph and unique geometric root",i["valid_in"],g.compare("Exactly one root","EQUAL",roots,1.),
+        g.compare("All phase records known","EQUAL",invalid,0.))
+    odd=stat("Count actual conflicting adjacency edges","EDGE",g.switch("Conflict edge indicator","FLOAT",edge_conflict,0.,1.))
+    phase0=stat("Count incompatible base phases","POINT",g.switch("Base phase invalid","FLOAT",first,1.,0.))
+    phase1=stat("Count incompatible flipped phases","POINT",g.switch("Flipped phase invalid","FLOAT",second,1.,0.))
+    edge_ok=g.compare("Every edge has opposite parity","EQUAL",odd,0.)
+    ok0=g.compare("Base phase satisfies every strip","EQUAL",phase0,0.)
+    ok1=g.compare("Flipped phase satisfies every strip","EQUAL",phase1,0.)
+    solvable=and_all(g,"Entire component has a feasible phase",edge_ok,g.boolean("At least one phase compatible","OR",ok0,ok1))
+    # Diagnostic root phase zero preferred when both choices possible.
+    phase=g.switch("Choose certified root phase","INT",ok0,g.math("Flip root phase","SUBTRACT",1.,parity),parity)
+    phase=g.switch("Conflict uses ordinary Symmetric outside solver","INT",solvable,-1,phase)
+    phase=g.switch("Uncertified is distinct from conflict","INT",valid,-2,phase)
+    reason=g.switch("Forced mask or no conflict","INT",g.boolean("At least one phase","OR",ok0,ok1),2,0)
+    reason=g.switch("Odd edge conflict takes precedence","INT",edge_ok,1,reason)
+    reason=g.switch("Uncertified graph is not R27 conflict","INT",valid,-2,reason)
+    old=read_point(g,"Previously solved phase",ALT_PHASE,"INT")
+    why=read_point(g,"Previously solved reason",ALT_CONFLICT,"INT")
+    result=store_point(g,"Store actual component phase",previous,ALT_PHASE,"INT",g.switch("Modify only current component phase","INT",select,old,phase))
+    result=store_point(g,"Store actual component conflict",result,ALT_CONFLICT,"INT",g.switch("Modify only current component reason","INT",select,why,reason))
+    g.wire(ro,Geometry=result)
+    g.put(g.ins(o,"mesh"),g.output(ro,"Geometry"))
+    return g
+
+
+ALT_ELIGIBLE = "Z_Bend_AltEligible"
+ALT_LO = "Z_Bend_AltSourceLo"
+ALT_HI = "Z_Bend_AltSourceHi"
+ALT_CODE0 = "Z_Bend_AltCode0"
+ALT_ADJ_TYPE = "Z_Bend_AltEdgeType"
+ALT_ADJ_A = "Z_Bend_AltFaceA"
+ALT_ADJ_B = "Z_Bend_AltFaceB"
+ALT_ADJ_COUNT = "Z_Bend_AltEdgeIncidence"
+
+
+def build_regular_strip_witness(bpy, *, runtime=False):
+    """R27 actual regular quad and shared edge extraction witness.
+
+    Canonical positive source half only, two exact X stations per quad;
+    actual reciprocal pair and planar common mask prerequisites. The
+    transverse lexicographic phase orientation is diagnostic, not approved
+    quality tie policy. Actual edge incidences classify longitudinal same
+    strip vs transverse adjacent strips. No grouping by coordinates alone.
+    """
+    g,i,o=stage(bpy,"D11 Regular source strip edge witness",
+        (("geo","Actual paired quad mesh","GEO"),("source_sum","Source interval a+b","FLOAT")),
+        (("mesh","Actual regular FACE and EDGE records","GEO"),))
+    src=i["geo"];ix=g.output(g.node("Actual domain index","GeometryNodeInputIndex"),"Index")
+    mid=g.math("Source interval midpoint","MULTIPLY",i["source_sum"],.5)
+    ref=g.node("Per-corner prepared source reference","GeometryNodeInputNamedAttribute",data_type="FLOAT_VECTOR");g.wire(ref,Name=TRI_SOURCE)
+    refpos=g.output(ref,"Attribute")
+    vertex=g.node("Actual vertex address of corner","GeometryNodeVertexOfCorner");g.wire(vertex,Corner_Index=ix)
+    vindex=g.output(vertex,"Vertex Index")
+    count=g.output(g.node("Actual face corner count","GeometryNodeInputMeshFaceNeighbors"),"Vertex Count")
+    def sample(key,geo,domain,kind,value,index):
+        n=g.node(key,"GeometryNodeSampleIndex",domain=domain,data_type=kind,clamp=False)
+        g.wire(n,Geometry=geo,Value=value,Index=index);return g.output(n,"Value")
+    ps=[]
+    for j in range(4):
+        c=g.node("Actual source corner "+str(j),"GeometryNodeCornersOfFace")
+        g.wire(c,Face_Index=ix,Weights=ix,Sort_Index=j)
+        ps.append(g.xyz("Source reference components "+str(j),sample("Read source corner "+str(j),src,"CORNER","FLOAT_VECTOR",refpos,g.output(c,"Corner Index"))))
+    x=[p[0] for p in ps]
+    lo=x[0];hi=x[0]
+    for j in range(1,4):
+        lo=g.math("Minimum station "+str(j),"MINIMUM",lo,x[j]);hi=g.math("Maximum station "+str(j),"MAXIMUM",hi,x[j])
+    def same_station_value(key,a,b):
+        if runtime:
+            return g.compare(key,"LESS_EQUAL",g.math(key+" absolute station difference","ABSOLUTE",g.math(key+" station difference","SUBTRACT",a,b)),TRI_MATCH_EPS)
+        return g.compare(key,"EQUAL",a,b)
+    low=[same_station_value("Corner at lower station "+str(j),x[j],lo) for j in range(4)]
+    high=[same_station_value("Corner at upper station "+str(j),x[j],hi) for j in range(4)]
+    def sum_bits(key,flags):
+        result=0
+        for j,b in enumerate(flags):result=g.math(key+" "+str(j),"ADD",result,b)
+        return result
+    nlo=sum_bits("Count lower station",low);nhi=sum_bits("Count upper station",high)
+    adjacent=False
+    for j in range(4):
+        adjacent=g.boolean("Adjacent lower pair "+str(j),"OR",adjacent,g.boolean("Lower pair "+str(j),"AND",low[j],low[(j+1)%4]))
+    def lex(key,j,k):
+        _,y,z=ps[j];_,Y,Z=ps[k]
+        return g.boolean(key+" less Y or Z tie","OR",g.compare(key+" less Y","LESS_THAN",y,Y),
+            and_all(g,key+" Z tie",g.compare(key+" equal Y","EQUAL",y,Y),g.compare(key+" less Z","LESS_THAN",z,Z)))
+    choose=[]
+    for j in range(4):
+        choose.append(and_all(g,"Canonical lower corner "+str(j),low[j],*(g.boolean(f"Other low {j} {k} resolved","OR",
+            g.boolean(f"Other not lower {j} {k}","NOT",low[k]),lex(f"Lex {j} {k}",j,k)) for k in range(4) if k!=j)))
+    code=0
+    for j,b in enumerate(choose):code=g.switch("Geometric phase code "+str(j),"INT",b,code,1+j%2)
+    reciprocal=read_point(g,"Actual reciprocal source pair",TRI_MATCH_RECIPROCAL,"INT")
+    common=read_point(g,"Actual shared valid diagonal mask",TRI_COMMON_MASK,"INT")
+    regular=and_all(g,"Regular canonical half quad",g.output(ref,"Exists"),reciprocal,
+        g.compare("Some valid common diagonal","GREATER_THAN",common,0,"INT"),
+        g.compare("Quad count","EQUAL",count,4,"INT"),g.compare("Positive station span","GREATER_THAN",g.math("Actual station span","SUBTRACT",hi,lo),2.*TRI_MATCH_EPS if runtime else 0.),
+        g.compare("Two lower station vertices","EQUAL",nlo,2.),g.compare("Two upper station vertices","EQUAL",nhi,2.),adjacent,
+        g.compare("On canonical half","GREATER_EQUAL",lo,g.math("Canonical tolerance threshold","SUBTRACT",mid,TRI_MATCH_EPS) if runtime else mid),g.compare("Unique transverse orientation","EQUAL",sum_bits("Unique lower chosen",choose),1.))
+    # Actual face attributes; no change in topology.
+    out=src
+    for name,kind,value in ((ALT_LO,"FLOAT",lo),(ALT_HI,"FLOAT",hi),(ALT_ELIGIBLE,"INT",regular),
+                            (ALT_CODE0,"INT",g.switch("Outside regular scope no phase","INT",regular,0,code))):
+        n=g.node("Record "+name,"GeometryNodeStoreNamedAttribute",domain="FACE",data_type=kind);out=g.output(g.wire(n,Geometry=out,Name=name,Value=value))
+    # Actual edge incidence, sample the two corners of the edge and their
+    # FACE indices; no same-coordinate neighbor test.
+    edge=g.node("Current actual edge vertex addresses","GeometryNodeInputMeshEdgeVertices")
+    v0=g.output(edge,"Vertex Index 1");v1=g.output(edge,"Vertex Index 2")
+    fc=g.node("Actual face address of corner","GeometryNodeFaceOfCorner");g.wire(fc,Corner_Index=ix)
+    corners=[];faces=[]
+    for j in range(2):
+        n=g.node("Actual incident edge corner "+str(j),"GeometryNodeCornersOfEdge")
+        g.wire(n,Edge_Index=ix,Weights=ix,Sort_Index=j)
+        corners.append(g.output(n,"Corner Index"))
+        if j==0:incidence=g.output(n,"Total")
+        faces.append(sample("Incident FACE address "+str(j),src,"CORNER","INT",g.output(fc,"Face Index"),corners[-1]))
+    def face_value(key,name,kind,face):return sample(key,out,"FACE",kind,read_point(g,key+" field",name,kind),face)
+    A,B=faces
+    e0=face_value("Eligible side A",ALT_ELIGIBLE,"INT",A);e1=face_value("Eligible side B",ALT_ELIGIBLE,"INT",B)
+    alo=face_value("Source low A",ALT_LO,"FLOAT",A);ahi=face_value("Source high A",ALT_HI,"FLOAT",A)
+    blo=face_value("Source low B",ALT_LO,"FLOAT",B);bhi=face_value("Source high B",ALT_HI,"FLOAT",B)
+    two=g.compare("Exactly two actual incident corners","EQUAL",incidence,2,"INT")
+    relevant=and_all(g,"Both adjacent actual regular faces",two,e0,e1,g.compare("Distinct actual face addresses","NOT_EQUAL",A,B,"INT"))
+    # Recover both edge endpoint reference records on each actual face.
+    # Validate next/previous corner against the original edge vertex IDs.
+    records=[];edge_ok=[]
+    for j,c in enumerate(corners):
+        tag=f"Side {j}"
+        a=sample(tag+" incident vertex",src,"CORNER","INT",vindex,c)
+        is0=g.compare(tag+" corner is first edge vertex","EQUAL",a,v0,"INT")
+        is1=g.compare(tag+" corner is second edge vertex","EQUAL",a,v1,"INT")
+        other=g.switch(tag+" opposite edge endpoint","INT",is0,v0,v1)
+        around=[]
+        for offset,suf in ((1,"next"),(-1,"previous")):
+            n=g.node(tag+" "+suf+" in boundary","GeometryNodeOffsetCornerInFace");g.wire(n,Corner_Index=c,Offset=offset)
+            k=g.output(n,"Corner Index")
+            around.append((k,g.compare(tag+" "+suf+" is other endpoint","EQUAL",sample(tag+" "+suf+" vertex",src,"CORNER","INT",vindex,k),other,"INT")))
+        corner=g.switch(tag+" verified opposite corner","INT",around[0][1],around[1][0],around[0][0])
+        ok=and_all(g,tag+" actual edge endpoint evidence",g.boolean(tag+" incident vertex valid","OR",is0,is1),
+            g.boolean(tag+" exactly one neighbor","XOR",around[0][1],around[1][1]))
+        edge_ok.append(ok)
+        P=sample(tag+" base source reference",src,"CORNER","FLOAT_VECTOR",refpos,c)
+        Q=sample(tag+" other source reference",src,"CORNER","FLOAT_VECTOR",refpos,corner)
+        records.append((g.switch(tag+" ordered first endpoint","VECTOR",is0,Q,P),g.switch(tag+" ordered second endpoint","VECTOR",is0,P,Q)))
+    same_ref=and_all(g,"Both edge endpoint source references agree exactly",*edge_ok,
+        *(g.compare("Shared source endpoint "+str(j),"LESS_EQUAL",vdist(g,"Shared endpoint difference "+str(j),records[0][j],records[1][j]),TRI_MATCH_EPS if runtime else 0.) for j in range(2)))
+    u=g.xyz("First shared endpoint source X",records[0][0])[0];v=g.xyz("Second shared endpoint source X",records[0][1])[0]
+    same_station=same_station_value("Actual edge lies at one station",u,v)
+    longitudinal=and_all(g,"Actual longitudinal same strip adjacency",relevant,same_ref,
+        g.boolean("Spans two stations","NOT",same_station),same_station_value("Identical lower station",alo,blo),same_station_value("Identical upper station",ahi,bhi))
+    abutting=g.boolean("Intervals meet at actual shared endpoint","OR",
+        and_all(g,"A high B low",same_station_value("A upper equals B lower",ahi,blo),same_station_value("Actual shared station A high",u,ahi)),
+        and_all(g,"B high A low",same_station_value("B upper equals A lower",bhi,alo),same_station_value("Actual shared station B high",u,bhi)))
+    transverse=and_all(g,"Actual transverse adjacent strips",relevant,same_ref,same_station,abutting)
+    edge_type=g.switch("Unsupported eligible adjacency","INT",relevant,0,-1)
+    edge_type=g.switch("Longitudinal class","INT",longitudinal,edge_type,1)
+    edge_type=g.switch("Transverse class","INT",transverse,edge_type,2)
+    edge_type=g.switch("Nonmanifold diagnostic class","INT",g.compare("More than two incidences","GREATER_THAN",incidence,2,"INT"),edge_type,-2)
+    for name,value in ((ALT_ADJ_TYPE,edge_type),(ALT_ADJ_COUNT,incidence),(ALT_ADJ_A,A),(ALT_ADJ_B,B)):
+        n=g.node("Record edge "+name,"GeometryNodeStoreNamedAttribute",domain="EDGE",data_type="INT");out=g.output(g.wire(n,Geometry=out,Name=name,Value=value))
+    g.put(g.ins(o,"mesh"),out)
+    return g
+
+
+ALT_STRIP_ID = "Z_Bend_AltStripId"
+
+
+def build_strip_components_witness(bpy):
+    """Native connectivity on certified longitudinal FACE adjacency only.
+
+    Label propagation over actual shared edges. The integer label is a
+    private address of a representative face, NOT a geometric root or a
+    diagonal tie-break. The user's mesh topology remains unchanged.
+    After at most F-1 synchronous rounds all adjacent labels in the same
+    longitudinal component equal its minimum actual FACE address.
+    """
+    g,i,o=stage(bpy,"D11 Longitudinal connectivity witness",
+        (("geo","Actual regular FACE and EDGE records","GEO"),),
+        (("mesh","Actual mesh with strip membership","GEO"),))
+    src=i["geo"];ix=g.output(g.node("Actual domain index","GeometryNodeInputIndex"),"Index")
+    eligible=read_point(g,"Regular canonical FACE",ALT_ELIGIBLE,"INT")
+    size=g.node("Actual source FACE count","GeometryNodeAttributeDomainSize",component="MESH")
+    g.wire(size,Geometry=src);N=g.output(size,"Face Count")
+    initial=store_face(g,"One label per eligible FACE",src,ALT_STRIP_ID,
+        g.switch("Outside scope has no strip","INT",eligible,-1,ix))
+    ri,ro,prev=repeat_geo(g,"Propagate labels along actual longitudinal edges",N,initial)
+    old=read_point(g,"Previous synchronous strip labels",ALT_STRIP_ID,"INT")
+    kind=read_point(g,"Actual certified edge class",ALT_ADJ_TYPE,"INT")
+    fa=read_point(g,"Actual incident FACE A",ALT_ADJ_A,"INT")
+    fb=read_point(g,"Actual incident FACE B",ALT_ADJ_B,"INT")
+    def sample(key,domain,field,address):
+        n=g.node(key,"GeometryNodeSampleIndex",domain=domain,data_type="INT",clamp=False)
+        g.wire(n,Geometry=prev,Value=field,Index=address);return g.output(n,"Value")
+    label=old
+    for j in range(4):
+        key="Boundary side "+str(j)
+        c=g.node(key+" actual corner","GeometryNodeCornersOfFace")
+        g.wire(c,Face_Index=ix,Weights=ix,Sort_Index=j)
+        edge=g.node(key+" actual incident edge","GeometryNodeEdgesOfCorner")
+        g.wire(edge,Corner_Index=g.output(c,"Corner Index"))
+        e=g.output(edge,"Next Edge Index")
+        k=sample(key+" actual class","EDGE",kind,e)
+        A=sample(key+" actual face A","EDGE",fa,e)
+        B=sample(key+" actual face B","EDGE",fb,e)
+        isA=g.compare(key+" current face is A","EQUAL",A,ix,"INT")
+        isB=g.compare(key+" current face is B","EQUAL",B,ix,"INT")
+        other=g.switch(key+" neighboring face","INT",isA,A,B)
+        v=sample(key+" neighbor previous label","FACE",old,other)
+        use=and_all(g,key+" certified longitudinal adjacency",eligible,
+            g.compare(key+" longitudinal class","EQUAL",k,1,"INT"),g.boolean(key+" unique incidence","XOR",isA,isB),
+            g.compare(key+" eligible neighbor","GREATER_EQUAL",v,0,"INT"),
+            g.compare(key+" neighbor lower label","LESS_THAN",v,label,"INT"))
+        label=g.switch(key+" propagate only valid minimum","INT",use,label,v)
+    result=store_face(g,"Synchronous connected-strip labels",prev,ALT_STRIP_ID,label)
+    g.wire(ro,Geometry=result);g.put(g.ins(o,"mesh"),g.output(ro,"Geometry"))
+    return g
+
+
+ALT_GRAPH_LABEL = "Z_Bend_AltGraphLabel"
+ALT_GRAPH_LO = "Z_Bend_AltGraphLo"
+ALT_GRAPH_HI = "Z_Bend_AltGraphHi"
+
+
+def build_strip_graph_witness(bpy):
+    """Native private quotient graph of actual certified strips.
+
+    The only graph links come from actual class-2 shared mesh edges. Each
+    actual longitudinal component is represented once, including isolated
+    components. Store the original representative FACE address as an
+    identity, never as a preference. Private integer-coded graph positions
+    are not user geometry and are used only to coalesce equal addresses.
+    Phase convention is the G3-29 local diagnostic code, not yet a certified
+    orientation policy for arbitrary strips.
+    """
+    g,i,o=stage(bpy,"D11 Actual quotient graph witness",
+        (("geo","Actual mesh with certified strip records","GEO"),),
+        (("graph","Private strip adjacency graph","GEO"),("valid","Address encoding supported","BOOL")))
+    src=i["geo"];ix=g.output(g.node("Actual domain index","GeometryNodeInputIndex"),"Index")
+    size=g.node("Actual source mesh size","GeometryNodeAttributeDomainSize",component="MESH")
+    g.wire(size,Geometry=src)
+    F=g.output(size,"Face Count");E=g.output(size,"Edge Count")
+    label=read_point(g,"Private face strip representative",ALT_STRIP_ID,"INT")
+    eligible=read_point(g,"Canonical regular eligible faces",ALT_ELIGIBLE,"INT")
+    rep=and_all(g,"Unique representative per eligible strip",eligible,g.compare("Own representative address","EQUAL",ix,label,"INT"))
+    # Exact private address coding; integers at most 2^24-1 are individually
+    # representable as binary32. Split them into two 12-bit coordinates to
+    # keep positions small; the private graph never touches the source mesh.
+    valid=g.compare("Address range certified", "LESS_EQUAL",F,16777216,"INT")
+    def encode(key,address):
+        return g.combine(key,g.math(key+" low bits","MODULO",address,4096.),
+            g.math(key+" high bits","FLOOR",g.math(key+" quotient","DIVIDE",address,4096.)),0.)
+    # Store private integer identifiers on the source branch before converting
+    # the representative faces into points, including disconnected strips.
+    marked=store_face(g,"Capture representative identifier",src,ALT_GRAPH_LABEL,label)
+    n=g.node("One point per actual representative face","GeometryNodeMeshToPoints",mode="FACES")
+    g.wire(n,Mesh=marked,Selection=rep,Position=encode("Representative address position",label))
+    v=g.node("Representative graph vertices","GeometryNodePointsToVertices");g.wire(v,Points=g.output(n,"Points"))
+    vertices=g.output(v,"Mesh")
+    # A separate private two-point edge for each certified transverse edge.
+    def sample(key,domain,kind,value,index):
+        n=g.node(key,"GeometryNodeSampleIndex",domain=domain,data_type=kind,clamp=False)
+        g.wire(n,Geometry=src,Value=value,Index=index);return g.output(n,"Value")
+    ri,ro,prev=repeat_geo(g,"Assemble actual transverse edge records",E,vertices)
+    j=g.output(ri,"Iteration")
+    typ=sample("Actual current edge class","EDGE","INT",read_point(g,"Certified edge type",ALT_ADJ_TYPE,"INT"),j)
+    A=sample("Actual incident face A on current edge","EDGE","INT",read_point(g,"Actual edge face A",ALT_ADJ_A,"INT"),j)
+    B=sample("Actual incident face B on current edge","EDGE","INT",read_point(g,"Actual edge face B",ALT_ADJ_B,"INT"),j)
+    a=sample("Strip of actual incident face A","FACE","INT",label,A)
+    b=sample("Strip of actual incident face B","FACE","INT",label,B)
+    link=and_all(g,"Only certified interstrip edge",valid,g.compare("Transverse adjacency","EQUAL",typ,2,"INT"),
+        g.compare("Distinct strips","NOT_EQUAL",a,b,"INT"),g.compare("Valid strip A","GREATER_EQUAL",a,0,"INT"),
+        g.compare("Valid strip B","GREATER_EQUAL",b,0,"INT"))
+    line=g.node("One edge for actual source transverse edge","GeometryNodeMeshLine")
+    g.wire(line,Count=2)
+    address=g.switch("Exact incident representative address","INT",g.compare("First endpoint","EQUAL",ix,0,"INT"),b,a)
+    linegeo=g.set_position("Encode actual edge endpoints",g.output(line,"Mesh"),encode("Edge endpoint address position",address))
+    linegeo=store_point(g,"Set exact private endpoint identifier",linegeo,ALT_GRAPH_LABEL,"INT",address)
+    linegeo=empty_when(g,"No edge outside certified connection",link,linegeo)
+    g.wire(ro,Geometry=g.join("Accumulate private edges",prev,linegeo))
+    merge=g.node("Coalesce only identical private integer graph addresses","GeometryNodeMergeByDistance")
+    g.wire(merge,Geometry=g.output(ro,"Geometry"),Distance=EPS_MERGE)
+    set_menu(merge,"Mode","ALL","All")
+    graph=g.output(merge)
+    # Recover exact representative addresses from private graph positions
+    # after native topology construction, not from attribute interpolation.
+    pos=g.output(g.node("Private graph position","GeometryNodeInputPosition"),"Position")
+    x,y,_=g.xyz("Private exact address coordinates",pos)
+    # Native merge can average even identical float coordinates and
+    # introduce roundoff. Decode each private integer digit separately and
+    # restore exact graph positions from the encoded address; this is never
+    # a correction to authored mesh coordinates or an EPS change.
+    xd=g.math("Round private low address digit","ROUND",x)
+    yd=g.math("Round private high address digit","ROUND",y)
+    addr=g.math("Reconstruct private integer address","ADD",xd,g.math("High address digits","MULTIPLY",yd,4096.))
+    graph=store_point(g,"Canonical exact graph identifier",graph,ALT_GRAPH_LABEL,"INT",addr)
+    graph=g.set_position("Restore exact private graph coordinates",graph,encode("Canonical graph address",read_point(g,"Exact private representative for placement",ALT_GRAPH_LABEL,"INT")))
+    code=read_point(g,"Geometrically oriented local base code",ALT_CODE0,"INT")
+    common=read_point(g,"Actual common mirror diagonal mask",TRI_COMMON_MASK,"INT")
+    C0=g.compare("Local diagonal zero allowed","EQUAL",g.math("First mask bit","MODULO",common,2.),1.)
+    C1=g.compare("Local diagonal one allowed","GREATER_EQUAL",common,2,"INT")
+    base=g.compare("Local phase zero uses first diagonal","EQUAL",code,1,"INT")
+    p0=g.switch("Phase zero local mask","BOOLEAN",base,C1,C0)
+    p1=g.switch("Phase one local mask","BOOLEAN",base,C0,C1)
+    def allowed(key,bit):
+        n=g.node(key+" count forbidden faces per strip","GeometryNodeAccumulateField",domain="FACE",data_type="INT")
+        g.wire(n,Value=g.boolean(key+" forbidden face","NOT",bit),Group_ID=label)
+        return g.compare(key+" all faces allow phase","EQUAL",g.output(n,"Total"),0,"INT")
+    m0=allowed("Strip phase zero",p0);m1=allowed("Strip phase one",p1)
+    mask=g.math("Intersection of all local phase masks","ADD",m0,g.switch("Second phase bit","INT",m1,0,2))
+    # Sample aggregate fields from representative FACE, indexed by exact
+    # private graph identifier, with no dependence on resulting point order.
+    addr=read_point(g,"Private exact representative identifier",ALT_GRAPH_LABEL,"INT")
+    for name,kind,value in ((ALT_ALLOWED,"INT",mask),(ALT_GRAPH_LO,"FLOAT",read_point(g,"Actual strip lower station",ALT_LO,"FLOAT")),
+                             (ALT_GRAPH_HI,"FLOAT",read_point(g,"Actual strip upper station",ALT_HI,"FLOAT"))):
+        graph=store_point(g,"Graph "+name,graph,name,kind,sample("Sample representative "+name,"FACE",kind,value,addr))
+    g.put(g.ins(o,"graph"),empty_when(g,"Address encoding supported",valid,graph))
+    g.put(g.ins(o,"valid"),valid)
+    return g
+
+
+def build_strip_root_witness(bpy, *, runtime=False):
+    """Identify nearest-center roots; tied minima deliberately uncertified."""
+    g,i,o=stage(bpy,"D11 Actual graph root witness",(("geo","Private strip graph","GEO"),),
+        (("mesh","Graph with actual nearest-station roots","GEO"),))
+    src=i["geo"]
+    n=g.node("Actual strip graph components","GeometryNodeInputMeshIsland")
+    cid=g.output(n,"Island Index")
+    count=sample_point(g,"Number of actual components",src,g.output(n,"Island Count"),0,"INT")
+    lo=read_point(g,"Actual graph strip lower station",ALT_GRAPH_LO,"FLOAT")
+    initial=store_point(g,"Initialize root flag",src,ALT_ROOT,"BOOLEAN",False)
+    ri,ro,prev=repeat_geo(g,"Find minimum station for each component",count,initial)
+    sel=g.compare("Actual component under examination","EQUAL",cid,g.output(ri,"Iteration"),"INT")
+    lowest=point_stat(g,"Minimum source station of actual component",src,lo,selection=sel,output="Min")
+    root=g.compare("Equals actual nearest station","EQUAL",lo,lowest)
+    if runtime:
+        hi=read_point(g,"Actual graph strip upper station",ALT_GRAPH_HI,"FLOAT")
+        upper=point_stat(g,"Minimum upper station among tied nearest roots",src,hi,
+            selection=and_all(g,"Only nearest stations of component",sel,root),output="Min")
+        root=and_all(g,"Nearest root with lowest upper station",root,g.compare("Geometric upper station tie resolved","EQUAL",hi,upper))
+    old=read_point(g,"Retain root flags of other components",ALT_ROOT,"BOOLEAN")
+    graph=store_point(g,"Mark all tied or unique nearest roots",prev,ALT_ROOT,"BOOLEAN",g.switch("Only current component","BOOLEAN",sel,old,root))
+    g.wire(ro,Geometry=graph);g.put(g.ins(o,"mesh"),g.output(ro,"Geometry"))
+    return g
+
+
+ALT_TRANSFER_STATUS = "Z_Bend_AltTransferStatus"
+
+
+def build_alt_transfer_witness(bpy, *, runtime=False):
+    """Transfer certified graph phases to actual mirrored quad diagonals.
+
+    Input mesh contains scoped ordinary Symmetric records plus strip
+    records; input graph contains solved phases. R27 conflict may use
+    ordinary Symmetric only if that exact face pair was already certified.
+    Uncertified graph/geometry is not a mathematical conflict. Preserve
+    diagnostics on original topology; caller chooses certified native
+    emitter, not a Python topology operation.
+    """
+    g,i,o=stage(bpy,"D11 Alternate reflected face plan witness",
+        (("geo","Actual mesh with ordinary and strip records","GEO"),("graph","Solved actual quotient graph","GEO"),
+         ("valid_in","Trusted upstream scope","BOOL")),
+        (("mesh","Original topology with Alternate plan","GEO"),("valid","Complete diagnostic face plan","BOOL")))
+    src=i["geo"];graph=i["graph"];ix=g.output(g.node("Actual FACE address","GeometryNodeInputIndex"),"Index")
+    count=g.output(g.node("Actual FACE corner count","GeometryNodeInputMeshFaceNeighbors"),"Vertex Count")
+    mate=read_point(g,"Actual reciprocal face address",TRI_MATCH_FACE,"INT")
+    pair=read_point(g,"Actual reciprocal cycle flag",TRI_MATCH_RECIPROCAL,"INT")
+    shift=read_point(g,"Actual reciprocal reversal shift",TRI_MATCH_SHIFT,"INT")
+    eligible=read_point(g,"Canonical regular eligible FACE",ALT_ELIGIBLE,"INT")
+    label=read_point(g,"Canonical strip representative address",ALT_STRIP_ID,"INT")
+    base=read_point(g,"Canonical local phase zero diagonal",ALT_CODE0,"INT")
+    common=read_point(g,"Actual common valid mask",TRI_COMMON_MASK,"INT")
+    ordinary=read_point(g,"Already witnessed ordinary diagonal",TRI_PLAN,"INT")
+    status=read_point(g,"Already witnessed ordinary class",TRI_CHOICE_STATUS,"INT")
+    def sample(key,geo,domain,kind,value,address):
+        n=g.node(key,"GeometryNodeSampleIndex",domain=domain,data_type=kind,clamp=False)
+        g.wire(n,Geometry=geo,Value=value,Index=address);return g.output(n,"Value")
+    def other(key,value):return sample(key,src,"FACE","INT",value,mate)
+    mate_eligible=other("Counterpart canonical eligibility",eligible)
+    self_pair=g.compare("Actual self pair","EQUAL",ix,mate,"INT")
+    quad=g.compare("Actual quad","EQUAL",count,4,"INT")
+    triangle=g.compare("Preserve existing triangle","EQUAL",count,3,"INT")
+    strip_pair=and_all(g,"Exactly one eligible canonical face",quad,pair,
+        g.boolean("Not central self pair","NOT",self_pair),g.boolean("Canonical only one side","XOR",eligible,mate_eligible))
+    canonical=g.switch("Canonical strip exact identifier","INT",eligible,other("Mate exact strip identifier",label),label)
+    code0=g.switch("Canonical side phase zero code","INT",eligible,other("Mate base diagonal code",base),base)
+    X=g.math("Query low address digits","MODULO",canonical,4096.)
+    Y=g.math("Query high address digits","FLOOR",g.math("Query address quotient","DIVIDE",canonical,4096.))
+    nearest=g.node("Find private graph address","GeometryNodeSampleNearest",domain="POINT")
+    g.wire(nearest,Geometry=graph,Sample_Position=g.combine("Exact private graph query",X,Y,0.))
+    address=g.output(nearest,"Index")
+    fields={};exists=[]
+    for name in (ALT_GRAPH_LABEL,ALT_PHASE,ALT_CONFLICT):
+        n=g.node("Read solved graph "+name,"GeometryNodeInputNamedAttribute",data_type="INT");g.wire(n,Name=name)
+        fields[name]=sample("Sample solved graph "+name,graph,"POINT","INT",g.output(n,"Attribute"),address)
+        exists.append(sample("Verify solved graph field "+name,graph,"POINT","BOOLEAN",g.output(n,"Exists"),address))
+    size=g.node("Private graph point count","GeometryNodeAttributeDomainSize",component="MESH");g.wire(size,Geometry=graph)
+    exact=and_all(g,"Exact graph address and complete solution",g.compare("Nonempty graph","GREATER_THAN",g.output(size,"Point Count"),0,"INT"),
+        g.compare("Nonnegative canonical address","GREATER_EQUAL",canonical,0,"INT"),
+        g.compare("Graph address equals exact representative","EQUAL",fields[ALT_GRAPH_LABEL],canonical,"INT"),*exists)
+    phase=fields[ALT_PHASE];why=fields[ALT_CONFLICT]
+    z0=g.compare("Base strip phase","EQUAL",phase,0,"INT")
+    z1=g.compare("Flipped strip phase","EQUAL",phase,1,"INT")
+    valid_phase=and_all(g,"Certified two-color phase",strip_pair,exact,
+        g.compare("No component conflict","EQUAL",why,0,"INT"),g.boolean("Binary phase","OR",z0,z1))
+    c=g.switch("Apply phase on canonical face","INT",z0,g.math("Canonical alternate diagonal","SUBTRACT",3.,code0),code0)
+    odd=g.compare("Actual reflection reverses diagonal parity","EQUAL",g.math("Cyclic reversal parity","MODULO",shift,2.),1.)
+    reflect=and_all(g,"Reflect canonical diagonal to mate",g.boolean("Noncanonical face","NOT",eligible),odd)
+    alt=g.switch("Actual local reflected code","INT",reflect,c,g.math("Reflected other diagonal","SUBTRACT",3.,c))
+    conflict=and_all(g,"Only proven R27 graph conflict",strip_pair,exact,g.compare("Graph mathematical conflict","EQUAL",phase,-1,"INT"),
+        g.boolean("Odd cycle or phase mask conflict","OR",g.compare("Odd graph conflict","EQUAL",why,1,"INT"),g.compare("Incompatible masks","EQUAL",why,2,"INT")))
+    ordinary_pair=g.boolean("Ordinary pair class certified","OR",g.compare("Forced mirror","EQUAL",status,1,"INT"),
+        g.compare("Compatible actual Beauty","EQUAL",status,2,"INT"))
+    fallback=and_all(g,"R27 conflict has certified ordinary pair solution",conflict,ordinary_pair)
+    def permitted(key,code):
+        bit0=and_all(g,key+" first bit",g.compare(key+" first code","EQUAL",code,1,"INT"),
+            g.compare(key+" first allowed bit","EQUAL",g.math(key+" first mask bit","MODULO",common,2.),1.))
+        bit1=and_all(g,key+" second bit",g.compare(key+" second code","EQUAL",code,2,"INT"),
+            g.compare(key+" second allowed bit","GREATER_EQUAL",common,2,"INT"))
+        return g.boolean(key+" choice allowed","OR",bit0,bit1)
+    do_alt=and_all(g,"Actual mirrored Alternate choice allowed",valid_phase,permitted("Alternate",alt))
+    fallback=and_all(g,"Actual mirrored ordinary choice allowed",fallback,permitted("Fallback",ordinary))
+    # Outside regular scope, only explicit existing non-strip exceptions
+    # remain: triangle, proved unmatched/no-common, central certified plan.
+    exempt=and_all(g,"Already authorized ordinary non-strip exception",
+        g.boolean("No regular strip pair","NOT",strip_pair),
+        g.boolean("Existing triangle or known exception","OR",triangle,g.boolean("Beauty or central pair","OR",
+            g.boolean("Proved unmatched or no-common","OR",g.compare("Unmatched class","EQUAL",status,3,"INT"),g.compare("No common class","EQUAL",status,4,"INT")),
+            and_all(g,"Certified actual central invariant pair",self_pair,pair,ordinary_pair))))
+    if runtime:
+        # The alternating rule is defined across regular strips. A real
+        # reciprocal quad outside both sides of that domain still receives
+        # its certified mirrored diagonal, not an untriangulated mesh.
+        nonstrip=and_all(g,"Both faces outside regular strip domain",quad,pair,
+            g.boolean("Neither face eligible","NOT",g.boolean("Either side eligible","OR",eligible,mate_eligible)),
+            ordinary_pair,permitted("Non-strip ordinary",ordinary))
+        exempt=g.boolean("Authorized non-strip symmetric quad","OR",exempt,nonstrip)
+    code=g.switch("Authorized non-strip plan","INT",exempt,-1,ordinary)
+    code=g.switch("R27 ordinary fallback plan","INT",fallback,code,ordinary)
+    code=g.switch("Certified Alternate plan","INT",do_alt,code,alt)
+    result_status=g.switch("Non-strip exception label","INT",exempt,-2,3)
+    result_status=g.switch("R27 conflict reason","INT",fallback,result_status,why)
+    result_status=g.switch("Actual Alternate successful", "INT",do_alt,result_status,0)
+    out=store_face(g,"Store actual Alternate emitter plan",src,TRI_PLAN,code)
+    out=store_face(g,"Store actual Alternate diagnostic status",out,ALT_TRANSFER_STATUS,result_status)
+    # Independent reciprocal check of the actual written choices for strip
+    # pairs. A single unresolved face blocks the active diagnostic output.
+    written=read_point(g,"Read written face plan",TRI_PLAN,"INT")
+    remote=sample("Read written actual mate plan",out,"FACE","INT",written,mate)
+    target=g.switch("Expected mate diagonal","INT",odd,written,g.math("Expected swapped diagonal","SUBTRACT",3.,written))
+    mirrored=g.compare("Written actual mate equals reflected choice","EQUAL",remote,target,"INT")
+    good=and_all(g,"Complete valid per-face plan",g.compare("Nonnegative actual written plan","GREATER_EQUAL",written,0,"INT"),
+        g.boolean("No strip pair or exact mirrored plan","OR",g.boolean("Non-strip scope","NOT",strip_pair),mirrored))
+    stat=g.node("Check every actual FACE plan","GeometryNodeAttributeStatistic",domain="FACE",data_type="FLOAT")
+    g.wire(stat,Geometry=out,Attribute=g.switch("Invalid written face plan","FLOAT",good,1.,0.))
+    valid=and_all(g,"Trusted complete Alternate witness",i["valid_in"],g.compare("Every face plan certified","EQUAL",g.output(stat,"Max"),0.))
+    g.put(g.ins(o,"mesh"),out);g.put(g.ins(o,"valid"),valid)
+    return g
+
+
+def build_ngon_topology(bpy,cycles,convex,simple,feasibility,native, *, alternate_native=None):
+    """D11 consume the actual witnessed n-gon triangulation, not a replay.
+
+    Existing triangles and quads remain unchanged. Accept an n-gon only
+    under authorized unmatched/ambiguous context, proven no common planar
+    triangulation, or an actually mirrored native triangle set in the
+    certified convex scope. Incompatible native output with a possible
+    common solution is unresolved, never a reason to use Beauty.
+    """
+    fields=(("geo","Post-support mesh","GEO"),("valid_in","Certified reflection context","BOOL"),
+        ("source_sum","Source interval sum","FLOAT"),("origin","Actual reflection origin","VECTOR"),
+        ("normal","Actual reflection normal","VECTOR"),("match_tol","Diagnostic match distance","FLOAT"),
+        ("plane_tol","Diagnostic plane distance","FLOAT"))
+    g,i,o=stage(bpy,"D11 Certified actual n-gon topology",fields,
+        (("mesh","Native n-gon triangles and untouched quads","GEO"),("valid","N-gon topology valid","BOOL")))
+    src=i["geo"]
+    count=g.output(g.node("Actual boundary count","GeometryNodeInputMeshFaceNeighbors"),"Vertex Count")
+    ngon=g.compare("Only n-gon parent","GREATER_EQUAL",count,5,"INT")
+    present=g.node("Any n-gon requiring processing","GeometryNodeAttributeStatistic",domain="FACE",data_type="FLOAT")
+    g.wire(present,Geometry=src,Attribute=ngon)
+    has_ngons=g.compare("N-gon present","GREATER_THAN",g.output(present,"Max"),0.)
+    C=g.call("Actual mirrored source and final cycles",cycles,geo=src,
+        source_sum=i["source_sum"],origin=i["origin"],normal=i["normal"],tol=i["match_tol"])
+    P=g.call("Actual convex certificates",convex,geo=C["mesh"],tol=i["plane_tol"])
+    B=g.call("Native n-gon output and actual child evidence",native,geo=P["mesh"])
+    S=g.call("Actual simple polygon certificates",simple,geo=B["mesh"],tol=i["plane_tol"])
+    F=g.call("Actual common planar feasibility",feasibility,geo=S["mesh"])
+    scope=read_point(g,"Certified general cycle domain",TRI_GENERAL_SCOPE,"INT")
+    pair=read_point(g,"Unique reciprocal pair",TRI_MATCH_RECIPROCAL,"INT")
+    compatible=g.compare("Native actual child sets mirror each other","EQUAL",read_point(g,"Actual reciprocal native class",TRI_NGON_NATIVE_OK,"INT"),1,"INT")
+    no_common=g.compare("Proved no common planar triangulation","EQUAL",read_point(g,"Actual common feasibility",TRI_NGON_COMMON_FEASIBLE,"INT"),0,"INT")
+    unmatched=g.boolean("Unmatched or ambiguous is authorized Beauty","NOT",pair)
+    allowed=and_all(g,"Authorized actual native n-gon",scope,read_point(g,"Actual native child emission verified",TRI_NGON_EMITTED,"INT"),
+        g.boolean("Accepted actual native n-gon class","OR",unmatched,g.boolean("Compatible or impossible","OR",compatible,no_common)))
+    bad=g.node("Reject unresolved n-gon plan","GeometryNodeAttributeStatistic",domain="FACE",data_type="FLOAT")
+    g.wire(bad,Geometry=F["mesh"],Selection=ngon,Attribute=g.switch("Unresolved n-gon indicator","FLOAT",allowed,1.,0.))
+    valid=and_all(g,"Every required n-gon accomplished",i["valid_in"],g.compare("No unresolved n-gon parent","EQUAL",g.output(bad,"Max"),0.))
+    native_result=B["native"]
+    if alternate_native is not None:
+        # Native CLIP is a second candidate, NOT a substitution for symmetry.
+        # It is only accepted when the actual triangle sets mirror across
+        # every paired n-gon (or the same explicit R105/106 exceptions hold).
+        K=g.call("Second actual native n-gon candidate",alternate_native,geo=P["mesh"])
+        K_simple=g.call("Second candidate simplicity and no-common evidence",simple,geo=K["mesh"],tol=i["plane_tol"])
+        K_common=g.call("Second candidate common feasibility",feasibility,geo=K_simple["mesh"])
+        test=g.node("Reject unresolved second n-gon candidate","GeometryNodeAttributeStatistic",domain="FACE",data_type="FLOAT")
+        g.wire(test,Geometry=K_common["mesh"],Selection=ngon,Attribute=g.switch("Second unresolved n-gon indicator","FLOAT",allowed,1.,0.))
+        alt_valid=and_all(g,"Second candidate actually certified",i["valid_in"],
+            g.compare("No unresolved second n-gon","EQUAL",g.output(test,"Max"),0.))
+        native_result=g.switch("Only accepted actual n-gon candidate","GEOMETRY",valid,K["native"],B["native"])
+        valid=g.switch("First candidate or independently certified second","BOOLEAN",valid,alt_valid,True)
+    complete=g.switch("No n-gons needs no planning","BOOLEAN",has_ngons,i["valid_in"],valid)
+    # Consume the actual witnessed native geometry, never replay it.
+    out=g.switch("Leave triangles and quads alone when no n-gons","GEOMETRY",has_ngons,src,native_result)
+    g.put(g.ins(o,"mesh"),empty_when(g,"Only fully certified actual n-gon output",complete,out))
+    g.put(g.ins(o,"valid"),complete)
+    return g
+
+
+def build_symmetric_topology(bpy,ordinary,strip,membership,graph,roots,solve,transfer,emitter, *, ngons=None):
+    """Shared D11 exact-scope native plan/emission, with no fallback on failure.
+
+    The caller must separately certify the reflection context. Incomplete
+    curved/tolerant correspondence, general n-gons and uncertified tie/root
+    policies stay outside the current candidate. R27 is handled by transfer.
+    """
+    fields=(("geo","Post-support mesh","GEO"),("valid_in","Upstream valid","BOOL"),
+        ("enabled","Triangulate","BOOL"),("method","Method index","INT"),
+        ("context","Certified reflection context","BOOL"),("source_sum","Source interval sum","FLOAT"),
+        ("origin","Actual reflection origin","VECTOR"),("normal","Actual reflection normal","VECTOR"),
+        ("match_tol","Diagnostic match distance","FLOAT"),("plane_tol","Diagnostic plane distance","FLOAT"))
+    g,i,o=stage(bpy,"D11 Requested native topology",fields,
+        (("mesh","Triangulated candidate","GEO"),("valid","Triangulation valid","BOOL"),("plan","Requested FACE plan","GEO")))
+    ctx=and_all(g,"Upstream and exact reflection context",i["valid_in"],i["context"])
+    source=i["geo"]
+    if ngons:
+        N=g.call("Resolve actual n-gons before quad planning",ngons,geo=source,valid_in=ctx,
+            **{k:i[k] for k in ("source_sum","origin","normal","match_tol","plane_tol")})
+        source=N["mesh"]
+        ctx=and_all(g,"Actual n-gon topology and reflection certified",ctx,N["valid"])
+    P=g.call("Actual reciprocal symmetric plan",ordinary,geo=source,valid_in=ctx,
+        **{k:i[k] for k in ("source_sum","origin","normal","match_tol","plane_tol")})
+    T=g.call("Actual eligible strip faces and edges",strip,geo=P["mesh"],source_sum=i["source_sum"])
+    C=g.call("Actual strip components",membership,geo=T["mesh"])
+    G=g.call("Actual strip quotient graph",graph,geo=C["mesh"])
+    Q=g.call("Actual geometric roots",roots,geo=G["graph"])
+    A=g.call("Actual component phase solve",solve,geo=Q["mesh"],valid_in=G["valid"])
+    B=g.call("Actual reflected Alternate plan",transfer,geo=C["mesh"],graph=A["mesh"],
+        valid_in=and_all(g,"Alternate starts from actual valid mirrored plan",ctx,P["valid"]))
+    alt=g.compare("Alternate explicitly requested","EQUAL",i["method"],2,"INT")
+    plan=g.switch("Choose only requested symmetric plan","GEOMETRY",alt,P["mesh"],B["mesh"])
+    valid=g.switch("Requested symmetric plan validity","BOOLEAN",alt,P["valid"],B["valid"])
+    plan=g.switch("No correspondence work outside certified context","GEOMETRY",ctx,i["geo"],plan)
+    valid=g.switch("No certified plan outside context","BOOLEAN",ctx,False,valid)
+    beauty=g.compare("Beauty explicitly requested","EQUAL",i["method"],0,"INT")
+    bypass=g.boolean("Beauty or triangulate disabled","OR",beauty,g.boolean("Triangulate disabled","NOT",i["enabled"]))
+    geo=g.switch("No diagnostic planning on Beauty or disabled","GEOMETRY",bypass,plan,i["geo"])
+    # Existing triangles already satisfy every mode without reflection or
+    # topology edits. This is not a fallback for failed nontriangle plans.
+    count=g.output(g.node("Actual face corner count","GeometryNodeInputMeshFaceNeighbors"),"Vertex Count")
+    stat=g.node("Any nontriangle face","GeometryNodeAttributeStatistic",domain="FACE",data_type="FLOAT")
+    g.wire(stat,Geometry=i["geo"],Attribute=g.switch("Nontriangle indicator","FLOAT",
+        g.compare("Already triangle","EQUAL",count,3,"INT"),1.,0.))
+    all_triangles=g.compare("All faces already triangles","EQUAL",g.output(stat,"Max"),0.)
+    identity=store_face(g,"Existing triangle plan",i["geo"],TRI_PLAN,0)
+    needs_identity=and_all(g,"Triangular input needs identity only for requested symmetric mode",all_triangles,g.boolean("Symmetric requested","NOT",bypass))
+    geo=g.switch("Already triangular needs no correspondence","GEOMETRY",needs_identity,geo,identity)
+    valid=g.switch("Already triangles need no computed plan","BOOLEAN",all_triangles,valid,True)
+    valid=g.switch("Only symmetric requests need planning","BOOLEAN",bypass,valid,True)
+    E=g.call("Native requested emission",emitter,geo=geo,valid_in=i["valid_in"],enabled=i["enabled"],method=i["method"],plan_valid=valid)
+    # Valid planning is not evidence that the emitter actually created
+    # triangles. Verify the complete native topology, including n-gon children.
+    final_count=g.node("Verify emitted face corner count","GeometryNodeInputMeshFaceNeighbors")
+    final_bad=g.node("Check every emitted face is triangular","GeometryNodeAttributeStatistic",domain="FACE",data_type="FLOAT")
+    g.wire(final_bad,Geometry=E["mesh"],Attribute=g.switch("Emitted nontriangle flag","FLOAT",
+        g.compare("Emitted exactly three corners","EQUAL",g.output(final_count,"Vertex Count"),3,"INT"),1.,0.))
+    expected=g.node("Expected actual n minus two triangles","GeometryNodeAttributeStatistic",domain="FACE",data_type="FLOAT")
+    g.wire(expected,Geometry=i["geo"],Attribute=g.math("Triangles per input polygon","SUBTRACT",count,2.))
+    before=g.node("Before triangulation domain size","GeometryNodeAttributeDomainSize",component="MESH");g.wire(before,Geometry=i["geo"])
+    after=g.node("After triangulation domain size","GeometryNodeAttributeDomainSize",component="MESH");g.wire(after,Geometry=E["mesh"])
+    complete=and_all(g,"Actual native triangulation complete",
+        g.compare("Every output face triangle","EQUAL",g.output(final_bad,"Max"),0.),
+        g.compare("All expected triangles emitted","EQUAL",g.output(after,"Face Count"),g.output(expected,"Sum")),
+        g.compare("No new or lost vertices","EQUAL",g.output(after,"Point Count"),g.output(before,"Point Count"),"INT"))
+    valid=and_all(g,"Native requested mode actually completed",E["valid"],
+        g.boolean("Disabled or complete native triangles","OR",g.boolean("Triangulation disabled","NOT",i["enabled"]),complete))
+    g.put(g.ins(o,"mesh"),empty_when(g,"Complete requested triangulation only",valid,E["mesh"]))
+    g.put(g.ins(o,"valid"),valid);g.put(g.ins(o,"plan"),plan)
+    return g
+
+
+def build_finish(bpy):
+    """D12 selected result only: canonical J then T^T (R22), winding and R18 cleanup.
+    R02 all-False exact bypass; no welding or cleanup of bypass.
+    """
+    g,i,o=stage(bpy,"D12 Restore and join",
+        (("geo","Deformed selected result","GEO"),("bypass","Unchanged bypass","GEO"),("has_faces","Has selection","BOOL"),
+         ("axis","Original working axis","INT"),("invert","Invert Bend","BOOL")),
+        (("result","Restored result","GEO"),("selected","Restored selected","GEO")))
+    pos=g.output(g.node("Final canonical position","GeometryNodeInputPosition"),"Position")
+    x,y,z=g.xyz("Canonical components",pos)
+    x=g.switch("Independent Invert Length","FLOAT",i["invert"],x,g.math("Reflect canonical X","MULTIPLY",x,-1.))
+    p=axis_coordinates(g,g.combine("Canonical reflected position",x,y,z),i["axis"],inverse=True)
+    mesh=g.set_position("Restore local coordinates",i["geo"],p)
+    flip=g.node("Correct Invert winding","GeometryNodeFlipFaces");g.wire(flip,Mesh=mesh,Selection=i["invert"])
+    remove=g.node("Remove only reserved attributes on selected result","GeometryNodeRemoveAttribute")
+    set_menu(remove,"Pattern Mode","WILDCARD","Wildcard")
+    g.wire(remove,Geometry=g.output(flip,"Mesh"),Name="Z_Bend_*")
+    selected=g.output(remove)
+    final=g.join("Join selected and untouched bypass",selected,i["bypass"])
+    g.put(g.ins(o,"selected"),selected)
+    g.put(g.ins(o,"result"),g.switch("Exact all-False bypass","GEOMETRY",i["has_faces"],i["bypass"],final))
+    return g
+
+
+def build_preview_candidate(bpy):
+    """D13 native internal selector; supplied stage geometry is authoritative.
+
+    Result is already restored/cleaned by D12; do not touch its bypass.
+    Preview branches are standalone, not overlays. Pre-deformation branches
+    use T_inverse only, while the bent guide also receives output J.
+    The separate Bounds setup is handled by the root, not this selector.
+    Flat Guide remains the actual finalized stage output.
+    """
+    modes=("result","bent","flat","prepared","sliced")
+    fields=(("mode","Preview index","INT"),("axis","Working axis","INT"),
+            ("invert","Invert Bend","BOOL"),("radius","Guide point radius","DIST"))
+    for k in modes:
+        fields+=((k,k.capitalize()+" stage geometry","GEO"),(k+"_valid",k.capitalize()+" stage valid","BOOL"))
+    g,i,o=stage(bpy,"D13 Internal Preview selector",fields,(("preview","Selected preview geometry","GEO"),("valid","Selected preview valid","BOOL")))
+    pos=g.output(g.node("Working position","GeometryNodeInputPosition"),"Position")
+    x,y,zz=g.xyz("Working coordinates",pos)
+    reflected=g.combine("Bent output J",g.switch("Independent bent preview invert","FLOAT",i["invert"],x,g.math("Reflect bent X","MULTIPLY",x,-1.)),y,zz)
+    # axis_coordinates has local node IDs, so compute its inverse field once
+    # using the stage-selected reflection before any geometry is decorated.
+    is_bent=g.compare("Bent Guide selected","EQUAL",i["mode"],1,"INT")
+    local=axis_coordinates(g,g.switch("Reflection only for bent guide","VECTOR",is_bent,pos,reflected),i["axis"],inverse=True)
+    nonresult=i["bent"]
+    selected_valid=i["result_valid"]
+    for j,k in enumerate(modes):
+        active=g.compare("Preview choice "+k,"EQUAL",i["mode"],j,"INT")
+        selected_valid=g.switch("Validity "+k,"BOOLEAN",active,selected_valid,i[k+"_valid"])
+        if j>1:nonresult=g.switch("Select "+k,"GEOMETRY",active,nonresult,i[k])
+    recognized=and_all(g,"Known Preview index",g.compare("Preview lower","GREATER_EQUAL",i["mode"],0,"INT"),
+                  g.compare("Preview upper","LESS_EQUAL",i["mode"],4,"INT"))
+    axis_ok=and_all(g,"Known working axis",g.compare("Axis lower","GREATER_EQUAL",i["axis"],0,"INT"),
+                  g.compare("Axis upper","LESS_EQUAL",i["axis"],2,"INT"))
+    guide=g.boolean("Guide display mode","OR",is_bent,g.compare("Flat Guide selected","EQUAL",i["mode"],2,"INT"))
+    radius_ok=g.compare("Finite point radius","LESS_EQUAL",g.math("Absolute radius","ABSOLUTE",i["radius"]),3.402823e38)
+    # The agreed technical minimum applies to the displayed radius, never
+    # to source meshes or positions. The actual mesh edges are preserved.
+    radius=g.math("Effective preview point radius","MAXIMUM",i["radius"],1e-5)
+    local_geo=g.set_position("Restore stage to object space",nonresult,local)
+    points=g.node("Guide vertices as points","GeometryNodeMeshToPoints",mode="VERTICES")
+    g.wire(points,Mesh=local_geo,Radius=radius)
+    decorated=g.join("Guide wire and visible points",local_geo,g.output(points,"Points"))
+    preview=g.switch("Decorate guides only","GEOMETRY",guide,local_geo,decorated)
+    remove=g.node("Clean reserved attributes only on standalone preview","GeometryNodeRemoveAttribute")
+    set_menu(remove,"Pattern Mode","WILDCARD","Wildcard")
+    g.wire(remove,Geometry=preview,Name="Z_Bend_*")
+    is_result=g.compare("Result selected","EQUAL",i["mode"],0,"INT")
+    valid=and_all(g,"Valid selected stage only",recognized,selected_valid,
+        g.boolean("Result already in local space or valid basis","OR",is_result,axis_ok),
+        g.boolean("Guide radius only when applicable","OR",g.boolean("Not guide","NOT",guide),radius_ok))
+    selected=g.switch("Result already finished, never clean bypass","GEOMETRY",is_result,g.output(remove),i["result"])
+    g.put(g.ins(o,"preview"),empty_when(g,"Invalid requested stage has no substitute",valid,selected))
+    g.put(g.ins(o,"valid"),valid)
+    return g
+
+
+def public_value_matches(param,actual):
+    """Compare RNA read-back with the agreed default, allowing float32 rounding."""
+    expected=param.default
+    if param.kind in ("PAIR","VECTOR"):
+        actual=tuple(actual)
+        return len(actual)==len(expected) and all(isclose(a,b,rel_tol=1e-6,abs_tol=1e-8) for a,b in zip(actual,expected))
+    if param.kind in ("ANGLE","FLOAT","DIST","PERCENT"):
+        return isclose(actual,expected,rel_tol=1e-6,abs_tol=1e-8)
+    return actual==expected
+
+
+def finalize_public_interface(root):
+    """Finish interface propagation *before* attaching to a NodesModifier.
+
+    Menu values are RNA enum identifiers, not the integers emitted by the
+    corresponding internal Menu Switch. Obtain fresh interface items by ID.
+    """
+    ids={p.key:root.io[p.key].identifier for p in PARAMS}
+    root.tree.interface_update(root.bpy.context)
+    items={s.identifier:s for s in root.tree.interface.items_tree if s.item_type=="SOCKET"}
+    for p in PARAMS:
+        item=items[ids[p.key]]
+        if p.kind=="MENU":
+            menu=root.nodes["Decode "+p.key]
+            if tuple(it.name for it in menu.enum_items)!=p.entries:
+                raise BuildError(f"{p.key}: unexpected menu items")
+        item.default_value=p.default
+    root.tree.interface_update(root.bpy.context)
+    items={s.identifier:s for s in root.tree.interface.items_tree if s.item_type=="SOCKET"}
+    for p in PARAMS:
+        actual=items[ids[p.key]].default_value
+        if not public_value_matches(p,actual):
+            raise BuildError(f"{p.key}: group default {actual!r} != {p.default!r}")
+    return ids
+
+
+def initialize_modifier_inputs(mod,ids):
+    """Set actual per-modifier RNA properties, not only node-group defaults.
+
+    This is the 5.2+ RNA API used by target Blender 5.3. The group is complete
+    and the new modifier stays disabled until every input reads back correctly.
+    Do not use legacy mod['Socket_N'] IDProperties or reset existing modifiers.
+    """
+    for p in PARAMS:
+        try:
+            prop=getattr(mod.properties.inputs,ids[p.key])
+            if p.key=="selective":
+                prop.type="VALUE"
+            prop.value=p.default
+        except Exception as exc:
+            raise BuildError(f"{p.key} ({ids[p.key]}): cannot initialize modifier input: {exc}") from exc
+    values={}
+    for p in PARAMS:
+        try:
+            prop=getattr(mod.properties.inputs,ids[p.key])
+            actual=prop.value
+            if p.key=="selective" and prop.type!="VALUE":
+                raise BuildError("Selective must start in VALUE mode")
+            if not public_value_matches(p,actual):
+                raise BuildError(f"modifier value {actual!r} != {p.default!r}")
+            values[p.key]=list(actual) if p.kind in ("PAIR","VECTOR") else actual
+        except Exception as exc:
+            raise BuildError(f"{p.key} ({ids[p.key]}): modifier read-back failed: {exc}") from exc
+    return values
+
+
+def generate(obj=None):
+    """Build a NEW independent TEST modifier. Returns (modifier, report).
+    No data mutation before target/object checks. Preserve disabled partial
+    graphs on failure. Success means assembled, not native-verified.
+    """
+    import bpy
+    require_target(bpy)
+    if obj is None:obj=bpy.context.view_layer.objects.active
+    if obj is None or obj.type!="MESH":raise BuildError("Active mesh object required")
+    if obj.mode!="OBJECT":raise BuildError("Run Z-Bend in Object Mode")
+    t=time.monotonic();groups=[];report={"checkpoint":CHECKPOINT,"test_build":TEST_BUILD,
+        "version":list(bpy.app.version),"status":"BUILDING","ready_for_manual_test":False,
+        "manual_qa_ready":False,"native_validation":"NOT_RUN_FOR_TEST_09",
+        "open":INCOMPLETE,"stages":[],"errors":[]}
+    mod=None;root=None
+    try:
+        mod=obj.modifiers.new("Z-Bend [TEST 09 - building]","NODES")
+        mod.show_viewport=False;mod.show_render=False
+        root=Graph(bpy,"Z-Bend | TEST 09 G3-58","ROOT")
+        groups.append(root)
+        # Do not bind an empty interface; construction changes its menu definitions and defaults.
+        root.tree.description="TEST 09; native acceptance pending. Reserved attributes Z_Bend_*. Preview replaces Result (Render/Apply)."
+        root.interface("geo","Geometry","GEO")
+        for p in PARAMS:
+            # Create panels lazily so Geometry and Selective precede all panels.
+            if p.panel and p.panel not in root.counts:
+                panel=root.tree.interface.new_panel(name=p.panel,default_closed=dict(PANELS)[p.panel])
+                root.counts[p.panel]=panel
+            panel=root.counts.get(p.panel)
+            item=root.interface(p.key,p.label,p.kind,default=p.default,panel=panel,limits=p.limits,description=p.description,field=p.key=="selective")
+            if p.key=="width" and hasattr(item,"step"):
+                item.step=.1
+        root.counts.clear()
+        root.interface("result","Geometry","GEO","OUTPUT")
+        i=root.inputs();o=root.outputs()
+        raw={p.key:root.outs(i,p.key) for p in PARAMS}
+        values={k:(root.select_menu(k,v,BY_KEY[k]) if BY_KEY[k].kind=="MENU" else v) for k,v in raw.items()}
+        pairs={k:decode_pair(root,k,values[k],k in INHERITED) for k in sorted(INHERITED|INDEPENDENT)}
+        sel=build_selective(bpy);groups.append(sel)
+        split=root.call("D02 Selective",sel,geo=root.outs(i,"geo"),mask=values["selective"],realize=values["realize"])
+        prep=build_prepare(bpy);groups.append(prep)
+        use_custom=root.compare("Use Custom Bounds","EQUAL",values["bounds_mode"],1,"INT")
+        prepared=root.call("D03 Prepare",prep,geo=split["selected"],axis=values["axis"],mx=values["mirror_x"],my=values["mirror_y"],mz=values["mirror_z"],
+                           custom=use_custom,min=values["bounds_min"],max=values["bounds_max"])
+        lengths=pairs["length"]
+        size=build_size(bpy);groups.append(size)
+        decoded=root.call("D01 Effective Setbacks",size,l0=lengths[0],l1=lengths[1],
+                          a0=pairs["setback"][0],a1=pairs["setback"][1],r0=pairs["radius"][0],r1=pairs["radius"][1],
+                          h0=pairs["straight_length"][0],h1=pairs["straight_length"][1],mode=values["size_mode"],angle=values["angle"])
+        seed=build_seed(bpy);groups.append(seed)
+        bent=build_bent_guide(bpy);groups.append(bent)
+        profile=build_profile_field(bpy);groups.append(profile)
+        pcr=build_pcr(bpy);groups.append(pcr)
+        delta=build_profile_delta(bpy);groups.append(delta)
+        solver=build_equal_chord(bpy,profile,pcr,delta);groups.append(solver)
+        general=build_general_guide(bpy,seed,bent,profile,solver);groups.append(general)
+        special=build_special_guide(bpy,seed,bent);groups.append(special)
+        station_pair=build_station_pair(bpy);groups.append(station_pair)
+        unified=build_guide_pair_candidate(bpy,general,special,station_pair);groups.append(unified)
+        unified_out=root.call("D04 D05 Unified guide candidate",unified,l0=lengths[0],l1=lengths[1],
+                    s0=decoded["s0"],s1=decoded["s1"],angle=values["angle"],profile=values["profile"],segments=values["segments"])
+        # Single unified GuidePair supplies the D06 research pipeline.
+        # Older G3-02/03 groups remain regression fixtures, not fallback.
+        snap_straights=build_snap_straights(bpy);groups.append(snap_straights)
+        margins=build_straight_margins(bpy,snap_straights);groups.append(margins)
+        after=root.call("D06 Straight Margins",margins,before_bent=unified_out["bent"],before_flat=unified_out["flat"],before_valid=unified_out["valid"],before_length=unified_out["length"],m0=pairs["margins"][0],m1=pairs["margins"][1],snap=values["snap_margins"],rule=values["snap_rule"])
+        affine=build_affine_map_field(bpy);groups.append(affine)
+        auto=build_auto_mapping(bpy,affine);groups.append(auto)
+        ax,_,_=root.xyz("Effective source minimum",prepared["eff_min"])
+        bx,_,_=root.xyz("Effective source maximum",prepared["eff_max"])
+        auto_solution=root.call("D06 Preliminary automatic mapping",auto,
+                  guide=after["bent"],guide_valid=after["valid"],length=after["length"],
+                  selected=split["has_faces"],a=ax,b=bx,mode=values["length_mode"],custom=values["custom_length"],
+                  alignment=values["alignment"],offset=values["placement"],f0=pairs["freeze"][0],f1=pairs["freeze"][1],
+                  manual=False,snap=False,m0=0.,m1=0.)
+        paired_field=build_paired_map_field(bpy);groups.append(paired_field)
+        manual_fixed=build_manual_fixed(bpy,paired_field);groups.append(manual_fixed)
+        fit_requested=root.compare("Fit Guide requested","EQUAL",values["length_mode"],0,"INT")
+        manual_unsnapped=build_manual_unsnapped(bpy,manual_fixed);groups.append(manual_unsnapped)
+        manual_solution=root.call("D06 unsnapped preserved Manual",manual_unsnapped,guide=after["bent"],auto_valid=auto_solution["valid"],
+            target_length=auto_solution["target_length"],
+            a=ax,b=bx,q=auto_solution["q"],r=auto_solution["r"],f0=auto_solution["f0_out"],f1=auto_solution["f1_out"],
+            fit=fit_requested,anchor=auto_solution["anchor"],width=values["width"],bias=values["bias"])
+        freeze_rank=build_snap_straights(bpy,freeze_fit=True);groups.append(freeze_rank)
+        fit_joint=build_fit_snap_manual(bpy,auto,freeze_rank,manual_fixed);groups.append(fit_joint)
+        fit_solution=root.call("D06 Fit Snap Freeze Manual",fit_joint,
+                  guide=after["bent"],guide_valid=after["valid"],length=after["length"],selected=split["has_faces"],
+                  a=ax,b=bx,mode=values["length_mode"],f0=pairs["freeze"][0],f1=pairs["freeze"][1],
+                  snap=values["snap_freeze"],rule=values["snap_rule"],manual=values["manual"],width=values["width"],bias=values["bias"])
+
+        exterior_rank=build_snap_straights(bpy,freeze_fit=True,exterior=True);groups.append(exterior_rank)
+        exterior_joint=build_exterior_snap_manual(bpy,auto,exterior_rank,manual_fixed,paired_field,extended=True,witness=True);groups.append(exterior_joint)
+        exterior_solution=root.call("D06 Exterior joint Snap",exterior_joint,
+            guide=after["bent"],guide_valid=after["valid"],length=after["length"],selected=split["has_faces"],
+            a=ax,b=bx,mode=values["length_mode"],custom=values["custom_length"],alignment=values["alignment"],offset=values["placement"],
+            f0=pairs["freeze"][0],f1=pairs["freeze"][1],snap=values["snap_freeze"],rule=values["snap_rule"],
+            manual=values["manual"],width=values["width"],bias=values["bias"])
+        # Request-driven dispatch only: never select a different solver when
+        # the requested candidate is invalid or outside its proved scope.
+        active_freeze=root.boolean("Any requested Freeze","OR",
+            root.compare("Start Freeze positive","GREATER_THAN",pairs["freeze"][0],0.),
+            root.compare("End Freeze positive","GREATER_THAN",pairs["freeze"][1],0.))
+        active_snap=root.boolean("Snap Freeze actively requested","AND",values["snap_freeze"],active_freeze)
+        picked={}
+        for key,kind in (("knots","GEOMETRY"),("stations","GEOMETRY"),("valid","BOOLEAN")):
+            direct=root.switch("Unsnapped "+key,kind,values["manual"],auto_solution[key],manual_solution[key])
+            snapped=root.switch("Snapped "+key,kind,fit_requested,exterior_solution[key],fit_solution[key])
+            picked[key]=root.switch("Requested Mapping "+key,kind,active_snap,direct,snapped)
+
+        cut=build_axis_cut(bpy);groups.append(cut)
+        repeat=build_axis_repeat(bpy,cut,guard=True);groups.append(repeat)
+        sections=build_section_table(bpy);groups.append(sections)
+        deform=build_deform_sections(bpy);groups.append(deform)
+        plan=build_cut_plan(bpy);groups.append(plan)
+        support_stations=build_support_stations(bpy,paired_field);groups.append(support_stations)
+        follow_union=build_follow_cut_union(bpy);groups.append(follow_union)
+        follow_plan=build_follow_cut_plan(bpy,plan,follow_union);groups.append(follow_plan)
+        finalized=build_finalized_flat_candidate(bpy,follow_plan,follow=True);groups.append(finalized)
+        filter_plan=build_finalized_plan_filter(bpy);groups.append(filter_plan)
+        planar_rows=build_planar_support_rows(bpy);groups.append(planar_rows)
+        planar_cut=build_axis_cut(bpy,planar=True);groups.append(planar_cut)
+        planar_repeat=build_planar_support_repeat(bpy,planar_cut);groups.append(planar_repeat)
+        islands=build_island_slicing(bpy,filter_plan,repeat,canonical=True,post=(paired_field,deform,planar_repeat));groups.append(islands)
+        paired_pipeline=build_paired_deform_pipeline(bpy,sections,filter_plan,islands,paired_field,deform,
+            supports=support_stations,planar=planar_rows,finalized=finalized,recover=True);groups.append(paired_pipeline)
+        support_args=dict(start=values["support_start"],end=values["support_end"],placement=values["support_placement"],
+            g0=pairs["support_gap"][0],g1=pairs["support_gap"][1])
+        candidate=root.call("D06 D10 Requested selected pipeline",paired_pipeline,
+            geo=prepared["geo_out"],guide=after["bent"],guide_valid=after["valid"],knots=picked["knots"],
+            stations=picked["stations"],mapping_valid=picked["valid"],bend_mode=values["bend_mode"],
+            angle=values["angle"],depth=values["curve_depth"],optimize=values["optimize"],**support_args)
+        tri=build_triangulation(bpy);groups.append(tri)
+        reflection=build_reflection_witness(bpy,sections,paired_field,deform);groups.append(reflection)
+        ref=root.call("D11 Actual mapping reflection context",reflection,guide=after["bent"],knots=picked["knots"],
+            stations=picked["stations"],valid_in=candidate["valid"],a=ax,b=bx,mode=values["bend_mode"],
+            angle=values["angle"],depth=values["curve_depth"],tol=0.)
+        pairing=build_quad_cycle_witness(bpy);groups.append(pairing)
+        feasibility=build_quad_diagonal_witness(bpy,runtime=True);groups.append(feasibility)
+        beauty=build_quad_beauty_witness(bpy);groups.append(beauty)
+        ordinary=build_quad_symmetry_plan(bpy,pairing,feasibility,beauty,runtime=True);groups.append(ordinary)
+        strip=build_regular_strip_witness(bpy,runtime=True);groups.append(strip)
+        membership=build_strip_components_witness(bpy);groups.append(membership)
+        graph=build_strip_graph_witness(bpy);groups.append(graph)
+        roots=build_strip_root_witness(bpy,runtime=True);groups.append(roots)
+        solve=build_alternate_parity_witness(bpy);groups.append(solve)
+        transfer=build_alt_transfer_witness(bpy,runtime=True);groups.append(transfer)
+        cycles=build_general_cycle_witness(bpy);groups.append(cycles)
+        convex=build_general_convex_witness(bpy);groups.append(convex)
+        simple=build_general_simple_witness(bpy);groups.append(simple)
+        common=build_ngon_common_feasibility(bpy);groups.append(common)
+        native_ngons=build_ngon_native_witness(bpy,only_ngons=True,runtime=True);groups.append(native_ngons)
+        clip_ngons=build_ngon_native_witness(bpy,ngon_method="CLIP",only_ngons=True,runtime=True);groups.append(clip_ngons)
+        ngons=build_ngon_topology(bpy,cycles,convex,simple,common,native_ngons,alternate_native=clip_ngons);groups.append(ngons)
+        topology=build_symmetric_topology(bpy,ordinary,strip,membership,graph,roots,solve,transfer,tri,ngons=ngons);groups.append(topology)
+        # R105: a global symmetric mapping is not a prerequisite for
+        # partial real face symmetry. The candidate plane must be defined;
+        # the actual reciprocal boundary tests certify each pair individually.
+        context=and_all(root,"Defined candidate reflection plane",candidate["valid"],ref["defined"])
+        triangulated=root.call("D11 Requested topology",topology,geo=candidate["mesh"],
+            valid_in=candidate["valid"],enabled=values["triangulate"],method=values["tri_method"],
+            context=context,source_sum=root.math("Calculated source interval sum","ADD",ax,bx),
+            origin=ref["origin"],normal=ref["normal"],match_tol=TRI_MATCH_EPS,plane_tol=TRI_MATCH_EPS)
+        finish=build_finish(bpy);groups.append(finish)
+        # Optional Planar supports and triangulation may fail independently
+        # of a valid bend. Keep the last complete valid stage with a warning.
+        # If no complete bend is available, the PUBLIC output returns the
+        # unchanged incoming geometry (not a partially generated mesh).
+        selected_ok=and_all(root,"Valid bent selected branch only",split["has_faces"],candidate["valid"])
+        tri_size=root.node("Triangulation output face count","GeometryNodeAttributeDomainSize",component="MESH")
+        root.wire(tri_size,Geometry=triangulated["mesh"])
+        tri_ok=and_all(root,"Complete nonempty selected topology",triangulated["valid"],
+            root.compare("Selected topology retains faces","GREATER_THAN",root.output(tri_size,"Face Count"),0,"INT"))
+        selected_mesh=root.switch("Show valid bent mesh if optional topology fails","GEOMETRY",
+            tri_ok,candidate["mesh"],triangulated["mesh"])
+        finished=root.call("D12 Restore selected and preserve bypass",finish,
+            geo=empty_when(root,"Invalid selected geometry is empty",selected_ok,selected_mesh),bypass=split["bypass"],
+            has_faces=selected_ok,axis=values["axis"],invert=values["invert"])
+        result_valid=root.boolean("Exact all-False or valid bent candidate","OR",
+            root.boolean("No selected faces","NOT",split["has_faces"]),candidate["valid"])
+        bounds=build_bounds_preview(bpy);groups.append(bounds)
+        bound_preview=root.call("D13 Bounds setup on incoming source",bounds,geo=root.outs(i,"geo"),
+            min=prepared["design_min"],max=prepared["design_max"],
+            defined=root.boolean("Custom or actual selected bounds","OR",use_custom,split["has_faces"]),
+            axis=values["axis"],mx=values["mirror_x"],my=values["mirror_y"],mz=values["mirror_z"])
+        preview=build_preview_candidate(bpy);groups.append(preview)
+        preview_out=root.call("D13 Requested preview",preview,mode=values["preview"],
+            axis=values["axis"],invert=values["invert"],radius=values["point_size"],
+            result=finished["result"],result_valid=result_valid,
+            bent=after["bent"],bent_valid=after["valid"],flat=candidate["flat"],flat_valid=candidate["flat_valid"],
+            prepared=prepared["geo_out"],prepared_valid=split["has_faces"],
+            sliced=candidate["sliced"],sliced_valid=candidate["plan_valid"])
+        # Normal Advanced preview behavior is unchanged. Show Bounds is a
+        # separate viewport-only setup override, so no cut/deform is needed
+        # to see the raw mesh and its design bounds.
+        is_result=root.compare("Public Result selected","EQUAL",values["preview"],0,"INT")
+        normal_output=root.switch("Public Result or requested Preview","GEOMETRY",is_result,preview_out["preview"],finished["result"])
+        output_valid=root.switch("Requested public output valid","BOOLEAN",is_result,preview_out["valid"],result_valid)
+        normal_output=root.switch("Invalid stage shows exact incoming geometry","GEOMETRY",output_valid,root.outs(i,"geo"),normal_output)
+        viewport=root.output(root.node("Is viewport setup","GeometryNodeIsViewport"),"Is Viewport")
+        setup_active=and_all(root,"Show Bounds in viewport only",values["show_bounds"],viewport)
+        output=root.switch("Bounds setup or normal output","GEOMETRY",setup_active,normal_output,bound_preview["setup"])
+        root.put(root.ins(o,"result"),output)
+        not_setup=root.boolean("Not Bounds setup","NOT",setup_active)
+        # Give the first failed dependency a specific message, not a
+        # permanent INCOMPLETE warning. Unrelated preview stages stay usable.
+        prior=and_all(root,"Result diagnostics active",not_setup,is_result,split["has_faces"])
+        for label,valid,message in (
+            ("D04 D05",unified_out["valid"],"Guide construction undefined or outside TEST 09 scope."),
+            ("D06 margins",after["valid"],"Straight Margins request undefined or outside TEST 09 scope."),
+            ("D06 mapping",picked["valid"],"Requested Mapping/Freeze/Snap solution undefined or outside TEST 09 scope."),
+            ("D06 sections",candidate["mapping_sections_valid"],"Mapping or bend section table invalid."),
+            ("D10 support stations",candidate["support_valid"],"Requested support stations invalid."),
+            ("D07 flat guide",candidate["flat_valid"],"Finalized Flat Guide or cut plan invalid."),
+            ("D08 slicing",candidate["plan_valid"],"Island slicing invalid; possible FLOAT cut precision failure."),
+            ("D09 deformation",candidate["valid"],"Could not calculate a complete bend."),
+        ):
+            failed=and_all(root,label+" first failure",prior,root.boolean(label+" invalid","NOT",valid))
+            warning=root.node(label+" warning","GeometryNodeWarning")
+            root.wire(warning,Show=failed,Message="Z-Bend "+label+": "+message+" Original geometry shown; adjust settings or disable Z-Bend.")
+            prior=and_all(root,label+" passed",prior,valid)
+        warning=root.node("Planar support cuts incomplete warning","GeometryNodeWarning")
+        root.wire(warning,Show=and_all(root,"Valid bend but optional Planar cuts failed",not_setup,is_result,
+            split["has_faces"],candidate["valid"],root.boolean("Planar cut transaction failed","NOT",candidate["planar_valid"])),
+            Message="Z-Bend: Planar supports could not be cut. Showing bend without Planar supports. Try Follow Profile or disable Supports.")
+        warning=root.node("Optional topology incomplete warning","GeometryNodeWarning")
+        root.wire(warning,Show=and_all(root,"Requested topology not completed",not_setup,is_result,
+            split["has_faces"],candidate["valid"],values["triangulate"],
+            root.boolean("Topology plan failed","NOT",tri_ok)),
+            Message="Z-Bend D11: requested triangulation incomplete. Showing untriangulated bend; choose Beauty or disable Triangulate.")
+        warning=root.node("Requested preview invalid warning","GeometryNodeWarning")
+        root.wire(warning,Show=and_all(root,"Unavailable non-Result preview",
+            not_setup,root.boolean("Standalone preview","NOT",is_result),root.boolean("Preview stage invalid","NOT",preview_out["valid"])),
+            Message="Z-Bend: requested Preview unavailable. Original geometry shown; choose an earlier valid stage.")
+        warning=root.node("Bounds setup undefined","GeometryNodeWarning")
+        root.wire(warning,Show=and_all(root,"Requested bounds unavailable",setup_active,root.boolean("Bounds invalid","NOT",bound_preview["valid"])),
+            Message="Z-Bend: no defined active bounds. Original mesh shown for setup only.")
+        warning=root.node("Large angle advisory","GeometryNodeWarning")
+        root.wire(warning,Show=and_all(root,"Selected large angle",not_setup,split["has_faces"],
+            root.compare("Angle exceeds recommended range","GREATER_THAN",root.math("Absolute bend angle","ABSOLUTE",values["angle"]),2*pi/3)),
+            Message="Z-Bend: |Angle| > 120 degrees is not recommended.")
+        missing=[p.key for p in PARAMS if not raw[p.key].links]
+        if missing:raise BuildError(f"Unconnected public controls: {missing}")
+        links=root.ins(o,"result").links
+        if len(links)!=1 or links[0].from_socket!=output:raise BuildError("Public output is not the requested Result/Preview")
+        for g in groups:report["stages"].append(g.finish())
+        report["build_graph"]="ASSEMBLED_UNVERIFIED"
+        ids=finalize_public_interface(root)
+        root.tree["Z_Bend_public_socket_ids"]=json.dumps(ids,sort_keys=True)
+        # The modifier gets its runtime RNA properties from the FINISHED tree.
+        mod.node_group=root.tree
+        report["modifier_inputs"]=initialize_modifier_inputs(mod,ids)
+        report["modifier_inputs_verified"]=len(report["modifier_inputs"])
+        obj.update_tag()
+        mod.name="Z-Bend [TEST 09]"
+        mod.show_render=True;mod.show_viewport=True
+        report["status"]="TEST_ASSEMBLED_UNVERIFIED";report["ready_for_manual_test"]=True
+    except Exception as exc:
+        report["status"]="BUILD_ERROR";report["ready_for_manual_test"]=False
+        report["errors"].append(f"{type(exc).__name__}: {exc}")
+        report["traceback"]=traceback.format_exc()
+        if mod is not None:
+            mod.show_viewport=False;mod.show_render=False;mod.name="Z-Bend [TEST 09 - BUILD ERROR]"
+            if root is not None and mod.node_group is None:
+                try:
+                    mod.node_group=root.tree
+                except Exception as attach_error:
+                    report["errors"].append(f"Partial graph attachment: {attach_error}")
+    report["elapsed_seconds"]=time.monotonic()-t
+    if root is not None:root.tree["Z_Bend_BuildReport"]=json.dumps(report,ensure_ascii=False,allow_nan=False)
+    print("ZB_BUILD_REPORT "+json.dumps(report,ensure_ascii=False,allow_nan=False),flush=True)
+    if report["ready_for_manual_test"]:
+        print("Z-Bend TEST 09 assembled (native verification pending). Preview replaces Render/Apply output.",flush=True)
+    else:
+        print(report.get("traceback","Z-Bend build failed"),flush=True)
+    return mod,report
+
+
+if __name__=="__main__":
+    _,build_report=generate()
+    if not build_report["ready_for_manual_test"]:
+        raise BuildError("; ".join(build_report["errors"]))

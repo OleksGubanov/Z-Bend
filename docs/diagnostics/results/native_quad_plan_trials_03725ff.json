@@ -1,0 +1,312 @@
+[
+  {
+    "trial": 0,
+    "name": "forced concave",
+    "expected": [
+      1,
+      1
+    ],
+    "actual": [
+      1,
+      1
+    ],
+    "expected_mesh": true,
+    "vertices": 8,
+    "faces": 4,
+    "status": "PASS"
+  },
+  {
+    "trial": 1,
+    "name": "central invariant",
+    "expected": [
+      2
+    ],
+    "actual": [
+      2
+    ],
+    "expected_mesh": true,
+    "vertices": 4,
+    "faces": 2,
+    "status": "PASS"
+  },
+  {
+    "trial": 2,
+    "name": "central swaps diagonal",
+    "expected": [
+      -1
+    ],
+    "actual": [
+      -1
+    ],
+    "expected_mesh": false,
+    "vertices": 0,
+    "faces": 0,
+    "status": "PASS"
+  },
+  {
+    "trial": 3,
+    "name": "unmatched",
+    "expected": [
+      3
+    ],
+    "actual": [
+      3
+    ],
+    "expected_mesh": true,
+    "vertices": 4,
+    "faces": 2,
+    "status": "PASS"
+  },
+  {
+    "trial": 4,
+    "name": "ambiguous duplicated pair",
+    "expected": [
+      3,
+      3,
+      3
+    ],
+    "actual": [
+      3,
+      3,
+      3
+    ],
+    "expected_mesh": true,
+    "vertices": 12,
+    "faces": 6,
+    "status": "PASS"
+  },
+  {
+    "trial": 5,
+    "name": "triangle",
+    "expected": [
+      0
+    ],
+    "actual": [
+      0
+    ],
+    "expected_mesh": true,
+    "vertices": 3,
+    "faces": 1,
+    "status": "PASS"
+  },
+  {
+    "trial": 6,
+    "name": "ngon",
+    "expected": [
+      -1
+    ],
+    "actual": [
+      -1
+    ],
+    "expected_mesh": false,
+    "vertices": 0,
+    "faces": 0,
+    "status": "PASS"
+  },
+  {
+    "trial": 7,
+    "name": "nonplanar pair",
+    "expected": [
+      -1,
+      -1
+    ],
+    "actual": [
+      -1,
+      -1
+    ],
+    "expected_mesh": false,
+    "vertices": 0,
+    "faces": 0,
+    "status": "PASS"
+  },
+  {
+    "trial": 8,
+    "name": "untrusted context",
+    "expected": [
+      -1
+    ],
+    "actual": [
+      -1
+    ],
+    "expected_mesh": false,
+    "vertices": 0,
+    "faces": 0,
+    "status": "PASS"
+  },
+  {
+    "trial": 9,
+    "name": "missing lineage",
+    "expected": [
+      -1
+    ],
+    "actual": [
+      -1
+    ],
+    "expected_mesh": false,
+    "vertices": 0,
+    "faces": 0,
+    "status": "PASS"
+  },
+  {
+    "trial": 10,
+    "name": "convex mirror cyclic 0",
+    "expected": [
+      2,
+      2
+    ],
+    "actual": [
+      2,
+      2
+    ],
+    "expected_mesh": true,
+    "vertices": 8,
+    "faces": 4,
+    "status": "PASS"
+  },
+  {
+    "trial": 11,
+    "name": "convex mirror cyclic 1",
+    "expected": [
+      2,
+      2
+    ],
+    "actual": [
+      2,
+      2
+    ],
+    "expected_mesh": true,
+    "vertices": 8,
+    "faces": 4,
+    "status": "PASS"
+  },
+  {
+    "trial": 12,
+    "name": "convex mirror cyclic 2",
+    "expected": [
+      2,
+      2
+    ],
+    "actual": [
+      2,
+      2
+    ],
+    "expected_mesh": true,
+    "vertices": 8,
+    "faces": 4,
+    "status": "PASS"
+  },
+  {
+    "trial": 13,
+    "name": "convex mirror cyclic 3",
+    "expected": [
+      2,
+      2
+    ],
+    "actual": [
+      2,
+      2
+    ],
+    "expected_mesh": true,
+    "vertices": 8,
+    "faces": 4,
+    "status": "PASS"
+  },
+  {
+    "trial": 14,
+    "name": "square mirror cyclic 0",
+    "expected": [
+      2,
+      2
+    ],
+    "actual": [
+      2,
+      2
+    ],
+    "expected_mesh": true,
+    "vertices": 8,
+    "faces": 4,
+    "status": "PASS"
+  },
+  {
+    "trial": 15,
+    "name": "square mirror cyclic 1",
+    "expected": [
+      -1,
+      -1
+    ],
+    "actual": [
+      -1,
+      -1
+    ],
+    "expected_mesh": false,
+    "vertices": 0,
+    "faces": 0,
+    "status": "PASS"
+  },
+  {
+    "trial": 16,
+    "name": "square mirror cyclic 2",
+    "expected": [
+      2,
+      2
+    ],
+    "actual": [
+      2,
+      2
+    ],
+    "expected_mesh": true,
+    "vertices": 8,
+    "faces": 4,
+    "status": "PASS"
+  },
+  {
+    "trial": 17,
+    "name": "square mirror cyclic 3",
+    "expected": [
+      -1,
+      -1
+    ],
+    "actual": [
+      -1,
+      -1
+    ],
+    "expected_mesh": false,
+    "vertices": 0,
+    "faces": 0,
+    "status": "PASS"
+  },
+  {
+    "trial": 18,
+    "name": "mixed supported and guard",
+    "expected": [
+      1,
+      1,
+      -1
+    ],
+    "actual": [
+      1,
+      1,
+      -1
+    ],
+    "expected_mesh": false,
+    "vertices": 0,
+    "faces": 0,
+    "status": "PASS"
+  },
+  {
+    "trial": 19,
+    "name": "no common diagonal under test correspondence",
+    "expected": [
+      4,
+      4
+    ],
+    "actual": [
+      4,
+      4
+    ],
+    "expected_mesh": true,
+    "vertices": 8,
+    "faces": 4,
+    "status": "PASS"
+  }
+]

@@ -1,0 +1,8 @@
+{
+  "manual_qa_ready": false,
+  "checkpoint_passed": false,
+  "errors": [
+    "G08_axis_repeat: FAIL",
+    "Blender exit 17"
+  ]
+}

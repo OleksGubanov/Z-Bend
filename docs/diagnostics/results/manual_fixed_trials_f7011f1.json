@@ -1,0 +1,406 @@
+[
+  {
+    "trial": 0,
+    "patch": {},
+    "expected_defined": true,
+    "state": [
+      [
+        1,
+        1,
+        1
+      ],
+      [
+        0,
+        2.784137010574341,
+        0
+      ],
+      [
+        0,
+        0,
+        1
+      ]
+    ],
+    "knots": 4,
+    "max_error": 1.1920928955078125e-7,
+    "status": "PASS"
+  },
+  {
+    "trial": 1,
+    "patch": {
+      "width": -40,
+      "bias": -0.6
+    },
+    "expected_defined": true,
+    "state": [
+      [
+        1,
+        1,
+        1
+      ],
+      [
+        0,
+        2.784137010574341,
+        0
+      ],
+      [
+        0,
+        0,
+        1
+      ]
+    ],
+    "knots": 4,
+    "max_error": 3.320390642436166e-7,
+    "status": "PASS"
+  },
+  {
+    "trial": 2,
+    "patch": {
+      "width": 0,
+      "bias": 0
+    },
+    "expected_defined": true,
+    "state": [
+      [
+        1,
+        1,
+        1
+      ],
+      [
+        0,
+        2.784137010574341,
+        0
+      ],
+      [
+        0,
+        0,
+        1
+      ]
+    ],
+    "knots": 4,
+    "max_error": 2.384185791015625e-7,
+    "status": "PASS"
+  },
+  {
+    "trial": 3,
+    "patch": {
+      "f0": 0.25,
+      "f1": 0.3,
+      "width": 20,
+      "bias": -0.2
+    },
+    "expected_defined": true,
+    "state": [
+      [
+        1,
+        1,
+        1
+      ],
+      [
+        0,
+        2.784137010574341,
+        0
+      ],
+      [
+        0.25,
+        0.30000001192092896,
+        1
+      ]
+    ],
+    "knots": 6,
+    "max_error": 1.0114043202946732e-7,
+    "status": "PASS"
+  },
+  {
+    "trial": 4,
+    "patch": {
+      "f0": 1.2,
+      "f1": 0.15,
+      "width": -20,
+      "bias": 0.15
+    },
+    "expected_defined": true,
+    "state": [
+      [
+        1,
+        1,
+        1
+      ],
+      [
+        0,
+        2.784137010574341,
+        0
+      ],
+      [
+        1.2000000476837158,
+        0.15000000596046448,
+        1
+      ]
+    ],
+    "knots": 5,
+    "max_error": 2.384185791015625e-7,
+    "status": "PASS"
+  },
+  {
+    "trial": 5,
+    "patch": {
+      "a": 1,
+      "b": 4,
+      "mode": 1,
+      "alignment": 0,
+      "offset": 0,
+      "width": 25,
+      "bias": -0.25
+    },
+    "expected_defined": true,
+    "state": [
+      [
+        1,
+        1,
+        1
+      ],
+      [
+        1,
+        4,
+        0
+      ],
+      [
+        0,
+        0,
+        1
+      ]
+    ],
+    "knots": 3,
+    "max_error": 1.5019799270987733e-7,
+    "status": "PASS"
+  },
+  {
+    "trial": 6,
+    "patch": {
+      "a": -4,
+      "b": -1,
+      "mode": 2,
+      "custom": 2.5,
+      "alignment": 4,
+      "offset": 0,
+      "width": -20,
+      "bias": 0.3
+    },
+    "expected_defined": true,
+    "state": [
+      [
+        1,
+        1,
+        1
+      ],
+      [
+        -0.7158629894256592,
+        1.7841370105743408,
+        2.784137010574341
+      ],
+      [
+        0,
+        0,
+        1
+      ]
+    ],
+    "knots": 3,
+    "max_error": 1.2896617973545688e-7,
+    "status": "PASS"
+  },
+  {
+    "trial": 7,
+    "patch": {
+      "a": -1,
+      "b": 2,
+      "mode": 1,
+      "alignment": 2,
+      "width": 25,
+      "bias": 0.2
+    },
+    "expected_defined": false,
+    "state": [
+      [
+        0,
+        0,
+        1
+      ],
+      [
+        0.3920685052871704,
+        3.392068386077881,
+        1.3920685052871704
+      ],
+      [
+        0,
+        0,
+        1
+      ]
+    ],
+    "status": "PASS"
+  },
+  {
+    "trial": 8,
+    "patch": {
+      "width": -100,
+      "bias": 0
+    },
+    "expected_defined": false,
+    "state": [
+      [
+        0,
+        1,
+        0
+      ],
+      [
+        0,
+        2.784137010574341,
+        0
+      ],
+      [
+        0,
+        0,
+        1
+      ]
+    ],
+    "status": "PASS"
+  },
+  {
+    "trial": 9,
+    "patch": {
+      "width": 500,
+      "bias": 0
+    },
+    "expected_defined": false,
+    "state": [
+      [
+        0,
+        1,
+        0
+      ],
+      [
+        0,
+        2.784137010574341,
+        0
+      ],
+      [
+        0,
+        0,
+        1
+      ]
+    ],
+    "status": "PASS"
+  },
+  {
+    "trial": 10,
+    "patch": {
+      "bias": 1,
+      "width": 0
+    },
+    "expected_defined": false,
+    "state": [
+      [
+        0,
+        1,
+        0
+      ],
+      [
+        0,
+        2.784137010574341,
+        0
+      ],
+      [
+        0,
+        0,
+        1
+      ]
+    ],
+    "status": "PASS"
+  },
+  {
+    "trial": 11,
+    "patch": {
+      "bias": -1,
+      "width": 0
+    },
+    "expected_defined": false,
+    "state": [
+      [
+        0,
+        1,
+        0
+      ],
+      [
+        0,
+        2.784137010574341,
+        0
+      ],
+      [
+        0,
+        0,
+        1
+      ]
+    ],
+    "status": "PASS"
+  },
+  {
+    "trial": 12,
+    "patch": {
+      "angle": 0,
+      "width": 0,
+      "bias": 0.3
+    },
+    "expected_defined": true,
+    "state": [
+      [
+        1,
+        1,
+        1
+      ],
+      [
+        0,
+        3,
+        0
+      ],
+      [
+        0,
+        0,
+        1
+      ]
+    ],
+    "knots": 3,
+    "max_error": 2.384185791015625e-7,
+    "status": "PASS"
+  },
+  {
+    "trial": 13,
+    "patch": {
+      "a": -1.5,
+      "b": 1.5,
+      "mode": 1,
+      "alignment": 2,
+      "profile": 1,
+      "width": 25,
+      "bias": 0
+    },
+    "expected_defined": true,
+    "state": [
+      [
+        1,
+        1,
+        1
+      ],
+      [
+        0,
+        3,
+        1.5
+      ],
+      [
+        0,
+        0,
+        1
+      ]
+    ],
+    "knots": 4,
+    "max_error": 1.3623918793115308e-7,
+    "status": "PASS"
+  }
+]

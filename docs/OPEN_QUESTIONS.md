@@ -227,3 +227,61 @@ Isolated P01–P06 probe scope authorized by reply «продолжай» follow
 
 ## Blender 5.3 / gate (26.11.2026)
 Process rule directly stated by author, no questionnaire question: native exclusively 5.3.x; manual QA only after all mandatory automatic checks pass. Target environment still blocked (403 download; not run), 12 host-only gate checks pass. [Gate and handoff](BLENDER_53_TEST_GATE.md). P01–P06, represented Mapping M04/M05, V01–V16 remain; no new product question, no generator authorization.
+
+## G3-01 (26.11.2026) — начало реализации
+Автор прямо разрешил написать generator; продуктовые R01–R29 неизменны. [G3-01](IMPLEMENTATION_01.md): root + D01–D03 candidates + D04 seed + isolated D08 single X cut; incomplete/disabled, no user test. Target QA branch 24 PASS / 3 FAIL scale100 rotation / 3 INCOMPLETE, build 02f0899d78e3; no full native acceptance. G3 fixtures now executable in CI; 18/18 host-only tests. Still open D04 full, D05–D13 integration, M10/M11, all V01–V16. This supersedes historical design-only restriction.
+
+## G3-02 (26.11.2026)
+[Implementation 02](IMPLEMENTATION_02.md): D01 size modes, exact halfturn seed, native Bevel scoped to round/flat symmetric with two positive shoulders, local guide seam stitch, single-chain orientation, negative chord reflection, matching Flat Guide station IDs/S/Role. Profile/degenerate/asymmetric general solver and D06 onward remain open. 18/18 host tests, 8 required native checkpoint categories pending actual results. Workflow pull_request instrumentation only, manual gate remains false. No R-contract change or merge.
+
+## G3-03 (26.11.2026)
+Regular D04 profile field + ordered equal-chord Newton/PCR candidate in GN; native evaluation pending. No R changes; all remaining M02/M03/M04–M11 and V01–V16 still tracked. [Implementation 03](IMPLEMENTATION_03.md).
+
+G3-03 native checkpoint 12/12 PASS, no general acceptance; regular solver still needs broader extreme cases and singular/represented precision guards, exact sharp/zero/full/halfturn and D05 semantic station dedup. Existing unresolved diagnostics and D06–D13 remain. [Evidence](IMPLEMENTATION_03.md).
+
+## G3-04
+[Implementation 04](IMPLEMENTATION_04.md): isolated exact case and ordered station candidate; native validation pending. Exact halfturn retracing intermediate nonsharp, extreme regular ratios, final guards, future-cut dedup/Optimize Cuts and D06–D13 remain open. No new R.
+
+G3-04 scoped 13/13 actual native PASS. Scope guard for exact intermediate retracing halfturn explicitly still unresolved; other expected blocks are mathematical degeneracy. Stress, final cut dedup, D06–D13 and overall gate remain. [Evidence](IMPLEMENTATION_04.md).
+
+## G3-05
+[Implementation 05](IMPLEMENTATION_05.md): automatic fixed/anchor placement and unsnapped Freeze candidate; actual native validation pending. Coupled Manual/Snap, active Margins, final dedup, complex guide stress and D07–D13 remain open. No new R.
+
+Initial run [45902619139](https://github.com/OleksGubanov/Z-Bend/actions/runs/45902619139), code 07841ef: actual 5.3.0 build 02f0899d78e3; 13/14 scoped categories, 29/30 Mapping outcomes. Trial 18 (Custom Length 0.01, source span 4, Bend Middle alignment) exposed inverse cancellation: guide station at represented anchor maps to 0.00002384185791015625 rather than 0. The overall gate is still closed. Original evidence archived in diagnostics/results (suffix 07841ef); source and fixture digests verified. Follow-up evaluates the same affine free class relative to the known interior Origin/anchor pair, keeping paired boundaries exact; no extra station or product policy. Exact represented anchor roundtrip and actual station inverse now separately asserted. Roundtrip of an arbitrary FLOAT S has unavoidable half-ULP quantization amplified by inverse slope; test bound is point-specific, derived from actual paired knots, with the prior 2e-5 floor retained; independent oracle knot/station/forward thresholds unchanged. Follow-up native run pending; represented continuity/error bounds at extreme ratios remain open.
+
+## G3-05 native evidence — iteration 02
+[Run 45902983406](https://github.com/OleksGubanov/Z-Bend/actions/runs/45902983406), tested code [df383ea](https://github.com/OleksGubanov/Z-Bend/commit/df383eac64bd1c21236247de52ca0c756f56db23), Blender 5.3.0 build 02f0899d78e3: **18/18 host, 14/14 scoped native checkpoint categories, 30/30 Mapping fixture outcomes** (23 defined maps + 7 expected blocked; scope guards are not completed Manual/Snap/Margins). Max tested paired knot error 2.21724e-7 BU; max tested FLOAT roundtrip error 2.37823e-5 BU within its 2.47956e-5 bound; independent forward/station/knot tolerances unchanged, actual represented interior anchor exact. Reports and per-trial data in diagnostics/results with suffix df383ea, verified source + fixture SHA-256. No change in R01–R29. Overall gate still FAIL: three scale100 rotated P02 failures, P01/P04/P06 incomplete; manual_qa_ready=false. Remaining D06: active Straight Margins, Manual Width/Bias and joint Snap ranking with represented precision guards; D07–D13 and guide stress/corner cases pending. No release, no manual testing.
+
+## G3-06
+[Implementation 06](IMPLEMENTATION_06.md): continuous Straight Margins and after-guide Mapping candidate. Native verification pending; snapped margins, coupled Manual/Snap Freeze, guide stress, D07–D13 remain open. No new R.
+
+## TEST 03 — проверка ориентации
+R30 исправляет прежнюю таблицу 40Б по прямой обратной связи TEST 02. Семантика закрыта; ручная проверка X/Y/Z, Invert Bend и Preview ожидается. Прочие функции TEST 02 автор ещё не проверял; не считать принятыми по скриншотам меню.
+
+## TEST 04 — Triangle Slicer
+28.11.2026: автор подтвердил корректность трёх осей TEST 03. На его modular wall в Sliced Mesh и Result видны длинные паразитные рёбра; при 66 faces наблюдались 2108 points и 1169 edges. Не считать другие функции принятыми. Оси R30 не изменять. Sliced Mesh artifact cleanup fixed in code; verify same modular asset in Blender, then confirm real cuts, seam connectivity and material/UV preservation. Existing FLOAT precision and other scope blockers remain open.
+
+## TEST 05 — Show Bounds
+28.11.2026: автор пока не видит артефактов нарезки TEST 04; это предварительное наблюдение, не полное подтверждение качества. Просит отдельную опцию настройки Bounds с исходным мешем и каркасом заданных габаритов вместо нескольких диагностических коробок.
+R31 реализован; ручная проверка Auto/Custom, исходного mesh и одного каркаса, X/Y/Z/Mirror, OFF и Render ожидается. Другие открытые вопросы не закрыты.
+
+## G3-55 / TEST 06 — release candidate (28.11.2026)
+28.11.2026: автор TEST 05 сообщил, что остальные функции в его ручной проверке в целом отработали очень хорошо; Beauty работает; Symmetric при изгибе скрыл mesh с D11 warning; Bend Width слишком чувствителен (до 10000%); обсуждает отсчет Straight Margins от внешних концов плеч. Просит зафиксировать рабочую версию, довести небольшие исправления до релиза, затем оптимизировать.
+Q139 (П — закрыт 28.11.2026; историческая формулировка вопроса): Straight Margins. A (рекомендуется): Distance X/Y задает минимальную итоговую прямую длину от внешнего конца соответствующей reference guide, 0=inactive, conversion=max(0,request-original shoulder length), затем действующие резерв 0.02, proportion clamp и Snap. При меньшем запросе не сокращать естественное плечо и не менять retained profile; fixed exact length потребовала бы отдельной семантики. B: оставить текущий отсчет от начала/конца дуги внутрь. Требуется прямое подтверждение, поскольку автор спросил мнение, а не однозначно меняет R07. До подтверждения R07 неизменен.
+Недостатки: парные n-gons с несовместимой native triangulation, некоторые tied-centroid/degenerate quad cases, Alternate strip roots/parity и общая численная приемка остаются открыты. Изменения TEST 06 еще не проверены в Blender. Existing host 18/18 + syntax; existing native root fixture теперь проверяет curved Symmetric, не запускалась. Это кандидат на первый полноценный релиз, а не опубликованный stable. Релиз после ручного подтверждения измененного Symmetric и Bend Width. Optimization — следующий этап после baseline.
+
+## G3-56 / TEST 07 — visible result on failure (28.11.2026)
+28.11.2026: ручной TEST 05: при оси Y исходный modular wall намеренно заворачивается в себя; D09 D10 deformation / Deformation or Planar supports invalid скрывает всю выбранную геометрию. Автор требует всегда оставлять видимую геометрию и понятное объяснение. TEST 06 ещё не проверен. Самопересечение как таковое допустимо, не менять ориентацию/ограничивать геометрию.
+Exact failed predicate on user's mesh is unknown: TEST 05 conflated D09/D10, plausible native FLOAT partition on folded mesh if Planar active. Code inspection confirms failed D10 partition invalidates all islands. No Blender or native CI run; existing host checks 18/18 and syntax passed. Existing root fixture adapted to visible unchanged raw input for invalid mapping/preview (not run). Manual check TEST 07 same asset, axis Y, Planar Start/End with positive gap, toggle supports; inspect bend visibility and separate warning. Native geometry and TEST 06 Symmetric acceptance still pending. Release candidate remains draft, no merge/publication.
+Q139 then unchanged (historical TEST 07 status).
+
+## G3-57 / TEST 08 — real symmetric triangulation (28.11.2026)
+Author corrected interpretation of TEST 05: Beauty worked; both Symmetric modes failed to triangulate normal geometry and showed an error. No Beauty substitution observed. TEST 08 directly solves actual reciprocal quad diagonals independently of Beauty, using canonical geometric ordering and validates reciprocal choices; Alternate uses private station tolerance and actual mirrored non-strip quads, preserving R27. Actual n-gon candidates are checked for reflected child sets before use; general prescribed n-gons and unresolved roots remain open. Native output acceptance now checks all triangles, expected face count and unchanged vertex count; R32 recovery is not success. No Blender/native CI run; 18 existing host-only checks and syntax PASS. Manual acceptance still pending. [Implementation 57](IMPLEMENTATION_57.md).
+
+
+## G3-58 / TEST 09 — Straight Margins от внешнего конца (28.11.2026)
+R33 (Q139 A, прямое утверждение автора 28.11.2026): Straight Margins / Distance X/Y — минимальная запрошенная итоговая прямая длина от внешнего конца соответствующей исходной reference guide, не расстояние от края дуги. Из фактической immutable guide: `h0=A`, `h1=L-B`, `d0=max(0,X-h0)`, `d1=max(0,Y-h1)`. Нулевой дефицит оставляет сторону неизменной, включая Snap Next. Далее прежний proportional clamp с резервом 0.02 BU и Snap по исходным станциям применяются к дефицитам; ограничения/Snap могут изменить запрошенный минимум. Сохраняются длина guide, retained profile, касательные внутреннего сегмента, перерасчёт Mapping. Не менять Freeze, Supports, R26, R30–R32 или D11 TEST 08.
+G3-58 / TEST 09: endpoint conversion перед существующим D06 clamp/Snap; 42 sockets, defaults (0,0), независимые стороны сохранены. Синтаксис PASS; host 19/19, включая новую scalar expression regression (8 примеров). Исторические внутренние arc-distance fixtures явно используют прежний внутренний контракт; добавлены 14 endpoint native trials и проверка public RNA/Preview, нативно не запускались. Blender 5.3.x manual acceptance pending. TEST 06–08 исправления сохранены; draft only.
+[Implementation 58](IMPLEMENTATION_58.md).
+
+Q139 закрыт прямым ответом автора: «4.4 да используй спою рекомендацию и потом я проверю билд». A. Новая продуктовая семантика R33 утверждена; ручная проверка реализации остаётся открытой (не повторно согласовывать).

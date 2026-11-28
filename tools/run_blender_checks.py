@@ -36,7 +36,7 @@ OPEN_CAPABILITIES = (
     "P05 repeated cuts and ambiguous/nonmanifold CORNER lineage",
     "P06 actual 41 public logical sockets, menu/visibility and Bundle roundtrip",
     "M04/M05 represented Mapping rank and final knots",
-    "Product generator and automated V01-V16 acceptance",
+    "Complete generator beyond G3-01 and automated V01-V16 acceptance",
 )
 
 

@@ -1,0 +1,137 @@
+[
+  {
+    "trial": 0,
+    "wire": [
+      0.0,
+      1.0,
+      2.0,
+      3.0,
+      4.0
+    ],
+    "filtered": [
+      1.0,
+      2.0,
+      3.0
+    ],
+    "legacy": [
+      1.0,
+      2.0,
+      3.0
+    ],
+    "boundary_difference": false
+  },
+  {
+    "trial": 1,
+    "wire": [
+      0.0,
+      2.0,
+      4.0
+    ],
+    "filtered": [
+      2.0
+    ],
+    "legacy": [
+      2.0
+    ],
+    "boundary_difference": false
+  },
+  {
+    "trial": 2,
+    "wire": [
+      0.0,
+      1.0,
+      2.0,
+      3.0,
+      4.0
+    ],
+    "filtered": [],
+    "legacy": [],
+    "boundary_difference": false
+  },
+  {
+    "trial": 3,
+    "wire": [
+      0.0,
+      2.0,
+      4.0
+    ],
+    "filtered": [
+      0.0,
+      2.0,
+      4.0
+    ],
+    "legacy": [
+      0.0,
+      2.0,
+      4.0
+    ],
+    "boundary_difference": false
+  },
+  {
+    "trial": 4,
+    "wire": [
+      0.0,
+      0.5,
+      1.0,
+      2.0,
+      3.0,
+      3.25,
+      4.0
+    ],
+    "filtered": [
+      0.5,
+      1.0,
+      2.0,
+      3.0,
+      3.25
+    ],
+    "legacy": [
+      0.5,
+      1.0,
+      2.0,
+      3.0,
+      3.25
+    ],
+    "boundary_difference": false
+  },
+  {
+    "trial": 5,
+    "wire": [
+      0.0,
+      0.5,
+      2.0,
+      3.25,
+      4.0
+    ],
+    "filtered": [
+      2.0
+    ],
+    "legacy": [
+      2.0
+    ],
+    "boundary_difference": false
+  },
+  {
+    "trial": 6,
+    "wire": [
+      0.0,
+      1.0,
+      2.0,
+      3.0,
+      3.25,
+      4.0
+    ],
+    "filtered": [
+      2.0,
+      3.0,
+      3.25
+    ],
+    "legacy": [
+      1.0000040531158447,
+      2.0,
+      3.0,
+      3.25
+    ],
+    "boundary_difference": true
+  }
+]

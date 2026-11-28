@@ -2,11 +2,25 @@ name: Z-Bend Blender 5.3 native gate
 on:
   workflow_dispatch:
   push:
+    branches-ignore:
+      - 'impl/**'
     paths:
       - '.github/workflows/blender-5_3-native.yml'
       - 'docs/diagnostics/z_bend_native_probes.py'
       - 'tools/run_blender_checks.py'
       - 'tests/**'
+      - 'z_bend.py'
+      - 'tools/run_generator_checks.py'
+  pull_request:
+    branches:
+      - main
+      - 'qa/blender-5.3-modular-meshes'
+    paths:
+      - '.github/workflows/blender-5_3-native.yml'
+      - 'docs/diagnostics/z_bend_native_probes.py'
+      - 'tools/**'
+      - 'tests/**'
+      - 'z_bend.py'
 permissions:
   contents: read
 concurrency:
@@ -21,8 +35,9 @@ jobs:
       - name: Host-only gate tests (no Blender)
         run: |
           python3 -m unittest discover -s tests -v
-          python3 -m py_compile tools/run_blender_checks.py docs/diagnostics/z_bend_native_probes.py
+          python3 -m py_compile z_bend.py tools/run_blender_checks.py tools/run_generator_checks.py docs/diagnostics/z_bend_native_probes.py tests/blender_53_generator.py
       - name: Obtain the pinned official Blender 5.3.0 distribution
+        id: provision
         shell: bash
         run: |
           set -euo pipefail
@@ -43,7 +58,11 @@ jobs:
           test "$verified" = true
           tar -xJf "$archive"
           test -x blender-5.3.0-linux-x64/blender
+      - name: Generator checkpoint native tests
+        run: |
+          python3 tools/run_generator_checks.py --blender "$RUNNER_TEMP/z-bend-blender/blender-5.3.0-linux-x64/blender" --out native-evidence/generator
       - name: Native probes and fail-closed manual QA gate
+        if: always() && steps.provision.outcome == 'success'
         run: |
           python3 tools/run_blender_checks.py --blender "$RUNNER_TEMP/z-bend-blender/blender-5.3.0-linux-x64/blender" --out native-evidence
       - name: Retain evidence even when the gate fails

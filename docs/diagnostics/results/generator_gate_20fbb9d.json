@@ -1,0 +1,9 @@
+{
+  "manual_qa_ready": false,
+  "checkpoint_passed": false,
+  "errors": [
+    "G01_public_build: FAIL",
+    "G06_straight_margins: FAIL",
+    "Blender exit 17"
+  ]
+}

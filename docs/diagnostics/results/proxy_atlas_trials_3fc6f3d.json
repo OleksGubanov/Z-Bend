@@ -1,0 +1,26 @@
+[
+  {
+    "n": 5,
+    "requested": 5,
+    "actual_points": 25,
+    "status": "PASS"
+  },
+  {
+    "n": 6,
+    "requested": 14,
+    "actual_points": 84,
+    "status": "PASS"
+  },
+  {
+    "n": 7,
+    "requested": 42,
+    "actual_points": 294,
+    "status": "PASS"
+  },
+  {
+    "n": 8,
+    "requested": 132,
+    "actual_points": 1056,
+    "status": "PASS"
+  }
+]
