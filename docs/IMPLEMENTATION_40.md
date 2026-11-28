@@ -13,4 +13,8 @@
 Eight cases cover ordinary and optimized rows, strict endpoints, zero-span interval, exterior bounds, Follow Profile cases and invalid input. Check actual evaluated wire coordinates, edges, row and wire attributes, filtered source coordinates and comparison against the existing directly restricted D07 plan. Deliberately record one inequivalence: base row X=1 and support X≈1.000004 cluster in the full-domain union, retaining X=1; for an island starting at X=1, filtering excludes that boundary, while the former restricted planner would emit the near-boundary support. This is a diagnostic witness, not permission to silently choose a different support rule. Further work must resolve full-domain versus restricted cluster interpretation under the approved single-guide contract before integration. Existing negative G08 remains a required gate.
 
 ## Verification
-Host 18/18 PASS and Python syntax check PASS. Actual 5.3.x native CI pending. G3-39 evidence archived and verified in the same commit; see IMPLEMENTATION_39. No manual QA, release, main merge or changes to approved public behavior.
+Host 18/18 PASS and Python syntax check PASS. Native Blender 5.3.0 build 02f0899d78e3: 56/57 categories, new finalized guide category 8/8 PASS. G3-39 evidence archived and verified in the same commit; see IMPLEMENTATION_39. No manual QA, release, main merge or changes to approved public behavior.
+
+
+## Confirmed evidence
+[CI run 46116646067](https://github.com/OleksGubanov/Z-Bend/actions/runs/46116646067), artifact 15251334876, SHA256 80778f087d23299799d3b902912add3804f787a4eb86d982ee905deec8f743e6. Verified ZIP and exact source/fixture hashes. [Generator](diagnostics/results/generator_5_3_0_0a36db0.json), [flat trials](diagnostics/results/finalized_flat_trials_0a36db0.json), [generator gate](diagnostics/results/generator_gate_0a36db0.json), [native gate](diagnostics/results/native_gate_0a36db0.json). G08 repeated large-coordinate FLOAT failure unchanged.

@@ -4719,7 +4719,7 @@ def native_automatic_root_candidate():
     root=mod.node_group
     h=root.copy()
     # Rewire only the private fixture copy, never the generated public graph.
-    candidate=h.nodes["D13 Automatic preview candidate - NOT ROUTED"]
+    candidate=h.nodes["D13 Requested preview candidate - NOT ROUTED"]
     output=next(n for n in h.nodes if n.bl_idname=="NodeGroupOutput")
     out=z.socket(output.inputs,"Geometry")
     assert len(out.links)==1
@@ -4762,12 +4762,47 @@ def native_automatic_root_candidate():
         assert final["materials"]==sliced["materials"]==[mat.name]*len(final["faces"])
         assert final["uv"]==sliced["uv"] and len(final["uv"])>4
         assert not any(n.startswith("Z_Bend_") for n in final["attrs"]+sliced["attrs"])
-        # The incomplete modes must not substitute Result or source.
-        for idx in (1,3):
-            mode.default_value=idx
-            blocked=eval_()
-            assert not blocked["verts"] and not blocked["faces"],(idx,blocked)
-        # All-False Result must preserve exact original data.
+        # Flat Guide and physical cuts use the exact same finalized rows.
+        mode.default_value=3
+        flat=eval_()
+        assert not flat["faces"] and len(flat["edges"])==len(flat["verts"])-1
+        assert len(flat["verts"])==len(xs) and all(abs(v[0]-x)<2e-5 and abs(v[1])+abs(v[2])<2e-5 for v,x in zip(flat["verts"],xs)),flat
+        # Drive the real root's public socket links, not a separate mock
+        # planner or modifier API. One Manual example and one invalid
+        # Manual request verify the new dispatch and its lack of fallback.
+        ids=json.loads(root["Z_Bend_public_socket_ids"])
+        input_node=next(n for n in h.nodes if n.bl_idname=="NodeGroupInput")
+        def override(key,value):
+            source=z.socket(input_node.outputs,ids[key],True)
+            targets=[l.to_socket for l in source.links]
+            assert targets,key
+            for l in list(source.links):h.links.remove(l)
+            for target in targets:target.default_value=value
+            return targets
+        override("manual",True)
+        width_targets=override("width",25.)
+        A=next(s for s,(_,t) in zip(S,guide) if t&2)
+        B=next(s for s,(_,t) in zip(S,guide) if t&4)
+        MX,_,_,minverse=fixed_mapping_oracle(0.,3.,0.,S[-1],0.,0.,A,B,25.,0.)
+        want=[]
+        for x in sorted(MX+[minverse(s) for s in S]):
+            if not want or x-want[-1]>z.EPS_GUIDE:want.append(x)
+        manual_flat=eval_()
+        assert len(manual_flat["verts"])==len(want) and all(abs(v[0]-x)<2e-5 for v,x in zip(manual_flat["verts"],want)),(manual_flat,want)
+        assert any(abs(v[0]-x)>1e-3 for v,x in zip(manual_flat["verts"],xs)),(manual_flat,flat)
+        mode.default_value=5
+        manual_sliced=eval_()
+        for x in want:assert sum(abs(v[0]-x)<2e-5 for v in manual_sliced["verts"])==2,(manual_sliced,want)
+        mode.default_value=0
+        for target in width_targets:target.default_value=-100.
+        blocked=eval_()
+        assert not blocked["verts"] and not blocked["faces"],blocked
+        # Unimplemented Bounds must not substitute Result or source.
+        mode.default_value=1
+        blocked=eval_()
+        assert not blocked["verts"] and not blocked["faces"],blocked
+        # All-False Result must preserve exact original data even with
+        # an otherwise invalid requested selected pipeline.
         mode.default_value=0
         # 5.3 modifier parameter storage is not legacy IDProperty assignment.
         # This fixture already uses a private copy; drive the exact D02 input
@@ -4780,8 +4815,8 @@ def native_automatic_root_candidate():
         assert bypass["parent"]==[37] and bypass["materials"]==[mat.name]
         assert bypass["uv"]==[tuple(q.uv) for q in uv.data]
         assert not mod.show_viewport and not mod.show_render and root!=h
-        return dict(native_cases=5,output_vertices=len(final["verts"]),output_faces=len(final["faces"]),max_position_error=err,
-            exact_bypass=True,blocked_modes=["Bounds","Flat Guide"],public_result_routed=False)
+        return dict(native_cases=8,output_vertices=len(final["verts"]),output_faces=len(final["faces"]),max_position_error=err,
+            exact_bypass=True,blocked_modes=["Bounds"],canonical_flat=True,manual_dispatch=True,invalid_manual_blocked=True,public_result_routed=False)
     finally:
         obj.modifiers.remove(fixture)
         bpy.data.node_groups.remove(h)
@@ -4790,7 +4825,7 @@ def native_automatic_root_candidate():
 for case,fn in [("G01_public_build",public_build),("G02_selective",selective),("G03_axis_mirror",prepare),
                 ("G04_five_point_seed",five_point_seed),("G01_size_modes",size_modes),("G04_G05_guide_pair",guides),("G04_scope_guard",guide_scope),("G08_single_plane_cut",single_plane_cut),("G04_profile_field",profile_field),("G04_chord_field",chord_field),("G04_PCR",pcr_fixture),("G04_general_guide",general_guides),("G04_G05_unified_guide",unified_guides),("G06_automatic_mapping",automatic_mapping),("G06_straight_margins",straight_margins),("G08_axis_repeat",repeated_axis_cuts),("G08_axis_frame_experiment",axis_frame_experiment),("G08_axis_repeat_postcondition",axis_repeat_postcondition),("G09_deformed_meshes",deformed_meshes),("G07_cut_plan_contract",cut_plan_contract),("G07_finalized_flat_candidate",finalized_flat_plan_contract),("G07_G08_G09_pipeline",cut_plan_pipeline),("G08_G12_island_pipeline",island_pipeline),("G06_manual_fixed",manual_fixed),("G06_G09_manual_pipeline",manual_cut_pipeline),("G06_snap_straights",snapped_margins),("G06_fit_snap_manual",fit_snap_manual),("G06_G09_fit_snap_pipeline",fit_snap_cut_pipeline),("G06_G09_exterior_snap",exterior_snap_manual),("G06_G09_fixed_snap_extended",fixed_snap_extended),("G06_G09_exact_request_witness",exact_request_witness),("G07_follow_cut_union",follow_union_contract),("G07_G09_follow_profile",follow_profile_pipeline),("G08_planar_triangle",planar_triangle_cut),("G10_planar_support",planar_support_pipeline),("G11_native_emitter",native_triangle_emitter),("G11_source_lineage",triangle_source_lineage),("G11_quad_cycle_witness",quad_cycle_witness),("G11_quad_diagonal_witness",quad_diagonal_witness),("G11_forced_quad_symmetry",forced_quad_symmetry),("G11_native_beauty_witness",native_beauty_witness),("G11_actual_mapped_reflection",actual_mapped_reflection),("G11_native_quad_plan",native_quad_symmetry_plan),("G11_alternate_parity",alternate_parity_witness),("G11_regular_strip",regular_strip_witness),("G11_strip_components",lambda:regular_strip_witness(True)),("G11_strip_graph",lambda:regular_strip_witness(True,True)),("G11_alternate_emission",actual_alternate_emission),("G11_ngon_api_inventory",native_ngon_api_inventory),("G11_general_polygon_cycles",general_polygon_cycle_witness),("G11_ngon_convex_native",native_ngon_convex_compatibility),("G11_ngon_common_feasibility",native_ngon_common_feasibility),("G11_ngon_proxy_emission",native_polygon_proxy_emission),("G01_long_node_ids",native_graph_builder_name_limit),("G11_proxy_atlas_lookup",native_proxy_atlas_lookup),("G13_preview_selector",native_preview_selector),("G13_automatic_root_candidate",native_automatic_root_candidate)]:
     run(case,fn)
-report=dict(schema=1,suite="ZB_GENERATOR_CHECKPOINT_40",version=list(bpy.app.version),
+report=dict(schema=1,suite="ZB_GENERATOR_CHECKPOINT_41",version=list(bpy.app.version),
             build_hash=bpy.app.build_hash.decode() if isinstance(bpy.app.build_hash,bytes) else bpy.app.build_hash,
             source_sha256=sha256((ROOT/"z_bend.py").read_bytes()).hexdigest(),
             fixtures_sha256=sha256(Path(__file__).read_bytes()).hexdigest(),

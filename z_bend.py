@@ -1,4 +1,4 @@
-"""Z-Bend — internal generator checkpoint 39, Blender 5.3.x ONLY.
+"""Z-Bend — internal generator checkpoint 41, Blender 5.3.x ONLY.
 
 Creates a new, disabled, visibly incomplete modifier and real GN stage groups.
 D01-D05 are scoped implementation candidates. D08 per-original-island axis cut and D12 Finish are isolated; no incomplete stage is called a Result.
@@ -13,7 +13,7 @@ from hashlib import sha256
 import json
 import time
 
-CHECKPOINT = "G3-40"
+CHECKPOINT = "G3-41"
 EPS_MERGE = 1e-6
 EPS_GUIDE = 1e-5
 MIN_ZERO_SPAN = 1e-4
@@ -21,7 +21,7 @@ RESERVE = .02
 INCOMPLETE = ( "D04 full profile/asymmetric/equal-chord, D05 full dedup/roles, "
               "D06 joint mapping, D07 full cut plan, D08 full native plane/topology/precision, "
               "D09 full deformation, D10 full support acceptance, D11 actual symmetry matching/Alternate, D12 full integration/cleanup, "
-              "D13 actual Bounds/Finalized Flat Guide and complete preview routing, M10/M11 and V01-V16 acceptance")
+              "D13 actual Bounds and complete preview routing, M10/M11 and V01-V16 acceptance")
 
 
 @dataclass(frozen=True)
@@ -2760,8 +2760,8 @@ def build_finalized_flat_candidate(bpy,plan, *, follow=False):
     """D07 full represented native row union and its one-to-one preview wire.
 
     Uses the actual same cut-planning kernel over the entire finite range,
-    not a sampled independent grid. Keep this isolated until filtering the
-    canonical rows is proved equivalent to every per-island plan.
+    not a sampled independent grid. Finalize once before island filtering
+    (R05/85 A); local boundary placement must not change canonical rows.
     """
     fields=(("stations","Immutable mapped guide","GEO"),("knots","Paired mapping knots","GEO"),
         ("sections","Reference section table","GEO"),("valid_in","Validated input","BOOL"),("optimize","Optimize Cuts","BOOL"))
@@ -2831,7 +2831,7 @@ def capture_triangle_source(g,geo):
     return g.output(g.wire(n,Geometry=geo,Name=TRI_SOURCE,Value=pos))
 
 
-def build_island_slicing(bpy,plan,repeat, *, follow=False, post=None):
+def build_island_slicing(bpy,plan,repeat, *, follow=False, post=None, canonical=False):
     """D07/D08: dispatch immutable original selected mesh islands independently.
     All islands use the same global mapping and section table. No Join weld.
     A zero-span island has an empty strict-interior cut plan, not a fallback.
@@ -2839,7 +2839,12 @@ def build_island_slicing(bpy,plan,repeat, *, follow=False, post=None):
     fields=(("geo","Prepared selected mesh","GEO"),("stations","Mapped guide stations","GEO"),
          ("knots","Mapping knots","GEO"),("sections","Section table","GEO"),
          ("valid_in","Upstream valid","BOOL"),("optimize","Optimize Cuts","BOOL"))
-    if follow:fields+=(("support_rows","Support rows","GEO"),("support_valid","Supports valid","BOOL"))
+    if canonical:
+        # The root path receives exclusively the finalized global rows. Knots
+        # and sections are forwarded only for deformation, not cut planning.
+        fields=(("geo","Prepared selected mesh","GEO"),("rows","Canonical finalized cut rows","GEO"),
+            ("knots","Mapping knots","GEO"),("sections","Section table","GEO"),("valid_in","Validated finalized rows","BOOL"))
+    elif follow:fields+=(("support_rows","Support rows","GEO"),("support_valid","Supports valid","BOOL"))
     outputs=(("cut","All original sliced islands","GEO"),("valid","All plans valid","BOOL"))
     if post:
         fields+=(("planes","Post-deform planes","GEO"),("planes_valid","Planes valid","BOOL"),("angle","Angle","ANGLE"),("depth","Curve Depth","DIST"))
@@ -2865,9 +2870,13 @@ def build_island_slicing(bpy,plan,repeat, *, follow=False, post=None):
     bounds=g.node("This island actual bounds","GeometryNodeBoundBox");g.wire(bounds,Geometry=component)
     lo,_,_=g.xyz("This island minimum X",g.output(bounds,"Min"))
     hi,_,_=g.xyz("This island maximum X",g.output(bounds,"Max"))
-    extra={k:i[k] for k in ("support_rows","support_valid")} if follow else {}
-    p=g.call("Plan restricted to this original island",plan,stations=i["stations"],knots=i["knots"],
-        sections=i["sections"],valid_in=i["valid_in"],min_x=lo,max_x=hi,optimize=i["optimize"],**extra)
+    if canonical:
+        p=g.call("Filter finalized rows to this original island",plan,rows=i["rows"],valid_in=i["valid_in"],min_x=lo,max_x=hi)
+    else:
+        # Historical isolated stage fixtures, not the generated root route.
+        extra={k:i[k] for k in ("support_rows","support_valid")} if follow else {}
+        p=g.call("Plan restricted to this original island",plan,stations=i["stations"],knots=i["knots"],
+            sections=i["sections"],valid_in=i["valid_in"],min_x=lo,max_x=hi,optimize=i["optimize"],**extra)
     sliced=g.call("Slice only this island",repeat,geo=component,plan=p["plan"],plan_valid=p["valid"])
     island_valid=and_all(g,"Actual plan and partition checks",p["valid"],sliced["valid"])
     result=empty_when(g,"Discard invalid island output",island_valid,sliced["cut"])
@@ -2895,13 +2904,14 @@ def build_island_slicing(bpy,plan,repeat, *, follow=False, post=None):
     return g
 
 
-def build_paired_deform_pipeline(bpy,sections,plan,islands,paired,deform, *, supports=None, planar=None):
+def build_paired_deform_pipeline(bpy,sections,plan,islands,paired,deform, *, supports=None, planar=None, finalized=None):
     """D06/D07/D08/D09 shared candidate consuming ONE validated paired table.
 
     The source is the prepared selected mesh, not presliced or joined bypass.
     The same paired solution supplies both inverse guide stations and the
-    forward field after slicing. Per-island plans remain authoritative;
-    the whole-mesh plan output is diagnostic only (not a multi-island gate).
+    forward field after slicing. In the root route, the same finalized rows
+    drive the preview and each original island's exact strict filter.
+    The legacy isolated stage fixtures retain their directly restricted plan.
     """
     fields=(("geo","Prepared selected mesh","GEO"),("guide","Actual After-Margins guide","GEO"),
          ("guide_valid","Guide valid","BOOL"),("knots","Paired mapping knots","GEO"),("stations","Inverse mapped immutable guide","GEO"),("mapping_valid","Mapping valid","BOOL"),
@@ -2915,6 +2925,7 @@ def build_paired_deform_pipeline(bpy,sections,plan,islands,paired,deform, *, sup
         outputs+=(("support_rows","Reference support rows","GEO"),("support_valid","Support stations valid","BOOL"),
                   ("g0_out","Effective Start gap","FLOAT"),("g1_out","Effective End gap","FLOAT"),
                   ("clamp0","Start gap clamped","BOOL"),("clamp1","End gap clamped","BOOL"))
+    if finalized:outputs+=(("flat","Finalized Flat Guide","GEO"),("flat_valid","Finalized guide valid","BOOL"))
     if planar:
         if not supports:raise ValueError("Planar requires the support resolver")
         fields+=(("placement","Support placement","INT"),)
@@ -2942,9 +2953,19 @@ def build_paired_deform_pipeline(bpy,sections,plan,islands,paired,deform, *, sup
         else:common.update(support_rows=D["rows"],support_valid=D["valid"])
         for key,value in (("support_rows",D["rows"]),("support_valid",D["valid"]),*( (k,D[k]) for k in ("g0_out","g1_out","clamp0","clamp1"))):
             g.put(g.ins(o,key),value)
-    whole=g.call("Whole-bounds diagnostic plan",plan,min_x=lo,max_x=hi,**common)
+    if finalized:
+        # D05/R85: prioritize and deduplicate once across the complete ordered
+        # guide before filtering to physical islands. The guide's canonical
+        # point does not change merely because another island starts nearby.
+        full=g.call("One complete finalized guide and cut table",finalized,**common)
+        g.put(g.ins(o,"flat"),full["wire"]);g.put(g.ins(o,"flat_valid"),full["valid"])
+        whole=g.call("Filter same rows to whole physical bounds",plan,rows=full["rows"],valid_in=full["valid"],min_x=lo,max_x=hi)
+        slice_args=dict(rows=full["rows"],valid_in=full["valid"],knots=i["knots"],sections=sec["table"])
+    else:
+        whole=g.call("Whole-bounds diagnostic plan",plan,min_x=lo,max_x=hi,**common)
+        slice_args=common
     post_args=dict(planes=plane["planes"],planes_valid=plane["valid"],angle=i["angle"],depth=i["depth"]) if planar else {}
-    sliced=g.call("Original island plans and FLOAT slicing",islands,geo=i["geo"],**common,**post_args)
+    sliced=g.call("Original island plans and FLOAT slicing",islands,geo=i["geo"],**slice_args,**post_args)
     if planar:
         for k,v in (("mesh",sliced["mesh"]),("sliced",sliced["cut"]),("plan",whole["plan"]),
             ("mapping_sections_valid",ok),("plan_valid",sliced["valid"]),("valid",sliced["final_valid"])):
@@ -4690,7 +4711,7 @@ def generate(obj=None):
     mod=obj.modifiers.new("Z-Bend [INTERNAL - INCOMPLETE]","NODES")
     mod.show_viewport=False;mod.show_render=False
     try:
-        root=Graph(bpy,"Z-Bend | INTERNAL G3-40","ROOT")
+        root=Graph(bpy,"Z-Bend | INTERNAL G3-41","ROOT")
         groups.append(root);mod.node_group=root.tree
         root.tree.description="INCOMPLETE; not for user testing. Reserved attributes Z_Bend_*. Preview replaces Result (Render/Apply)."
         root.interface("geo","Geometry","GEO")
@@ -4738,93 +4759,83 @@ def generate(obj=None):
         auto=build_auto_mapping(bpy,affine);groups.append(auto)
         ax,_,_=root.xyz("Effective source minimum",prepared["eff_min"])
         bx,_,_=root.xyz("Effective source maximum",prepared["eff_max"])
-        auto_solution=root.call("D06 Automatic mapping - NOT ROUTED TO RESULT",auto,
+        auto_solution=root.call("D06 Preliminary automatic mapping",auto,
                   guide=after["bent"],guide_valid=after["valid"],length=after["length"],
                   selected=split["has_faces"],a=ax,b=bx,mode=values["length_mode"],custom=values["custom_length"],
                   alignment=values["alignment"],offset=values["placement"],f0=pairs["freeze"][0],f1=pairs["freeze"][1],
-                  manual=values["manual"],snap=values["snap_freeze"],m0=0.,m1=0.)
+                  manual=False,snap=False,m0=0.,m1=0.)
         paired_field=build_paired_map_field(bpy);groups.append(paired_field)
         manual_fixed=build_manual_fixed(bpy,paired_field);groups.append(manual_fixed)
-        holder=root.node("D06 fixed placement Manual - NOT ROUTED","GeometryNodeGroup");holder.node_tree=manual_fixed.tree
+        fit_requested=root.compare("Fit Guide requested","EQUAL",values["length_mode"],0,"INT")
+        manual_solution=root.call("D06 fixed placement Manual",manual_fixed,guide=after["bent"],auto_valid=auto_solution["valid"],
+            a=ax,b=bx,q=auto_solution["q"],r=auto_solution["r"],f0=auto_solution["f0_out"],f1=auto_solution["f1_out"],
+            fit=fit_requested,anchor=auto_solution["anchor"],width=values["width"],bias=values["bias"])
         freeze_rank=build_snap_straights(bpy,freeze_fit=True);groups.append(freeze_rank)
         fit_joint=build_fit_snap_manual(bpy,auto,freeze_rank,manual_fixed);groups.append(fit_joint)
-        fit_solution=root.call("D06 Fit Snap Freeze Manual - NOT ROUTED TO RESULT",fit_joint,
+        fit_solution=root.call("D06 Fit Snap Freeze Manual",fit_joint,
                   guide=after["bent"],guide_valid=after["valid"],length=after["length"],selected=split["has_faces"],
                   a=ax,b=bx,mode=values["length_mode"],f0=pairs["freeze"][0],f1=pairs["freeze"][1],
                   snap=values["snap_freeze"],rule=values["snap_rule"],manual=values["manual"],width=values["width"],bias=values["bias"])
 
         exterior_rank=build_snap_straights(bpy,freeze_fit=True,exterior=True);groups.append(exterior_rank)
         exterior_joint=build_exterior_snap_manual(bpy,auto,exterior_rank,manual_fixed,paired_field,extended=True,witness=True);groups.append(exterior_joint)
-        exterior_solution=root.call("D06 Exterior joint Snap - NOT ROUTED TO RESULT",exterior_joint,
+        exterior_solution=root.call("D06 Exterior joint Snap",exterior_joint,
             guide=after["bent"],guide_valid=after["valid"],length=after["length"],selected=split["has_faces"],
             a=ax,b=bx,mode=values["length_mode"],custom=values["custom_length"],alignment=values["alignment"],offset=values["placement"],
             f0=pairs["freeze"][0],f1=pairs["freeze"][1],snap=values["snap_freeze"],rule=values["snap_rule"],
             manual=values["manual"],width=values["width"],bias=values["bias"])
+        # Request-driven dispatch only: never select a different solver when
+        # the requested candidate is invalid or outside its proved scope.
+        active_freeze=root.boolean("Any requested Freeze","OR",
+            root.compare("Start Freeze positive","GREATER_THAN",pairs["freeze"][0],0.),
+            root.compare("End Freeze positive","GREATER_THAN",pairs["freeze"][1],0.))
+        active_snap=root.boolean("Snap Freeze actively requested","AND",values["snap_freeze"],active_freeze)
+        picked={}
+        for key,kind in (("knots","GEOMETRY"),("stations","GEOMETRY"),("valid","BOOLEAN")):
+            direct=root.switch("Unsnapped "+key,kind,values["manual"],auto_solution[key],manual_solution[key])
+            snapped=root.switch("Snapped "+key,kind,fit_requested,exterior_solution[key],fit_solution[key])
+            picked[key]=root.switch("Requested Mapping "+key,kind,active_snap,direct,snapped)
+
         cut=build_axis_cut(bpy);groups.append(cut)
-        # D08 is not routed until D06/D07/island isolation exist.
         repeat=build_axis_repeat(bpy,cut,guard=True);groups.append(repeat)
-        holder=root.node("D08 isolated ordered repeat - NOT ROUTED","GeometryNodeGroup");holder.node_tree=repeat.tree
         sections=build_section_table(bpy);groups.append(sections)
         deform=build_deform_sections(bpy);groups.append(deform)
         plan=build_cut_plan(bpy);groups.append(plan)
-        holder=root.node("D07 isolated cut plan - NOT ROUTED","GeometryNodeGroup");holder.node_tree=plan.tree
-        islands=build_island_slicing(bpy,plan,repeat);groups.append(islands)
-        holder=root.node("D08 original island dispatch - NOT ROUTED","GeometryNodeGroup");holder.node_tree=islands.tree
         support_stations=build_support_stations(bpy,paired_field);groups.append(support_stations)
         follow_union=build_follow_cut_union(bpy);groups.append(follow_union)
         follow_plan=build_follow_cut_plan(bpy,plan,follow_union);groups.append(follow_plan)
+        finalized=build_finalized_flat_candidate(bpy,follow_plan,follow=True);groups.append(finalized)
+        filter_plan=build_finalized_plan_filter(bpy);groups.append(filter_plan)
         planar_rows=build_planar_support_rows(bpy);groups.append(planar_rows)
         planar_cut=build_axis_cut(bpy,planar=True);groups.append(planar_cut)
         planar_repeat=build_planar_support_repeat(bpy,planar_cut);groups.append(planar_repeat)
-        follow_islands=build_island_slicing(bpy,follow_plan,repeat,follow=True,post=(paired_field,deform,planar_repeat));groups.append(follow_islands)
-        paired_pipeline=build_paired_deform_pipeline(bpy,sections,follow_plan,follow_islands,paired_field,deform,
-            supports=support_stations,planar=planar_rows);groups.append(paired_pipeline)
+        islands=build_island_slicing(bpy,filter_plan,repeat,canonical=True,post=(paired_field,deform,planar_repeat));groups.append(islands)
+        paired_pipeline=build_paired_deform_pipeline(bpy,sections,filter_plan,islands,paired_field,deform,
+            supports=support_stations,planar=planar_rows,finalized=finalized);groups.append(paired_pipeline)
         support_args=dict(start=values["support_start"],end=values["support_end"],placement=values["support_placement"],
             g0=pairs["support_gap"][0],g1=pairs["support_gap"][1])
-        fit_candidate=root.call("D06 D09 Fit snapped selected candidate - NOT ROUTED TO RESULT",paired_pipeline,
-                  geo=prepared["geo_out"],guide=after["bent"],guide_valid=after["valid"],
-                  knots=fit_solution["knots"],stations=fit_solution["stations"],mapping_valid=fit_solution["valid"],
-                  bend_mode=values["bend_mode"],angle=values["angle"],depth=values["curve_depth"],optimize=values["optimize"],**support_args)
-
-        exterior_candidate=root.call("D06 D09 Exterior Snap - NOT ROUTED TO RESULT",paired_pipeline,
-            geo=prepared["geo_out"],guide=after["bent"],guide_valid=after["valid"],knots=exterior_solution["knots"],
-            stations=exterior_solution["stations"],mapping_valid=exterior_solution["valid"],bend_mode=values["bend_mode"],
+        candidate=root.call("D06 D10 Requested selected pipeline - NOT ROUTED",paired_pipeline,
+            geo=prepared["geo_out"],guide=after["bent"],guide_valid=after["valid"],knots=picked["knots"],
+            stations=picked["stations"],mapping_valid=picked["valid"],bend_mode=values["bend_mode"],
             angle=values["angle"],depth=values["curve_depth"],optimize=values["optimize"],**support_args)
         tri=build_triangulation(bpy);groups.append(tri)
-        # No actual symmetric plan solver yet. Symmetric/Alternate explicitly
-        # refuse active emission; OFF and Beauty are real candidate paths.
-        for label,candidate in (("Fit",fit_candidate),("Exterior",exterior_candidate)):
-            root.call("D11 "+label+" candidate - NOT ROUTED TO RESULT",tri,geo=candidate["mesh"],
-                valid_in=candidate["valid"],enabled=values["triangulate"],method=values["tri_method"],plan_valid=False)
+        # Symmetric/Alternate emission remains gated. No alternate solver.
+        triangulated=root.call("D11 Requested candidate - NOT ROUTED",tri,geo=candidate["mesh"],
+            valid_in=candidate["valid"],enabled=values["triangulate"],method=values["tri_method"],plan_valid=False)
         finish=build_finish(bpy);groups.append(finish)
-        holder=root.node("D12 isolated finish - NOT ROUTED","GeometryNodeGroup");holder.node_tree=finish.tree
-        # Scoped actual automatic path, evaluated only by internal fixtures.
-        # Active unresolved Manual/Snap requests remain invalid; no fallback
-        # from another solver and no root Result connection.
-        automatic_candidate=root.call("D06 D10 Automatic selected candidate - NOT ROUTED",paired_pipeline,
-            geo=prepared["geo_out"],guide=after["bent"],guide_valid=after["valid"],knots=auto_solution["knots"],
-            stations=auto_solution["stations"],mapping_valid=auto_solution["valid"],bend_mode=values["bend_mode"],
-            angle=values["angle"],depth=values["curve_depth"],optimize=values["optimize"],**support_args)
-        automatic_tri=root.call("D11 Automatic candidate - NOT ROUTED",tri,geo=automatic_candidate["mesh"],
-            valid_in=automatic_candidate["valid"],enabled=values["triangulate"],method=values["tri_method"],plan_valid=False)
-        automatic_finish=root.call("D12 Automatic candidate - NOT ROUTED",finish,geo=automatic_tri["mesh"],bypass=split["bypass"],
+        finished=root.call("D12 Requested candidate - NOT ROUTED",finish,geo=triangulated["mesh"],bypass=split["bypass"],
             has_faces=split["has_faces"],axis=values["axis"],invert=values["invert"])
         result_valid=root.boolean("Exact all-False or valid scoped candidate","OR",
-            root.boolean("No selected faces","NOT",split["has_faces"]),automatic_tri["valid"])
+            root.boolean("No selected faces","NOT",split["has_faces"]),triangulated["valid"])
         preview=build_preview_candidate(bpy);groups.append(preview)
-        # The complete finalized Flat Guide and per-plane envelope display
-        # have not yet been certified. The internal root proof uses actual
-        # inverse-mapped stations in a separate diagnostic, not a public Flat Guide.
-        root.call("D13 Automatic preview candidate - NOT ROUTED",preview,mode=values["preview"],
+        root.call("D13 Requested preview candidate - NOT ROUTED",preview,mode=values["preview"],
             axis=values["axis"],invert=values["invert"],radius=values["point_size"],
-            result=automatic_finish["result"],result_valid=result_valid,bounds_valid=False,
-            bent=after["bent"],bent_valid=after["valid"],flat_valid=False,
+            result=finished["result"],result_valid=result_valid,bounds_valid=False,
+            bent=after["bent"],bent_valid=after["valid"],flat=candidate["flat"],flat_valid=candidate["flat_valid"],
             prepared=prepared["geo_out"],prepared_valid=split["has_faces"],
-            sliced=automatic_candidate["sliced"],sliced_valid=automatic_candidate["plan_valid"])
-        # D09 is assembled but NOT routed: standalone prototype needs full
-        # D06/D07 section eligibility and D08 acceptance before integration.
-        holder=root.node("D09 isolated sections - NOT ROUTED","GeometryNodeGroup");holder.node_tree=sections.tree
-        holder=root.node("D09 isolated deformation - NOT ROUTED","GeometryNodeGroup");holder.node_tree=deform.tree
+            sliced=candidate["sliced"],sliced_valid=candidate["plan_valid"])
+        # Bounds and missing D06/D11 scopes remain explicitly incomplete.
+        # Public Group Output is untouched until mandatory acceptance.
         warning=root.node("INCOMPLETE - selected branch unavailable","GeometryNodeWarning")
         root.wire(warning,Show=True,Message="Z-Bend internal checkpoint: selected pipeline not fully integrated. Result contains bypass only; do not enable on production geometry.")
         # No silent raw mesh fallback. Genuine all-False/bypass only (R02/R17).
