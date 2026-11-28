@@ -1,6 +1,6 @@
 {
-  "source_commit": "e5b6ac4fe334d9a7abcb96ecddfd4c8df753c9a0",
-  "checkpoint": "G3-51",
-  "test": "02",
-  "notes": "## Changes since TEST 01\n- Assemble the complete node group before assigning it to the modifier.\n- Initialize and read back all 41 modifier RNA input defaults, including menus and Bend Axis.\n- Keep the agreed local-axis transformations unchanged; axis behavior still needs manual verification.\n- Host syntax and 18 existing host checks passed. No new native execution.\n\n## Known limitations\n- Complex Mapping/Freeze/Snap combinations and large-coordinate FLOAT slicing remain incomplete.\n- Curved Symmetric/Alternate triangulation and arbitrary n-gon plans are not certified.\n- Runtime/UI, layout and geometry require manual Blender 5.3.x testing."
+  "source_commit": "c062e47a9f4bdc061f088bf83127b451e0974aad",
+  "checkpoint": "G3-52",
+  "test": "03",
+  "notes": "## Changes since TEST 02\n- Restore legacy object-local rotation-axis convention verified in 3.3.1 Fix14.5/Fix14.6 and 4.0.9 rev2. X bends YZ (former TEST 02 Z), Z bends XY (former TEST 02 X), Y bends XZ with legacy signs.\n- Default Bend Axis Z; shared exact T/T^T in D03 Prepare, D12 Result, D13 Preview. Angle, Invert and Mirror keep their independent semantics.\n- Existing host 18/18 and syntax checks passed. Blender and native CI were not run. Existing Blender fixtures updated, unexecuted.\n\n## Manual check\nDisable TEST 02 before running the attached z_bend.py on the active mesh in Blender 5.3.x Object Mode. Verify Z, X, Y on the same mesh, then Bent Guide and Invert. Other features remain unverified; no product acceptance.\n\n## Known limitations\n- Complex Mapping/Freeze/Snap combinations and large-coordinate FLOAT slicing remain incomplete.\n- Curved Symmetric/Alternate triangulation and arbitrary n-gon plans are not certified.\n- All runtime geometry and UI require manual verification."
 }
