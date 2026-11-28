@@ -8,6 +8,7 @@ Preview replaces the output for viewport, Render and Apply.
 """
 from __future__ import annotations
 
+from collections import deque
 from dataclasses import dataclass
 from math import pi, isclose
 from hashlib import sha256
@@ -130,18 +131,82 @@ def socket(sockets, name, identifier=False, kind=None):
     return items[0]
 
 
+ROOT_LABELS = {
+    "D02 Selective": "Select faces", "D03 Prepare": "Prepare mesh",
+    "D01 Effective Setbacks": "Bend size", "D04 D05 Unified guide candidate": "Build guide",
+    "D06 Straight Margins": "Straight margins", "D06 Preliminary automatic mapping": "Auto mapping",
+    "D06 unsnapped preserved Manual": "Manual mapping", "D06 Fit Snap Freeze Manual": "Snap to guide",
+    "D06 Exterior joint Snap": "Snap fixed length", "D06 D10 Requested selected pipeline": "Cut and bend",
+    "D11 Actual mapping reflection context": "Reflection plane", "D11 Requested topology": "Triangulate",
+    "D12 Restore selected and preserve bypass": "Restore and join",
+    "D13 Bounds setup on incoming source": "Show bounds", "D13 Requested preview": "Preview",
+}
+
+
+def display_stage(name):
+    words = name.split()
+    while words and len(words[0]) == 3 and words[0][0] == "D" and words[0][1:].isdigit():
+        words.pop(0)
+    if words and words[-1].lower() in {"candidate", "witness"}:
+        words.pop()
+    return " ".join(words) or name
+
+
+def layout_columns(names, edges):
+    """Layer the completed dependency graph, then order neighbors in both directions."""
+    incoming = {name: {} for name in names}
+    outgoing = {name: {} for name in names}
+    for source, target in edges:
+        incoming[target][source] = None
+        outgoing[source][target] = None
+    pending = {name: len(parents) for name, parents in incoming.items()}
+    ready = deque(name for name in names if not pending[name])
+    depth = dict.fromkeys(names, 0)
+    ordered = []
+    while ready:
+        source = ready.popleft()
+        ordered.append(source)
+        for target in outgoing[source]:
+            depth[target] = max(depth[target], depth[source] + 1)
+            pending[target] -= 1
+            if pending[target] == 0:
+                ready.append(target)
+    if len(ordered) != len(names):
+        raise BuildError("A dependency cycle prevents node layout")
+    # A constant or local input can stand immediately beside its first consumer.
+    for name in ordered:
+        if not incoming[name] and outgoing[name]:
+            depth[name] = min(depth[child] for child in outgoing[name]) - 1
+    columns = [[] for _ in range(max(depth.values(), default=0) + 1)]
+    for name in names:
+        columns[depth[name]].append(name)
+    ranks = {}
+    def rank(column):
+        for index, name in enumerate(column):
+            ranks[name] = (index + .5) / len(column)
+    for column in columns:
+        rank(column)
+    for layers, neighbors in ((columns, incoming), (reversed(columns), outgoing), (columns, incoming)):
+        for column in layers:
+            def position(name):
+                others = neighbors[name]
+                return sum(ranks[n] for n in others) / len(others) if others else ranks[name]
+            column.sort(key=position)
+            rank(column)
+    return columns, depth
+
+
 class Graph:
-    """Strict node builder, stable IDs and logical routes; estimated initial layout only."""
+    """Strict node builder with stable logical endpoints and editor-only layout."""
     def __init__(self, bpy, name, stage):
         self.bpy=bpy
-        self.tree=bpy.data.node_groups.new(name,"GeometryNodeTree")
+        self.tree=bpy.data.node_groups.new("Z-Bend | "+display_stage(stage) if name.startswith("Z-Bend | ") and stage!="ROOT" else name,"GeometryNodeTree")
         self.tree["Z_Bend_stage"]=stage
         self.nodes={}
         self.routes=[]
         self.io={}
         self.io_kind={}
         self.depth={}
-        self.counts={}
 
     def interface(self,key,label,kind,direction="INPUT",default=None,panel=None,limits=(None,None),description="",field=False):
         if key in self.io:raise BuildError(f"{self.tree.name}: duplicate logical interface key {key}")
@@ -180,7 +245,8 @@ class Graph:
         # and routes use the actual read-back physical name.
         raw=key.encode("utf-8")
         physical=key if len(raw)<=63 else raw[:46].decode("utf-8",errors="ignore")+"_"+sha256(raw).hexdigest()[:16]
-        n.name=physical;n.label=key.replace("_"," ")
+        n.name=physical
+        n.label=ROOT_LABELS.get(key,key.replace("_"," ")) if self.tree["Z_Bend_stage"]=="ROOT" else key.replace("_"," ")
         for k,v in properties.items():
             setattr(n,k,v)
             if getattr(n,k)!=v:raise BuildError(f"{key}: {k} not set")
@@ -195,7 +261,6 @@ class Graph:
             if not value.is_output or target.is_output:raise BuildError("incorrect link directions")
             self.tree.links.new(value,target)
             self.routes.append((value.node.name,value.identifier,target.node.name,target.identifier))
-            self.depth[target.node.name]=max(self.depth[target.node.name],self.depth[value.node.name]+1)
         else:target.default_value=value
 
     def wire(self,n,**fields):
@@ -232,6 +297,7 @@ class Graph:
 
     def select_menu(self,key,menu,param):
         n=self.node("Decode "+key,"GeometryNodeMenuSwitch",data_type="INT")
+        n.label=param.label
         n.enum_items.clear()
         for label in param.entries:n.enum_items.new(label)
         self.put(socket(n.inputs,"Menu"),menu)
@@ -272,16 +338,36 @@ class Graph:
         return {k:socket(n.outputs,s.identifier,True) for k,s in child.io.items() if s.in_out=="OUTPUT"}
 
     def finish(self):
-        # Topological columns; conservative initial spacing, not viewport-certified.
-        for key,n in self.nodes.items():
-            d=self.depth[n.name];r=self.counts.get(d,0);self.counts[d]=r+1
-            n.location=(d*250,-r*460);n.width=200
-            if n.bl_idname=="NodeGroupInput":n.hide=True
+        by_name={node.name:node for node in self.nodes.values()}
+        edges=[(source,target) for source,_,target,_ in self.routes]
+        for node in by_name.values():
+            if node.bl_idname=="GeometryNodeRepeatInput" and node.paired_output:
+                edges.append((node.name,node.paired_output.name))
+        columns,self.depth=layout_columns(list(by_name),edges)
+        sizes={}
+        for node in by_name.values():
+            if node.bl_idname in {"NodeGroupInput","GeometryNodeGroup"}:
+                for out in node.outputs:
+                    if out.bl_idname!="NodeSocketVirtual":
+                        out.hide=not out.is_linked
+            inputs=[s for s in node.inputs if s.enabled and not s.hide and s.bl_idname!="NodeSocketVirtual"]
+            outputs=[s for s in node.outputs if s.enabled and not s.hide and s.bl_idname!="NodeSocketVirtual"]
+            controls=sum(1 for s in inputs if s.type in {"VECTOR","ROTATION"} and not s.is_linked and not s.hide_value)
+            # RNA dimensions are filled by drawing. Reserve space before the first draw.
+            sizes[node.name]=116+25*(len(inputs)+len(outputs))+66*controls
+            node.width=245 if node.bl_idname in {"GeometryNodeGroup","NodeGroupInput"} else 200
+        for column_index,column in enumerate(columns):
+            height=sum(sizes[name]+64 for name in column)
+            y=height/2
+            for name in column:
+                node=by_name[name]
+                node.location=(column_index*345,y)
+                y-=sizes[name]+64
         invalid=[(l.from_node.name,l.to_node.name) for l in self.tree.links if not l.is_valid]
         if invalid:raise BuildError(f"{self.tree.name}: invalid logical links {invalid}")
         if len(self.routes)!=len(self.tree.links):raise BuildError(f"{self.tree.name}: logical/physical mismatch")
         return dict(stage=self.tree["Z_Bend_stage"],nodes=len(self.nodes),
-                    links=len(self.routes),layout="initial estimate; not viewport verified")
+                    links=len(self.routes),columns=len(columns),layout="dependency layers; socket-height estimate")
 
 
 def stage(bpy,name,inputs,outputs):
@@ -4361,7 +4447,7 @@ def build_native_polygon_proxy_witness(bpy, *, ngon_method="CLIP"):
 TRI_CHOICE_STATUS = "Z_Bend_TriChoiceStatus"
 
 
-def build_quad_symmetry_plan(bpy,pairing,feasibility,beauty, *, runtime=False):
+def build_quad_symmetry_plan(bpy,pairing,feasibility,beauty=None, *, runtime=False):
     """Experimental D11 classification on the certified planar quad domain.
 
     0 existing triangle; 1 forced common diagonal; 2 mutually compatible
@@ -4391,7 +4477,6 @@ def build_quad_symmetry_plan(bpy,pairing,feasibility,beauty, *, runtime=False):
     scope=read_point(g,"Read proven planar domain",TRI_DIAG_SCOPE,"INT")
     common=read_point(g,"Read common valid diagonal mask",TRI_COMMON_MASK,"INT")
     inv=read_point(g,"Read central invariant mask",TRI_SELF_MASK,"INT")
-    code=read_point(g,"Read observed native choice",TRI_BEAUTY_CODE,"INT")
     ref=g.node("Required actual source CORNER reference","GeometryNodeInputNamedAttribute",data_type="FLOAT_VECTOR");g.wire(ref,Name=TRI_SOURCE)
     context=and_all(g,"Defined trusted diagnostic reflection",i["valid_in"],
         g.compare("Nonzero final plane normal","GREATER_THAN",vlength(g,"Final normal length",i["normal"]),0.),
@@ -4405,13 +4490,7 @@ def build_quad_symmetry_plan(bpy,pairing,feasibility,beauty, *, runtime=False):
     def other(key,val):
         n=g.node(key,"GeometryNodeSampleIndex",data_type="INT",domain="FACE",clamp=False)
         g.wire(n,Geometry=src,Value=val,Index=mate);return g.output(n,"Value")
-    remote=other("Mate native code",code)
     odd=g.compare("Reflection swaps diagonal parity","EQUAL",g.math("Actual reversal parity","MODULO",shift,2.),1.)
-    target=g.switch("Native code reflected by cyclic parity","INT",odd,code,g.math("Other native diagonal code","SUBTRACT",3.,code))
-    native_ok=and_all(g,"Known native diagonal",g.compare("Native code at least one","GREATER_EQUAL",code,1,"INT"),
-        g.compare("Native code at most two","LESS_EQUAL",code,2,"INT"))
-    compatible=and_all(g,"Both observed native choices satisfy reflection",usable,paired,native_ok,
-        g.compare("Both geometric choices valid","EQUAL",candidate,3,"INT"),g.compare("Remote native is reflected local","EQUAL",remote,target,"INT"))
     # The public route tests complete corner cycles in BOTH spaces. A missing
     # or ambiguous pair is Beauty under R105, even for a nonplanar quad.
     # Historical diagnostic fixtures retain their stricter planar-only scope.
@@ -4422,6 +4501,13 @@ def build_quad_symmetry_plan(bpy,pairing,feasibility,beauty, *, runtime=False):
         g.compare("No jointly valid planar diagonal","EQUAL",common,0,"INT"))
     decisions=[("Unmatched",unmatched,3,3),("No common",no_common,4,3)]
     if not runtime:
+        code=read_point(g,"Read observed native choice",TRI_BEAUTY_CODE,"INT")
+        remote=other("Mate native code",code)
+        target=g.switch("Native code reflected by cyclic parity","INT",odd,code,g.math("Other native diagonal code","SUBTRACT",3.,code))
+        native_ok=and_all(g,"Known native diagonal",g.compare("Native code at least one","GREATER_EQUAL",code,1,"INT"),
+            g.compare("Native code at most two","LESS_EQUAL",code,2,"INT"))
+        compatible=and_all(g,"Both observed native choices satisfy reflection",usable,paired,native_ok,
+            g.compare("Both geometric choices valid","EQUAL",candidate,3,"INT"),g.compare("Remote native is reflected local","EQUAL",remote,target,"INT"))
         decisions.append(("Compatible native",compatible,2,code))
     decisions.append(("Forced",forced,1,candidate))
     if runtime:
@@ -5004,6 +5090,7 @@ def build_alt_transfer_witness(bpy, *, runtime=False):
         g.boolean("Existing triangle or known exception","OR",triangle,g.boolean("Beauty or central pair","OR",
             g.boolean("Proved unmatched or no-common","OR",g.compare("Unmatched class","EQUAL",status,3,"INT"),g.compare("No common class","EQUAL",status,4,"INT")),
             and_all(g,"Certified actual central invariant pair",self_pair,pair,ordinary_pair))))
+    check_mate=strip_pair
     if runtime:
         # The alternating rule is defined across regular strips. A real
         # reciprocal quad outside both sides of that domain still receives
@@ -5012,6 +5099,7 @@ def build_alt_transfer_witness(bpy, *, runtime=False):
             g.boolean("Neither face eligible","NOT",g.boolean("Either side eligible","OR",eligible,mate_eligible)),
             ordinary_pair,permitted("Non-strip ordinary",ordinary))
         exempt=g.boolean("Authorized non-strip symmetric quad","OR",exempt,nonstrip)
+        check_mate=g.boolean("Check every reused mirrored diagonal","OR",strip_pair,nonstrip)
     code=g.switch("Authorized non-strip plan","INT",exempt,-1,ordinary)
     code=g.switch("R27 ordinary fallback plan","INT",fallback,code,ordinary)
     code=g.switch("Certified Alternate plan","INT",do_alt,code,alt)
@@ -5027,7 +5115,7 @@ def build_alt_transfer_witness(bpy, *, runtime=False):
     target=g.switch("Expected mate diagonal","INT",odd,written,g.math("Expected swapped diagonal","SUBTRACT",3.,written))
     mirrored=g.compare("Written actual mate equals reflected choice","EQUAL",remote,target,"INT")
     good=and_all(g,"Complete valid per-face plan",g.compare("Nonnegative actual written plan","GREATER_EQUAL",written,0,"INT"),
-        g.boolean("No strip pair or exact mirrored plan","OR",g.boolean("Non-strip scope","NOT",strip_pair),mirrored))
+        g.boolean("No strip pair or exact mirrored plan","OR",g.boolean("No paired diagonal","NOT",check_mate),mirrored))
     stat=g.node("Check every actual FACE plan","GeometryNodeAttributeStatistic",domain="FACE",data_type="FLOAT")
     g.wire(stat,Geometry=out,Attribute=g.switch("Invalid written face plan","FLOAT",good,1.,0.))
     valid=and_all(g,"Trusted complete Alternate witness",i["valid_in"],g.compare("Every face plan certified","EQUAL",g.output(stat,"Max"),0.))
@@ -5123,7 +5211,7 @@ def build_symmetric_topology(bpy,ordinary,strip,membership,graph,roots,solve,tra
     Q=g.call("Actual geometric roots",roots,geo=G["graph"])
     A=g.call("Actual component phase solve",solve,geo=Q["mesh"],valid_in=G["valid"])
     B=g.call("Actual reflected Alternate plan",transfer,geo=C["mesh"],graph=A["mesh"],
-        valid_in=and_all(g,"Alternate starts from actual valid mirrored plan",ctx,P["valid"]))
+        valid_in=ctx)
     alt=g.compare("Alternate explicitly requested","EQUAL",i["method"],2,"INT")
     plan=g.switch("Choose only requested symmetric plan","GEOMETRY",alt,P["mesh"],B["mesh"])
     valid=g.switch("Requested symmetric plan validity","BOOLEAN",alt,P["valid"],B["valid"])
@@ -5376,12 +5464,13 @@ def generate(obj=None):
         # Do not bind an empty interface; construction changes its menu definitions and defaults.
         root.tree.description="Nightly 10; native acceptance pending. Reserved attributes Z_Bend_*. Preview replaces Result (Render/Apply)."
         root.interface("geo","Geometry","GEO")
+        panels={}
         for p in (p for p in PARAMS if p.key!="origin_anchor"):
             # Create panels lazily so Geometry and Selective precede all panels.
-            if p.panel and p.panel not in root.counts:
+            if p.panel and p.panel not in panels:
                 panel=root.tree.interface.new_panel(name=p.panel,default_closed=dict(PANELS)[p.panel])
-                root.counts[p.panel]=panel
-            panel=root.counts.get(p.panel)
+                panels[p.panel]=panel
+            panel=panels.get(p.panel)
             item=root.interface(p.key,p.label,p.kind,default=p.default,panel=panel,limits=p.limits,description=p.description,field=p.key=="selective")
             if p.key=="width" and hasattr(item,"step"):
                 item.step=.1
@@ -5389,10 +5478,11 @@ def generate(obj=None):
         # Append the RNA socket after the old output so existing socket identifiers survive.
         anchor_param=BY_KEY["origin_anchor"]
         root.interface(anchor_param.key,anchor_param.label,anchor_param.kind,
-                       panel=root.counts[anchor_param.panel],description=anchor_param.description)
-        root.counts.clear()
+                       panel=panels[anchor_param.panel],description=anchor_param.description)
         i=root.inputs();o=root.outputs()
-        raw={p.key:root.outs(i,p.key) for p in PARAMS}
+        # Put each panel's inputs near its consumers instead of one 43-socket fan.
+        local_inputs={name:root.node(name+" inputs","NodeGroupInput") for name,_ in PANELS}
+        raw={p.key:root.outs(local_inputs[p.panel] if p.panel else i,p.key) for p in PARAMS}
         values={k:(root.select_menu(k,v,BY_KEY[k]) if BY_KEY[k].kind=="MENU" else v) for k,v in raw.items()}
         pairs={k:decode_pair(root,k,values[k],k in INHERITED) for k in sorted(INHERITED|INDEPENDENT)}
         sel=build_selective(bpy);groups.append(sel)
@@ -5495,8 +5585,7 @@ def generate(obj=None):
             angle=values["angle"],depth=values["curve_depth"],tol=0.)
         pairing=build_quad_cycle_witness(bpy);groups.append(pairing)
         feasibility=build_quad_diagonal_witness(bpy,runtime=True);groups.append(feasibility)
-        beauty=build_quad_beauty_witness(bpy);groups.append(beauty)
-        ordinary=build_quad_symmetry_plan(bpy,pairing,feasibility,beauty,runtime=True);groups.append(ordinary)
+        ordinary=build_quad_symmetry_plan(bpy,pairing,feasibility,runtime=True);groups.append(ordinary)
         strip=build_regular_strip_witness(bpy,runtime=True);groups.append(strip)
         membership=build_strip_components_witness(bpy);groups.append(membership)
         graph=build_strip_graph_witness(bpy);groups.append(graph)

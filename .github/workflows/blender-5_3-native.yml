@@ -33,7 +33,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [generator, architecture, anchors]
+        suite: [generator, architecture, anchors, layout]
     steps:
       - uses: actions/checkout@v4
       - name: Host-only gate tests (no Blender)
@@ -62,10 +62,28 @@ jobs:
           test "$verified" = true
           tar -xJf "$archive"
           test -x blender-5.3.0-linux-x64/blender
+      - name: Record original TEST 09 timing on this runner
+        if: matrix.suite == 'architecture'
+        run: |
+          git fetch --depth=1 origin f46e0f66a813aeeb27800a0ce4f8c0ae75dffad9
+          git show f46e0f66a813aeeb27800a0ce4f8c0ae75dffad9:z_bend.py > "$RUNNER_TEMP/z_bend_baseline.py"
+          "$RUNNER_TEMP/z-bend-blender/blender-5.3.0-linux-x64/blender" --background --factory-startup --disable-autoexec --threads 2 --python-exit-code 17 --python tests/blender_53_architecture.py -- --suite baseline --source "$RUNNER_TEMP/z_bend_baseline.py" --out native-evidence
       - name: Architectural meshes and output positions
-        if: matrix.suite != 'generator'
+        if: always() && steps.provision.outcome == 'success' && (matrix.suite == 'architecture' || matrix.suite == 'anchors')
         run: |
           "$RUNNER_TEMP/z-bend-blender/blender-5.3.0-linux-x64/blender" --background --factory-startup --disable-autoexec --threads 2 --python-exit-code 17 --python tests/blender_53_architecture.py -- --suite "${{ matrix.suite }}" --out native-evidence
+      - name: Draw and measure the node editor
+        if: matrix.suite == 'layout'
+        env:
+          LIBGL_ALWAYS_SOFTWARE: 1
+        run: |
+          xvfb-run -a -s "-screen 0 1920x1080x24" "$RUNNER_TEMP/z-bend-blender/blender-5.3.0-linux-x64/blender" --factory-startup --disable-autoexec --gpu-backend opengl --threads 2 --python-exit-code 17 --python tests/blender_53_layout.py -- native-evidence/layout
+          python3 - <<'PYTHON'
+          import json, pathlib
+          report=json.loads(pathlib.Path('native-evidence/layout/layout.json').read_text())
+          assert report.get('complete') and report['groups'], report.get('error')
+          assert not any(g['overlaps'] or g['backwards'] for g in report['groups']), 'Inspect measured geometry in layout.json'
+          PYTHON
       - name: Generator checkpoint native tests
         if: matrix.suite == 'generator'
         run: |

@@ -1,5 +1,6 @@
 """Evaluate the public modifier on authored building meshes in official Blender 5.3.0."""
 import argparse
+import importlib.util
 import bmesh
 import bpy
 from collections import Counter
@@ -119,12 +120,18 @@ def polyline_middle(points):
     return inner[-1]
 
 
-def run(output_dir, suite):
+def crossed_faces(mesh, point, normal):
+    signed=[(Vector(p)-point).dot(normal) for p in mesh["vertices"]]
+    return sum(min(signed[i] for i in face)<-1e-6 and max(signed[i] for i in face)>1e-6 for face in mesh["faces"])
+
+
+def run(output_dir, suite, generator):
+    source=Path(generator.__file__)
     assert bpy.app.version == (5, 3, 0), bpy.app.version
     bpy.ops.wm.read_factory_settings(use_empty=True)
     cases = []
     report = dict(version=list(bpy.app.version), build=bpy.app.build_hash.decode(),
-                  generator_sha256=sha256((ROOT/"z_bend.py").read_bytes()).hexdigest(), cases=cases)
+                  generator_sha256=sha256(source.read_bytes()).hexdigest(), cases=cases)
     output_dir.mkdir(parents=True, exist_ok=True)
     destination = output_dir/(suite+".json")
 
@@ -133,13 +140,13 @@ def run(output_dir, suite):
         destination.write_text(json.dumps(report, ensure_ascii=False, indent=2, allow_nan=False) + "\n")
         print("ZB_ARCH " + json.dumps(row, ensure_ascii=False), flush=True)
 
-    model_names = tuple(MODELS) if suite == "architecture" else ("wall_3m",)
+    model_names = tuple(MODELS) if suite != "anchors" else ("wall_3m",)
     models = {name: source_mesh(ASSETS/MODELS[name][0], MODELS[name][1]) for name in model_names}
     report["inputs"] = {name: sha256((ASSETS/MODELS[name][0]).read_bytes()).hexdigest() for name in model_names}
     obj = bpy.data.objects.new("Architecture QA", models["wall_3m"])
     bpy.context.scene.collection.objects.link(obj)
     original_matrix = obj.matrix_world.copy()
-    mod, build = z_bend.generate(obj)
+    mod, build = generator.generate(obj)
     if build["errors"]:
         record(dict(case="build", status="FAIL", errors=build["errors"], traceback=build.get("traceback")))
         raise RuntimeError("Generator failed")
@@ -162,7 +169,7 @@ def run(output_dir, suite):
         row["seconds"] = perf_counter()-start
         record(row)
 
-    for label, data in (models.items() if suite == "architecture" else ()):
+    for label, data in (models.items() if suite != "anchors" else ()):
         obj.data = data
         src = snapshot(data)
         baseline = {}
@@ -170,11 +177,14 @@ def run(output_dir, suite):
                                  ("beauty", dict(triangulate=True, tri_method="Beauty")),
                                  ("symmetric", dict(triangulate=True, tri_method="Symmetric")),
                                  ("alternate", dict(triangulate=True, tri_method="Symmetric Alternate"))):
+            if suite == "baseline" and profile != "bend":
+                continue
             def check(row):
                 set_values(axis="Z", triangulate=False, support_start=False, support_end=False, angle=math.pi/2)
                 set_values(**options)
                 out = evaluated(obj)
-                row.update(source=summary(src), result=summary(out))
+                warnings=[w.message for w in mod.node_warnings]
+                row.update(source=summary(src), result=summary(out), warnings=warnings)
                 payload_valid(src, out)
                 if profile == "bend":
                     baseline.update(out)
@@ -190,7 +200,20 @@ def run(output_dir, suite):
                     off = evaluated(obj)
                     row["without_supports"] = summary(off)
                     payload_valid(src, off)
-                    assert len(out["faces"]) > len(off["faces"]), "No additional support cuts"
+                    set_values(preview="Bent Guide")
+                    try:
+                        guide=[Vector(p) for p in evaluated(obj)["vertices"]]
+                    finally:
+                        set_values(preview="Result")
+                    start=(guide[1]-guide[0]).normalized()
+                    end=(guide[-1]-guide[-2]).normalized()
+                    planes=((guide[1]-start*.02,start),(guide[-2]+end*.02,end))
+                    crossings=[crossed_faces(off,p,n) for p,n in planes]
+                    residual=[crossed_faces(out,p,n) for p,n in planes]
+                    row.update(crossed_faces_before=crossings,crossed_faces_after=residual)
+                    assert not any(residual), ("Planar supports left crossed faces",crossings,residual)
+                    if any(crossings):
+                        assert len(out["faces"])>len(off["faces"]), "No cuts on crossing planes"
                 else:
                     assert baseline and all(len(f)==3 for f in out["faces"]), "Requested triangles missing"
                     assert len(out["faces"]) == sum(len(f)-2 for f in baseline["faces"]), "Unexpected triangle count"
@@ -198,7 +221,7 @@ def run(output_dir, suite):
             test(label+"/"+profile, check, asset=MODELS[label][0], settings=options)
         assert snapshot(data) == src, "Source mesh mutated"
 
-    if suite == "architecture":
+    if suite != "anchors":
         return all(row["status"]=="PASS" for row in cases)
 
     # Independent guide oracle: unequal arms and five segments separate the
@@ -233,7 +256,14 @@ def run(output_dir, suite):
 if __name__=="__main__":
     parser=argparse.ArgumentParser()
     parser.add_argument("--out",type=Path,required=True)
-    parser.add_argument("--suite",choices=("architecture","anchors"),required=True)
+    parser.add_argument("--suite",choices=("architecture","anchors","baseline"),required=True)
+    parser.add_argument("--source",type=Path)
     args=parser.parse_args(sys.argv[sys.argv.index("--")+1:])
-    if not run(args.out,args.suite):
+    generator=z_bend
+    if args.source:
+        spec=importlib.util.spec_from_file_location("z_bend_baseline", args.source)
+        generator=importlib.util.module_from_spec(spec)
+        sys.modules[spec.name]=generator
+        spec.loader.exec_module(generator)
+    if not run(args.out,args.suite,generator):
         raise RuntimeError("Architectural regressions: see architecture.json")

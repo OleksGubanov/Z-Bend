@@ -44,6 +44,17 @@ class GeneratorContract(unittest.TestCase):
                     self.assertIn(p.default,p.entries)
                     self.assertEqual(len(set(p.entries)),len(p.entries))
 
+    def test_completed_layout_handles_late_links_and_shared_inputs(self):
+        names=["out","late","middle","left","right","source","local"]
+        edges=[("middle","out"),("right","middle"),("left","middle"),
+               ("source","left"),("source","right"),("local","late"),("late","out")]
+        columns,depth=z.layout_columns(names,edges)
+        self.assertEqual(sorted(n for column in columns for n in column),sorted(names))
+        self.assertTrue(all(depth[a]<depth[b] for a,b in edges))
+        self.assertEqual(z.layout_columns(names,edges),(columns,depth))
+        with self.assertRaises(z.BuildError):
+            z.layout_columns(names,edges+[("out","source")])
+
     def test_version_guard(self):
         for v in ((5,3,0),(5,3,12)):
             z.require_target(SimpleNamespace(app=SimpleNamespace(version=v)))
