@@ -1,12 +1,12 @@
 # Z-Bend — согласованный проект интерфейса модификатора (M10)
-26.11.2026. Раунды 23–25 согласованы (R20–R22), не проверенный Blender interface. П — принято по смыслу; Р — конкретное оставшееся предложение. Утвержденные семантики в REQUIREMENTS R01–R25. Конкретные возможность conditional visibility, toggle panels, 2D vector sockets, меню и описания необходимо проверить в Blender 5.3; не заменять UI молча. Все длины в Blender Units (BU); Angle UI degrees, внутренние вычисления radians. Shape и Supports pairs: second=0 inherits first; Supports independent side toggles. Freeze и Straight Margins: independent distances, 0=inactive, без наследования. Не превышать расчетные limits/guards, не ставить произвольных hard caps на число сегментов/положительный Bend Width. UI сохраняет введенные значения inactive controls.
+26.11.2026. Раунды 23–25 согласованы (R20–R22), не проверенный Blender interface. П — принято по смыслу; Р — конкретное оставшееся предложение. Утвержденные семантики в REQUIREMENTS R01–R30. Конкретные возможность conditional visibility, toggle panels, 2D vector sockets, меню и описания необходимо проверить в Blender 5.3; не заменять UI молча. Все длины в Blender Units (BU); Angle UI degrees, внутренние вычисления radians. Shape и Supports pairs: second=0 inherits first; Supports independent side toggles. Freeze и Straight Margins: independent distances, 0=inactive, без наследования. Не превышать расчетные limits/guards, не ставить произвольных hard caps на число сегментов/положительный Bend Width. UI сохраняет введенные значения inactive controls.
 
 ## Adopted order and sockets (API verification pending)
 | Панель / имя | Тип / смысл | Default | Доступность / limits | Статус |
 |---|---|---|---|---|
 | Geometry (вход) | Geometry | incoming | всегда | П |
 | Selective | Boolean FIELD, FACE | True | первый после Geometry | П |
-| Orientation / Bend Axis | Menu X/Y/Z | X | всегда | П |
+| Orientation / Bend Axis | Menu X/Y/Z, локальная ось вращения | Z | всегда | П (R30) |
 | Orientation / Invert Bend | Boolean | OFF | самостоятельное отражение результата по локальной Length, не знак Angle | П (122 C) |
 | Orientation / Mirror X, Y, Z | 3 Booleans | OFF/OFF/OFF | независимы, в локальных осях объекта | П |
 | Shape / Bend Mode | Menu Offset Bend / Uniform Fillet | Offset Bend | всегда | П |

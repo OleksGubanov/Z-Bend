@@ -1,6 +1,6 @@
 # Z-Bend
 
-**Статус: G3-51 / TEST 02 — исправление инициализации меню и параметров после первой ручной проверки (не релиз).** [Скрипт z_bend.py](z_bend.py) · [TEST 02](docs/IMPLEMENTATION_51.md) · [Инструкция запуска](docs/IMPLEMENTATION_50.md). Автор проверяет в Blender 5.3.x; агент не запускает Blender/CI до нового указания.
+**Статус: G3-52 / TEST 03 — восстановление осей изгиба по старой реализации (внутренняя тестовая сборка).** [Скрипт z_bend.py](z_bend.py) · [TEST 03](docs/IMPLEMENTATION_52.md) · [Инструкция запуска](docs/IMPLEMENTATION_50.md). Автор проверяет в Blender 5.3.x; агент не запускает Blender/CI до нового указания.
 
 Z-Bend — неразрушающий Geometry Nodes модификатор для преобразования прямых low-poly модулей в изогнутые. Исходный меш может иметь UV, материалы и текстуры, но они не обязательны. Модификатор работает с геометрией, а не с UV или материалами. Python нужен для автоматической сборки и организации нод; вычисление модификатора выполняется в GN.
 
@@ -203,3 +203,6 @@ Initial run [45902619139](https://github.com/OleksGubanov/Z-Bend/actions/runs/45
 
 ## G3-51 — TEST 02 (28.11.2026)
 [Исправление публичного интерфейса после ручного теста](docs/IMPLEMENTATION_51.md): завершить интерфейс и enum propagation до назначения node_group; явно выставить и прочитать 41 значение через 5.3 modifier.properties.inputs.<identifier>.value; при ошибке не активировать modifier. Axis T/T^T unchanged (R02), actual public axis/preview controls added to existing root fixture. Host 18/18, native run not performed.
+
+## G3-52 — TEST 03 (28.11.2026)
+[Исправление осей](docs/IMPLEMENTATION_52.md): R30 уточняет R02; X/Y/Z — локальные оси вращения, default Z. D03/D12/D13 используют одну обратимую таблицу legacy. 18/18 host; Blender/CI не запускались, остальные возможности не приняты.

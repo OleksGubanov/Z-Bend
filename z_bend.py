@@ -1,4 +1,4 @@
-"""Z-Bend — TEST 02 (G3-51), Blender 5.3.x ONLY.
+"""Z-Bend — TEST 03 (G3-52), Blender 5.3.x ONLY.
 
 Run Script on an active mesh in Object Mode. Builds a NEW independent GN
 modifier; enables it only after graph assembly and link checks succeed.
@@ -15,8 +15,8 @@ import json
 import time
 import traceback
 
-CHECKPOINT = "G3-51"
-TEST_BUILD = "TEST 02"
+CHECKPOINT = "G3-52"
+TEST_BUILD = "TEST 03"
 EPS_MERGE = 1e-6
 EPS_GUIDE = 1e-5
 MIN_ZERO_SPAN = 1e-4
@@ -51,7 +51,7 @@ PANELS = (
 # Stable IDs, not labels (the two Distance sockets deliberately share a label).
 PARAMS = (
     P("selective","","Selective","BOOL",True,description="FACE field: only selected faces are processed."),
-    P("axis","Orientation","Bend Axis","MENU","X",entries=("X","Y","Z")),
+    P("axis","Orientation","Bend Axis","MENU","Z",entries=("X","Y","Z"),description="Rotation axis in object-local coordinates. Z bends the X/Y plane."),
     P("invert","Orientation","Invert Bend","BOOL",False,description="Independent reflection along incoming working Length."),
     P("mirror_x","Orientation","Mirror X","BOOL",False),
     P("mirror_y","Orientation","Mirror Y","BOOL",False),
@@ -339,18 +339,21 @@ def build_selective(bpy):
 
 
 def axis_coordinates(g,p,axis,inverse=False):
-    """R02 local axes, T/T^T, not a world-rotation or a rotation-around-axis selector.
-    X: (+X,+Y,+Z); Y: (+Y,-X,+Z); Z: (+Z,+Y,-X). The menu must
-    deliver X=0, Y=1, Z=2; do not change handedness to mask an RNA UI fault.
+    """R30: object-local rotation axis, not the incoming length axis.
+    T maps into the working XY plane: X=(+Z,+Y,-X), Y=(+X,+Z,-Y),
+    Z=(+X,+Y,+Z). These are the exact signed permutations of legacy
+    rotations Ry(+pi/2), Rx(-pi/2), identity. Restore with T^T.
+    Public menu indices stay X=0, Y=1, Z=2; both Mirror and Invert
+    remain independent of the basis.
     """
     x,y,z=g.xyz("Read Position",p)
     nx=g.math("Negative X","MULTIPLY",x,-1.)
     ny=g.math("Negative Y","MULTIPLY",y,-1.)
     nz=g.math("Negative Z","MULTIPLY",z,-1.)
-    v_y=g.combine("Y axis basis",ny if inverse else y,x if inverse else nx,z)
-    v_z=g.combine("Z axis basis",nz if inverse else z,y,x if inverse else nx)
-    is_y=g.compare("Axis Y","EQUAL",axis,1,"INT");is_z=g.compare("Axis Z","EQUAL",axis,2,"INT")
-    return g.switch("Axis Z choice","VECTOR",is_z,g.switch("Axis Y choice","VECTOR",is_y,p,v_y),v_z)
+    v_x=g.combine("X rotation axis basis",nz if inverse else z,y,x if inverse else nx)
+    v_y=g.combine("Y rotation axis basis",x,nz if inverse else z,y if inverse else ny)
+    is_x=g.compare("Axis X","EQUAL",axis,0,"INT");is_y=g.compare("Axis Y","EQUAL",axis,1,"INT")
+    return g.switch("Axis X choice","VECTOR",is_x,g.switch("Axis Y choice","VECTOR",is_y,p,v_y),v_x)
 
 
 def build_prepare(bpy):
@@ -5092,16 +5095,16 @@ def generate(obj=None):
     if obj.mode!="OBJECT":raise BuildError("Run Z-Bend in Object Mode")
     t=time.monotonic();groups=[];report={"checkpoint":CHECKPOINT,"test_build":TEST_BUILD,
         "version":list(bpy.app.version),"status":"BUILDING","ready_for_manual_test":False,
-        "manual_qa_ready":False,"native_validation":"NOT_RUN_FOR_TEST_02",
+        "manual_qa_ready":False,"native_validation":"NOT_RUN_FOR_TEST_03",
         "open":INCOMPLETE,"stages":[],"errors":[]}
     mod=None;root=None
     try:
-        mod=obj.modifiers.new("Z-Bend [TEST 02 - building]","NODES")
+        mod=obj.modifiers.new("Z-Bend [TEST 03 - building]","NODES")
         mod.show_viewport=False;mod.show_render=False
-        root=Graph(bpy,"Z-Bend | TEST 02 G3-51","ROOT")
+        root=Graph(bpy,"Z-Bend | TEST 03 G3-52","ROOT")
         groups.append(root)
         # Do not bind an empty interface; construction changes its menu definitions and defaults.
-        root.tree.description="TEST 02; native acceptance pending. Reserved attributes Z_Bend_*. Preview replaces Result (Render/Apply)."
+        root.tree.description="TEST 03; native acceptance pending. Reserved attributes Z_Bend_*. Preview replaces Result (Render/Apply)."
         root.interface("geo","Geometry","GEO")
         for p in PARAMS:
             # Create panels lazily so Geometry and Selective precede all panels.
@@ -5268,9 +5271,9 @@ def generate(obj=None):
         # permanent INCOMPLETE warning. Unrelated preview stages stay usable.
         prior=and_all(root,"Result diagnostics active",is_result,split["has_faces"])
         for label,valid,message in (
-            ("D04 D05",unified_out["valid"],"Guide construction undefined or outside TEST 02 scope."),
-            ("D06 margins",after["valid"],"Straight Margins request undefined or outside TEST 02 scope."),
-            ("D06 mapping",picked["valid"],"Requested Mapping/Freeze/Snap solution undefined or outside TEST 02 scope."),
+            ("D04 D05",unified_out["valid"],"Guide construction undefined or outside TEST 03 scope."),
+            ("D06 margins",after["valid"],"Straight Margins request undefined or outside TEST 03 scope."),
+            ("D06 mapping",picked["valid"],"Requested Mapping/Freeze/Snap solution undefined or outside TEST 03 scope."),
             ("D06 sections",candidate["mapping_sections_valid"],"Mapping or bend section table invalid."),
             ("D10 support stations",candidate["support_valid"],"Requested support stations invalid."),
             ("D07 flat guide",candidate["flat_valid"],"Finalized Flat Guide or cut plan invalid."),
@@ -5303,7 +5306,7 @@ def generate(obj=None):
         report["modifier_inputs"]=initialize_modifier_inputs(mod,ids)
         report["modifier_inputs_verified"]=len(report["modifier_inputs"])
         obj.update_tag()
-        mod.name="Z-Bend [TEST 02]"
+        mod.name="Z-Bend [TEST 03]"
         mod.show_render=True;mod.show_viewport=True
         report["status"]="TEST_ASSEMBLED_UNVERIFIED";report["ready_for_manual_test"]=True
     except Exception as exc:
@@ -5311,7 +5314,7 @@ def generate(obj=None):
         report["errors"].append(f"{type(exc).__name__}: {exc}")
         report["traceback"]=traceback.format_exc()
         if mod is not None:
-            mod.show_viewport=False;mod.show_render=False;mod.name="Z-Bend [TEST 02 - BUILD ERROR]"
+            mod.show_viewport=False;mod.show_render=False;mod.name="Z-Bend [TEST 03 - BUILD ERROR]"
             if root is not None and mod.node_group is None:
                 try:
                     mod.node_group=root.tree
@@ -5321,7 +5324,7 @@ def generate(obj=None):
     if root is not None:root.tree["Z_Bend_BuildReport"]=json.dumps(report,ensure_ascii=False,allow_nan=False)
     print("ZB_BUILD_REPORT "+json.dumps(report,ensure_ascii=False,allow_nan=False),flush=True)
     if report["ready_for_manual_test"]:
-        print("Z-Bend TEST 02 assembled (native verification pending). Preview replaces Render/Apply output.",flush=True)
+        print("Z-Bend TEST 03 assembled (native verification pending). Preview replaces Render/Apply output.",flush=True)
     else:
         print(report.get("traceback","Z-Bend build failed"),flush=True)
     return mod,report

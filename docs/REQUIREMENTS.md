@@ -2,7 +2,7 @@
 
 Статус: проектирование, не готовое ТЗ для реализации. 25.11.2026. Этот документ — сводка действующих решений автора, а не новая версия алгоритма. История решений: [ARCHITECTURE.md](ARCHITECTURE.md); идентификаторы функций: [FEATURES.md](FEATURES.md); нерешенные вопросы: [OPEN_QUESTIONS.md](OPEN_QUESTIONS.md). При конфликте с историческими разделами учитывать последнее утвержденное решение; протокол согласования — [AGENTS.md](../AGENTS.md), включая принятие рекомендации по пропуску.
 
-**Актуализация:** R29 — partial direction fallback count; R28 — необходимая Manual correction Width прежде Bias; R27 — Symmetric Alternate при невозможной четности; R26 — простой локальный Merge by Distance; R25/R24/R23/R22 действуют в остальном. В частности, F43/F62 Extra Cuts/Snap to Extra Cuts исключены, Invert независим от знака Angle, 41 socket. Противоречащие ранние формулировки сохранены для истории и не применяются; актуальные параметры см. [SOCKET_MANIFEST](SOCKET_MANIFEST.md).
+**Актуализация:** R30 — восстановление локальной оси вращения Bend Axis после TEST 02; R29 — partial direction fallback count; R28 — необходимая Manual correction Width прежде Bias; R27 — Symmetric Alternate при невозможной четности; R26 — простой локальный Merge by Distance; R25/R24/R23/R22 действуют в остальном. В частности, F43/F62 Extra Cuts/Snap to Extra Cuts исключены, Invert независим от знака Angle, 41 socket. Противоречащие ранние формулировки сохранены для истории и не применяются; актуальные параметры см. [SOCKET_MANIFEST](SOCKET_MANIFEST.md).
 
 ## R01. Назначение и границы
 - Неразрушающий Geometry Nodes modifier для прямых low-poly модулей. Python только создает и организует GN-граф. Исходный mesh не изменяется.
@@ -12,7 +12,7 @@
 
 ## R02. Вход, выбор геометрии, рабочее пространство
 - Первый пользовательский input после Geometry — Boolean field Selection (Selective), default True; оценка FACE domain. Только True участвует во всех расчетах и изменениях, включая bounds, triangulation, supports, islands. False игнорируется и не изменяется. Не чинить последствия неправильной маски автоматически. Разделение общих границ True/False допускается; автоматический Merge между ветками запрещен. При полностью False возвращать исходную геометрию без обработки. Loose vertices/edges без faces сохранять неизмененными, не включать в selection и bounds (37Б).
-- Канонические оси: X Length, Y Depth, Z Height. Управление Bend Axis, signed Angle и Invert Bend, без отдельного поворота плоскости. 40Б: правая система (Length, Depth, Height) в локальных осях объекта: X=(+X,+Y,+Z), Y=(+Y,-X,+Z), Z=(+Z,+Y,-X); положительный Angle поворачивает +Length к +Depth.
+- Канонические оси: X Length, Y Depth, Z Height. Управление Bend Axis, signed Angle и Invert Bend, без отдельного поворота плоскости. R30 (заменяет 40Б): Bend Axis — локальная ось вращения, default Z; правая система (Length, Depth, Height): X=(+Z,+Y,-X), Y=(+X,+Z,-Y), Z=(+X,+Y,+Z); положительный Angle поворачивает +Length к +Depth.
 - По умолчанию Guide Start в Object Origin. Сохранять исходные signed X/Y/Z offsets, не центрировать по bounds. Независимые Source Anchors / Length-Depth-Height Reference отложены.
 - Обратимое техническое преобразование координат должно возвращать результат в исходное локальное пространство; предлагаемая реализация T и T^-1, а не повторное применение Object Mode transforms. При временном переносе переносить все референсы согласованно.
 - Mirror Input: три независимых Boolean X/Y/Z, допускаются любые комбинации; отражать только выбранную геометрию относительно Object Origin до расчета bounds. Отдельный Mirror Output исключен. После отражения применить Flip Faces при нечетном числе активных осей (1 или 3), при четном (0 или 2) не применять. Утверждено автором.
@@ -234,3 +234,6 @@ R28 действует, проверено exact mathematical fixed-q allocation
 
 ## Подтверждение R25 — после аудита №13 (26.11.2026)
 Прямое уточнение автора (П, не новый вопрос): «стоит использовать угол 180. Не будем ограничевать до 179». Reconfirm signed inclusive [-180°,180°], default 90°, >120° user responsibility, existing guards only. 179° was an experimental sample, not a clamp. Exact endpoint classified separately from nearest representable finite neighbor; no angle substitution. [MATH_AUDIT_14](MATH_AUDIT_14.md).
+
+## R30. Уточнение автора после TEST 02 — локальная ось вращения (28.11.2026)
+28.11.2026, прямая обратная связь TEST 02: Bend Axis — ось вращения в локальной системе объекта, не продольная ось. X должен давать прежний TEST 02 Z, Z — прежний X, Y восстановить из 3.3.1 Fix14.5/Fix14.6 и 4.0.9 rev2. Working (Length, Depth, Height): X=(+Z,+Y,-X), Y=(+X,+Z,-Y), Z=(+X,+Y,+Z); default Z. Положительный Angle по-прежнему от +Length к +Depth; T^T для возврата, J и Mirror независимы. Это заменяет таблицу 40Б в R02; не менять другие требования. Blender-приемка всех осей ожидает ручной тест автора.

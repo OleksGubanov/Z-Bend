@@ -15,6 +15,8 @@ class GeneratorContract(unittest.TestCase):
         self.assertEqual([p.key for p in z.PARAMS if p.label=="Distance"],["freeze","margins"])
 
     def test_exact_angle_and_defaults(self):
+        self.assertEqual(z.BY_KEY["axis"].entries,("X","Y","Z"))
+        self.assertEqual(z.BY_KEY["axis"].default,"Z")
         self.assertEqual(z.BY_KEY["angle"].limits,(-math.pi,math.pi))
         self.assertEqual(z.BY_KEY["angle"].default,math.pi/2)
         self.assertEqual(z.BY_KEY["length"].default,(1.5,0.))

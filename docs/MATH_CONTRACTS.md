@@ -1,11 +1,12 @@
 # Математические контракты Z-Bend (проект M01–M09)
-26.11.2026. Согласованные требования R01–R22 имеют приоритет. Этот документ формализует независимый численный эталон и кандидаты алгоритмов, НЕ код и НЕ доказательство доступности GN. Q116–121 приняты в R21, изменения 122–133 в R22 имеют приоритет; формулы и численные методы остаются предметом инженерной проверки. [MATH_AUDIT_01](MATH_AUDIT_01.md). Не объявлять M02–M08 реализованными: выделенные проверки разрешимости и Blender fixtures обязательны.
+26.11.2026. Согласованные требования R01–R30 имеют приоритет. Этот документ формализует независимый численный эталон и кандидаты алгоритмов, НЕ код и НЕ доказательство доступности GN. Q116–121 приняты в R21, изменения 122–133 в R22 имеют приоритет; формулы и численные методы остаются предметом инженерной проверки. [MATH_AUDIT_01](MATH_AUDIT_01.md). Не объявлять M02–M08 реализованными: выделенные проверки разрешимости и Blender fixtures обязательны.
 
 ## M01 — пространства, вход и Bounds
 p=(px,py,pz) локальные координаты объекта. Mirror M=diag(mx,my,mz), mx,my,mz ∈ {-1,+1}; применить только выбранным faces до bounds, flip faces iff det(M)=-1. Working T задается строками базиса Length/Depth/Height:
-- X: T p=(px,py,pz)
-- Y: T p=(py,-px,pz)
-- Z: T p=(pz,py,-px)
+R30: локальная ось вращения, default Z. Точное преобразование старых версий (Ry(+π/2), Rx(-π/2), I):
+- X: T p=(pz,py,-px), T^T q=(-qz,qy,qx)
+- Y: T p=(px,pz,-py), T^T q=(qx,-qz,qy)
+- Z: T p=(px,py,pz), T^T q=(qx,qy,qz)
 T ортогональна и det=+1, обратное T^T. Не отменять пользовательский Mirror. T^T восстанавливает исходную систему, J только для bent output. Не вносить Object Mode/world scale повторно. θ = signed Angle (не умножать на знак Invert); angle degrees UI → radians. Invert Bend independent: J=diag(-1,1,1) if ON, otherwise identity. Final selected bent output=T^T J p_bent; flip resulting face winding if det(J)<0, in addition to prior Mirror parity, never on False branch. Invert applies to the complete bent result, not source bounds, after planar supports / triangulation or equivalently transform all references together. Historical semantics and orientation test: MATH_AUDIT_02; Angle=0 follows same output reflection candidate, compare legacy fixture. Source-stage previews use T^T, bent guide and bent previews use T^T J. Положение origin сохраняется в working coordinates; никаких центрирований. Face Selection и loose bypass до bounds; 119 A: passthrough немешевых компонентов без конвертации (Realize ON до selection).
 Actual Bounds = extrema выбранного mesh; Design Bounds = Actual (Auto) либо упорядоченная custom пара по каждой оси; при zero span расчетный effective span 1e-4 BU вокруг координаты, Actual mesh неизменен. Envelope покрывает объединение Actual/Design в поперечном пространстве, плюс padding M07. Если no selected faces, Return passthrough, не вычислять empty extrema. Separate Geometry/attributes и случаи shared boundary проверять в Blender. Равенство в численных сравнениях документировать по масштабу/float precision, не отождествлять с weld eps.
 

@@ -492,3 +492,6 @@ Direct author instruction supersedes former testing-version policy: all native c
 
 ## G3-03 research checkpoint
 [Implementation 03](IMPLEMENTATION_03.md): isolated GN field and stable chord deltas from Audit04/13; canonical 90° native Bevel topology, normalized corner-relative skew weights, per-point Newton/PCR nested Repeat/backtracking, exact signed reflection after transform. Actual 5.3.0 12/12 scoped generator categories and 12/12 regular guide fixtures pass. No replacement of old verified path yet, exact sharp/degenerate/stress/guard work open; manual QA gate locked.
+
+## R30 — исправление оси Bend Axis после TEST 02 (28.11.2026)
+28.11.2026, прямая обратная связь TEST 02: Bend Axis — ось вращения в локальной системе объекта, не продольная ось. X должен давать прежний TEST 02 Z, Z — прежний X, Y восстановить из 3.3.1 Fix14.5/Fix14.6 и 4.0.9 rev2. Working (Length, Depth, Height): X=(+Z,+Y,-X), Y=(+X,+Z,-Y), Z=(+X,+Y,+Z); default Z. Положительный Angle по-прежнему от +Length к +Depth; T^T для возврата, J и Mirror независимы. Это заменяет таблицу 40Б в R02; не менять другие требования. Blender-приемка всех осей ожидает ручной тест автора.

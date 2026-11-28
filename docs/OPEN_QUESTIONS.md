@@ -254,3 +254,6 @@ Initial run [45902619139](https://github.com/OleksGubanov/Z-Bend/actions/runs/45
 
 ## G3-06
 [Implementation 06](IMPLEMENTATION_06.md): continuous Straight Margins and after-guide Mapping candidate. Native verification pending; snapped margins, coupled Manual/Snap Freeze, guide stress, D07–D13 remain open. No new R.
+
+## TEST 03 — проверка ориентации
+R30 исправляет прежнюю таблицу 40Б по прямой обратной связи TEST 02. Семантика закрыта; ручная проверка X/Y/Z, Invert Bend и Preview ожидается. Прочие функции TEST 02 автор ещё не проверял; не считать принятыми по скриншотам меню.

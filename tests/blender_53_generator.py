@@ -119,7 +119,7 @@ def prepare():
             m=tuple(-1 if bits>>k&1 else 1 for k in range(3))
             def expected(v):
                 x,y,zz=(a*b for a,b in zip(v,m))
-                return ((x,y,zz),(y,-x,zz),(zz,y,-x))[axis]
+                return ((zz,y,-x),(x,zz,-y),(x,y,zz))[axis]
             out=evaluate(o,g,"geo_out",axis=axis,mx=m[0]<0,my=m[1]<0,mz=m[2]<0,custom=False,min=(0.,0.,0.),max=(0.,0.,0.))
             assert sorted(map(key,out["verts"]))==sorted(key(expected(v)) for v in V),(axis,bits,out)
             actual=[key(out["verts"][j]) for j in out["faces"][0]]
@@ -1676,16 +1676,16 @@ def island_pipeline():
     h=island_pipeline_fixture()
     def restore(p,axis):
         x,y,zz=p
-        return ((x,y,zz),(-y,x,zz),(-zz,y,x))[axis]
+        return ((-zz,y,x),(x,-zz,y),(x,y,zz))[axis]
     def cyclic(a,b):return len(a)==len(b) and any(a==b[j:]+b[:j] for j in range(len(b)))
     def topo_rows(out):
         return {k:[f for f,id_ in zip(out["faces"],out["parent"]) if id_==k] for k in set(out["parent"])}
     cases=[
-        dict(name="near-coincident islands",axis=0,bits=0,invert=False,angle=90,closed=False),
+        dict(name="near-coincident islands",axis=2,bits=0,invert=False,angle=90,closed=False),
         dict(name="Y mirrored inverted",axis=1,bits=1,invert=True,angle=-90,closed=False),
-        dict(name="Z mirrored inverted",axis=2,bits=6,invert=True,angle=90,closed=False),
-        dict(name="closed seam trim",axis=0,bits=0,invert=False,angle=90,closed=True),
-        dict(name="all False exact bypass",axis=2,bits=7,invert=True,angle=-90,closed=False,off=True),
+        dict(name="X mirrored inverted",axis=0,bits=6,invert=True,angle=90,closed=False),
+        dict(name="closed seam trim",axis=2,bits=0,invert=False,angle=90,closed=True),
+        dict(name="all False exact bypass",axis=0,bits=7,invert=True,angle=-90,closed=False,off=True),
     ]
     fail=[];maxerr=0.
     guide=tagged_oracle(90,.5,8,1.5,1.5,.5,.5)
@@ -4737,7 +4737,7 @@ def native_preview_selector():
     def restore(p,axis,invert=False):
         x,y,zz=p
         if invert:x=-x
-        return ((x,y,zz),(-y,x,zz),(-zz,y,x))[axis]
+        return ((-zz,y,x),(x,-zz,y),(x,y,zz))[axis]
     cases=[]
     for mode in range(6):
         for axis in range(3):cases.append((mode,axis,bool(axis%2),.025 if axis!=2 else 0.,-1,True))
@@ -4812,11 +4812,11 @@ def native_automatic_root_candidate():
             assert prop.value==value,(key,prop.value,value)
         def set_preview(index):
             set_input("preview",z.BY_KEY["preview"].entries[index])
-        # R02: evaluate the same asymmetric canonical strip in each actual
+        # R30: evaluate the same asymmetric canonical strip in each actual
         # local axis, using the public Bend Axis menu and unchanged Group Output.
         # Inverse permutations are independent of the generator implementation.
-        for axis,restore in (("Y",lambda p:(-p[1],p[0],p[2])),
-                             ("Z",lambda p:(-p[2],p[1],p[0]))):
+        for axis,restore in (("X",lambda p:(-p[2],p[1],p[0])),
+                             ("Y",lambda p:(p[0],-p[2],p[1]))):
             for v,p in zip(src.vertices,V):v.co=restore(p)
             src.update()
             set_input("axis",axis)
@@ -4827,7 +4827,7 @@ def native_automatic_root_candidate():
             assert err<3e-5,(axis,err)
         for v,p in zip(src.vertices,V):v.co=p
         src.update()
-        set_input("axis","X")
+        set_input("axis","Z")
         set_preview(5)
         sliced=eval_()
         assert len(sliced["verts"])==len(final["verts"]) and len(sliced["faces"])==len(final["faces"]), (sliced,final)

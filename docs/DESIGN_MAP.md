@@ -49,7 +49,7 @@ Realize Instances default OFF; ON до FACE selection и bounds, OFF пропу�
 |---|---|---|---|---|
 | D01 Decode | Public sockets → effective values | R03 pair convention, side toggles | R02–R11.1 | Семантика частично утверждена; полный socket manifest открыт |
 | D02 Selective | Geometry + FACE mask → True/False | Realize Instances, empty selection, loose geometry | R02, R11 | Порядок и loose geometry утверждены; прочие компоненты открыты |
-| D03 Prepare Source | True → mirror + Flip Faces при нечетном числе осей, reversible axes, bounds | D02, Object Origin, custom bounds | R02 | Поведение и axis table утверждены; точное преобразование и round-trip открыты |
+| D03 Prepare Source | True → mirror + Flip Faces при нечетном числе осей, reversible axes, bounds | D02, Object Origin, custom bounds | R02 | R30: локальная ось вращения, точные T/T^T из legacy; Blender round-trip и ручная приемка ожидаются |
 | D04 Bent Guide | Angle, length pair, size, profile, segments, depth → ordered mesh guide | D01, D03 | R04 | Size Mode/Radius, отражение Profile, нулевые плечи, равные сегменты N>=3 кроме ±1, опциональные Preserve Symmetry / End Alignment / Optimize Cuts утверждены по принципам; 41В.4 допускает неравные сегменты при несовместимости; UI/взаимодействие опций согласованы; 76–78: Bevel — первый кандидат, математический эталон Profile и точные равные ребра согласованы; точный GN алгоритм и плавное распределение открыты |
 | D05 Flat Guide | Bent Guide → cumulative arc lengths and segment correspondence | D04 | R05 | 82: устранять нулевые ребра, близкие будущие cut points в 1e-5; 85: приоритеты и перенос semantic tags утверждены, tie-break/correspondence M05 |
 | D06 Resolve shape & mapping | guides + source metrics + Straights/Freeze/Snap/Length/Placement → finalized pair + prepared mesh | D03–D05 | R05–R08 | R16: Auto fit и Origin anchor, 1:1 tails, относительный Bend Width, пропорциональный Bias и опция Snap Priority согласованы по смыслу; 94–95 приняты (R17), 96/104 A с поправкой R19; M04/M05 открыты |
@@ -173,3 +173,6 @@ Verified Blender 5.3.x executable → version check in runner and probe → isol
 
 ## G3-03 implementation checkpoint
 D04 regular signed/asymmetric field + equal-chord candidate actual 5.3.0 12/12 scoped categories ([evidence](IMPLEMENTATION_03.md)); separate point-table research path not yet integrated as product. D05 preexisting corresponding station outputs tested; full station dedup and sharp/degenerate representation still pending, D06–D13 unchanged. No release/manual QA.
+
+## G3-52 / TEST 03
+D03/D12/D13 share the corrected R30 axis basis; all other stages and scopes unchanged. [Implementation 52](IMPLEMENTATION_52.md).
