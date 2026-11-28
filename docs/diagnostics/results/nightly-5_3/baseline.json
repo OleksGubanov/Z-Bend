@@ -1,0 +1,285 @@
+{
+  "version": [
+    5,
+    3,
+    0
+  ],
+  "build": "02f0899d78e3",
+  "generator_sha256": "840dceae7cb82275c9ce5de93283e30196cfc62dcd4a48a7ba6ce823753d1b50",
+  "cases": [
+    {
+      "case": "wall_3m/bend",
+      "asset": "building-kit/floor.glb",
+      "settings": {},
+      "source": {
+        "points": 4,
+        "faces": 2,
+        "sides": {
+          "3": 2
+        },
+        "raw": true,
+        "uv": [
+          "UVMap"
+        ],
+        "materials": {
+          "colormap": 2
+        }
+      },
+      "result": {
+        "points": 31,
+        "faces": 20,
+        "sides": {
+          "3": 2,
+          "4": 18
+        },
+        "raw": false,
+        "uv": [
+          "UVMap"
+        ],
+        "materials": {
+          "colormap": 20
+        }
+      },
+      "warnings": [],
+      "update_seconds": [
+        0.09005916499999955,
+        0.06805503299999316,
+        0.061877699999996594
+      ],
+      "median_update_seconds": 0.06805503299999316,
+      "status": "PASS",
+      "seconds": 0.38792231000000754
+    },
+    {
+      "case": "wall_opening/bend",
+      "asset": "building-kit/wall-window-wide-round-detailed.glb",
+      "settings": {},
+      "source": {
+        "points": 356,
+        "faces": 310,
+        "sides": {
+          "3": 310
+        },
+        "raw": true,
+        "uv": [
+          "UVMap"
+        ],
+        "materials": {
+          "colormap.001": 310
+        }
+      },
+      "result": {
+        "points": 1054,
+        "faces": 764,
+        "sides": {
+          "3": 310,
+          "4": 431,
+          "5": 12,
+          "6": 11
+        },
+        "raw": false,
+        "uv": [
+          "UVMap"
+        ],
+        "materials": {
+          "colormap.001": 764
+        }
+      },
+      "warnings": [],
+      "update_seconds": [
+        0.3447194999999965,
+        0.3381967189999955,
+        0.349526388000001
+      ],
+      "median_update_seconds": 0.3447194999999965,
+      "status": "PASS",
+      "seconds": 1.391909603000002
+    },
+    {
+      "case": "wall_thick/bend",
+      "asset": "building-kit/floor.glb",
+      "settings": {},
+      "source": {
+        "points": 24,
+        "faces": 12,
+        "sides": {
+          "3": 12
+        },
+        "raw": true,
+        "uv": [
+          "UVMap"
+        ],
+        "materials": {
+          "colormap.002": 12
+        }
+      },
+      "result": {
+        "points": 132,
+        "faces": 84,
+        "sides": {
+          "4": 72,
+          "3": 12
+        },
+        "raw": false,
+        "uv": [
+          "UVMap"
+        ],
+        "materials": {
+          "colormap.002": 84
+        }
+      },
+      "warnings": [],
+      "update_seconds": [
+        0.11129312699999616,
+        0.10581577900001093,
+        0.10964803199999551
+      ],
+      "median_update_seconds": 0.10964803199999551,
+      "status": "PASS",
+      "seconds": 0.44367389200000673
+    },
+    {
+      "case": "window_frame/bend",
+      "asset": "modular-buildings/window-white-detailed.glb",
+      "settings": {},
+      "source": {
+        "points": 52,
+        "faces": 34,
+        "sides": {
+          "3": 34
+        },
+        "raw": true,
+        "uv": [
+          "UVMap"
+        ],
+        "materials": {
+          "colormap.003": 34
+        }
+      },
+      "result": {
+        "points": 298,
+        "faces": 196,
+        "sides": {
+          "4": 157,
+          "3": 34,
+          "5": 4,
+          "6": 1
+        },
+        "raw": false,
+        "uv": [
+          "UVMap"
+        ],
+        "materials": {
+          "colormap.003": 196
+        }
+      },
+      "warnings": [],
+      "update_seconds": [
+        0.1683335459999995,
+        0.16093205999999327,
+        0.15915361800000483
+      ],
+      "median_update_seconds": 0.16093205999999327,
+      "status": "PASS",
+      "seconds": 0.6625557450000059
+    },
+    {
+      "case": "awning/bend",
+      "asset": "modular-buildings/roof-flat-awning-a.glb",
+      "settings": {},
+      "source": {
+        "points": 52,
+        "faces": 28,
+        "sides": {
+          "3": 28
+        },
+        "raw": true,
+        "uv": [
+          "UVMap"
+        ],
+        "materials": {
+          "colormap.004": 28
+        }
+      },
+      "result": {
+        "points": 268,
+        "faces": 172,
+        "sides": {
+          "3": 28,
+          "4": 144
+        },
+        "raw": false,
+        "uv": [
+          "UVMap"
+        ],
+        "materials": {
+          "colormap.004": 172
+        }
+      },
+      "warnings": [],
+      "update_seconds": [
+        0.1666380349999912,
+        0.16771927399999242,
+        0.1744000930000027
+      ],
+      "median_update_seconds": 0.16771927399999242,
+      "status": "PASS",
+      "seconds": 0.6919696759999994
+    },
+    {
+      "case": "cornice/bend",
+      "asset": "modular-buildings/roof-flat-border-straight.glb",
+      "settings": {},
+      "source": {
+        "points": 48,
+        "faces": 28,
+        "sides": {
+          "3": 28
+        },
+        "raw": true,
+        "uv": [
+          "UVMap"
+        ],
+        "materials": {
+          "colormap.005": 28
+        }
+      },
+      "result": {
+        "points": 156,
+        "faces": 100,
+        "sides": {
+          "4": 72,
+          "3": 28
+        },
+        "raw": false,
+        "uv": [
+          "UVMap"
+        ],
+        "materials": {
+          "colormap.005": 100
+        }
+      },
+      "warnings": [],
+      "update_seconds": [
+        0.1169652560000003,
+        0.12818167600001118,
+        0.1392139750000041
+      ],
+      "median_update_seconds": 0.12818167600001118,
+      "status": "PASS",
+      "seconds": 0.5187172990000022
+    }
+  ],
+  "inputs": {
+    "wall_3m": "fbe8e907e502381db5d9f87676ef9e34522e35fc95a401a754d3e4984819338b",
+    "wall_opening": "dc6fdce83e3b28a95b8d89cfb339c416d8ad61f658880e384dd07ee3833bbcf6",
+    "wall_thick": "fbe8e907e502381db5d9f87676ef9e34522e35fc95a401a754d3e4984819338b",
+    "window_frame": "0669529ff365456d090dbb524947486c7c85f1a152134d4ff2f5e0eae849eac5",
+    "awning": "9fd940215f252ea982ad3df9301b46e4f1d1a8802779830df2e9780d658b9858",
+    "cornice": "4360bb7e57ca38b405e51c7016941ec145b83d471a3b60435b6e8ce293dc3fae"
+  },
+  "build_seconds": 21.119233238999996,
+  "groups": 63,
+  "nodes": 6850,
+  "links": 12152
+}

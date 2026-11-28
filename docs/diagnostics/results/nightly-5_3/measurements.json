@@ -155,5 +155,56 @@
       "estimated_obstructed_links": 112
     },
     "usable_screenshots": true
+  },
+  {
+    "commit": "d042f18",
+    "run": 46200611347,
+    "build": "02f0899d78e3",
+    "source_sha256": "1faa566e4b45460ff1fe4cf52cb6467764451f7526532ee0604ca88b17069def",
+    "groups": 67,
+    "nodes": 6517,
+    "links": 11421,
+    "build_seconds": 18.531219797000006,
+    "architecture": {
+      "PASS": 33,
+      "FAIL": 3
+    },
+    "update_ms": {
+      "wall_3m/bend": 71.669,
+      "wall_opening/bend": 302.695,
+      "wall_thick/bend": 99.301,
+      "window_frame/bend": 144.079,
+      "awning/bend": 166.074,
+      "cornice/bend": 108.802
+    },
+    "same_runner_TEST09": {
+      "build_seconds": 21.119233238999996,
+      "update_ms": {
+        "wall_3m/bend": 68.055,
+        "wall_opening/bend": 344.719,
+        "wall_thick/bend": 109.648,
+        "window_frame/bend": 160.932,
+        "awning/bend": 167.719,
+        "cornice/bend": 128.182
+      }
+    },
+    "editor": {
+      "nodes": 6517,
+      "links": 11421,
+      "overlaps": 0,
+      "backwards": 0,
+      "estimated_obstructed_links": 2838
+    },
+    "root": {
+      "stage": "ROOT",
+      "nodes": 88,
+      "links": 268,
+      "overlaps": 0,
+      "overlap_examples": [],
+      "backwards": 0,
+      "backwards_examples": [],
+      "estimated_obstructed_links": 98
+    },
+    "usable_screenshots": true
   }
 ]
