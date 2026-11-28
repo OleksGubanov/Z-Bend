@@ -139,6 +139,7 @@ ROOT_LABELS = {
     "D06 Exterior joint Snap": "Snap fixed length", "D06 D10 Requested selected pipeline": "Cut and bend",
     "D11 Actual mapping reflection context": "Reflection plane", "D11 Requested topology": "Triangulate",
     "D12 Restore selected and preserve bypass": "Restore and join",
+    "Bounds setup or normal output": "Result and messages",
     "D13 Bounds setup on incoming source": "Show bounds", "D13 Requested preview": "Preview",
 }
 
@@ -440,6 +441,7 @@ class Graph:
         centers=layout_centers(columns,self.depth,sizes,edges)
         for name,node in by_name.items():
             node.location=(self.depth[name]*345,sizes[name]/2-centers[name])
+            node.select=False
         invalid=[(l.from_node.name,l.to_node.name) for l in self.tree.links if not l.is_valid]
         if invalid:raise BuildError(f"{self.tree.name}: invalid logical links {invalid}")
         if len(self.routes)!=len(self.tree.links):raise BuildError(f"{self.tree.name}: logical/physical mismatch")
@@ -600,6 +602,15 @@ def decode_pair(g,key,value,inherit):
     b=g.math(key+" nonnegative second","MAXIMUM",b,0.)
     if inherit:b=g.switch(key+" second inherits","FLOAT",g.compare(key+" second zero","EQUAL",b,0.),b,a)
     return a,b
+
+
+def build_distance_pair(bpy,inherit):
+    name="Linked distances" if inherit else "Independent distances"
+    g,i,o=stage(bpy,name,(("pair","Distances","PAIR"),),(("first","Start","DIST"),("second","End","DIST")))
+    first,second=decode_pair(g,"Distance",i["pair"],inherit)
+    g.put(g.ins(o,"first"),first)
+    g.put(g.ins(o,"second"),second)
+    return g
 
 
 def build_seed(bpy):
@@ -5564,6 +5575,59 @@ def initialize_modifier_inputs(mod,ids):
     return values
 
 
+def build_public_output(bpy):
+    """Choose the visible geometry and report the first failed stage."""
+    flags=(("setup_active","Show bounds"),("is_result","Show result"),("selected","Has faces"),
+           ("guide","Guide"),("margins","Margins"),("mapping","Mapping"),("sections","Sections"),
+           ("stations","Support stations"),("flat","Flat guide"),("slicing","Slicing"),("bend","Bend"),
+           ("planar","Planar cuts"),("tri_enabled","Use triangles"),("tri_valid","Triangles"),
+           ("preview","Preview"),("bounds","Bounds"))
+    fields=(("normal","Result or preview","GEO"),("setup","Bounds display","GEO"),("angle","Angle","ANGLE"))
+    fields+=tuple((key,label,"BOOL") for key,label in flags)
+    g,i,o=stage(bpy,"Result and messages",fields,(("result","Geometry","GEO"),))
+    output=g.switch("Bounds setup or normal output","GEOMETRY",i["setup_active"],i["normal"],i["setup"])
+    g.put(g.ins(o,"result"),output)
+    not_setup=g.boolean("Not Bounds setup","NOT",i["setup_active"])
+    # Give the first failed dependency a specific message, not a
+    # permanent INCOMPLETE warning. Unrelated preview stages stay usable.
+    prior=and_all(g,"Result diagnostics active",not_setup,i["is_result"],i["selected"])
+    for label,valid,message in (
+        ("D04 D05",i["guide"],"Guide construction undefined or outside Nightly 10 scope."),
+        ("D06 margins",i["margins"],"Straight Margins request undefined or outside Nightly 10 scope."),
+        ("D06 mapping",i["mapping"],"Requested Mapping/Freeze/Snap solution undefined or outside Nightly 10 scope."),
+        ("D06 sections",i["sections"],"Mapping or bend section table invalid."),
+        ("D10 support stations",i["stations"],"Requested support stations invalid."),
+        ("D07 flat guide",i["flat"],"Finalized Flat Guide or cut plan invalid."),
+        ("D08 slicing",i["slicing"],"Island slicing invalid; possible FLOAT cut precision failure."),
+        ("D09 deformation",i["bend"],"Could not calculate a complete bend."),
+    ):
+        failed=and_all(g,label+" first failure",prior,g.boolean(label+" invalid","NOT",valid))
+        warning=g.node(label+" warning","GeometryNodeWarning")
+        g.wire(warning,Show=failed,Message="Z-Bend "+label+": "+message+" Original geometry shown; adjust settings or disable Z-Bend.")
+        prior=and_all(g,label+" passed",prior,valid)
+    warning=g.node("Planar support cuts incomplete warning","GeometryNodeWarning")
+    g.wire(warning,Show=and_all(g,"Valid bend but optional Planar cuts failed",not_setup,i["is_result"],
+        i["selected"],i["bend"],g.boolean("Planar cut transaction failed","NOT",i["planar"])),
+        Message="Z-Bend: Planar supports could not be cut. Showing bend without Planar supports. Check the inner bend for folded faces or try Follow Profile.")
+    warning=g.node("Optional topology incomplete warning","GeometryNodeWarning")
+    g.wire(warning,Show=and_all(g,"Requested topology not completed",not_setup,i["is_result"],
+        i["selected"],i["bend"],i["tri_enabled"],
+        g.boolean("Topology plan failed","NOT",i["tri_valid"])),
+        Message="Z-Bend D11: requested triangulation incomplete. Showing untriangulated bend; choose Beauty or disable Triangulate.")
+    warning=g.node("Requested preview invalid warning","GeometryNodeWarning")
+    g.wire(warning,Show=and_all(g,"Unavailable non-Result preview",
+        not_setup,g.boolean("Standalone preview","NOT",i["is_result"]),g.boolean("Preview stage invalid","NOT",i["preview"])),
+        Message="Z-Bend: requested Preview unavailable. Original geometry shown; choose an earlier valid stage.")
+    warning=g.node("Bounds setup undefined","GeometryNodeWarning")
+    g.wire(warning,Show=and_all(g,"Requested bounds unavailable",i["setup_active"],g.boolean("Bounds invalid","NOT",i["bounds"])),
+        Message="Z-Bend: no defined active bounds. Original mesh shown for setup only.")
+    warning=g.node("Large angle advisory","GeometryNodeWarning")
+    g.wire(warning,Show=and_all(g,"Selected large angle",not_setup,i["selected"],
+        g.compare("Angle exceeds recommended range","GREATER_THAN",g.math("Absolute bend angle","ABSOLUTE",i["angle"]),2*pi/3)),
+        Message="Z-Bend: |Angle| > 120 degrees is not recommended.")
+    return g
+
+
 def generate(obj=None):
     """Build a NEW independent TEST modifier. Returns (modifier, report).
     No data mutation before target/object checks. Preserve disabled partial
@@ -5607,7 +5671,13 @@ def generate(obj=None):
         local_inputs={name:root.node(name+" inputs","NodeGroupInput") for name,_ in PANELS}
         raw={p.key:root.outs(local_inputs[p.panel] if p.panel else i,p.key) for p in PARAMS}
         values={k:(root.select_menu(k,v,BY_KEY[k]) if BY_KEY[k].kind=="MENU" else v) for k,v in raw.items()}
-        pairs={k:decode_pair(root,k,values[k],k in INHERITED) for k in sorted(INHERITED|INDEPENDENT)}
+        linked_pair=build_distance_pair(bpy,True)
+        independent_pair=build_distance_pair(bpy,False)
+        groups.extend((linked_pair,independent_pair))
+        pairs={}
+        for key in sorted(INHERITED|INDEPENDENT):
+            pair=root.call("Read "+key.replace("_"," "),linked_pair if key in INHERITED else independent_pair,pair=values[key])
+            pairs[key]=pair["first"],pair["second"]
         sel=build_selective(bpy);groups.append(sel)
         split=root.call("D02 Selective",sel,geo=root.outs(i,"geo"),mask=values["selective"],realize=values["realize"])
         prep=build_prepare(bpy);groups.append(prep)
@@ -5774,46 +5844,14 @@ def generate(obj=None):
         normal_output=root.switch("Invalid stage shows exact incoming geometry","GEOMETRY",output_valid,root.outs(i,"geo"),normal_output)
         viewport=root.output(root.node("Is viewport setup","GeometryNodeIsViewport"),"Is Viewport")
         setup_active=and_all(root,"Show Bounds in viewport only",values["show_bounds"],viewport)
-        output=root.switch("Bounds setup or normal output","GEOMETRY",setup_active,normal_output,bound_preview["setup"])
+        display=build_public_output(bpy);groups.append(display)
+        output=root.call("Bounds setup or normal output",display,normal=normal_output,setup=bound_preview["setup"],
+            setup_active=setup_active,is_result=is_result,selected=split["has_faces"],angle=values["angle"],
+            guide=unified_out["valid"],margins=after["valid"],mapping=picked["valid"],
+            sections=candidate["mapping_sections_valid"],stations=candidate["support_valid"],flat=candidate["flat_valid"],
+            slicing=candidate["plan_valid"],bend=candidate["valid"],planar=candidate["planar_valid"],
+            tri_enabled=values["triangulate"],tri_valid=tri_ok,preview=preview_out["valid"],bounds=bound_preview["valid"])["result"]
         root.put(root.ins(o,"result"),output)
-        not_setup=root.boolean("Not Bounds setup","NOT",setup_active)
-        # Give the first failed dependency a specific message, not a
-        # permanent INCOMPLETE warning. Unrelated preview stages stay usable.
-        prior=and_all(root,"Result diagnostics active",not_setup,is_result,split["has_faces"])
-        for label,valid,message in (
-            ("D04 D05",unified_out["valid"],"Guide construction undefined or outside Nightly 10 scope."),
-            ("D06 margins",after["valid"],"Straight Margins request undefined or outside Nightly 10 scope."),
-            ("D06 mapping",picked["valid"],"Requested Mapping/Freeze/Snap solution undefined or outside Nightly 10 scope."),
-            ("D06 sections",candidate["mapping_sections_valid"],"Mapping or bend section table invalid."),
-            ("D10 support stations",candidate["support_valid"],"Requested support stations invalid."),
-            ("D07 flat guide",candidate["flat_valid"],"Finalized Flat Guide or cut plan invalid."),
-            ("D08 slicing",candidate["plan_valid"],"Island slicing invalid; possible FLOAT cut precision failure."),
-            ("D09 deformation",candidate["valid"],"Could not calculate a complete bend."),
-        ):
-            failed=and_all(root,label+" first failure",prior,root.boolean(label+" invalid","NOT",valid))
-            warning=root.node(label+" warning","GeometryNodeWarning")
-            root.wire(warning,Show=failed,Message="Z-Bend "+label+": "+message+" Original geometry shown; adjust settings or disable Z-Bend.")
-            prior=and_all(root,label+" passed",prior,valid)
-        warning=root.node("Planar support cuts incomplete warning","GeometryNodeWarning")
-        root.wire(warning,Show=and_all(root,"Valid bend but optional Planar cuts failed",not_setup,is_result,
-            split["has_faces"],candidate["valid"],root.boolean("Planar cut transaction failed","NOT",candidate["planar_valid"])),
-            Message="Z-Bend: Planar supports could not be cut. Showing bend without Planar supports. Check the inner bend for folded faces or try Follow Profile.")
-        warning=root.node("Optional topology incomplete warning","GeometryNodeWarning")
-        root.wire(warning,Show=and_all(root,"Requested topology not completed",not_setup,is_result,
-            split["has_faces"],candidate["valid"],values["triangulate"],
-            root.boolean("Topology plan failed","NOT",tri_ok)),
-            Message="Z-Bend D11: requested triangulation incomplete. Showing untriangulated bend; choose Beauty or disable Triangulate.")
-        warning=root.node("Requested preview invalid warning","GeometryNodeWarning")
-        root.wire(warning,Show=and_all(root,"Unavailable non-Result preview",
-            not_setup,root.boolean("Standalone preview","NOT",is_result),root.boolean("Preview stage invalid","NOT",preview_out["valid"])),
-            Message="Z-Bend: requested Preview unavailable. Original geometry shown; choose an earlier valid stage.")
-        warning=root.node("Bounds setup undefined","GeometryNodeWarning")
-        root.wire(warning,Show=and_all(root,"Requested bounds unavailable",setup_active,root.boolean("Bounds invalid","NOT",bound_preview["valid"])),
-            Message="Z-Bend: no defined active bounds. Original mesh shown for setup only.")
-        warning=root.node("Large angle advisory","GeometryNodeWarning")
-        root.wire(warning,Show=and_all(root,"Selected large angle",not_setup,split["has_faces"],
-            root.compare("Angle exceeds recommended range","GREATER_THAN",root.math("Absolute bend angle","ABSOLUTE",values["angle"]),2*pi/3)),
-            Message="Z-Bend: |Angle| > 120 degrees is not recommended.")
         missing=[p.key for p in PARAMS if not raw[p.key].links]
         if missing:raise BuildError(f"Unconnected public controls: {missing}")
         links=root.ins(o,"result").links

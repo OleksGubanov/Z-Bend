@@ -1,0 +1,159 @@
+[
+  {
+    "commit": "de07614",
+    "run": 46197433948,
+    "build": "02f0899d78e3",
+    "source_sha256": "c049f13e223d771028d4fc8c339c81e2998de4c5f7e80eec7655764cf8fb7081",
+    "groups": 64,
+    "nodes": 6899,
+    "links": 12240,
+    "build_seconds": 14.225865875000004,
+    "architecture": {
+      "PASS": 27,
+      "FAIL": 3
+    },
+    "update_ms": {
+      "wall_3m/bend": 70.264,
+      "wall_opening/bend": 330.315,
+      "wall_thick/bend": 79.548,
+      "window_frame/bend": 117.748,
+      "awning/bend": 125.097,
+      "cornice/bend": 84.167
+    }
+  },
+  {
+    "commit": "935f54c",
+    "run": 46197986140,
+    "build": "02f0899d78e3",
+    "source_sha256": "bf6b50b6c834b398355a109642d04be41a32debe9f2ec6daa5d051c4b25a100c",
+    "groups": 63,
+    "nodes": 6821,
+    "links": 12114,
+    "build_seconds": 13.930377508000007,
+    "architecture": {
+      "PASS": 27,
+      "FAIL": 3
+    },
+    "update_ms": {
+      "wall_3m/bend": 51.423,
+      "wall_opening/bend": 248.315,
+      "wall_thick/bend": 76.413,
+      "window_frame/bend": 117.836,
+      "awning/bend": 118.646,
+      "cornice/bend": 81.534
+    },
+    "same_runner_TEST09": {
+      "build_seconds": 14.399427214999996,
+      "update_ms": {
+        "wall_3m/bend": 43.986,
+        "wall_opening/bend": 247.054,
+        "wall_thick/bend": 76.674,
+        "window_frame/bend": 113.233,
+        "awning/bend": 117.713,
+        "cornice/bend": 80.769
+      }
+    },
+    "editor": {
+      "nodes": 6821,
+      "links": 12114,
+      "overlaps": 0,
+      "backwards": 0,
+      "estimated_obstructed_links": 3438
+    },
+    "root": {
+      "stage": "ROOT",
+      "nodes": 167,
+      "links": 379,
+      "overlaps": 0,
+      "overlap_examples": [],
+      "backwards": 0,
+      "backwards_examples": [],
+      "estimated_obstructed_links": 160
+    },
+    "usable_screenshots": false
+  },
+  {
+    "commit": "903705b",
+    "run": 46199060848,
+    "build": "02f0899d78e3",
+    "source_sha256": "449b404253b8623998feac3312dcc1cecc0ad594375de82e910e516fa0cf5489",
+    "groups": 64,
+    "nodes": 6425,
+    "links": 11408,
+    "build_seconds": 8.261348934999994,
+    "architecture": {
+      "PASS": 33,
+      "FAIL": 3
+    },
+    "update_ms": {
+      "wall_3m/bend": 45.563,
+      "wall_opening/bend": 196.922,
+      "wall_thick/bend": 63.045,
+      "window_frame/bend": 96.079,
+      "awning/bend": 101.822,
+      "cornice/bend": 66.839
+    },
+    "same_runner_TEST09": {
+      "build_seconds": 10.520664377000003,
+      "update_ms": {
+        "wall_3m/bend": 36.186,
+        "wall_opening/bend": 202.772,
+        "wall_thick/bend": 62.807,
+        "window_frame/bend": 90.707,
+        "awning/bend": 97.804,
+        "cornice/bend": 69.166
+      }
+    }
+  },
+  {
+    "commit": "4b584d7",
+    "run": 46200100657,
+    "build": "02f0899d78e3",
+    "source_sha256": "fa6ad53d7d9e3341b495b44342149706d1f7ec0e6202575747978cb7823d26b0",
+    "groups": 64,
+    "nodes": 6525,
+    "links": 11421,
+    "build_seconds": 13.922576580000005,
+    "architecture": {
+      "PASS": 33,
+      "FAIL": 3
+    },
+    "update_ms": {
+      "wall_3m/bend": 56.076,
+      "wall_opening/bend": 226.715,
+      "wall_thick/bend": 76.5,
+      "window_frame/bend": 110.084,
+      "awning/bend": 129.386,
+      "cornice/bend": 80.501
+    },
+    "same_runner_TEST09": {
+      "build_seconds": 14.717763982999998,
+      "update_ms": {
+        "wall_3m/bend": 44.238,
+        "wall_opening/bend": 252.457,
+        "wall_thick/bend": 78.536,
+        "window_frame/bend": 116.197,
+        "awning/bend": 121.093,
+        "cornice/bend": 82.88
+      }
+    },
+    "editor": {
+      "nodes": 6525,
+      "links": 11421,
+      "overlaps": 0,
+      "backwards": 0,
+      "estimated_obstructed_links": 2837
+    },
+    "root": {
+      "stage": "ROOT",
+      "nodes": 173,
+      "links": 379,
+      "overlaps": 0,
+      "overlap_examples": [],
+      "backwards": 0,
+      "backwards_examples": [],
+      "estimated_obstructed_links": 112
+    },
+    "usable_screenshots": true
+  }
+]
