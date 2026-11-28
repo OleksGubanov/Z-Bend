@@ -1,0 +1,1190 @@
+{
+  "schema": 1,
+  "suite": "ZB_GENERATOR_CHECKPOINT_51",
+  "version": [
+    5,
+    3,
+    0
+  ],
+  "build_hash": "02f0899d78e3",
+  "source_sha256": "1faa566e4b45460ff1fe4cf52cb6467764451f7526532ee0604ca88b17069def",
+  "fixtures_sha256": "07b0172c377536d58ea22a190d4b42ad83e1d81232be5a1ae38c2bbdc49834bd",
+  "cases": [
+    {
+      "case": "G01_public_build",
+      "status": "PASS",
+      "details": {
+        "inputs": 43,
+        "groups": [
+          {
+            "stage": "ROOT",
+            "nodes": 88,
+            "links": 268,
+            "columns": 26,
+            "layout": "dependency layers; socket-height estimate"
+          },
+          {
+            "stage": "Linked distances",
+            "nodes": 7,
+            "links": 9,
+            "columns": 6,
+            "layout": "dependency layers; socket-height estimate"
+          },
+          {
+            "stage": "Independent distances",
+            "nodes": 5,
+            "links": 5,
+            "columns": 4,
+            "layout": "dependency layers; socket-height estimate"
+          },
+          {
+            "stage": "D02 Selective",
+            "nodes": 27,
+            "links": 45,
+            "columns": 12,
+            "layout": "dependency layers; socket-height estimate"
+          },
+          {
+            "stage": "D03 Prepare",
+            "nodes": 55,
+            "links": 106,
+            "columns": 18,
+            "layout": "dependency layers; socket-height estimate"
+          },
+          {
+            "stage": "D01 Effective Setbacks",
+            "nodes": 50,
+            "links": 95,
+            "columns": 14,
+            "layout": "dependency layers; socket-height estimate"
+          },
+          {
+            "stage": "D04 Five Point Seed",
+            "nodes": 30,
+            "links": 46,
+            "columns": 11,
+            "layout": "dependency layers; socket-height estimate"
+          },
+          {
+            "stage": "D04 Native Bent Guide Candidate",
+            "nodes": 195,
+            "links": 306,
+            "columns": 38,
+            "layout": "dependency layers; socket-height estimate"
+          },
+          {
+            "stage": "D04 Profile field",
+            "nodes": 83,
+            "links": 133,
+            "columns": 17,
+            "layout": "dependency layers; socket-height estimate"
+          },
+          {
+            "stage": "D04 PCR tridiagonal",
+            "nodes": 76,
+            "links": 117,
+            "columns": 26,
+            "layout": "dependency layers; socket-height estimate"
+          },
+          {
+            "stage": "D04 Profile chord field",
+            "nodes": 60,
+            "links": 94,
+            "columns": 17,
+            "layout": "dependency layers; socket-height estimate"
+          },
+          {
+            "stage": "D04 Equal chord candidate",
+            "nodes": 191,
+            "links": 390,
+            "columns": 51,
+            "layout": "dependency layers; socket-height estimate"
+          },
+          {
+            "stage": "D04 General profile candidate",
+            "nodes": 82,
+            "links": 141,
+            "columns": 32,
+            "layout": "dependency layers; socket-height estimate"
+          },
+          {
+            "stage": "D04 Exact profile cases",
+            "nodes": 173,
+            "links": 291,
+            "columns": 44,
+            "layout": "dependency layers; socket-height estimate"
+          },
+          {
+            "stage": "D05 Ordered semantic guide pair",
+            "nodes": 66,
+            "links": 103,
+            "columns": 24,
+            "layout": "dependency layers; socket-height estimate"
+          },
+          {
+            "stage": "D04 D05 Unified guide candidate",
+            "nodes": 17,
+            "links": 50,
+            "columns": 6,
+            "layout": "dependency layers; socket-height estimate"
+          },
+          {
+            "stage": "D06 Before Margins pair rank",
+            "nodes": 159,
+            "links": 279,
+            "columns": 43,
+            "layout": "dependency layers; socket-height estimate"
+          },
+          {
+            "stage": "D06 Straight Margins candidate",
+            "nodes": 263,
+            "links": 497,
+            "columns": 52,
+            "layout": "dependency layers; socket-height estimate"
+          },
+          {
+            "stage": "D06 Piecewise affine field",
+            "nodes": 37,
+            "links": 75,
+            "columns": 16,
+            "layout": "dependency layers; socket-height estimate"
+          },
+          {
+            "stage": "D06 Automatic mapping candidate",
+            "nodes": 217,
+            "links": 368,
+            "columns": 36,
+            "layout": "dependency layers; socket-height estimate"
+          },
+          {
+            "stage": "D06 Paired knot field",
+            "nodes": 48,
+            "links": 92,
+            "columns": 22,
+            "layout": "dependency layers; socket-height estimate"
+          },
+          {
+            "stage": "D06 Fixed placement Manual allocation",
+            "nodes": 162,
+            "links": 291,
+            "columns": 42,
+            "layout": "dependency layers; socket-height estimate"
+          },
+          {
+            "stage": "D06 Unsnapped preserved Manual placement",
+            "nodes": 643,
+            "links": 1127,
+            "columns": 46,
+            "layout": "dependency layers; socket-height estimate"
+          },
+          {
+            "stage": "D06 Fit Freeze pair rank",
+            "nodes": 159,
+            "links": 279,
+            "columns": 43,
+            "layout": "dependency layers; socket-height estimate"
+          },
+          {
+            "stage": "D06 Fit Guide joint Snap Freeze Manual candidate",
+            "nodes": 63,
+            "links": 132,
+            "columns": 19,
+            "layout": "dependency layers; socket-height estimate"
+          },
+          {
+            "stage": "D06 Fixed exterior Freeze pair rank",
+            "nodes": 160,
+            "links": 282,
+            "columns": 43,
+            "layout": "dependency layers; socket-height estimate"
+          },
+          {
+            "stage": "D06 Fixed placement joint Snap extended",
+            "nodes": 137,
+            "links": 277,
+            "columns": 34,
+            "layout": "dependency layers; socket-height estimate"
+          },
+          {
+            "stage": "D08 Single Island X Cut",
+            "nodes": 93,
+            "links": 125,
+            "columns": 31,
+            "layout": "dependency layers; socket-height estimate"
+          },
+          {
+            "stage": "D08 Single Island X Repeat guarded",
+            "nodes": 13,
+            "links": 22,
+            "columns": 12,
+            "layout": "dependency layers; socket-height estimate"
+          },
+          {
+            "stage": "D09 Reference section table",
+            "nodes": 112,
+            "links": 179,
+            "columns": 24,
+            "layout": "dependency layers; socket-height estimate"
+          },
+          {
+            "stage": "D09 Deform sliced mesh",
+            "nodes": 77,
+            "links": 137,
+            "columns": 30,
+            "layout": "dependency layers; socket-height estimate"
+          },
+          {
+            "stage": "D07 Ordered source cut plan",
+            "nodes": 126,
+            "links": 212,
+            "columns": 31,
+            "layout": "dependency layers; socket-height estimate"
+          },
+          {
+            "stage": "D10 Support reference stations",
+            "nodes": 77,
+            "links": 121,
+            "columns": 22,
+            "layout": "dependency layers; socket-height estimate"
+          },
+          {
+            "stage": "D07 Follow Profile cut union",
+            "nodes": 45,
+            "links": 62,
+            "columns": 22,
+            "layout": "dependency layers; socket-height estimate"
+          },
+          {
+            "stage": "D07 Ordered Follow Profile plan",
+            "nodes": 4,
+            "links": 15,
+            "columns": 4,
+            "layout": "dependency layers; socket-height estimate"
+          },
+          {
+            "stage": "D07 Full-domain finalized Flat Guide candidate",
+            "nodes": 38,
+            "links": 64,
+            "columns": 12,
+            "layout": "dependency layers; socket-height estimate"
+          },
+          {
+            "stage": "D07 Filter finalized rows for original island",
+            "nodes": 11,
+            "links": 17,
+            "columns": 7,
+            "layout": "dependency layers; socket-height estimate"
+          },
+          {
+            "stage": "D10 Planar support plane records",
+            "nodes": 65,
+            "links": 105,
+            "columns": 21,
+            "layout": "dependency layers; socket-height estimate"
+          },
+          {
+            "stage": "D08 Single Island Planar Cut",
+            "nodes": 95,
+            "links": 131,
+            "columns": 33,
+            "layout": "dependency layers; socket-height estimate"
+          },
+          {
+            "stage": "D10 Planar cuts one original island",
+            "nodes": 34,
+            "links": 53,
+            "columns": 23,
+            "layout": "dependency layers; socket-height estimate"
+          },
+          {
+            "stage": "D08 D10 Original island pipeline",
+            "nodes": 40,
+            "links": 82,
+            "columns": 23,
+            "layout": "dependency layers; socket-height estimate"
+          },
+          {
+            "stage": "D06 D10 Support candidate",
+            "nodes": 21,
+            "links": 72,
+            "columns": 8,
+            "layout": "dependency layers; socket-height estimate"
+          },
+          {
+            "stage": "D11 Native triangulation emitter",
+            "nodes": 42,
+            "links": 65,
+            "columns": 17,
+            "layout": "dependency layers; socket-height estimate"
+          },
+          {
+            "stage": "D11 Actual mapped reflection witness",
+            "nodes": 93,
+            "links": 172,
+            "columns": 21,
+            "layout": "dependency layers; socket-height estimate"
+          },
+          {
+            "stage": "D11 Quad cycle witness",
+            "nodes": 217,
+            "links": 411,
+            "columns": 31,
+            "layout": "dependency layers; socket-height estimate"
+          },
+          {
+            "stage": "D11 Planar quad diagonal witness",
+            "nodes": 101,
+            "links": 166,
+            "columns": 26,
+            "layout": "dependency layers; socket-height estimate"
+          },
+          {
+            "stage": "Compare points",
+            "nodes": 22,
+            "links": 40,
+            "columns": 8,
+            "layout": "dependency layers; socket-height estimate"
+          },
+          {
+            "stage": "D11 Quad symmetric plan witness",
+            "nodes": 221,
+            "links": 418,
+            "columns": 37,
+            "layout": "dependency layers; socket-height estimate"
+          },
+          {
+            "stage": "D11 Regular source strip edge witness",
+            "nodes": 303,
+            "links": 536,
+            "columns": 39,
+            "layout": "dependency layers; socket-height estimate"
+          },
+          {
+            "stage": "D11 Longitudinal connectivity witness",
+            "nodes": 86,
+            "links": 167,
+            "columns": 24,
+            "layout": "dependency layers; socket-height estimate"
+          },
+          {
+            "stage": "D11 Actual quotient graph witness",
+            "nodes": 86,
+            "links": 121,
+            "columns": 26,
+            "layout": "dependency layers; socket-height estimate"
+          },
+          {
+            "stage": "D11 Actual graph root witness",
+            "nodes": 19,
+            "links": 28,
+            "columns": 14,
+            "layout": "dependency layers; socket-height estimate"
+          },
+          {
+            "stage": "D11 Alternate component parity witness",
+            "nodes": 63,
+            "links": 100,
+            "columns": 18,
+            "layout": "dependency layers; socket-height estimate"
+          },
+          {
+            "stage": "D11 Alternate reflected face plan witness",
+            "nodes": 141,
+            "links": 217,
+            "columns": 31,
+            "layout": "dependency layers; socket-height estimate"
+          },
+          {
+            "stage": "D11 General actual polygon cycle witness",
+            "nodes": 88,
+            "links": 141,
+            "columns": 38,
+            "layout": "dependency layers; socket-height estimate"
+          },
+          {
+            "stage": "D11 General strictly convex polygon witness",
+            "nodes": 54,
+            "links": 84,
+            "columns": 25,
+            "layout": "dependency layers; socket-height estimate"
+          },
+          {
+            "stage": "D11 General simple planar polygon witness",
+            "nodes": 133,
+            "links": 219,
+            "columns": 32,
+            "layout": "dependency layers; socket-height estimate"
+          },
+          {
+            "stage": "D11 Native common polygon interval feasibility",
+            "nodes": 111,
+            "links": 198,
+            "columns": 38,
+            "layout": "dependency layers; socket-height estimate"
+          },
+          {
+            "stage": "D11 Actual n-gon BEAUTY compatibility witness",
+            "nodes": 144,
+            "links": 241,
+            "columns": 43,
+            "layout": "dependency layers; socket-height estimate"
+          },
+          {
+            "stage": "D11 Actual n-gon CLIP compatibility witness",
+            "nodes": 144,
+            "links": 241,
+            "columns": 43,
+            "layout": "dependency layers; socket-height estimate"
+          },
+          {
+            "stage": "D11 Certified actual n-gon topology",
+            "nodes": 40,
+            "links": 59,
+            "columns": 13,
+            "layout": "dependency layers; socket-height estimate"
+          },
+          {
+            "stage": "D11 Requested native topology",
+            "nodes": 52,
+            "links": 99,
+            "columns": 24,
+            "layout": "dependency layers; socket-height estimate"
+          },
+          {
+            "stage": "Origin Anchor",
+            "nodes": 45,
+            "links": 70,
+            "columns": 21,
+            "layout": "dependency layers; socket-height estimate"
+          },
+          {
+            "stage": "D12 Restore and join",
+            "nodes": 24,
+            "links": 40,
+            "columns": 17,
+            "layout": "dependency layers; socket-height estimate"
+          },
+          {
+            "stage": "D13 Bounds setup",
+            "nodes": 59,
+            "links": 92,
+            "columns": 16,
+            "layout": "dependency layers; socket-height estimate"
+          },
+          {
+            "stage": "D13 Internal Preview selector",
+            "nodes": 60,
+            "links": 104,
+            "columns": 20,
+            "layout": "dependency layers; socket-height estimate"
+          },
+          {
+            "stage": "Result and messages",
+            "nodes": 65,
+            "links": 97,
+            "columns": 13,
+            "layout": "dependency layers; socket-height estimate"
+          }
+        ],
+        "manual_qa_ready": false,
+        "build_seconds": 17.653561514999637,
+        "total_nodes": 6517,
+        "total_links": 11421
+      }
+    },
+    {
+      "case": "G02_selective",
+      "status": "PASS",
+      "details": {
+        "selected_faces": 1,
+        "bypass_faces": 1,
+        "bypass_edges": 7
+      }
+    },
+    {
+      "case": "G03_axis_mirror",
+      "status": "PASS",
+      "details": {
+        "axis_mirror_cases": 24
+      }
+    },
+    {
+      "case": "G04_five_point_seed",
+      "status": "PASS",
+      "details": {
+        "angles_degrees": [
+          90,
+          -90,
+          180,
+          -180
+        ],
+        "not_beveled": true
+      }
+    },
+    {
+      "case": "G01_size_modes",
+      "status": "PASS",
+      "details": {
+        "native_cases": 10,
+        "halfturn_exact": true
+      }
+    },
+    {
+      "case": "G04_G05_guide_pair",
+      "status": "PASS",
+      "details": {
+        "native_cases": 14,
+        "max_oracle_position_error": 1.844924156652125e-07,
+        "default_measured_length": 2.78413724899292
+      }
+    },
+    {
+      "case": "G04_scope_guard",
+      "status": "PASS",
+      "details": {
+        "rejected_candidate_requests": 6,
+        "full_D04_remains_open": true
+      }
+    },
+    {
+      "case": "G08_single_plane_cut",
+      "status": "PASS",
+      "details": {
+        "scale_cases": 3,
+        "scope": "one island, X plane, open quad"
+      }
+    },
+    {
+      "case": "G04_profile_field",
+      "status": "PASS",
+      "details": {
+        "points": 630,
+        "max_position_error": 2.0084010136896002e-07,
+        "max_derivative_error": 2.9804795789315034e-07
+      }
+    },
+    {
+      "case": "G04_chord_field",
+      "status": "PASS",
+      "details": {
+        "chords": 630,
+        "max_relative_error": 3.770690669428331e-07
+      }
+    },
+    {
+      "case": "G04_PCR",
+      "status": "PASS",
+      "details": {
+        "systems": 7,
+        "max_step_error": 2.966067000897965e-07
+      }
+    },
+    {
+      "case": "G04_general_guide",
+      "status": "PASS",
+      "details": {
+        "native_cases": 12,
+        "max_position_error": 2.1677251452427593e-07,
+        "max_relative_spread": 5.216206780931798e-06
+      }
+    },
+    {
+      "case": "G04_G05_unified_guide",
+      "status": "PASS",
+      "details": {
+        "native_cases": 33,
+        "expected_blocked": 5,
+        "overlapping_paths": 6,
+        "max_position_error": 1.1920928977282585e-07
+      }
+    },
+    {
+      "case": "G06_automatic_mapping",
+      "status": "PASS",
+      "details": {
+        "native_cases": 30,
+        "expected_blocked": 7,
+        "max_knot_error": 2.2172386682228762e-07,
+        "max_roundtrip_error": 2.378225326538086e-05,
+        "max_roundtrip_bound": 2.479555496395173e-05
+      }
+    },
+    {
+      "case": "G06_straight_margins",
+      "status": "PASS",
+      "details": {
+        "native_cases": 29,
+        "expected_blocked": 2,
+        "mapped_cases": 27,
+        "max_position_error": 1.5556610723951788e-07,
+        "max_station_error": 0.0,
+        "max_metric_error": 1.6589183826631881e-07
+      }
+    },
+    {
+      "case": "G08_axis_repeat",
+      "status": "PASS",
+      "details": {
+        "native_cases": 9,
+        "invalid_plan_cases": 9,
+        "oblique_and_authored": [
+          {
+            "fixture": "sloped_quad",
+            "authored": 4,
+            "new": 2,
+            "max_transverse_error": 3.814697265625e-06
+          },
+          {
+            "fixture": "fan_near_plane",
+            "authored": 18,
+            "new": 11,
+            "max_transverse_error": 3.55601471931337e-08
+          },
+          {
+            "fixture": "authored_vertex_on_plane",
+            "authored": 4,
+            "new": 0,
+            "max_transverse_error": 0.0
+          }
+        ],
+        "scope": "one original island; ordered X cuts only"
+      }
+    },
+    {
+      "case": "G08_axis_frame_experiment",
+      "status": "PASS",
+      "details": {
+        "scope": "Production X cuts and five raw numerical controls",
+        "trials": 42,
+        "matches": {
+          "production": 7,
+          "direct_circle": 5,
+          "local_circle": 2,
+          "direct_right_triangle": 5,
+          "local_right_triangle": 2,
+          "direct_dyadic_triangle": 4
+        },
+        "fixtures": 7
+      }
+    },
+    {
+      "case": "G08_axis_repeat_postcondition",
+      "status": "PASS",
+      "details": {
+        "native_cases": 9,
+        "defined": 7,
+        "detected_actual_failed_partitions": 2,
+        "invalid_plan_cases": 9,
+        "scope": "necessary postcondition only; no solved FLOAT precision claim"
+      }
+    },
+    {
+      "case": "G09_deformed_meshes",
+      "status": "PASS",
+      "details": {
+        "native_cases": 15,
+        "defined_meshes": 12,
+        "expected_blocked": 3,
+        "max_position_error": 5.312891481048673e-07,
+        "scope": "presliced closed trims, two positive shoulders, automatic Mapping only"
+      }
+    },
+    {
+      "case": "G07_cut_plan_contract",
+      "status": "PASS",
+      "details": {
+        "cases": 4,
+        "scope": "exact synthetic table roles, strict near-conflict guard and actual optimization"
+      }
+    },
+    {
+      "case": "G07_finalized_flat_candidate",
+      "status": "PASS",
+      "details": {
+        "native_cases": 8,
+        "known_boundary_differences": 1,
+        "root_routed": false
+      }
+    },
+    {
+      "case": "G07_G08_G09_pipeline",
+      "status": "PASS",
+      "details": {
+        "native_cases": 8,
+        "max_position_error": 3.8358244153456356e-07,
+        "cut_counts": [
+          9,
+          9,
+          5,
+          5,
+          2,
+          1,
+          6,
+          7
+        ],
+        "scope": "single original open island, actual auto map/plan/FLOAT/deform"
+      }
+    },
+    {
+      "case": "G08_G12_island_pipeline",
+      "status": "PASS",
+      "details": {
+        "native_cases": 5,
+        "max_position_error": 3.5886748399412897e-07,
+        "scope": "multiple original islands, Selective, closed UV seam, Finish"
+      }
+    },
+    {
+      "case": "G06_manual_fixed",
+      "status": "PASS",
+      "details": {
+        "native_cases": 24,
+        "defined": 19,
+        "expected_scope_or_allocation_blocks": 5,
+        "max_error": 3.8146972691777137e-07
+      }
+    },
+    {
+      "case": "G06_G09_manual_pipeline",
+      "status": "PASS",
+      "details": {
+        "native_cases": 8,
+        "defined": 7,
+        "expected_blocked": 1,
+        "max_position_error": 3.284848009346952e-07
+      }
+    },
+    {
+      "case": "G06_snap_straights",
+      "status": "PASS",
+      "details": {
+        "native_cases": 36,
+        "endpoint_distance_cases": 14,
+        "partial_direction_cases": 2,
+        "unchanged_cases": 8,
+        "max_position_error": 1.6676150533751023e-07,
+        "scope": "finite exact represented station rank; near-symmetry and tolerance bands remain open"
+      }
+    },
+    {
+      "case": "G06_fit_snap_manual",
+      "status": "PASS",
+      "details": {
+        "native_cases": 21,
+        "defined": 13,
+        "expected_scope_blocks": 8,
+        "changed_after_margin_cases": 2,
+        "partial_direction_cases": 2,
+        "max_error": 2.384185791015625e-07,
+        "scope": "Fit q=0; no additional Manual anchor correction; physical saturation and continuous Original/Custom unresolved"
+      }
+    },
+    {
+      "case": "G06_G09_fit_snap_pipeline",
+      "status": "PASS",
+      "details": {
+        "native_cases": 13,
+        "defined": 11,
+        "expected_blocked": 2,
+        "max_position_error": 1.757923513860646e-07
+      }
+    },
+    {
+      "case": "G06_G09_exterior_snap",
+      "status": "PASS",
+      "details": {
+        "native_cases": 17,
+        "defined": 13,
+        "expected_blocked": 4,
+        "no_pair_cases": 1,
+        "max_error": 1.273805886924677e-07,
+        "scope": "Original/Custom exterior Origin only; no product fallback on missing pair or saturation"
+      }
+    },
+    {
+      "case": "G06_G09_fixed_snap_extended",
+      "status": "PASS",
+      "details": {
+        "native_cases": 13,
+        "defined": 10,
+        "expected_blocked": 3,
+        "proven_empty_fallback": 4,
+        "neutral_interior": 7,
+        "max_error": 9.1177565429649e-08
+      }
+    },
+    {
+      "case": "G06_G09_exact_request_witness",
+      "status": "PASS",
+      "details": {
+        "native_cases": 10,
+        "defined": 7,
+        "expected_blocked": 3,
+        "max_error": 1.0147898791487602e-07
+      }
+    },
+    {
+      "case": "G07_follow_cut_union",
+      "status": "PASS",
+      "details": {
+        "native_cases": 9,
+        "expected_blocked": 1
+      }
+    },
+    {
+      "case": "G07_G09_follow_profile",
+      "status": "PASS",
+      "details": {
+        "native_cases": 11,
+        "defined": 10,
+        "expected_blocked": 1,
+        "added_support_count": 10,
+        "max_error": 7.726794602074912e-08
+      }
+    },
+    {
+      "case": "G08_planar_triangle",
+      "status": "PASS",
+      "details": {
+        "native_cases": 8,
+        "actual_cuts": 5,
+        "unchanged_noops": 3,
+        "max_uv_error": 8.429369702178807e-08
+      }
+    },
+    {
+      "case": "G10_planar_support",
+      "status": "PASS",
+      "details": {
+        "native_cases": 11,
+        "defined": 10,
+        "expected_blocked": 1,
+        "max_uv_error": 1.4901161593527945e-07
+      }
+    },
+    {
+      "case": "G11_native_emitter",
+      "status": "PASS",
+      "details": {
+        "native_cases": 12,
+        "actual_triangle_emissions": 3,
+        "exact_bypasses": 2,
+        "expected_blocked": 7
+      }
+    },
+    {
+      "case": "G11_source_lineage",
+      "status": "PASS",
+      "details": {
+        "native_cases": 5,
+        "source_reference_domain": "CORNER",
+        "analytic_inverse_used": false
+      }
+    },
+    {
+      "case": "G11_quad_cycle_witness",
+      "status": "PASS",
+      "details": {
+        "native_cases": 2,
+        "faces": 19,
+        "diagnostic_tolerances_only": true,
+        "matched_plan_emitted": false
+      }
+    },
+    {
+      "case": "G11_quad_diagonal_witness",
+      "status": "PASS",
+      "details": {
+        "native_cases": 14,
+        "valid_planar_quads": 9,
+        "nonplanar_or_degenerate_not_classified": true,
+        "quality_policy_selected": false
+      }
+    },
+    {
+      "case": "G11_forced_quad_symmetry",
+      "status": "PASS",
+      "details": {
+        "native_cases": 11,
+        "actual_symmetric_emissions": 3,
+        "existing_triangle_only": 1,
+        "expected_scope_blocks": 7
+      }
+    },
+    {
+      "case": "G11_native_beauty_witness",
+      "status": "PASS",
+      "details": {
+        "native_cases": 4,
+        "quad_witnesses": 136,
+        "actual_codes": {
+          "2": 84,
+          "1": 52
+        },
+        "source_topology_changed": false
+      }
+    },
+    {
+      "case": "G11_actual_mapped_reflection",
+      "status": "PASS",
+      "details": {
+        "native_cases": 9,
+        "actual_pipeline": true,
+        "diagnostic_tolerance_only": true
+      }
+    },
+    {
+      "case": "G11_native_quad_plan",
+      "status": "PASS",
+      "details": {
+        "native_cases": 20,
+        "diagnostic_classes": {
+          "1": 4,
+          "2": 13,
+          "-1": 11,
+          "3": 4,
+          "0": 1,
+          "4": 2
+        },
+        "actual_emitted_meshes": 12,
+        "quality_tie_policy_final": false
+      }
+    },
+    {
+      "case": "G11_alternate_parity",
+      "status": "PASS",
+      "details": {
+        "native_cases": 3,
+        "components": 102,
+        "component_types": {
+          "0": 21,
+          "1": 37,
+          "2": 30,
+          "-2": 14
+        },
+        "actual_strip_extraction": false
+      }
+    },
+    {
+      "case": "G11_regular_strip",
+      "status": "PASS",
+      "details": {
+        "native_cases": 3,
+        "actual_edge_types": {
+          "0": 92,
+          "1": 4,
+          "2": 5,
+          "-1": 1,
+          "-2": 1
+        },
+        "full_strip_grouping": false
+      }
+    },
+    {
+      "case": "G11_strip_components",
+      "status": "PASS",
+      "details": {
+        "native_cases": 4,
+        "strip_components": 12,
+        "component_counts": [
+          7,
+          2,
+          0,
+          3
+        ],
+        "private_face_labels": true
+      }
+    },
+    {
+      "case": "G11_strip_graph",
+      "status": "PASS",
+      "details": {
+        "native_cases": 7,
+        "strip_vertices": 19,
+        "graph_edges": 9,
+        "component_reasons": {
+          "1": 1,
+          "0": 8,
+          "-2": 1,
+          "2": 1
+        },
+        "actual_quotient_graph": true,
+        "emission": false
+      }
+    },
+    {
+      "case": "G11_alternate_emission",
+      "status": "PASS",
+      "details": {
+        "native_cases": 6,
+        "actual_emissions": 3,
+        "face_status": {
+          "0": 18,
+          "1": 18,
+          "2": 4,
+          "-2": 14
+        },
+        "general_scope": false
+      }
+    },
+    {
+      "case": "G11_ngon_api_inventory",
+      "status": "PASS",
+      "details": {
+        "actual_node_types": 56,
+        "arbitrary_diagonal_emission_proven": false,
+        "float_intersecting_edges_enabled": false
+      }
+    },
+    {
+      "case": "G11_general_polygon_cycles",
+      "status": "PASS",
+      "details": {
+        "native_cases": 6,
+        "polygon_sizes": [
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12
+        ],
+        "face_results": {
+          "reciprocal": 26,
+          "unmatched": 13,
+          "ambiguous": 1,
+          "uncertified": 12
+        },
+        "triangulation_emitted": false
+      }
+    },
+    {
+      "case": "G11_ngon_convex_native",
+      "status": "PASS",
+      "details": {
+        "native_cases": 4,
+        "polygon_sizes": [
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12
+        ],
+        "mode_class_counts": {
+          "beauty": {
+            "-1": 12,
+            "0": 14,
+            "1": 23
+          },
+          "clip": {
+            "-1": 12,
+            "0": 32,
+            "1": 5
+          }
+        },
+        "arbitrary_emission": false,
+        "integrated_native_cases": 2
+      }
+    },
+    {
+      "case": "G11_ngon_common_feasibility",
+      "status": "PASS",
+      "details": {
+        "native_cases": 4,
+        "face_class_counts": {
+          "1": 14,
+          "0": 4,
+          "-1": 10
+        },
+        "boundary_sizes": [
+          3,
+          5,
+          6,
+          8
+        ],
+        "central_invariant": false,
+        "arbitrary_emission": false
+      }
+    },
+    {
+      "case": "G11_ngon_proxy_emission",
+      "status": "PASS",
+      "details": {
+        "native_cases": 9,
+        "mode_trials": {
+          "BEAUTY": 9,
+          "CLIP": 9
+        },
+        "distinct_plan_proxies": 9,
+        "runtime_proxy_construction": false,
+        "arbitrary_emission_proven": false
+      }
+    },
+    {
+      "case": "G01_long_node_ids",
+      "status": "PASS",
+      "details": {
+        "logical_ids": 2,
+        "distinct_physical_ids": 2,
+        "valid_native_links": 5
+      }
+    },
+    {
+      "case": "G11_proxy_atlas_lookup",
+      "status": "PASS",
+      "details": {
+        "native_cases": 4,
+        "labeled_plans": 193,
+        "native_lookup_counts": [
+          5,
+          14,
+          42,
+          132
+        ],
+        "guard_cases": 4,
+        "arbitrary_size": false
+      }
+    },
+    {
+      "case": "G13_preview_selector",
+      "status": "PASS",
+      "details": {
+        "native_cases": 26,
+        "defined": 18,
+        "expected_guards": 8,
+        "scope": "native selector of five supplied stage payloads; no Flat Guide generation claim"
+      }
+    },
+    {
+      "case": "G13_automatic_root_candidate",
+      "status": "PASS",
+      "details": {
+        "native_cases": 12,
+        "output_vertices": 22,
+        "output_faces": 10,
+        "max_position_error": 2.0740504649889423e-07,
+        "exact_bypass": true,
+        "blocked_modes": [],
+        "bounds_routed": true,
+        "canonical_flat": true,
+        "manual_dispatch": true,
+        "invalid_manual_source_visible": true,
+        "beauty_routed": true,
+        "curved_symmetry_routed": true,
+        "public_result_routed": true,
+        "public_axis_cases": 3,
+        "public_RNA_inputs": true
+      }
+    }
+  ],
+  "manual_qa_ready": false
+}
