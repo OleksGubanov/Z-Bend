@@ -83,7 +83,10 @@ def public_build():
     assert o.modifiers[-1].show_viewport
     output=next(n for n in tree.nodes if n.bl_idname=="NodeGroupOutput")
     assert z.socket(output.inputs,"Geometry").links[0].from_node.name=="Bounds setup or normal output"
-    return {"inputs":len(sockets)-1,"groups":report["stages"],"manual_qa_ready":False}
+    return {"inputs":len(sockets)-1,"groups":report["stages"],"manual_qa_ready":False,
+            "build_seconds":report["elapsed_seconds"],
+            "total_nodes":sum(stage["nodes"] for stage in report["stages"]),
+            "total_links":sum(stage["links"] for stage in report["stages"])}
 
 def selective():
     # Wall panel with separated face, an attached loose edge, isolated edge and vertex.
