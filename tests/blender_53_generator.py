@@ -59,9 +59,9 @@ def key(v):return tuple(round(x,5) for x in v)
 def public_build():
     o=mesh("Interface fixture",[(0,0,0),(1,0,0),(0,1,0)],[(0,1,2)])
     mod,report=z.generate(o)
-    assert report["status"]=="INCOMPLETE",report
+    assert report["status"]=="TEST_ASSEMBLED_UNVERIFIED",report
     assert report["build_graph"]=="ASSEMBLED_UNVERIFIED",report
-    assert not report["manual_qa_ready"] and not mod.show_viewport and not mod.show_render
+    assert report["ready_for_manual_test"] and not report["manual_qa_ready"] and mod.show_viewport and mod.show_render
     tree=mod.node_group
     ids=json.loads(tree["Z_Bend_public_socket_ids"])
     sockets=[s for s in tree.interface.items_tree if s.item_type=="SOCKET" and s.in_out=="INPUT"]
@@ -75,7 +75,9 @@ def public_build():
         else:assert s.bl_socket_idname==z.TYPES[p.kind],(p.key,s.bl_socket_idname)
         if p.kind=="MENU":assert s.default_value==p.default,(p.key,s.default_value)
         elif p.kind=="PAIR":assert s.dimensions==2 and len(s.default_value)==2,(p.key,s.default_value)
-    assert not o.modifiers[-1].show_viewport
+    assert o.modifiers[-1].show_viewport
+    output=next(n for n in tree.nodes if n.bl_idname=="NodeGroupOutput")
+    assert z.socket(output.inputs,"Geometry").links[0].from_node.name=="Public Result or requested Preview"
     return {"inputs":len(sockets)-1,"groups":report["stages"],"manual_qa_ready":False}
 
 def selective():
@@ -4761,8 +4763,8 @@ def native_preview_selector():
 
 
 def native_automatic_root_candidate():
-    """Evaluate ONLY a copied internal root on a low-poly test strip.
-    The generated modifier stays disabled and its actual output remains bypass.
+    """Evaluate the actual generated TEST root, without rewiring Group Output.
+    Parameter overrides affect only this disposable fixture object/graph.
     """
     V=[(0.,-.125,0.),(3.,-.125,0.),(3.,.125,0.),(0.,.125,0.)]
     obj=mesh("D13 scoped automatic root candidate",V,[(0,1,2,3)])
@@ -4775,17 +4777,13 @@ def native_automatic_root_candidate():
     for j in src.polygons[0].loop_indices:
         p=V[src.loops[j].vertex_index];uv.data[j].uv=(p[0]/3.,p[1]+.5)
     mod,report=z.generate(obj)
-    assert report["status"]=="INCOMPLETE" and not mod.show_viewport and not mod.show_render,report
+    assert report["status"]=="TEST_ASSEMBLED_UNVERIFIED" and mod.show_viewport and mod.show_render,report
+    assert report["ready_for_manual_test"] and not report["manual_qa_ready"],report
     root=mod.node_group
-    h=root.copy()
-    # Rewire only the private fixture copy, never the generated public graph.
-    candidate=h.nodes["D13 Requested preview candidate - NOT ROUTED"]
+    h=root
     output=next(n for n in h.nodes if n.bl_idname=="NodeGroupOutput")
     out=z.socket(output.inputs,"Geometry")
-    assert len(out.links)==1
-    h.links.remove(out.links[0])
-    h.links.new(z.socket(candidate.outputs,"Selected preview geometry"),out)
-    fixture=obj.modifiers.new("Private root output witness","NODES");fixture.node_group=h
+    assert len(out.links)==1 and out.links[0].from_node.name=="Public Result or requested Preview"
     def eval_():
         obj.update_tag();bpy.context.view_layer.update()
         dg=bpy.context.evaluated_depsgraph_get();ev=obj.evaluated_get(dg)
@@ -4802,9 +4800,16 @@ def native_automatic_root_candidate():
         # stage for an independent geometric comparison. No manual flags.
         final=eval_()
         assert len(final["faces"])>1 and final["verts"],final
-        mode=z.socket(candidate.inputs,"Preview index")
-        assert len(mode.links)==1
-        h.links.remove(mode.links[0]);mode.default_value=5
+        # Override the decoded menu once for ALL its real public consumers,
+        # including the Result bypass-preserving switch and diagnostics.
+        decoder=h.nodes["Decode preview"]
+        mode_links=list(decoder.outputs[0].links)
+        assert mode_links
+        mode_targets=[l.to_socket for l in mode_links]
+        for l in mode_links:h.links.remove(l)
+        def set_preview(index):
+            for target in mode_targets:target.default_value=index
+        set_preview(5)
         sliced=eval_()
         assert len(sliced["verts"])==len(final["verts"]) and len(sliced["faces"])==len(final["faces"]), (sliced,final)
         guide=tagged_oracle(90,.5,8,1.5,1.5,.5,.5)
@@ -4823,7 +4828,7 @@ def native_automatic_root_candidate():
         assert final["uv"]==sliced["uv"] and len(final["uv"])>4
         assert not any(n.startswith("Z_Bend_") for n in final["attrs"]+sliced["attrs"])
         # Flat Guide and physical cuts use the exact same finalized rows.
-        mode.default_value=3
+        set_preview(3)
         flat=eval_()
         assert not flat["faces"] and len(flat["edges"])==len(flat["verts"])-1
         assert len(flat["verts"])==len(xs) and all(abs(v[0]-x)<2e-5 and abs(v[1])+abs(v[2])<2e-5 for v,x in zip(flat["verts"],xs)),flat
@@ -4839,13 +4844,13 @@ def native_automatic_root_candidate():
             for l in list(source.links):h.links.remove(l)
             for target in targets:target.default_value=value
             return targets
-        mode.default_value=0
+        set_preview(0)
         tri_targets=override("triangulate",True)
         # The default Symmetric request on a curved strip is not certified;
         # it cannot silently become Beauty or untriangulated Result.
         unsupported=eval_()
         assert not unsupported["verts"] and not unsupported["faces"],unsupported
-        # Decode the actual method output in the private fixture only.
+        # Decode the actual method output in the disposable fixture only.
         decoder=h.nodes["Decode tri_method"]
         tri_link=next(iter(decoder.outputs[0].links))
         tri_socket=tri_link.to_socket
@@ -4854,7 +4859,7 @@ def native_automatic_root_candidate():
         assert len(beauty_mesh["verts"])==len(final["verts"]) and len(beauty_mesh["faces"])==2*len(final["faces"]),beauty_mesh
         assert all(len(face)==3 for face in beauty_mesh["faces"]),beauty_mesh
         for target in tri_targets:target.default_value=False
-        mode.default_value=3
+        set_preview(3)
         override("manual",True)
         width_targets=override("width",25.)
         A=next(s for s,(_,t) in zip(S,guide) if t&2)
@@ -4866,17 +4871,17 @@ def native_automatic_root_candidate():
         manual_flat=eval_()
         assert len(manual_flat["verts"])==len(want) and all(abs(v[0]-x)<2e-5 for v,x in zip(manual_flat["verts"],want)),(manual_flat,want)
         assert any(abs(v[0]-x)>1e-3 for v,x in zip(manual_flat["verts"],xs)),(manual_flat,flat)
-        mode.default_value=5
+        set_preview(5)
         manual_sliced=eval_()
         for x in want:assert sum(abs(v[0]-x)<2e-5 for v in manual_sliced["verts"])==2,(manual_sliced,want)
-        mode.default_value=0
+        set_preview(0)
         for target in width_targets:target.default_value=-100.
         blocked=eval_()
         assert not blocked["verts"] and not blocked["faces"],blocked
         # Bounds is independent of an invalid Mapping request. Actual and
         # Auto Design are exactly flat; envelope is padded transversely,
         # including the effective zero-span Z extension.
-        mode.default_value=1
+        set_preview(1)
         bounds=eval_()
         assert not bounds["faces"] and len(bounds["verts"])==24 and len(bounds["edges"])==36,bounds
         extrema=[(min(v[k] for v in bounds["verts"]),max(v[k] for v in bounds["verts"])) for k in range(3)]
@@ -4884,9 +4889,9 @@ def native_automatic_root_candidate():
         assert all(math.dist(a,b)<2e-7 for a,b in zip(extrema,want_bounds)),(extrema,want_bounds)
         # All-False Result must preserve exact original data even with
         # an otherwise invalid requested selected pipeline.
-        mode.default_value=0
+        set_preview(0)
         # 5.3 modifier parameter storage is not legacy IDProperty assignment.
-        # This fixture already uses a private copy; drive the exact D02 input
+        # This fixture owns the generated test graph; drive the exact D02 input
         # instead of relying on an unverified modifier UI storage API.
         mask=z.socket(h.nodes["D02 Selective"].inputs,"Selective")
         assert len(mask.links)==1
@@ -4895,18 +4900,18 @@ def native_automatic_root_candidate():
         assert bypass["verts"]==V and bypass["faces"]==[(0,1,2,3)] and "Z_Bend_Station" in bypass["attrs"],bypass
         assert bypass["parent"]==[37] and bypass["materials"]==[mat.name]
         assert bypass["uv"]==[tuple(q.uv) for q in uv.data]
-        assert not mod.show_viewport and not mod.show_render and root!=h
+        assert mod.show_viewport and mod.show_render and root==h
         return dict(native_cases=10,output_vertices=len(final["verts"]),output_faces=len(final["faces"]),max_position_error=err,
-            exact_bypass=True,blocked_modes=[],bounds_routed=True,canonical_flat=True,manual_dispatch=True,invalid_manual_blocked=True,beauty_routed=True,unresolved_symmetry_blocked=True,public_result_routed=False)
+            exact_bypass=True,blocked_modes=[],bounds_routed=True,canonical_flat=True,manual_dispatch=True,invalid_manual_blocked=True,beauty_routed=True,unresolved_symmetry_blocked=True,public_result_routed=True)
     finally:
-        obj.modifiers.remove(fixture)
+        obj.modifiers.remove(mod)
         bpy.data.node_groups.remove(h)
 
 
 for case,fn in [("G01_public_build",public_build),("G02_selective",selective),("G03_axis_mirror",prepare),
                 ("G04_five_point_seed",five_point_seed),("G01_size_modes",size_modes),("G04_G05_guide_pair",guides),("G04_scope_guard",guide_scope),("G08_single_plane_cut",single_plane_cut),("G04_profile_field",profile_field),("G04_chord_field",chord_field),("G04_PCR",pcr_fixture),("G04_general_guide",general_guides),("G04_G05_unified_guide",unified_guides),("G06_automatic_mapping",automatic_mapping),("G06_straight_margins",straight_margins),("G08_axis_repeat",repeated_axis_cuts),("G08_axis_frame_experiment",axis_frame_experiment),("G08_axis_repeat_postcondition",axis_repeat_postcondition),("G09_deformed_meshes",deformed_meshes),("G07_cut_plan_contract",cut_plan_contract),("G07_finalized_flat_candidate",finalized_flat_plan_contract),("G07_G08_G09_pipeline",cut_plan_pipeline),("G08_G12_island_pipeline",island_pipeline),("G06_manual_fixed",manual_fixed),("G06_G09_manual_pipeline",manual_cut_pipeline),("G06_snap_straights",snapped_margins),("G06_fit_snap_manual",fit_snap_manual),("G06_G09_fit_snap_pipeline",fit_snap_cut_pipeline),("G06_G09_exterior_snap",exterior_snap_manual),("G06_G09_fixed_snap_extended",fixed_snap_extended),("G06_G09_exact_request_witness",exact_request_witness),("G07_follow_cut_union",follow_union_contract),("G07_G09_follow_profile",follow_profile_pipeline),("G08_planar_triangle",planar_triangle_cut),("G10_planar_support",planar_support_pipeline),("G11_native_emitter",native_triangle_emitter),("G11_source_lineage",triangle_source_lineage),("G11_quad_cycle_witness",quad_cycle_witness),("G11_quad_diagonal_witness",quad_diagonal_witness),("G11_forced_quad_symmetry",forced_quad_symmetry),("G11_native_beauty_witness",native_beauty_witness),("G11_actual_mapped_reflection",actual_mapped_reflection),("G11_native_quad_plan",native_quad_symmetry_plan),("G11_alternate_parity",alternate_parity_witness),("G11_regular_strip",regular_strip_witness),("G11_strip_components",lambda:regular_strip_witness(True)),("G11_strip_graph",lambda:regular_strip_witness(True,True)),("G11_alternate_emission",actual_alternate_emission),("G11_ngon_api_inventory",native_ngon_api_inventory),("G11_general_polygon_cycles",general_polygon_cycle_witness),("G11_ngon_convex_native",native_ngon_convex_compatibility),("G11_ngon_common_feasibility",native_ngon_common_feasibility),("G11_ngon_proxy_emission",native_polygon_proxy_emission),("G01_long_node_ids",native_graph_builder_name_limit),("G11_proxy_atlas_lookup",native_proxy_atlas_lookup),("G13_preview_selector",native_preview_selector),("G13_automatic_root_candidate",native_automatic_root_candidate)]:
     run(case,fn)
-report=dict(schema=1,suite="ZB_GENERATOR_CHECKPOINT_46",version=list(bpy.app.version),
+report=dict(schema=1,suite="ZB_GENERATOR_CHECKPOINT_50",version=list(bpy.app.version),
             build_hash=bpy.app.build_hash.decode() if isinstance(bpy.app.build_hash,bytes) else bpy.app.build_hash,
             source_sha256=sha256((ROOT/"z_bend.py").read_bytes()).hexdigest(),
             fixtures_sha256=sha256(Path(__file__).read_bytes()).hexdigest(),

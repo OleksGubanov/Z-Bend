@@ -1,6 +1,6 @@
 # Z-Bend
 
-**Статус: G3, подготовка первой ручной тестовой сборки (не релиз).** С 28.11 автор разрешил подготовку без новых запусков Blender; [строгий план](docs/FIRST_MANUAL_TEST_PLAN.md). Текущий G3-46 ещё не является готовой тестовой сборкой. Начало нового проектного цикла: 25.11.2026.
+**Статус: G3-50 / TEST 01 — первая сборка для ручного теста, нативно не проверена (не релиз).** [Скрипт z_bend.py](z_bend.py) · [Инструкция запуска и ограничения](docs/IMPLEMENTATION_50.md) · [Строгий план](docs/FIRST_MANUAL_TEST_PLAN.md). Автор проверяет в Blender 5.3.x; агент не запускает Blender/CI до нового указания. Начало нового проектного цикла: 25.11.2026.
 
 Z-Bend — неразрушающий Geometry Nodes модификатор для преобразования прямых low-poly модулей в изогнутые. Исходный меш может иметь UV, материалы и текстуры, но они не обязательны. Модификатор работает с геометрией, а не с UV или материалами. Python нужен для автоматической сборки и организации нод; вычисление модификатора выполняется в GN.
 
@@ -195,3 +195,7 @@ Initial run [45902619139](https://github.com/OleksGubanov/Z-Bend/actions/runs/45
 
 ## G3-46 — unsnapped active Freeze placement (28.11.2026)
 [Preserved placement with protected bend overlap](docs/IMPLEMENTATION_46.md): extend the interior anchor solver to effective Freeze intervals; use the complete requested bend width including frozen overlap and solve the piecewise linear/quadratic anchor equations, with exact positive classes, occupied length, Freeze spans and Origin. Same required test categories; host 18/18, native 56/57 (G08 only); preserved Manual fixture 24/24, root 10/10.
+
+
+## G3-50 — TEST 01 (28.11.2026)
+[Первая ручная тестовая сборка](docs/IMPLEMENTATION_50.md): G3-47–50 объединены; фактический Result и шесть Preview выведены в публичный Group Output, невалидный selected Result исключается с сохранением bypass и stage warnings. Все 41 input сохраняются; modifier включается после успешной сборки, при ошибке disabled. CPython syntax + 18/18 host tests; для TEST 01 Blender/CI не запускались. Исторические G3-46 56/57 native и 24/30 probes не являются результатом TEST 01. Product acceptance закрыта.

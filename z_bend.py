@@ -1,9 +1,10 @@
-"""Z-Bend — internal generator checkpoint 46, Blender 5.3.x ONLY.
+"""Z-Bend — TEST 01 (G3-50), Blender 5.3.x ONLY.
 
-Creates a new, disabled, visibly incomplete modifier and real GN stage groups.
-D01-D05 are scoped implementation candidates. D08 per-original-island axis cut and D12 Finish are isolated; no incomplete stage is called a Result.
+Run Script on an active mesh in Object Mode. Builds a NEW independent GN
+modifier; enables it only after graph assembly and link checks succeed.
 Python constructs nodes; all geometry computation is in Geometry Nodes.
-Not a user test build. No external packages, no legacy generator code.
+Internal manual-test candidate, NOT native-verified or production-ready.
+Preview replaces the output for viewport, Render and Apply.
 """
 from __future__ import annotations
 
@@ -12,8 +13,10 @@ from math import pi
 from hashlib import sha256
 import json
 import time
+import traceback
 
-CHECKPOINT = "G3-46"
+CHECKPOINT = "G3-50"
+TEST_BUILD = "TEST 01"
 EPS_MERGE = 1e-6
 EPS_GUIDE = 1e-5
 MIN_ZERO_SPAN = 1e-4
@@ -5008,21 +5011,26 @@ def build_preview_candidate(bpy):
 
 
 def generate(obj=None):
-    """Build a NEW independent disabled modifier. Returns (modifier, report).
-    No data mutation before target check. Preserves incomplete graphs for diagnosis.
+    """Build a NEW independent TEST modifier. Returns (modifier, report).
+    No data mutation before target/object checks. Preserve disabled partial
+    graphs on failure. Success means assembled, not native-verified.
     """
     import bpy
     require_target(bpy)
     if obj is None:obj=bpy.context.view_layer.objects.active
     if obj is None or obj.type!="MESH":raise BuildError("Active mesh object required")
-    t=time.monotonic();groups=[];report={"checkpoint":CHECKPOINT,"version":list(bpy.app.version),
-        "status":"INCOMPLETE","manual_qa_ready":False,"open":INCOMPLETE,"stages":[],"errors":[]}
-    mod=obj.modifiers.new("Z-Bend [INTERNAL - INCOMPLETE]","NODES")
-    mod.show_viewport=False;mod.show_render=False
+    if obj.mode!="OBJECT":raise BuildError("Run Z-Bend in Object Mode")
+    t=time.monotonic();groups=[];report={"checkpoint":CHECKPOINT,"test_build":TEST_BUILD,
+        "version":list(bpy.app.version),"status":"BUILDING","ready_for_manual_test":False,
+        "manual_qa_ready":False,"native_validation":"NOT_RUN_FOR_TEST_01",
+        "open":INCOMPLETE,"stages":[],"errors":[]}
+    mod=None
     try:
-        root=Graph(bpy,"Z-Bend | INTERNAL G3-43","ROOT")
+        mod=obj.modifiers.new("Z-Bend [TEST 01 - building]","NODES")
+        mod.show_viewport=False;mod.show_render=False
+        root=Graph(bpy,"Z-Bend | TEST 01 G3-50","ROOT")
         groups.append(root);mod.node_group=root.tree
-        root.tree.description="INCOMPLETE; not for user testing. Reserved attributes Z_Bend_*. Preview replaces Result (Render/Apply)."
+        root.tree.description="TEST 01; native acceptance pending. Reserved attributes Z_Bend_*. Preview replaces Result (Render/Apply)."
         root.interface("geo","Geometry","GEO")
         for p in PARAMS:
             # Create panels lazily so Geometry and Selective precede all panels.
@@ -5125,7 +5133,7 @@ def generate(obj=None):
             supports=support_stations,planar=planar_rows,finalized=finalized);groups.append(paired_pipeline)
         support_args=dict(start=values["support_start"],end=values["support_end"],placement=values["support_placement"],
             g0=pairs["support_gap"][0],g1=pairs["support_gap"][1])
-        candidate=root.call("D06 D10 Requested selected pipeline - NOT ROUTED",paired_pipeline,
+        candidate=root.call("D06 D10 Requested selected pipeline",paired_pipeline,
             geo=prepared["geo_out"],guide=after["bent"],guide_valid=after["valid"],knots=picked["knots"],
             stations=picked["stations"],mapping_valid=picked["valid"],bend_mode=values["bend_mode"],
             angle=values["angle"],depth=values["curve_depth"],optimize=values["optimize"],**support_args)
@@ -5156,41 +5164,88 @@ def generate(obj=None):
         # Do not reinterpret the diagnostic zero tolerance as a final policy.
         context=and_all(root,"Exact straight reflection candidate",ref["valid"],
             root.compare("Straight angle only","EQUAL",values["angle"],0.))
-        triangulated=root.call("D11 Requested candidate - NOT ROUTED",topology,geo=candidate["mesh"],
+        triangulated=root.call("D11 Requested topology",topology,geo=candidate["mesh"],
             valid_in=candidate["valid"],enabled=values["triangulate"],method=values["tri_method"],
             context=context,source_sum=root.math("Calculated source interval sum","ADD",ax,bx),
             origin=ref["origin"],normal=ref["normal"],match_tol=0.,plane_tol=0.)
         finish=build_finish(bpy);groups.append(finish)
-        finished=root.call("D12 Requested candidate - NOT ROUTED",finish,geo=triangulated["mesh"],bypass=split["bypass"],
-            has_faces=split["has_faces"],axis=values["axis"],invert=values["invert"])
+        # Never join a failed selected branch to the untouched bypass.
+        # Finish returns the exact bypass if no valid selected result exists.
+        selected_ok=and_all(root,"Valid selected branch only",split["has_faces"],triangulated["valid"])
+        finished=root.call("D12 Restore selected and preserve bypass",finish,
+            geo=empty_when(root,"Invalid selected geometry is empty",selected_ok,triangulated["mesh"]),bypass=split["bypass"],
+            has_faces=selected_ok,axis=values["axis"],invert=values["invert"])
         result_valid=root.boolean("Exact all-False or valid scoped candidate","OR",
             root.boolean("No selected faces","NOT",split["has_faces"]),triangulated["valid"])
         bounds=build_bounds_preview(bpy);groups.append(bounds)
         bound_preview=root.call("D13 Actual Design Envelope reference",bounds,has_faces=split["has_faces"],
             **{k:prepared[k] for k in ("actual_min","actual_max","design_min","design_max","eff_min","eff_max")})
         preview=build_preview_candidate(bpy);groups.append(preview)
-        root.call("D13 Requested preview candidate - NOT ROUTED",preview,mode=values["preview"],
+        preview_out=root.call("D13 Requested preview",preview,mode=values["preview"],
             axis=values["axis"],invert=values["invert"],radius=values["point_size"],
             result=finished["result"],result_valid=result_valid,bounds=bound_preview["wire"],bounds_valid=bound_preview["valid"],
             bent=after["bent"],bent_valid=after["valid"],flat=candidate["flat"],flat_valid=candidate["flat_valid"],
             prepared=prepared["geo_out"],prepared_valid=split["has_faces"],
             sliced=candidate["sliced"],sliced_valid=candidate["plan_valid"])
-        # Bounds visual acceptance and missing D06/D11 scopes remain incomplete.
-        # Public Group Output is untouched until mandatory acceptance.
-        warning=root.node("INCOMPLETE - selected branch unavailable","GeometryNodeWarning")
-        root.wire(warning,Show=True,Message="Z-Bend internal checkpoint: selected pipeline not fully integrated. Result contains bypass only; do not enable on production geometry.")
-        # No silent raw mesh fallback. Genuine all-False/bypass only (R02/R17).
-        root.put(root.ins(o,"result"),split["bypass"])
+        # D13 standalone invalid previews remain empty. Result is special:
+        # D12 already excludes invalid selected geometry but retains bypass.
+        # Do not replace Result with a different stage or with raw selection.
+        is_result=root.compare("Public Result selected","EQUAL",values["preview"],0,"INT")
+        output=root.switch("Public Result or requested Preview","GEOMETRY",is_result,preview_out["preview"],finished["result"])
+        root.put(root.ins(o,"result"),output)
+        # Give the first failed dependency a specific message, not a
+        # permanent INCOMPLETE warning. Unrelated preview stages stay usable.
+        prior=and_all(root,"Result diagnostics active",is_result,split["has_faces"])
+        for label,valid,message in (
+            ("D04 D05",unified_out["valid"],"Guide construction undefined or outside TEST 01 scope."),
+            ("D06 margins",after["valid"],"Straight Margins request undefined or outside TEST 01 scope."),
+            ("D06 mapping",picked["valid"],"Requested Mapping/Freeze/Snap solution undefined or outside TEST 01 scope."),
+            ("D06 sections",candidate["mapping_sections_valid"],"Mapping or bend section table invalid."),
+            ("D10 support stations",candidate["support_valid"],"Requested support stations invalid."),
+            ("D07 flat guide",candidate["flat_valid"],"Finalized Flat Guide or cut plan invalid."),
+            ("D08 slicing",candidate["plan_valid"],"Island slicing invalid; possible FLOAT cut precision failure."),
+            ("D09 D10 deformation",candidate["valid"],"Deformation or Planar supports invalid."),
+            ("D11 topology",triangulated["valid"],"Requested topology unsupported or invalid; curved Symmetric/Alternate scope is limited."),
+        ):
+            failed=and_all(root,label+" first failure",prior,root.boolean(label+" invalid","NOT",valid))
+            warning=root.node(label+" warning","GeometryNodeWarning")
+            root.wire(warning,Show=failed,Message="Z-Bend "+label+": "+message+" Selected Result omitted; bypass preserved.")
+            prior=and_all(root,label+" passed",prior,valid)
+        warning=root.node("Requested preview invalid warning","GeometryNodeWarning")
+        root.wire(warning,Show=and_all(root,"Unavailable non-Result preview",
+            root.boolean("Standalone preview","NOT",is_result),root.boolean("Preview stage invalid","NOT",preview_out["valid"])),
+            Message="Z-Bend: requested Preview unavailable. Choose an earlier valid stage to inspect; no substitute.")
+        warning=root.node("Large angle advisory","GeometryNodeWarning")
+        root.wire(warning,Show=and_all(root,"Selected large angle",split["has_faces"],
+            root.compare("Angle exceeds recommended range","GREATER_THAN",root.math("Absolute bend angle","ABSOLUTE",values["angle"]),2*pi/3)),
+            Message="Z-Bend: |Angle| > 120 degrees is not recommended.")
+        missing=[p.key for p in PARAMS if not raw[p.key].links]
+        if missing:raise BuildError(f"Unconnected public controls: {missing}")
+        links=root.ins(o,"result").links
+        if len(links)!=1 or links[0].from_socket!=output:raise BuildError("Public output is not the requested Result/Preview")
         root.tree["Z_Bend_public_socket_ids"]=json.dumps({p.key:root.io[p.key].identifier for p in PARAMS},sort_keys=True)
         for g in groups:report["stages"].append(g.finish())
         report["build_graph"]="ASSEMBLED_UNVERIFIED"
+        mod.name="Z-Bend [TEST 01]"
+        mod.show_render=True;mod.show_viewport=True
+        report["status"]="TEST_ASSEMBLED_UNVERIFIED";report["ready_for_manual_test"]=True
     except Exception as exc:
-        report["status"]="BUILD_ERROR";report["errors"].append(f"{type(exc).__name__}: {exc}")
+        report["status"]="BUILD_ERROR";report["ready_for_manual_test"]=False
+        report["errors"].append(f"{type(exc).__name__}: {exc}")
+        report["traceback"]=traceback.format_exc()
+        if mod is not None:
+            mod.show_viewport=False;mod.show_render=False;mod.name="Z-Bend [TEST 01 - BUILD ERROR]"
     report["elapsed_seconds"]=time.monotonic()-t
-    if mod.node_group is not None:mod.node_group["Z_Bend_BuildReport"]=json.dumps(report,ensure_ascii=False,allow_nan=False)
+    if mod is not None and mod.node_group is not None:mod.node_group["Z_Bend_BuildReport"]=json.dumps(report,ensure_ascii=False,allow_nan=False)
     print("ZB_BUILD_REPORT "+json.dumps(report,ensure_ascii=False,allow_nan=False),flush=True)
+    if report["ready_for_manual_test"]:
+        print("Z-Bend TEST 01 assembled (native verification pending). Preview replaces Render/Apply output.",flush=True)
+    else:
+        print(report.get("traceback","Z-Bend build failed"),flush=True)
     return mod,report
 
 
 if __name__=="__main__":
-    generate()
+    _,build_report=generate()
+    if not build_report["ready_for_manual_test"]:
+        raise BuildError("; ".join(build_report["errors"]))
