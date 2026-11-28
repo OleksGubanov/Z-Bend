@@ -1,4 +1,4 @@
-"""Z-Bend — TEST 01 (G3-50), Blender 5.3.x ONLY.
+"""Z-Bend — TEST 02 (G3-51), Blender 5.3.x ONLY.
 
 Run Script on an active mesh in Object Mode. Builds a NEW independent GN
 modifier; enables it only after graph assembly and link checks succeed.
@@ -9,14 +9,14 @@ Preview replaces the output for viewport, Render and Apply.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from math import pi
+from math import pi, isclose
 from hashlib import sha256
 import json
 import time
 import traceback
 
-CHECKPOINT = "G3-50"
-TEST_BUILD = "TEST 01"
+CHECKPOINT = "G3-51"
+TEST_BUILD = "TEST 02"
 EPS_MERGE = 1e-6
 EPS_GUIDE = 1e-5
 MIN_ZERO_SPAN = 1e-4
@@ -339,6 +339,10 @@ def build_selective(bpy):
 
 
 def axis_coordinates(g,p,axis,inverse=False):
+    """R02 local axes, T/T^T, not a world-rotation or a rotation-around-axis selector.
+    X: (+X,+Y,+Z); Y: (+Y,-X,+Z); Z: (+Z,+Y,-X). The menu must
+    deliver X=0, Y=1, Z=2; do not change handedness to mask an RNA UI fault.
+    """
     x,y,z=g.xyz("Read Position",p)
     nx=g.math("Negative X","MULTIPLY",x,-1.)
     ny=g.math("Negative Y","MULTIPLY",y,-1.)
@@ -5010,6 +5014,72 @@ def build_preview_candidate(bpy):
     return g
 
 
+def public_value_matches(param,actual):
+    """Compare RNA read-back with the agreed default, allowing float32 rounding."""
+    expected=param.default
+    if param.kind in ("PAIR","VECTOR"):
+        actual=tuple(actual)
+        return len(actual)==len(expected) and all(isclose(a,b,rel_tol=1e-6,abs_tol=1e-8) for a,b in zip(actual,expected))
+    if param.kind in ("ANGLE","FLOAT","DIST","PERCENT"):
+        return isclose(actual,expected,rel_tol=1e-6,abs_tol=1e-8)
+    return actual==expected
+
+
+def finalize_public_interface(root):
+    """Finish interface propagation *before* attaching to a NodesModifier.
+
+    Menu values are RNA enum identifiers, not the integers emitted by the
+    corresponding internal Menu Switch. Obtain fresh interface items by ID.
+    """
+    ids={p.key:root.io[p.key].identifier for p in PARAMS}
+    root.tree.interface_update(root.bpy.context)
+    items={s.identifier:s for s in root.tree.interface.items_tree if s.item_type=="SOCKET"}
+    for p in PARAMS:
+        item=items[ids[p.key]]
+        if p.kind=="MENU":
+            menu=root.nodes["Decode "+p.key]
+            if tuple(it.name for it in menu.enum_items)!=p.entries:
+                raise BuildError(f"{p.key}: unexpected menu items")
+        item.default_value=p.default
+    root.tree.interface_update(root.bpy.context)
+    items={s.identifier:s for s in root.tree.interface.items_tree if s.item_type=="SOCKET"}
+    for p in PARAMS:
+        actual=items[ids[p.key]].default_value
+        if not public_value_matches(p,actual):
+            raise BuildError(f"{p.key}: group default {actual!r} != {p.default!r}")
+    return ids
+
+
+def initialize_modifier_inputs(mod,ids):
+    """Set actual per-modifier RNA properties, not only node-group defaults.
+
+    This is the 5.2+ RNA API used by target Blender 5.3. The group is complete
+    and the new modifier stays disabled until every input reads back correctly.
+    Do not use legacy mod['Socket_N'] IDProperties or reset existing modifiers.
+    """
+    for p in PARAMS:
+        try:
+            prop=getattr(mod.properties.inputs,ids[p.key])
+            if p.key=="selective":
+                prop.type="VALUE"
+            prop.value=p.default
+        except Exception as exc:
+            raise BuildError(f"{p.key} ({ids[p.key]}): cannot initialize modifier input: {exc}") from exc
+    values={}
+    for p in PARAMS:
+        try:
+            prop=getattr(mod.properties.inputs,ids[p.key])
+            actual=prop.value
+            if p.key=="selective" and prop.type!="VALUE":
+                raise BuildError("Selective must start in VALUE mode")
+            if not public_value_matches(p,actual):
+                raise BuildError(f"modifier value {actual!r} != {p.default!r}")
+            values[p.key]=list(actual) if p.kind in ("PAIR","VECTOR") else actual
+        except Exception as exc:
+            raise BuildError(f"{p.key} ({ids[p.key]}): modifier read-back failed: {exc}") from exc
+    return values
+
+
 def generate(obj=None):
     """Build a NEW independent TEST modifier. Returns (modifier, report).
     No data mutation before target/object checks. Preserve disabled partial
@@ -5022,15 +5092,16 @@ def generate(obj=None):
     if obj.mode!="OBJECT":raise BuildError("Run Z-Bend in Object Mode")
     t=time.monotonic();groups=[];report={"checkpoint":CHECKPOINT,"test_build":TEST_BUILD,
         "version":list(bpy.app.version),"status":"BUILDING","ready_for_manual_test":False,
-        "manual_qa_ready":False,"native_validation":"NOT_RUN_FOR_TEST_01",
+        "manual_qa_ready":False,"native_validation":"NOT_RUN_FOR_TEST_02",
         "open":INCOMPLETE,"stages":[],"errors":[]}
-    mod=None
+    mod=None;root=None
     try:
-        mod=obj.modifiers.new("Z-Bend [TEST 01 - building]","NODES")
+        mod=obj.modifiers.new("Z-Bend [TEST 02 - building]","NODES")
         mod.show_viewport=False;mod.show_render=False
-        root=Graph(bpy,"Z-Bend | TEST 01 G3-50","ROOT")
-        groups.append(root);mod.node_group=root.tree
-        root.tree.description="TEST 01; native acceptance pending. Reserved attributes Z_Bend_*. Preview replaces Result (Render/Apply)."
+        root=Graph(bpy,"Z-Bend | TEST 02 G3-51","ROOT")
+        groups.append(root)
+        # Do not bind an empty interface; construction changes its menu definitions and defaults.
+        root.tree.description="TEST 02; native acceptance pending. Reserved attributes Z_Bend_*. Preview replaces Result (Render/Apply)."
         root.interface("geo","Geometry","GEO")
         for p in PARAMS:
             # Create panels lazily so Geometry and Selective precede all panels.
@@ -5197,9 +5268,9 @@ def generate(obj=None):
         # permanent INCOMPLETE warning. Unrelated preview stages stay usable.
         prior=and_all(root,"Result diagnostics active",is_result,split["has_faces"])
         for label,valid,message in (
-            ("D04 D05",unified_out["valid"],"Guide construction undefined or outside TEST 01 scope."),
-            ("D06 margins",after["valid"],"Straight Margins request undefined or outside TEST 01 scope."),
-            ("D06 mapping",picked["valid"],"Requested Mapping/Freeze/Snap solution undefined or outside TEST 01 scope."),
+            ("D04 D05",unified_out["valid"],"Guide construction undefined or outside TEST 02 scope."),
+            ("D06 margins",after["valid"],"Straight Margins request undefined or outside TEST 02 scope."),
+            ("D06 mapping",picked["valid"],"Requested Mapping/Freeze/Snap solution undefined or outside TEST 02 scope."),
             ("D06 sections",candidate["mapping_sections_valid"],"Mapping or bend section table invalid."),
             ("D10 support stations",candidate["support_valid"],"Requested support stations invalid."),
             ("D07 flat guide",candidate["flat_valid"],"Finalized Flat Guide or cut plan invalid."),
@@ -5223,10 +5294,16 @@ def generate(obj=None):
         if missing:raise BuildError(f"Unconnected public controls: {missing}")
         links=root.ins(o,"result").links
         if len(links)!=1 or links[0].from_socket!=output:raise BuildError("Public output is not the requested Result/Preview")
-        root.tree["Z_Bend_public_socket_ids"]=json.dumps({p.key:root.io[p.key].identifier for p in PARAMS},sort_keys=True)
         for g in groups:report["stages"].append(g.finish())
         report["build_graph"]="ASSEMBLED_UNVERIFIED"
-        mod.name="Z-Bend [TEST 01]"
+        ids=finalize_public_interface(root)
+        root.tree["Z_Bend_public_socket_ids"]=json.dumps(ids,sort_keys=True)
+        # The modifier gets its runtime RNA properties from the FINISHED tree.
+        mod.node_group=root.tree
+        report["modifier_inputs"]=initialize_modifier_inputs(mod,ids)
+        report["modifier_inputs_verified"]=len(report["modifier_inputs"])
+        obj.update_tag()
+        mod.name="Z-Bend [TEST 02]"
         mod.show_render=True;mod.show_viewport=True
         report["status"]="TEST_ASSEMBLED_UNVERIFIED";report["ready_for_manual_test"]=True
     except Exception as exc:
@@ -5234,12 +5311,17 @@ def generate(obj=None):
         report["errors"].append(f"{type(exc).__name__}: {exc}")
         report["traceback"]=traceback.format_exc()
         if mod is not None:
-            mod.show_viewport=False;mod.show_render=False;mod.name="Z-Bend [TEST 01 - BUILD ERROR]"
+            mod.show_viewport=False;mod.show_render=False;mod.name="Z-Bend [TEST 02 - BUILD ERROR]"
+            if root is not None and mod.node_group is None:
+                try:
+                    mod.node_group=root.tree
+                except Exception as attach_error:
+                    report["errors"].append(f"Partial graph attachment: {attach_error}")
     report["elapsed_seconds"]=time.monotonic()-t
-    if mod is not None and mod.node_group is not None:mod.node_group["Z_Bend_BuildReport"]=json.dumps(report,ensure_ascii=False,allow_nan=False)
+    if root is not None:root.tree["Z_Bend_BuildReport"]=json.dumps(report,ensure_ascii=False,allow_nan=False)
     print("ZB_BUILD_REPORT "+json.dumps(report,ensure_ascii=False,allow_nan=False),flush=True)
     if report["ready_for_manual_test"]:
-        print("Z-Bend TEST 01 assembled (native verification pending). Preview replaces Render/Apply output.",flush=True)
+        print("Z-Bend TEST 02 assembled (native verification pending). Preview replaces Render/Apply output.",flush=True)
     else:
         print(report.get("traceback","Z-Bend build failed"),flush=True)
     return mod,report

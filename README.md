@@ -1,6 +1,6 @@
 # Z-Bend
 
-**Статус: G3-50 / TEST 01 — первая сборка для ручного теста, нативно не проверена (не релиз).** [Скрипт z_bend.py](z_bend.py) · [Инструкция запуска и ограничения](docs/IMPLEMENTATION_50.md) · [Строгий план](docs/FIRST_MANUAL_TEST_PLAN.md). Автор проверяет в Blender 5.3.x; агент не запускает Blender/CI до нового указания. Начало нового проектного цикла: 25.11.2026.
+**Статус: G3-51 / TEST 02 — исправление инициализации меню и параметров после первой ручной проверки (не релиз).** [Скрипт z_bend.py](z_bend.py) · [TEST 02](docs/IMPLEMENTATION_51.md) · [Инструкция запуска](docs/IMPLEMENTATION_50.md). Автор проверяет в Blender 5.3.x; агент не запускает Blender/CI до нового указания.
 
 Z-Bend — неразрушающий Geometry Nodes модификатор для преобразования прямых low-poly модулей в изогнутые. Исходный меш может иметь UV, материалы и текстуры, но они не обязательны. Модификатор работает с геометрией, а не с UV или материалами. Python нужен для автоматической сборки и организации нод; вычисление модификатора выполняется в GN.
 
@@ -199,3 +199,7 @@ Initial run [45902619139](https://github.com/OleksGubanov/Z-Bend/actions/runs/45
 
 ## G3-50 — TEST 01 (28.11.2026)
 [Первая ручная тестовая сборка](docs/IMPLEMENTATION_50.md): G3-47–50 объединены; фактический Result и шесть Preview выведены в публичный Group Output, невалидный selected Result исключается с сохранением bypass и stage warnings. Все 41 input сохраняются; modifier включается после успешной сборки, при ошибке disabled. CPython syntax + 18/18 host tests; для TEST 01 Blender/CI не запускались. Исторические G3-46 56/57 native и 24/30 probes не являются результатом TEST 01. Product acceptance закрыта.
+
+
+## G3-51 — TEST 02 (28.11.2026)
+[Исправление публичного интерфейса после ручного теста](docs/IMPLEMENTATION_51.md): завершить интерфейс и enum propagation до назначения node_group; явно выставить и прочитать 41 значение через 5.3 modifier.properties.inputs.<identifier>.value; при ошибке не активировать modifier. Axis T/T^T unchanged (R02), actual public axis/preview controls added to existing root fixture. Host 18/18, native run not performed.
