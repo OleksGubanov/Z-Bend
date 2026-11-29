@@ -77,3 +77,5 @@ TEST 11 добавляет 44-й управляющий сокет Anchor Offset
 В 0.1.0-pre.2 Final Position перенесена на первое место среди панелей, сразу после общего входа Selective и перед Orientation. Origin Anchor и Anchor Offset следуют в прежнем порядке. Перемещение уже созданной панели сохраняет идентификаторы и значения всех 44 параметров.
 
 G3-64 / TEST 12: шестой элемент Advanced / Preview — Slicing Cutters (индекс 5); прежние индексы 0–4 и количество 44 публичных параметров сохраняются. Это Prepared Mesh + фактические pre-deform D08 triangles, включая Follow Profile, не post-deform Planar Supports. Point Size по-прежнему только Bent/Flat Guide. Show Bounds может временно перекрывать Preview в viewport. Preview заменяет выход, поэтому Apply диагностического вида оставляет резаки в меше.
+
+29.11.2026, TEST 14 experiment: Topology / Cleanup Cut Vertices — BOOL, default ON; certificate-based cleanup of Z-Bend-created cut points, OFF uses pre.4. 45 control sockets; allocate the new socket after existing IDs, move to first item in Topology, preserving preceding public RNA identifiers. Not a public pre.4 interface change.
