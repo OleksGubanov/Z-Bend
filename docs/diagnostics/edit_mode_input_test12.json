@@ -1,0 +1,38 @@
+[
+  {
+    "case": "Object Mode upstream decimate ON",
+    "vertices": 23,
+    "faces": 32,
+    "source_vertices": 45,
+    "source_faces": 64,
+    "decimate_edit": false,
+    "mode": "OBJECT"
+  },
+  {
+    "case": "Edit Mode upstream decimate default",
+    "vertices": 23,
+    "faces": 32,
+    "source_vertices": 45,
+    "source_faces": 64,
+    "decimate_edit": false,
+    "mode": "EDIT"
+  },
+  {
+    "case": "Object Mode upstream decimate OFF",
+    "vertices": 45,
+    "faces": 64,
+    "source_vertices": 45,
+    "source_faces": 64,
+    "decimate_edit": false,
+    "mode": "OBJECT"
+  },
+  {
+    "case": "Edit Mode upstream decimate flag ON",
+    "vertices": 23,
+    "faces": 32,
+    "source_vertices": 45,
+    "source_faces": 64,
+    "decimate_edit": true,
+    "mode": "EDIT"
+  }
+]
