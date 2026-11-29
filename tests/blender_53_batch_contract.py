@@ -62,25 +62,33 @@ def separated(n,unsafe=False,bridge=False):
         for j in range(n-1):faces.append((j*7+5,j*7+3,(j+1)*7+2,(j+1)*7))
     return make("Independent",verts,faces,candidates,edges,unsafe=(candidates[-1],) if unsafe else ())
 
+def strip(name,stations,candidates):
+    # Two real planar faces meet along the cut X=0.  Candidates have two
+    # incident faces and two generated edges; the rest of the boundary
+    # is authored.  The common face is the cause of the batch conflict.
+    n=len(stations)
+    v=[(0.,y,0.) for y in stations]+[(-1.,stations[0],0.),(-1.,stations[-1],0.),(1.,stations[0],0.),(1.,stations[-1],0.)]
+    faces=[(n,*range(n),n+1),(*reversed(range(n)),n+2,n+3)]
+    generated={frozenset((k,k+1)) for k in range(n-1) if k in candidates or k+1 in candidates}
+    return make(name,v,faces,candidates,generated)
+
 def conflict():
-    # All points x=0; two redundant points are on opposite sides of one
-    # polygon. They do not share a one-ring but do share affected face.
-    v=[(0.,-2.,-1.),(0.,0.,-1.),(0.,2.,-1.),(0.,2.,1.),(0.,0.,1.),(0.,-2.,1.)]
-    return make("One face conflict",v,[(0,1,2,3,4,5)],(1,4),{frozenset(a) for a in [(0,1),(1,2),(3,4),(4,5)]})
+    # Distinct one-rings, but both candidate points touch the same faces.
+    return strip("Shared face conflict",[-3.,-2.,-1.,1.,2.,3.],(1,4))
 
 def chain():
-    v=[(0.,-2.,-1.),(0.,-.5,-1.),(0.,.5,-1.),(0.,2.,-1.),(0.,2.,1.),(0.,-2.,1.)]
-    return make("Adjacent conflict",v,[(0,1,2,3,4,5)],(1,2),{frozenset(a) for a in [(0,1),(1,2),(2,3)]})
+    # Consecutive generated points share an edge and the same two faces.
+    return strip("Adjacent conflict",[-2.,-.5,.5,2.],(1,2))
 
 def check(name,m,first,all_removed):
     # The identical serial helper is our precise local reference.
-    a=eval_group(m.copy(),one,normal=(1.,0.,0.))
-    assert len(m.vertices)-len(a.vertices)==first,(name,"batch first removal count",len(m.vertices),len(a.vertices),first)
     b=m.copy()
     for j in range(all_removed):
         q=eval_group(b,serial,normal=(1.,0.,0.))
-        assert len(q.vertices)==len(b.vertices)-1,(name,"serial expected one")
+        assert len(q.vertices)==len(b.vertices)-1,(name,"serial expected one",len(b.vertices),len(q.vertices))
         b=q
+    a=eval_group(m.copy(),one,normal=(1.,0.,0.))
+    assert len(m.vertices)-len(a.vertices)==first,(name,"batch first removal count",len(m.vertices),len(a.vertices),first)
     q=a
     for j in range(all_removed-first):
         q=eval_group(q,one,normal=(1.,0.,0.))
