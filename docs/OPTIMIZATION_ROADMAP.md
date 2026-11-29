@@ -21,3 +21,5 @@ Separate branch `impl/test17-fast-cleanup`, based on immutable pre.5. Implements
 Added native public A/B harness `tests/blender_53_pre5_equivalence.py` (120 cases across eight authored inputs, including partial/full planar dissolution, custom bounds, 1/6/7/8/12/24 segments, supports and all three triangulation methods). Canonical records compare multiplicity, coordinates/UV/normals/user FLOAT attributes to 7 decimal places, oriented faces, edge flags, material, smooth, schema and warnings. Added D08-only timing harness `tests/blender_53_optimization_benchmark.py` (two meshes, 1/4/8/12/24 actual plan rows, warm interleaved repetitions with exact source hashes).
 
 No promotion until regression gate and manual evaluation. Continue with independent candidate batches after this test is reviewed.
+
+TEST 17 completed native regression/equivalence gate: 120/120 public A/B, 57/57 original generator partitioned, and all focused guards. Median D08 window time reduction 9.5–12.5%; partial dissolve maximal 19.6% at 24 cuts, neutral at four. [Results](TEST17_FAST_CLEANUP.md). Ready for manual evaluation; main remains pre.5.
