@@ -1,0 +1,51 @@
+{
+  "version": [
+    5,
+    3,
+    0
+  ],
+  "build_hash": "02f0899d78e3",
+  "source_sha256": "5cb5706998042529ca40864148b70966fa588cb4a2617911fb4ca19a83878b60",
+  "cases": [
+    {
+      "variant": "baseline",
+      "steps": 9,
+      "vertices": 69,
+      "faces": 44,
+      "extras": 7,
+      "crossed_faces": 0
+    },
+    {
+      "variant": "right",
+      "steps": 9,
+      "vertices": 70,
+      "faces": 44,
+      "extras": 8,
+      "crossed_faces": 0
+    },
+    {
+      "variant": "right_flipped",
+      "steps": 9,
+      "vertices": 72,
+      "faces": 44,
+      "extras": 10,
+      "crossed_faces": 0
+    },
+    {
+      "variant": "side_apex",
+      "steps": 9,
+      "vertices": 73,
+      "faces": 44,
+      "extras": 11,
+      "crossed_faces": 0
+    },
+    {
+      "variant": "squat",
+      "steps": 9,
+      "vertices": 72,
+      "faces": 44,
+      "extras": 10,
+      "crossed_faces": 0
+    }
+  ]
+}
