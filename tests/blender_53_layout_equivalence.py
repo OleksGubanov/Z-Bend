@@ -55,7 +55,15 @@ def build(source):
     bpy.context.scene.collection.objects.link(obj)
     mod, report = gen.generate(obj)
     assert not report["errors"], report
-    groups = {g["Z_Bend_stage"]:group_signature(g) for g in bpy.data.node_groups if "Z_Bend_stage" in g}
+    groups = {}
+    positions = {}
+    for tree in bpy.data.node_groups:
+        if "Z_Bend_stage" not in tree:
+            continue
+        stage = tree["Z_Bend_stage"]
+        groups[stage] = group_signature(tree)
+        positions[stage] = {node.name: tuple(round(value, 3) for value in node.location_absolute)
+                            for node in tree.nodes if node.type != "FRAME"}
     assert set(groups) == {s["stage"] for s in report["stages"]}
     ids = json.loads(mod.node_group["Z_Bend_public_socket_ids"])
     panels = [p.name for p in mod.node_group.interface.items_tree if p.item_type == "PANEL"]
@@ -79,13 +87,13 @@ def build(source):
             assert not mod.node_warnings, (name, mode, [w.message for w in mod.node_warnings])
             snapshots[name+"/"+mode] = result
         assert qa.snapshot(data) == source_mesh
-    return groups, ids, panels, snapshots
+    return groups, ids, panels, snapshots, positions
 
 
 def main(baseline, output):
     assert tuple(bpy.app.version) == (5,3,0)
-    old, old_ids, old_panels, reference = build(baseline)
-    new, new_ids, panels, candidate = build(ROOT / "z_bend.py")
+    old, old_ids, old_panels, reference, old_positions = build(baseline)
+    new, new_ids, panels, candidate, new_positions = build(ROOT / "z_bend.py")
     changed = sorted(k for k in set(old) | set(new) if old.get(k) != new.get(k))
     assert not changed, ("Logical graph changed",changed)
     assert old_ids == new_ids
@@ -100,7 +108,9 @@ def main(baseline, output):
     data = dict(build=bpy.app.build_hash.decode(), version=list(bpy.app.version),
                 baseline_sha256=sha256(baseline.read_bytes()).hexdigest(),
                 generator_sha256=sha256((ROOT / "z_bend.py").read_bytes()).hexdigest(),
-                groups=new, public_socket_ids=new_ids, panels=panels, geometry=rows)
+                groups=new, public_socket_ids=new_ids, panels=panels, geometry=rows,
+                changed_layout_groups=sorted(k for k in new if old_positions[k] != new_positions[k]),
+                same_layout_groups=sorted(k for k in new if old_positions[k] == new_positions[k]))
     output.parent.mkdir(parents=True,exist_ok=True)
     output.write_text(json.dumps(data,indent=2,allow_nan=False)+"\n")
     print(f"ZB_RELEASE_COMPARE {len(new)} groups, {len(new_ids)} controls, {len(rows)} geometry comparisons",flush=True)

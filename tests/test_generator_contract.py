@@ -82,6 +82,18 @@ class GeneratorContract(unittest.TestCase):
         self.assertEqual((before,after),(1,0))
         self.assertEqual([result[n] for n in ("source","target")],[0.,0.])
 
+    def test_compact_single_row_leaves_a_lane_for_bypass_links(self):
+        columns = [["inputs"], ["plan"], ["join"], ["output"]]
+        depth = {name: index for index, (name,) in enumerate(columns)}
+        heights = {"inputs": 341., "plan": 341., "join": 316., "output": 166.}
+        tops = {name: -height / 2 for name, height in heights.items()}
+        edges = [("inputs", "plan"), ("plan", "join"), ("join", "output")]
+        edges.extend([("inputs", "join")] * 4)
+        result, before, after = z.clear_wire_lanes(
+            columns, depth, heights, dict.fromkeys(depth, 245.), {}, edges, tops)
+        self.assertEqual((before, after), (4, 0))
+        self.assertNotEqual(result["plan"], tops["plan"])
+
     def test_version_guard(self):
         for v in ((5,3,0),(5,3,12)):
             z.require_target(SimpleNamespace(app=SimpleNamespace(version=v)))

@@ -340,6 +340,10 @@ def clear_wire_lanes(columns, depth, sizes, widths, parents, edges, initial):
     if len(extents) == 1 and None in extents:
         lo, hi = extents[None]
         extra = min(144., (hi-lo)*.05)
+        if all(len(column) <= 1 for column in columns):
+            # A straight row has no second lane. Allow a long wire to pass
+            # above or below its intermediate node even in a four-node group.
+            extra = max(extra, min(192., max(sizes.values())/2))
         extents[None] = lo-extra, hi+extra
 
     passing = [[] for _ in columns]
