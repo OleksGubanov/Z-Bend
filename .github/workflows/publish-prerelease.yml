@@ -2,7 +2,7 @@ name: Publish Z-Bend prerelease
 on:
   push:
     branches: [impl/test-releases]
-    paths: ['.github/prerelease.json']
+    paths: ['.github/prerelease.json', '.github/workflows/publish-prerelease.yml']
 
 permissions:
   contents: read
@@ -71,9 +71,13 @@ jobs:
             fi
             gh release create "$TAG" dist/z_bend.py --draft --prerelease --latest=false \
               --target "$SOURCE" --title "Z-Bend ${TAG#v}" --notes-file dist/notes.md
-            id=$(find_release)
+            for attempt in {1..10}; do
+              id=$(find_release)
+              [[ "$id" =~ ^[0-9]+$ ]] && break
+              sleep 2
+            done
           fi
-          [[ "$id" =~ ^[0-9]+$ ]]
+          [[ "$id" =~ ^[0-9]+$ ]] || { echo "::error::Draft was not indexed for $TAG"; exit 1; }
           gh api "repos/$GITHUB_REPOSITORY/releases/$id" > release.json
           verify() {
             jq -e --arg tag "$TAG" --arg source "$SOURCE" --arg digest "sha256:$DIGEST" --argjson size "$SIZE" \
