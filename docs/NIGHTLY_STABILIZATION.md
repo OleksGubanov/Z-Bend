@@ -265,3 +265,6 @@ Author requested the next test release after identifying the intermediate weld r
 
 ## TEST 14 / G3-66 — provenance-aware vertex cleanup (experimental branch)
 По прямой просьбе автора интегрирован консервативный аналог Dissolve для созданных Z-Bend точек. Маркировка рождения после каждого Boolean, сверка с неизменным входом острова, защищённые классы и сертификат коллинеарности/UV/топологии. [Контракт и результаты](CUT_VERTEX_CLEANUP.md). 32 A/B на оконном fixture: 192 паразитные точки → 0, 17 проблемных сценариев исправлены; OFF полностью совпал с историческими метриками. 15/15 native protection/integration, включая Apply, 23/23 host. Main и pre.4 не изменены; promotion только после решения автора.
+
+## TEST 15 / G3-67 — positive same-cut edge provenance
+Автор утвердил прямое определение удаляемой вершины: положительный POINT birth, ровно два EDGE с тем же ID. EDGE birth восстанавливается после каждой Boolean операции; split старого ребра наследует его ID. [Контракт](CUT_EDGE_PROVENANCE.md), 32 A/B метрики ON и OFF совпали с TEST 14, 192 extras → 0, исходные точки/грани сохранены. Отдельная экспериментальная ветка/draft; pre.4 остаётся неизменным.

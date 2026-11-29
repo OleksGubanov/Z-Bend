@@ -1,4 +1,4 @@
-"""Native TEST 14 cleanup contract: provenance, topology, arbitrary data transfer, UV guard.
+"""Native TEST 15 cleanup contract: provenance, topology, arbitrary data transfer, UV guard.
 Run only exact target Blender 5.3.x. No imported user geometry required.
 """
 from pathlib import Path
@@ -38,9 +38,9 @@ def evaluate(obj):
     q=bpy.data.meshes.new_from_object(obj.evaluated_get(dg),preserve_all_data_layers=True,depsgraph=dg)
     return q
 
-def eval_group(mesh,sub,**args):
+def eval_group(mesh,sub,*,input_key="geo",**args):
     h,i,o=z.stage(bpy,"Test cleanup root",(("geo","Geometry","GEO"),),(("mesh","Geometry","GEO"),))
-    sub_args={"geo":i["geo"],**args};temps=[]
+    sub_args={input_key:i["geo"],**args};temps=[]
     for k,v in list(sub_args.items()):
         if isinstance(v,bpy.types.Mesh):
             ob=bpy.data.objects.new("Reference "+k,v);bpy.context.scene.collection.objects.link(ob);temps.append(ob)
@@ -55,7 +55,7 @@ def eval_group(mesh,sub,**args):
     for other in temps:bpy.data.objects.remove(other,do_unlink=True)
     return out
 
-def fixture(*,kind="linear",mark=2,nonlinear=False,seam=False,sharp=False,extra_attr=True):
+def fixture(*,kind="linear",mark=2,point_birth=1,edge_births=(1,1),nonlinear=False,seam=False,sharp=False,extra_attr=True):
     verts=[(-1.,-1.,0.),(0.,-1.,0.),(1.,-1.,0.),(1.,1.,0.),(0.,1.,0.),(-1.,1.,0.),(0.,0.,0.)]
     if kind=="corner":verts[6]=(0.,0.,.01)
     elif kind=="small":verts[6]=(0.,-1.+1.5e-6,0.)
@@ -67,6 +67,11 @@ def fixture(*,kind="linear",mark=2,nonlinear=False,seam=False,sharp=False,extra_
     if kind=="nonplanar":verts[0]=(-1.,-1.,.01)
     m=obj_mesh(kind,verts,faces)
     a=m.attributes.new(z.CLEAN_CLASS,"INT","POINT");a.data.foreach_set("value",[0,1,0,0,1,0,mark]+[0]*(len(verts)-7))
+    a=m.attributes.new(z.CLEAN_BIRTH,"INT","POINT");a.data.foreach_set("value",[0,1,0,0,1,0,point_birth]+[0]*(len(verts)-7))
+    a=m.attributes.new(z.EDGE_BIRTH,"INT","EDGE")
+    for e in m.edges:
+        pair=set(e.vertices)
+        a.data[e.index].value=edge_births[0] if pair=={1,6} else edge_births[1] if pair=={4,6} else 0
     for name in ("Primary UV","Secondary UV"):
         uv=m.uv_layers.new(name=name)
         uv.data.foreach_set("uv",[u for l in m.loops for u in ((.3,.4) if nonlinear and name=="Secondary UV" and l.vertex_index==6 else (verts[l.vertex_index][0]*.25+.5,verts[l.vertex_index][1]*.25+.5))])
@@ -114,6 +119,13 @@ def single(name,removed,**opts):
 for name,n,opts in [
     ("linear internal two faces",1,{}),("original point protected",0,{"mark":0}),
     ("authored edge intersection protected",0,{"mark":1}),("uncertain point protected",0,{"mark":3}),
+    ("same positive cut ID required",0,{"edge_births":(1,2)}),
+    ("one inherited original edge",0,{"edge_births":(0,1)}),
+    ("two inherited original edges",0,{"edge_births":(0,0)}),
+    ("unknown edge origin",0,{"edge_births":(-1,1)}),
+    ("point from different cut",0,{"point_birth":2}),
+    ("original point even with two newly created edges",0,{"point_birth":0}),
+    ("unknown point with two newly created edges",0,{"point_birth":-1}),
     ("secondary UV nonlinearity protected",0,{"nonlinear":True}),("UV seam protected",0,{"seam":True}),
     ("sharp edge protected",0,{"sharp":True}),("noncollinear point protected",0,{"kind":"corner"}),
     ("very small existing edge protected",0,{"kind":"small"}),("branch junction protected",0,{"kind":"branch"}),
@@ -128,8 +140,18 @@ def actual_classification(planar):
     m=fixture()
     attr=z.SUPPORT_BIRTH if planar else z.SLICE_BIRTH
     stamp=z.SUPPORT_BIRTH_X if planar else z.SLICE_BIRTH_X
-    a=m.attributes.new(attr,"INT","POINT");a.data.foreach_set("value",[0,1,0,0,1,0,1])
-    a=m.attributes.new(stamp,"FLOAT","POINT");a.data.foreach_set("value",[0.]*len(m.vertices))
+    original.attributes.new(attr,"INT","POINT")
+    original.attributes.new(stamp,"FLOAT","POINT")
+    original.attributes.new(z.EDGE_BIRTH,"INT","EDGE")
+    # Execute real birth node against actual before/after positions.
+    if planar:
+        m=eval_group(m,support_birth,input_key="mesh",prior=original,step=1,station=0.,p=(0.,0.,0.),n=(1.,0.,0.))
+    else:
+        m=eval_group(m,birth,input_key="mesh",prior=original,step=1,station=0.)
+    values=Counter(v.value for v in m.attributes[attr].data);assert values=={0:4,1:3},values
+    edge_values={(tuple(sorted(e.vertices))):m.attributes[z.EDGE_BIRTH].data[e.index].value for e in m.edges}
+    assert {k for k,v in edge_values.items() if v==1}=={(1,6),(4,6)},edge_values
+    assert all(v in (0,1) for v in edge_values.values()),edge_values
     if planar:q=eval_group(m,support_clean,reference=original,p=(0.,0.,0.),n=(1.,0.,0.))
     else:q=eval_group(m,classify,reference=original,plan=obj_mesh("station",[(0,0,0)],[]))
     assert len(q.vertices)==6
@@ -138,6 +160,41 @@ def actual_classification(planar):
     return dict(classes=dict(values),removed=1)
 record("Source X provenance classification",lambda:actual_classification(False))
 record("Planar support provenance classification",lambda:actual_classification(True))
+
+def lineage_crossing():
+    # First X cut exists before a second Y cut. Both sections of the
+    # earlier cut edge must inherit ID 1, not the new cut's ID 2.
+    verts=[(-1,-1,0),(0,-1,0),(1,-1,0),(1,1,0),(0,1,0),(-1,1,0)]
+    prior=obj_mesh("First cut",verts,[(0,1,4,5),(1,2,3,4)])
+    a=prior.attributes.new(z.SUPPORT_BIRTH,"INT","POINT")
+    a.data.foreach_set("value",[0,1,0,0,1,0])
+    prior.attributes.new(z.SUPPORT_BIRTH_X,"FLOAT","POINT")
+    a=prior.attributes.new(z.EDGE_BIRTH,"INT","EDGE")
+    for e in prior.edges:a.data[e.index].value=1 if set(e.vertices)=={1,4} else 0
+    m=obj_mesh("Crossing cut",verts+[(-1,0,0),(0,0,0),(1,0,0)],[(0,1,7,6),(6,7,4,5),(1,2,8,7),(7,8,3,4)])
+    out=eval_group(m,support_birth,input_key="mesh",prior=prior,step=2,station=1.,p=(0.,0.,0.),n=(0.,1.,0.))
+    vals={tuple(sorted(e.vertices)):out.attributes[z.EDGE_BIRTH].data[e.index].value for e in out.edges}
+    assert {k for k,v in vals.items() if v==1}=={(1,7),(4,7)},vals
+    assert {k for k,v in vals.items() if v==2}=={(6,7),(7,8)},vals
+    assert all(v>=0 for v in vals.values()),vals
+    assert [v.value for v in out.attributes[z.SUPPORT_BIRTH].data]==[0,1,0,0,1,0,2,2,2]
+    clean=eval_group(out,support_clean,reference=prior,p=(0.,0.,0.),n=(0.,1.,0.))
+    assert len(clean.vertices)==len(out.vertices) and len(clean.polygons)==4
+    return dict(edge_birth_counts=dict(Counter(vals.values())),junction_preserved=True)
+record("Old cut edge split by different cut retains original ID",lineage_crossing)
+
+def coplanar_existing_edge():
+    # Existing edges coincident with the cut plane must be 0, not ID 1.
+    prior=obj_mesh("Existing coplanar edge",[(0,-1,0),(1,-1,0),(1,1,0),(0,1,0)],[(0,1,2,3)])
+    prior.attributes.new(z.SLICE_BIRTH,"INT","POINT")
+    prior.attributes.new(z.SLICE_BIRTH_X,"FLOAT","POINT")
+    prior.attributes.new(z.EDGE_BIRTH,"INT","EDGE")
+    out=eval_group(prior.copy(),birth,input_key="mesh",prior=prior,step=1,station=0.)
+    assert all(a.value==0 for a in out.attributes[z.EDGE_BIRTH].data)
+    assert all(a.value==0 for a in out.attributes[z.SLICE_BIRTH].data)
+    return dict(edge_count=len(out.edges),point_count=len(out.vertices))
+record("Original edges on cut plane remain original",coplanar_existing_edge)
+
 
 def public_root():
     original=qa.source_mesh(qa.ASSETS/qa.MODELS["window_frame"][0],qa.MODELS["window_frame"][1])

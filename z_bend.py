@@ -18,8 +18,8 @@ import json
 import time
 import traceback
 
-CHECKPOINT = "G3-66"
-TEST_BUILD = "TEST 14"
+CHECKPOINT = "G3-67"
+TEST_BUILD = "TEST 15"
 EPS_MERGE = 1e-6
 EPS_GUIDE = 1e-5
 # Private correspondence only; no weld or geometric drift.
@@ -3055,7 +3055,9 @@ SLICE_BIRTH="Z_Bend_SliceBirth"
 SUPPORT_BIRTH="Z_Bend_SupportBirth"
 SLICE_BIRTH_X="Z_Bend_SliceBirthX"
 SUPPORT_BIRTH_X="Z_Bend_SupportBirthStation"
+EDGE_BIRTH="Z_Bend_EdgeBirth"
 CLEAN_CLASS="Z_Bend_CleanupClass"
+CLEAN_BIRTH="Z_Bend_CleanupBirth"
 CLEAN_UV="Z_Bend_CleanupUVSafe"
 COLLAPSE_IDS={d:"Z_Bend_Collapse"+d+"ID" for d in ("POINT","EDGE","FACE","CORNER")}
 
@@ -3100,7 +3102,7 @@ def build_cut_birth(bpy, *, planar=False):
     fields=(("mesh","After Boolean","GEO"),("prior","Before Boolean","GEO"),
             ("step","One-based Boolean step","INT"),("station","Birth station","FLOAT"))
     if planar:fields+=(("p","Support plane origin","VECTOR"),("n","Support plane normal","VECTOR"))
-    g,i,o=stage(bpy,"D10 Support point birth" if planar else "D08 Slice point birth",fields,(("mesh_out","Marked mesh","GEO"),))
+    g,i,o=stage(bpy,"D10 Support point and edge birth" if planar else "D08 Slice point and edge birth",fields,(("mesh_out","Marked mesh","GEO"),))
     pos=g.output(g.node("Actual output position","GeometryNodeInputPosition"),"Position")
     nearest=g.node("Nearest pre-step point","GeometryNodeSampleNearest",domain="POINT")
     g.wire(nearest,Geometry=i["prior"],Sample_Position=pos)
@@ -3116,22 +3118,77 @@ def build_cut_birth(bpy, *, planar=False):
     stage_x=g.switch("Retain previous plane coordinate","FLOAT",same,i["station"],old_x)
     mesh=store_point(g,"Write actual point birth",i["mesh"],attr,"INT",birth)
     mesh=store_point(g,"Write birth station",mesh,position,"FLOAT",stage_x)
+    # Edge IDs are reconstructed from actual geometry, not integer
+    # interpolation by Boolean. A split piece of any previous edge keeps
+    # its previous birth. Sample Nearest EDGE searches real segments (5.3).
+    ev=g.node("Actual output edge endpoints","GeometryNodeInputMeshEdgeVertices")
+    ea,eb=g.output(ev,"Position 1"),g.output(ev,"Position 2")
+    mid=vscale(g,"Actual edge midpoint",g.vector_math("Sum edge endpoints","ADD",ea,eb),.5)
+    near_edge=g.node("Nearest previous actual edge","GeometryNodeSampleNearest",domain="EDGE")
+    g.wire(near_edge,Geometry=i["prior"],Sample_Position=mid)
+    old_i=g.output(near_edge,"Index")
+    old_a=cleanup_sample(g,"Previous edge first endpoint",i["prior"],"EDGE","FLOAT_VECTOR",ea,old_i)
+    old_b=cleanup_sample(g,"Previous edge second endpoint",i["prior"],"EDGE","FLOAT_VECTOR",eb,old_i)
+    old_id=cleanup_sample(g,"Previous edge birth ID",i["prior"],"EDGE","INT",read_point(g,"Previous edge provenance",EDGE_BIRTH,"INT"),old_i)
+    span=g.vector_math("Previous edge segment","SUBTRACT",old_b,old_a)
+    span2=vdot(g,"Previous segment squared length",span,span)
+    def on_ancestor(key,point):
+        rel=g.vector_math(key+" relative","SUBTRACT",point,old_a)
+        t=g.math(key+" segment parameter","DIVIDE",vdot(g,key+" projected distance",rel,span),span2)
+        clamped=g.math(key+" clamped upper","MINIMUM",g.math(key+" clamped lower","MAXIMUM",t,0.),1.)
+        q=g.vector_math(key+" closest segment point","ADD",old_a,vscale(g,key+" segment offset",span,clamped))
+        return g.compare(key+" on previous segment","LESS_EQUAL",cleanup_distance(g,key+" residual",point,q),EPS_MERGE)
+    a_in=on_ancestor("First endpoint",ea);b_in=on_ancestor("Second endpoint",eb)
+    mid_in=on_ancestor("Midpoint",mid)
+    old_size=g.node("Previous edge count","GeometryNodeAttributeDomainSize",component="MESH");g.wire(old_size,Geometry=i["prior"])
+    has_old=g.compare("Prior edges exist","GREATER_THAN",g.output(old_size,"Edge Count"),0,"INT")
+    inherited=and_all(g,"Both endpoints on one actual predecessor",has_old,a_in,b_in)
+    def at_plane(key,p):
+        d=vdot(g,key+" signed support distance",g.vector_math(key+" relative to plane","SUBTRACT",p,i["p"]),i["n"]) if planar else g.math(key+" signed station distance","SUBTRACT",g.xyz(key+" edge coordinates",p)[0],i["station"])
+        return g.compare(key+" on actual cut plane","LESS_EQUAL",g.math(key+" absolute distance","ABSOLUTE",d),EPS_MERGE)
+    # The original boundary cannot contain the entire output segment if an
+    # interior witness lies away from all old edges. A midpoint coincident
+    # with an unrelated pre-edge is ambiguous; retain rather than guess.
+    away=g.boolean("Midpoint away from nearest actual old segment","NOT",mid_in)
+    fresh=and_all(g,"Only new edges on actual cut",has_old,away,at_plane("First endpoint",ea),at_plane("Second endpoint",eb))
+    new_id=g.switch("Unproven edge birth stays unknown","INT",fresh,-1,i["step"])
+    edge_id=g.switch("Inherit both full and split old edges","INT",inherited,new_id,old_id)
+    mesh=cleanup_store(g,"Record actual edge birth",mesh,"EDGE","INT",EDGE_BIRTH,edge_id)
     g.put(g.ins(o,"mesh_out"),mesh)
     return g
 
 
+def cleanup_cut_candidate(g,key,birth):
+    """Candidate iff the point and its EXACTLY two edges share a positive cut ID."""
+    idx=g.output(g.node(key+" point index","GeometryNodeInputIndex"),"Index")
+    vn=g.node(key+" vertex neighbours","GeometryNodeInputMeshVertexNeighbors")
+    ids=[]
+    for k in range(2):
+        e=g.node(key+f" incident edge {k}","GeometryNodeEdgesOfVertex")
+        g.wire(e,Vertex_Index=idx,Sort_Index=k,Weights=idx)
+        ids.append(cleanup_at(g,key+f" edge birth {k}","EDGE","INT",
+            read_point(g,key+f" read edge origin {k}",EDGE_BIRTH,"INT"),g.output(e,"Edge Index")))
+    return and_all(g,key+" exactly two edges from point birth cut",
+        g.compare(key+" exactly two edges","EQUAL",g.output(vn,"Vertex Count"),2,"INT"),
+        g.compare(key+" point born in a cut","GREATER_THAN",birth,0,"INT"),
+        g.compare(key+" first edge same cut","EQUAL",ids[0],birth,"INT"),
+        g.compare(key+" second edge same cut","EQUAL",ids[1],birth,"INT"))
+
+
 def cleanup_classify(g,geo,reference,birth_attr,on):
     pos=g.output(g.node("Classify actual point position","GeometryNodeInputPosition"),"Position")
-    dp,vp=cleanup_proximity(g,"Distance to immutable authored points",reference,"POINTS",pos)
-    de,ve=cleanup_proximity(g,"Distance to immutable authored edges",reference,"EDGES",pos)
-    original=and_all(g,"Protect original point coordinates",vp,g.compare("Coincides with original point","LESS_EQUAL",dp,EPS_MERGE))
-    edge=and_all(g,"Protect source edge intersections",ve,g.compare("On original edge","LESS_EQUAL",de,EPS_MERGE))
-    birth=g.compare("Born in this cutting stage","GREATER_THAN",read_point(g,"Read checked point birth",birth_attr,"INT"),0,"INT")
-    new=and_all(g,"Proven internal cut origin",vp,ve,birth,on)
-    clazz=g.switch("Internal or uncertain point","INT",new,3,2)
-    clazz=g.switch("Protect source edge","INT",edge,clazz,1)
+    dp,vp=cleanup_proximity(g,"Distance to immutable input points",reference,"POINTS",pos)
+    birth=read_point(g,"Read checked point birth",birth_attr,"INT")
+    original=g.boolean("Protect zero birth and coincident original points","OR",
+        g.compare("Born before slicing","EQUAL",birth,0,"INT"),
+        and_all(g,"Coincident input point",vp,g.compare("Coincides with original point","LESS_EQUAL",dp,EPS_MERGE)))
+    candidate=and_all(g,"Proven same-cut degree-two point",vp,on,cleanup_cut_candidate(g,"Classification",birth))
+    known=g.compare("Positive birth","GREATER_THAN",birth,0,"INT")
+    clazz=g.switch("New noncandidate or uncertain point","INT",known,3,1)
+    clazz=g.switch("Mark only two-edge same-cut candidates","INT",candidate,clazz,2)
     clazz=g.switch("Protect original point","INT",original,clazz,0)
-    return store_point(g,"Record protected or internal point class",geo,CLEAN_CLASS,"INT",clazz)
+    marked=store_point(g,"Record origin class for diagnostics",geo,CLEAN_CLASS,"INT",clazz)
+    return store_point(g,"Record actual candidate birth",marked,CLEAN_BIRTH,"INT",birth)
 
 
 def cleanup_corner_context(g,key,idx):
@@ -3250,7 +3307,8 @@ def build_cleanup_one(bpy,uv_check):
     faces=and_all(g,"All touching faces are suitable",face_ok(0,c0),
         g.switch("Second face if present","BOOLEAN",g.compare("Two incident corners","EQUAL",ct,2,"INT"),True,face_ok(1,c1)))
     eligible=and_all(g,"Only certified redundant cut points",
-        g.compare("Generated internal class","EQUAL",read_point(g,"Stored origin class",CLEAN_CLASS,"INT"),2,"INT"),
+        g.compare("Generated same-cut class","EQUAL",read_point(g,"Stored origin class",CLEAN_CLASS,"INT"),2,"INT"),
+        cleanup_cut_candidate(g,"Dissolve current topology",read_point(g,"Actual candidate cut birth",CLEAN_BIRTH,"INT")),
         g.compare("Exactly two incident edges","EQUAL",vc,2,"INT"),
         g.compare("At least one face","GREATER_EQUAL",fc,1,"INT"),g.compare("At most two faces","LESS_EQUAL",fc,2,"INT"),
         g.compare("No ambiguous face incidence","EQUAL",ct,fc,"INT"),ok0,ok1,faces,
@@ -3408,6 +3466,7 @@ def build_axis_repeat(bpy,cut, *, guard=False, birth=None, cleanup=None):
     if experimental:
         marked=store_point(g,"Mark all user source points before any Boolean",initial,SLICE_BIRTH,"INT",0)
         marked=store_point(g,"Initial non-cut source station",marked,SLICE_BIRTH_X,"FLOAT",0.)
+        marked=cleanup_store(g,"Mark all input edges as pre-cut",marked,"EDGE","INT",EDGE_BIRTH,0)
         initial=g.switch("Only mark for experimental cleanup","GEOMETRY",i["cleanup"],initial,marked)
     ri,ro,previous=repeat_geo(g,"Apply each cut in order",count,initial)
     ro.repeat_items.new("BOOLEAN","AllCutsValid")
@@ -3437,7 +3496,7 @@ def build_axis_repeat(bpy,cut, *, guard=False, birth=None, cleanup=None):
     valid=and_all(g,"Keep earlier failure sticky",g.output(ri,"AllCutsValid"),result["valid"])
     cut_mesh=result["cut"]
     if experimental:
-        born=g.call("Record actual point creation after this Boolean",birth,mesh=cut_mesh,prior=previous,
+        born=g.call("Record actual point and edge creation after this Boolean",birth,mesh=cut_mesh,prior=previous,
             step=g.math("One-based slice step","ADD",it,1.),station=x)["mesh_out"]
         cut_mesh=g.switch("Mark birth only with cleanup enabled","GEOMETRY",i["cleanup"],cut_mesh,born)
     next_geo=empty_when(g,"No geometry after partition failure",valid,cut_mesh) if guard else cut_mesh
@@ -3889,6 +3948,7 @@ def build_planar_support_repeat(bpy,cut, *, birth=None, cleanup=None):
     if experimental:
         marked=store_point(g,"Mark pre-support bend point origins",initial,SUPPORT_BIRTH,"INT",0)
         marked=store_point(g,"Initial support birth station",marked,SUPPORT_BIRTH_X,"FLOAT",0.)
+        marked=cleanup_store(g,"Mark all pre-support edges as pre-cut",marked,"EDGE","INT",EDGE_BIRTH,0)
         initial=g.switch("Only mark support point origins if requested","GEOMETRY",i["cleanup"],initial,marked)
     ri,ro,previous=repeat_geo(g,"Apply requested shoulder planes",count,initial)
     ro.repeat_items.new("BOOLEAN","AllCutsValid")
@@ -3930,7 +3990,7 @@ def build_planar_support_repeat(bpy,cut, *, birth=None, cleanup=None):
     mesh=g.switch("Keep valid physical partition","GEOMETRY",direct["valid"],restored,direct["cut"])
     cut_ok=g.switch("Polygon partition valid","BOOLEAN",direct["valid"],chart_ok,True)
     if experimental:
-        born=g.call("Mark actual post-restoration support birth",birth,mesh=mesh,prior=previous,
+        born=g.call("Mark actual post-restoration support point and edge birth",birth,mesh=mesh,prior=previous,
                     step=g.math("One-based support step","ADD",idx,1.),station=idx,p=p,n=n)["mesh_out"]
         clean=g.call("Selective support cut dissolve",cleanup,geo=born,reference=previous,p=p,n=n)["mesh"]
         mesh=g.switch("Cleanup support intersections only if enabled","GEOMETRY",i["cleanup"],mesh,clean)
