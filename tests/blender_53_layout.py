@@ -145,7 +145,7 @@ def tick():
             region=next(r for r in area.regions if r.type=="WINDOW")
             groups=[mod.node_group]+[g for g in bpy.data.node_groups if g!=mod.node_group and "Z_Bend_stage" in g]
             if "--focused" in sys.argv:
-                priority={"ROOT","Origin Anchor","Positive root","D06 Unsnapped preserved Manual placement",
+                priority={"ROOT","Origin Anchor","Map length","Support guides","D06 D10 Support candidate","Final triangulation","Positive root","D06 Unsnapped preserved Manual placement",
                           "D06 Straight Margins candidate","D04 Equal chord candidate","Check chord spacing"}
                 groups=[g for g in groups if g["Z_Bend_stage"] in priority]
             REPORT["editor_region_pixels"]=[region.width,region.height]
@@ -167,7 +167,7 @@ def tick():
                 area.tag_redraw();state["phase"]="fit"
             elif state["phase"]=="fit":
                 bpy.ops.node.view_all()
-                if tree["Z_Bend_stage"] in {"ROOT","Origin Anchor","Positive root","D06 Unsnapped preserved Manual placement","Check chord spacing"}:
+                if tree["Z_Bend_stage"] in {"ROOT","Origin Anchor","Map length","Support guides","D06 D10 Support candidate","Final triangulation","Positive root","D06 Unsnapped preserved Manual placement","Check chord spacing"}:
                     state["capture"]=(OUT/(tree["Z_Bend_stage"].replace(" ","-")+".png")).resolve()
                     state["capture_error"]=None
                 area.tag_redraw();state["phase"]="inspect"

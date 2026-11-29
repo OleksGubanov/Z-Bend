@@ -62,11 +62,14 @@ def public_build():
     assert report["status"]=="TEST_ASSEMBLED_UNVERIFIED",report
     assert report["build_graph"]=="ASSEMBLED_UNVERIFIED",report
     assert report["ready_for_manual_test"] and not report["manual_qa_ready"] and mod.show_viewport and mod.show_render
-    assert report["modifier_inputs_verified"]==43,report
+    assert report["modifier_inputs_verified"]==44,report
     tree=mod.node_group
     ids=json.loads(tree["Z_Bend_public_socket_ids"])
     sockets=[s for s in tree.interface.items_tree if s.item_type=="SOCKET" and s.in_out=="INPUT"]
-    assert len(sockets)==44,[(s.name,s.identifier) for s in sockets]
+    assert len(sockets)==45,[(s.name,s.identifier) for s in sockets]
+    assert ids["origin_anchor"]=="Socket_53" and ids["placement"]=="Socket_29",ids
+    position_panel=[s for s in sockets if s.parent and s.parent.name=="Final Position"]
+    assert [s.name for s in position_panel]==["Origin Anchor","Anchor Offset"]
     assert [s.identifier for s in sockets[1:]]==[ids[p.key] for p in z.PARAMS]
     for p in z.PARAMS:
         s=next(s for s in sockets if s.identifier==ids[p.key])

@@ -55,7 +55,7 @@ def main(path):
     def reset():
         settings(angle=math.pi/2,length=(1.5,2.25),setback=(.5,.5),axis="Z",invert=False,
                  margins=(0.,0.),snap_margins=False,snap_freeze=False,freeze=(0.,0.),
-                 manual=False,width=0.,bias=0.,origin_anchor="Start",triangulate=False,
+                 manual=False,width=0.,bias=0.,origin_anchor="Start",anchor_offset=(0.,0.,0.),triangulate=False,
                  show_bounds=False,support_start=False,support_end=False,segments=8)
     for asset,mesh in models.items():
         obj.data=mesh
@@ -139,16 +139,16 @@ def main(path):
         settings(axis=axis,margins=(1.15,0.),angle=math.radians(-90),invert=True)
         for name in ("Flat Guide","Prepared Mesh","Sliced Mesh","Bounds"):
             def persistent_preview():
-                settings(origin_anchor="Start",show_bounds=name=="Bounds")
+                settings(origin_anchor="Start",anchor_offset=(0.,0.,0.),show_bounds=name=="Bounds")
                 ref=preview("Result" if name=="Bounds" else name)
                 assert ref["vertices"],"Empty preview"
                 for anchor in ("Middle","End","Corner"):
-                    settings(origin_anchor=anchor)
+                    settings(origin_anchor=anchor,anchor_offset=(.5,-.25,.125))
                     assert qa.evaluated(obj)==ref,(axis,name,anchor)
                 return dict(points=len(ref["vertices"]),faces=len(ref["faces"]))
             record("preview/"+axis+"/"+name,persistent_preview)
     reset()
-    settings(origin_anchor="Middle",width=25.,manual=True,preview="Result")
+    settings(origin_anchor="Middle",anchor_offset=(.5,-.25,.125),width=25.,manual=True,preview="Result")
     def reopen():
         baseline=qa.evaluated(obj)
         original=obj.name
@@ -165,6 +165,7 @@ def main(path):
             old=restored.modifiers[first]
             assert len(restored.modifiers)==2
             assert getattr(old.properties.inputs,ids["origin_anchor"]).value=="Middle"
+            assert tuple(getattr(old.properties.inputs,ids["anchor_offset"]).value)==(.5,-.25,.125)
             assert getattr(old.properties.inputs,ids["width"]).value==25.
             assert qa.evaluated(restored)==baseline,"Geometry changed after reopening the scene"
         return dict(modifiers=2,restored_vertices=len(baseline["vertices"]),restored_faces=len(baseline["faces"]))

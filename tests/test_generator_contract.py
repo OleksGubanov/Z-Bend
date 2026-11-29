@@ -7,10 +7,12 @@ import z_bend as z
 
 class GeneratorContract(unittest.TestCase):
     def test_manifest_ids_order_and_count(self):
-        self.assertEqual(len(z.PARAMS),43)
-        self.assertEqual(len(z.BY_KEY),43)
+        self.assertEqual(len(z.PARAMS),44)
+        self.assertEqual(len(z.BY_KEY),44)
         self.assertEqual(z.PARAMS[0].key,"selective")
-        self.assertEqual(z.PARAMS[-1].key,"realize")
+        self.assertEqual([p.key for p in z.PARAMS if p.panel=="Final Position"],["origin_anchor","anchor_offset"])
+        self.assertEqual(z.BY_KEY["anchor_offset"].default,(0.,0.,0.))
+        self.assertEqual(z.BY_KEY["placement"].panel,"Mapping")
         self.assertEqual(tuple(dict.fromkeys(p.panel for p in z.PARAMS if p.panel)),tuple(k for k,_ in z.PANELS))
         self.assertEqual([p.key for p in z.PARAMS if p.label=="Distance"],["freeze","margins"])
 

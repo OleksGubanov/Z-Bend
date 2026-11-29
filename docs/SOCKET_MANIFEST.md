@@ -9,7 +9,8 @@
 | Orientation / Bend Axis | Menu X/Y/Z, локальная ось вращения | Z | всегда | П (R30) |
 | Orientation / Invert Bend | Boolean | OFF | самостоятельное отражение результата по локальной Length, не знак Angle | П (122 C) |
 | Orientation / Mirror X, Y, Z | 3 Booleans | OFF/OFF/OFF | независимы, в локальных осях объекта | П |
-| Orientation / Origin Anchor | Menu Start / Middle / End / Corner | Start | Reference position at object-local zero on Result and Bent Guide | 29.11.2026 |
+| Final Position / Origin Anchor | Menu Start / Middle / End / Corner | Start | Опорная точка исходной направляющей до Straight Margins | TEST 11 |
+| Final Position / Anchor Offset | Vector, локальные XYZ | (0, 0, 0) | Координаты этой опоры в готовом Result и Bent Guide | TEST 11 |
 | Shape / Bend Mode | Menu Offset Bend / Uniform Fillet | Offset Bend | всегда | П |
 | Shape / Angle | signed Angle | 90° | -180°..180° включительно; abs(Angle)>120° не рекомендовано (R25) | П (112 C, R25) |
 | Shape / Length Before/After | 2D Distance | (1.5,0) | nonnegative, длина от Corner; 0=inherit only second | П |
@@ -70,3 +71,5 @@ G3-58 / TEST 09: endpoint conversion перед существующим D06 cla
 [Implementation 58](IMPLEMENTATION_58.md).
 
 29.11.2026: 43 публичных управляющих сокета, включая новый Origin Anchor.
+
+TEST 11 добавляет 44-й управляющий сокет Anchor Offset. Final Position находится под Advanced. Меню Origin Anchor сохранило четыре значения и прежний RNA ID Socket_53. Старый Placement Offset остаётся в Mapping и задаёт продольное размещение материала вдоль направляющей. Anchor Offset задаёт перемещение в локальных осях объекта после восстановления ориентации.

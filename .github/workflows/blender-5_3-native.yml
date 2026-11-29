@@ -114,11 +114,12 @@ jobs:
         if: matrix.suite == 'anchors'
         run: |
           "$RUNNER_TEMP/z-bend-blender/blender-5.3.0-linux-x64/blender" --background --factory-startup --disable-autoexec --threads 2 --python-exit-code 17 --python docs/diagnostics/nightly_anchor_limits.py -- native-evidence/angle_limits.json
-      - name: Measure Manual angle edits before and after the guide solver change
+          "$RUNNER_TEMP/z-bend-blender/blender-5.3.0-linux-x64/blender" --background --factory-startup --disable-autoexec --threads 2 --python-exit-code 17 --python tests/blender_53_final_position.py -- native-evidence/final_position.json
+      - name: Compare TEST 10 with the current generator on the same six scenes
         if: matrix.suite == 'editing'
         run: |
-          git fetch --depth=1 origin 93fc56df5e3c2858f760021d3c229df2b811a1cf
-          git show 93fc56df5e3c2858f760021d3c229df2b811a1cf:z_bend.py > "$RUNNER_TEMP/before-guide.py"
+          git fetch --depth=1 origin ddd96400ff8de42ccda85dac6eff446dcc03a7ae
+          git show ddd96400ff8de42ccda85dac6eff446dcc03a7ae:z_bend.py > "$RUNNER_TEMP/before-guide.py"
           blender="$RUNNER_TEMP/z-bend-blender/blender-5.3.0-linux-x64/blender"
           "$blender" --background --factory-startup --disable-autoexec --threads 2 --python-exit-code 17 --python docs/diagnostics/nightly_guide_timing.py -- --source "$RUNNER_TEMP/before-guide.py" --out native-evidence/before_guide_timing.json
           "$blender" --background --factory-startup --disable-autoexec --threads 2 --python-exit-code 17 --python docs/diagnostics/nightly_guide_timing.py -- --out native-evidence/guide_timing.json

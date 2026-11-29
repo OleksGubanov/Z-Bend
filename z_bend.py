@@ -1,4 +1,4 @@
-"""Z-Bend — Nightly 10 (G3-59), Blender 5.3.x ONLY.
+"""Z-Bend — TEST 11 (G3-60), Blender 5.3.x ONLY.
 
 Run Script on an active mesh in Object Mode. Builds a NEW independent GN
 modifier; enables it only after graph assembly and link checks succeed.
@@ -17,8 +17,8 @@ import json
 import time
 import traceback
 
-CHECKPOINT = "G3-59"
-TEST_BUILD = "Nightly 10"
+CHECKPOINT = "G3-60"
+TEST_BUILD = "TEST 11"
 EPS_MERGE = 1e-6
 EPS_GUIDE = 1e-5
 # Private correspondence only; no weld or geometric drift.
@@ -50,7 +50,7 @@ def P(key, panel, label, kind, default, limits=(None,None), entries=(), descript
 PANELS = (
     ("Orientation",False), ("Shape",False), ("Bounds",False),
     ("Mapping",False), ("Freeze",True), ("Straight Margins",True),
-    ("Supports",True), ("Topology",False), ("Advanced",True),
+    ("Supports",True), ("Topology",False), ("Advanced",True), ("Final Position",False),
 )
 # Stable IDs, not labels (the two Distance sockets deliberately share a label).
 PARAMS = (
@@ -60,8 +60,6 @@ PARAMS = (
     P("mirror_x","Orientation","Mirror X","BOOL",False),
     P("mirror_y","Orientation","Mirror Y","BOOL",False),
     P("mirror_z","Orientation","Mirror Z","BOOL",False),
-    P("origin_anchor","Orientation","Origin Anchor","MENU","Start",entries=("Start","Middle","End","Corner"),
-      description="Place the chosen reference point at the object origin. Middle is halfway along the bend. Corner is the virtual meeting point of the two arms."),
     P("bend_mode","Shape","Bend Mode","MENU","Offset Bend",entries=("Offset Bend","Uniform Fillet")),
     P("angle","Shape","Angle","ANGLE",pi/2,(-pi,pi),description="Signed angle, ±180° inclusive; |Angle| > 120° not recommended."),
     P("length","Shape","Length Before/After","PAIR",(1.5,0.),(0.,None),description="Second value 0 inherits first; measured from virtual Corner."),
@@ -98,19 +96,30 @@ PARAMS = (
     P("preview","Advanced","Preview","MENU","Result",entries=("Result","Bent Guide","Flat Guide","Prepared Mesh","Sliced Mesh"),description="Preview replaces Result, including Render/Apply."),
     P("point_size","Advanced","Point Size","DIST",.025,(0.,None)),
     P("realize","Advanced","Realize Instances","BOOL",False),
+    P("origin_anchor","Final Position","Origin Anchor","MENU","Start",entries=("Start","Middle","End","Corner"),
+      description="Reference on the original bend guide, before Straight Margins. Middle is halfway along its bend. Corner is the virtual meeting point of the original arms."),
+    P("anchor_offset","Final Position","Anchor Offset","VECTOR",(0.,0.,0.),
+      description="Final translation along the object's local X, Y and Z. Places the reference anchor at these coordinates."),
 )
 INHERITED = frozenset(("length","setback","radius","straight_length","support_gap"))
 INDEPENDENT = frozenset(("freeze","margins"))
 TYPES = dict(BOOL="NodeSocketBool", MENU="NodeSocketMenu", ANGLE="NodeSocketFloatAngle",
              PAIR="NodeSocketVectorTranslation2D", VECTOR="NodeSocketVectorTranslation",
              FLOAT="NodeSocketFloat", INT="NodeSocketInt", DIST="NodeSocketFloatDistance",
-             PERCENT="NodeSocketFloatPercentage", GEO="NodeSocketGeometry")
+             PERCENT="NodeSocketFloatPercentage", GEO="NodeSocketGeometry", BUNDLE="NodeSocketBundle")
 # Blender 5.3 interface.new_socket accepts only base socket types. The
 # effective subtype/dimensions must be set on the new interface item.
 BASE_TYPES = {**TYPES, "ANGLE":"NodeSocketFloat","DIST":"NodeSocketFloat",
               "PERCENT":"NodeSocketFloat","PAIR":"NodeSocketVector","VECTOR":"NodeSocketVector"}
 SUBTYPES = {"ANGLE":"ANGLE","DIST":"DISTANCE","PERCENT":"PERCENTAGE","PAIR":"TRANSLATION","VECTOR":"TRANSLATION"}
 BY_KEY = {p.key:p for p in PARAMS}
+
+# These named items travel together between stages. The native bundle keeps
+# geometry and its validity from different mapping choices from being mixed.
+MAP_ITEMS=(("knots","Knots","GEOMETRY"),("stations","Stations","GEOMETRY"),("valid","Valid","BOOLEAN"))
+CUT_CHECKS=tuple((key,label,"BOOLEAN") for key,label in (
+    ("sections","Sections"),("stations","Support stations"),("flat","Flat guide"),
+    ("slicing","Slices"),("bend","Bend"),("planar","Planar supports")))
 
 
 class BuildError(RuntimeError):
@@ -309,7 +318,7 @@ class Graph:
             s.subtype=SUBTYPES[kind]
             s=current()
             if s.subtype!=SUBTYPES[kind]:raise BuildError(f"{key}: incorrect socket subtype")
-        if direction=="INPUT" and kind not in ("MENU","GEO"):
+        if direction=="INPUT" and kind not in ("MENU","GEO","BUNDLE"):
             lo,hi=limits
             if lo is not None:s.min_value=lo
             if hi is not None:s.max_value=hi
@@ -376,8 +385,24 @@ class Graph:
 
     def switch(self,key,kind,condition,no,yes):
         n=self.node(key,"GeometryNodeSwitch",input_type=kind)
-        self.wire(n,**{"Switch":condition,"False":no,"True":yes})
+        self.wire(n,**{"Switch":condition,"True":yes})
+        if no is not None:
+            self.put(socket(n.inputs,"False"),no)
         return self.output(n,"Output")
+
+    def pack(self,key,items,values):
+        node=self.node(key,"NodeCombineBundle")
+        for name,label,kind in items:
+            node.bundle_items.new(kind,label)
+            self.put(socket(node.inputs,label),values[name])
+        return self.output(node,"Bundle")
+
+    def unpack(self,key,items,bundle):
+        node=self.node(key,"NodeSeparateBundle")
+        for name,label,kind in items:
+            node.bundle_items.new(kind,label)
+        self.wire(node,Bundle=bundle)
+        return {name:self.output(node,label) for name,label,_ in items}
 
     def select_menu(self,key,menu,param):
         n=self.node("Decode "+key,"GeometryNodeMenuSwitch",data_type="INT")
@@ -507,7 +532,7 @@ class Graph:
             columns,self.depth=layout_columns(list(by_name),edges)
         sizes={}
         for node in by_name.values():
-            if node.bl_idname in {"NodeGroupInput","GeometryNodeGroup"}:
+            if node.bl_idname in {"NodeGroupInput","GeometryNodeGroup","NodeSeparateBundle"}:
                 for out in node.outputs:
                     if out.bl_idname!="NodeSocketVirtual":
                         out.hide=not out.is_linked
@@ -3574,7 +3599,31 @@ def build_island_slicing(bpy,plan,repeat, *, follow=False, post=None, canonical=
     return g
 
 
-def build_paired_deform_pipeline(bpy,sections,plan,islands,paired,deform, *, supports=None, planar=None, finalized=None, recover=False):
+def split_support_rows(g,rows,valid,placement):
+    planar=g.compare("Planar","EQUAL",placement,0,"INT")
+    follow=g.compare("Follow profile","EQUAL",placement,1,"INT")
+    return (g.switch("Before bend","GEOMETRY",follow,None,rows),
+            g.switch("After bend","GEOMETRY",planar,None,rows),
+            g.boolean("Valid placement","AND",valid,g.boolean("Known mode","OR",planar,follow)))
+
+
+def build_support_guides(bpy,resolver,planes):
+    fields=(("guide","Bent guide","GEO"),("guide_valid","Guide valid","BOOL"),("knots","Knots","GEO"),
+            ("mapping_valid","Mapping valid","BOOL"),("start","Start","BOOL"),("end","End","BOOL"),
+            ("g0","Start gap","DIST"),("g1","End gap","DIST"),("placement","Placement","INT"))
+    outputs=(("rows","Follow profile cuts","GEO"),("planes","Planar cuts","GEO"),("valid","Placement valid","BOOL"),
+             ("stations_valid","Stations valid","BOOL"),("planes_valid","Planes valid","BOOL"))
+    g,i,o=stage(bpy,"Support guides",fields,outputs)
+    records=g.call("Support stations",resolver,**{k:v for k,v in i.items() if k!="placement"})
+    pre,post,valid=split_support_rows(g,records["rows"],records["valid"],i["placement"])
+    plane=g.call("Planar cuts",planes,guide=i["guide"],rows=post,valid_in=valid)
+    for k,v in (("rows",pre),("planes",plane["planes"]),("valid",valid),
+                ("stations_valid",records["valid"]),("planes_valid",plane["valid"])):
+        g.put(g.ins(o,k),v)
+    return g
+
+
+def build_paired_deform_pipeline(bpy,sections,plan,islands,paired,deform, *, supports=None, planar=None, finalized=None, recover=False, support_guides=None):
     """D06/D07/D08/D09 shared candidate consuming ONE validated paired table.
 
     The source is the prepared selected mesh, not presliced or joined bypass.
@@ -3602,23 +3651,31 @@ def build_paired_deform_pipeline(bpy,sections,plan,islands,paired,deform, *, sup
         outputs+=(("planes","Planar support planes","GEO"),)
         if recover:
             outputs+=(("planar_valid","All Planar cuts valid","BOOL"),)
+    if support_guides:
+        # The public modifier consumes the per-island cuts. The whole-bounds
+        # probe and its reporting sockets belong to the isolated stage fixture.
+        fields=tuple(f for f in fields if f[0] not in {"knots","stations","mapping_valid"})+(("map","Mapping","BUNDLE"),)
+        outputs=tuple(f for f in outputs if f[0] in {"mesh","sliced","flat"})+(("checks","Cut checks","BUNDLE"),)
     g,i,o=stage(bpy,"D06 D10 Support candidate" if planar else "D06 D09 Follow Profile candidate" if supports else "D06 D09 Paired mapping to actual selected mesh",fields,outputs)
+    if support_guides:
+        mapped=g.unpack("Mapping",MAP_ITEMS,i["map"])
+        i.update(knots=mapped["knots"],stations=mapped["stations"],mapping_valid=mapped["valid"])
     sec=g.call("After guide sections",sections,guide=i["guide"],guide_valid=i["guide_valid"],mode=i["bend_mode"])
     ok=and_all(g,"Shared upstream validity",i["mapping_valid"],sec["valid"])
-    bounds=g.node("Prepared whole bounds","GeometryNodeBoundBox");g.wire(bounds,Geometry=i["geo"])
-    lo,_,_=g.xyz("Diagnostic whole minimum",g.output(bounds,"Min"))
-    hi,_,_=g.xyz("Diagnostic whole maximum",g.output(bounds,"Max"))
+    if not support_guides:
+        bounds=g.node("Prepared whole bounds","GeometryNodeBoundBox");g.wire(bounds,Geometry=i["geo"])
+        lo,_,_=g.xyz("Diagnostic whole minimum",g.output(bounds,"Min"))
+        hi,_,_=g.xyz("Diagnostic whole maximum",g.output(bounds,"Max"))
     common=dict(stations=i["stations"],knots=i["knots"],sections=sec["table"],valid_in=ok,optimize=i["optimize"])
-    if supports:
+    if support_guides:
+        routed=g.call("Support guides",support_guides,**{k:i[k] for k in support_guides.io if support_guides.io[k].in_out=="INPUT"})
+        common.update(support_rows=routed["rows"],support_valid=routed["valid"])
+        plane={"planes":routed["planes"],"valid":routed["planes_valid"]}
+    elif supports:
         D=g.call("Reference support station resolver",supports,guide=i["guide"],guide_valid=i["guide_valid"],
             knots=i["knots"],mapping_valid=i["mapping_valid"],**{k:i[k] for k in ("start","end","g0","g1")})
         if planar:
-            is_planar=g.compare("Planar support mode","EQUAL",i["placement"],0,"INT")
-            is_follow=g.compare("Follow Profile support mode","EQUAL",i["placement"],1,"INT")
-            rows=g.switch("Only Follow Profile pre-deform rows","GEOMETRY",is_follow,g.delete("No pre-deform support rows",D["rows"],"POINT","ALL",True),D["rows"])
-            post_rows=g.switch("Only Planar post-deform rows","GEOMETRY",is_planar,g.delete("No post-deform support rows",D["rows"],"POINT","ALL",True),D["rows"])
-            mode_ok=g.boolean("Valid support placement","OR",is_planar,is_follow)
-            plane_valid=and_all(g,"Valid support stage mode",D["valid"],mode_ok)
+            rows,post_rows,plane_valid=split_support_rows(g,D["rows"],D["valid"],i["placement"])
             plane=g.call("Actual reference planes",planar,guide=i["guide"],rows=post_rows,valid_in=plane_valid)
             g.put(g.ins(o,"planes"),plane["planes"])
             common.update(support_rows=rows,support_valid=plane_valid)
@@ -3629,22 +3686,31 @@ def build_paired_deform_pipeline(bpy,sections,plan,islands,paired,deform, *, sup
         # D05/R85: prioritize and deduplicate once across the complete ordered
         # guide before filtering to physical islands. The guide's canonical
         # point does not change merely because another island starts nearby.
-        full=g.call("One complete finalized guide and cut table",finalized,**common)
-        g.put(g.ins(o,"flat"),full["wire"]);g.put(g.ins(o,"flat_valid"),full["valid"])
-        whole=g.call("Filter same rows to whole physical bounds",plan,rows=full["rows"],valid_in=full["valid"],min_x=lo,max_x=hi)
+        full=g.call("Plan cuts",finalized,**common)
+        g.put(g.ins(o,"flat"),full["wire"])
+        if not support_guides:
+            g.put(g.ins(o,"flat_valid"),full["valid"])
+            whole=g.call("Filter same rows to whole physical bounds",plan,rows=full["rows"],valid_in=full["valid"],min_x=lo,max_x=hi)
         slice_args=dict(rows=full["rows"],valid_in=full["valid"],knots=i["knots"],sections=sec["table"])
     else:
         whole=g.call("Whole-bounds diagnostic plan",plan,min_x=lo,max_x=hi,**common)
         slice_args=common
     post_args=dict(planes=plane["planes"],planes_valid=plane["valid"],angle=i["angle"],depth=i["depth"]) if planar else {}
-    sliced=g.call("Original island plans and FLOAT slicing",islands,geo=i["geo"],**slice_args,**post_args)
+    sliced=g.call("Cut each island",islands,geo=i["geo"],**slice_args,**post_args)
     if planar:
         geometry=sliced["mesh"];valid=sliced["final_valid"]
         if recover:
             # Transaction: either all requested Planar cuts are valid or
             # show the whole pre-Planar bend. Never publish partial islands.
-            geometry=g.switch("Planar complete or complete pre-support bend","GEOMETRY",sliced["final_valid"],sliced["bent"],sliced["mesh"])
+            geometry=g.switch("Complete bend","GEOMETRY",sliced["final_valid"],sliced["bent"],sliced["mesh"])
             valid=sliced["deform_valid"]
+            if support_guides:
+                checks=dict(sections=ok,stations=routed["stations_valid"],flat=full["valid"],
+                            slicing=sliced["valid"],bend=valid,planar=sliced["final_valid"])
+                g.put(g.ins(o,"checks"),g.pack("Cut checks",CUT_CHECKS,checks))
+                g.put(g.ins(o,"mesh"),geometry)
+                g.put(g.ins(o,"sliced"),sliced["cut"])
+                return g
             g.put(g.ins(o,"planar_valid"),sliced["final_valid"])
         for k,v in (("mesh",geometry),("sliced",sliced["cut"]),("plan",whole["plan"]),
             ("mapping_sections_valid",ok),("plan_valid",sliced["valid"]),("valid",valid)):
@@ -5581,10 +5647,73 @@ def build_symmetric_topology(bpy,ordinary,strip,membership,graph,roots,solve,tra
     return g
 
 
+def build_final_topology(bpy,reflection,topology):
+    fields=(("mesh","Bent mesh","GEO"),("map","Mapping","BUNDLE"),("guide","Bent guide","GEO"),
+            ("valid","Bend valid","BOOL"),("a","Source start","DIST"),("b","Source end","DIST"),
+            ("mode","Bend mode","INT"),("angle","Angle","ANGLE"),("depth","Curve depth","DIST"),
+            ("enabled","Triangulate","BOOL"),("method","Method","INT"))
+    g,i,o=stage(bpy,"Final triangulation",fields,(("result","Mesh","GEO"),("complete","Topology valid","BOOL")))
+    mapped=g.unpack("Mapping",MAP_ITEMS,i["map"])
+    ref=g.call("Reflection plane",reflection,guide=i["guide"],knots=mapped["knots"],stations=mapped["stations"],
+               valid_in=i["valid"],a=i["a"],b=i["b"],mode=i["mode"],angle=i["angle"],depth=i["depth"],tol=0.)
+    # A defined plane permits locally reciprocal pairs on an asymmetric mesh.
+    context=g.boolean("Plane available","AND",i["valid"],ref["defined"])
+    tri=g.call("Build triangles",topology,geo=i["mesh"],valid_in=i["valid"],enabled=i["enabled"],method=i["method"],
+               context=context,source_sum=g.math("Mirror span","ADD",i["a"],i["b"]),origin=ref["origin"],
+               normal=ref["normal"],match_tol=TRI_MATCH_EPS,plane_tol=TRI_MATCH_EPS)
+    size=g.node("Triangle count","GeometryNodeAttributeDomainSize",component="MESH")
+    g.wire(size,Geometry=tri["mesh"])
+    complete=g.boolean("Complete mesh","AND",tri["valid"],g.compare("Has faces","GREATER_THAN",g.output(size,"Face Count"),0,"INT"))
+    valid=g.switch("Check enabled","BOOLEAN",i["enabled"],True,complete)
+    recovered=g.switch("Keep complete bend","GEOMETRY",valid,i["mesh"],tri["mesh"])
+    g.put(g.ins(o,"result"),g.switch("Use triangles","GEOMETRY",i["enabled"],i["mesh"],recovered))
+    g.put(g.ins(o,"complete"),valid)
+    return g
+
+
+def build_mapping_choice(bpy,automatic,unsnapped,fit_snap,fixed_snap):
+    """Route one complete mapping solution to slicing, deformation and reflection."""
+    fields=(("guide","Bent guide","GEO"),("guide_valid","Guide valid","BOOL"),("length","Guide length","DIST"),
+            ("selected","Has faces","BOOL"),("a","Source start","DIST"),("b","Source end","DIST"),
+            ("mode","Length mode","INT"),("custom","Custom length","DIST"),("alignment","Alignment","INT"),
+            ("offset","Placement offset","DIST"),("f0","Freeze start","DIST"),("f1","Freeze end","DIST"),
+            ("snap","Snap freeze","BOOL"),("rule","Snap rule","INT"),("manual","Manual","BOOL"),
+            ("width","Bend width","PERCENT"),("bias","Allocation bias","FLOAT"))
+    g,controls,o=stage(bpy,"Map length",fields,(("map","Mapping","BUNDLE"),))
+
+    # Each branch reads its own public controls next to the solver. Only
+    # actual computed values (e.g. the automatic interval) cross branches.
+    def branch_inputs(label,keys):
+        source=g.node(label,"NodeGroupInput")
+        return {k:g.outs(source,k) for k in keys.split()}
+
+    auto_args=branch_inputs("Automatic inputs","guide guide_valid length selected a b mode custom alignment offset f0 f1")
+    auto=g.call("Automatic",automatic,**auto_args,manual=False,snap=False,m0=0.,m1=0.)
+    fit=g.compare("Fit guide","EQUAL",controls["mode"],0,"INT")
+    manual_args=branch_inputs("Manual inputs","guide a b width bias")
+    manual=g.call("Manual",unsnapped,**manual_args,fit=fit,auto_valid=auto["valid"],target_length=auto["target_length"],
+                  q=auto["q"],r=auto["r"],f0=auto["f0_out"],f1=auto["f1_out"],anchor=auto["anchor"])
+    snap_keys="guide guide_valid length selected a b mode f0 f1 snap rule manual width bias"
+    fit_solution=g.call("Snap to guide",fit_snap,**branch_inputs("Fit inputs",snap_keys))
+    fixed_solution=g.call("Snap fixed length",fixed_snap,
+                          **branch_inputs("Fixed inputs",snap_keys+" custom alignment offset"))
+    active=and_all(g,"Use snapped solution",controls["snap"],g.boolean("Has freeze","OR",
+                   g.compare("Start frozen","GREATER_THAN",controls["f0"],0.),
+                   g.compare("End frozen","GREATER_THAN",controls["f1"],0.)))
+    direct=g.switch("Manual or automatic","BUNDLE",controls["manual"],
+                    g.pack("Automatic map",MAP_ITEMS,auto),g.pack("Manual map",MAP_ITEMS,manual))
+    snapped=g.switch("Snapped length mode","BUNDLE",fit,g.pack("Fixed map",MAP_ITEMS,fixed_solution),
+                     g.pack("Fit map",MAP_ITEMS,fit_solution))
+    g.put(g.ins(o,"map"),g.switch("Requested map","BUNDLE",active,direct,snapped))
+    return g
+
+
 def build_origin_anchor(bpy):
-    """Reference point in working coordinates on the post-margin guide."""
-    fields=(("guide","Bent Guide","GEO"),("mode","Anchor","INT"),("before","Length Before","DIST"))
-    g,i,o=stage(bpy,"Origin Anchor",fields,(("point","Anchor Point","VECTOR"),))
+    """Translate the complete local-space output using the guide before Straight Margins."""
+    fields=(("geo","Finished geometry","GEO"),("active","Place output","BOOL"),("guide","Original guide","GEO"),
+            ("mode","Anchor","INT"),("before","Length before","DIST"),("axis","Bend axis","INT"),
+            ("invert","Invert bend","BOOL"),("offset","Local offset","VECTOR"))
+    g,i,o=stage(bpy,"Origin Anchor",fields,(("result","Placed geometry","GEO"),))
     guide=i["guide"]
     pos=g.output(g.node("Position","GeometryNodeInputPosition"),"Position")
     index=g.output(g.node("Station index","GeometryNodeInputIndex"),"Index")
@@ -5618,7 +5747,12 @@ def build_origin_anchor(bpy):
     point=g.switch("Middle or start","VECTOR",g.compare("Use middle","EQUAL",i["mode"],1,"INT"),start,middle)
     point=g.switch("Use end point","VECTOR",g.compare("Use end","EQUAL",i["mode"],2,"INT"),point,end)
     point=g.switch("Use corner point","VECTOR",g.compare("Use corner","EQUAL",i["mode"],3,"INT"),point,corner)
-    g.put(g.ins(o,"point"),point)
+    factors=g.combine("Invert length",g.switch("Length sign","FLOAT",i["invert"],1.,-1.),1.,1.)
+    local=axis_coordinates(g,g.vector_math("Orient anchor","MULTIPLY",point,factors),i["axis"],inverse=True)
+    delta=g.vector_math("Place anchor at offset","SUBTRACT",i["offset"],local)
+    move=g.node("Translate finished geometry","GeometryNodeTransform")
+    g.wire(move,Geometry=i["geo"],Translation=delta)
+    g.put(g.ins(o,"result"),g.switch("Positioned output","GEOMETRY",i["active"],i["geo"],g.output(move)))
     return g
 
 
@@ -5628,10 +5762,10 @@ def build_finish(bpy):
     """
     g,i,o=stage(bpy,"D12 Restore and join",
         (("geo","Deformed selected result","GEO"),("bypass","Unchanged bypass","GEO"),("has_faces","Has selection","BOOL"),
-         ("axis","Original working axis","INT"),("invert","Invert Bend","BOOL"),("anchor","Anchor Point","VECTOR")),
+         ("axis","Original working axis","INT"),("invert","Invert Bend","BOOL")),
         (("result","Restored result","GEO"),("selected","Restored selected","GEO")))
     pos=g.output(g.node("Final canonical position","GeometryNodeInputPosition"),"Position")
-    x,y,z=g.xyz("Canonical components",g.vector_math("Relative to anchor","SUBTRACT",pos,i["anchor"]))
+    x,y,z=g.xyz("Canonical components",pos)
     x=g.switch("Independent Invert Length","FLOAT",i["invert"],x,g.math("Reflect canonical X","MULTIPLY",x,-1.))
     p=axis_coordinates(g,g.combine("Canonical reflected position",x,y,z),i["axis"],inverse=True)
     mesh=g.set_position("Restore local coordinates",i["geo"],p)
@@ -5657,12 +5791,12 @@ def build_preview_candidate(bpy):
     """
     modes=("result","bent","flat","prepared","sliced")
     fields=(("mode","Preview index","INT"),("axis","Working axis","INT"),
-            ("invert","Invert Bend","BOOL"),("radius","Guide point radius","DIST"),("anchor","Anchor Point","VECTOR"))
+            ("invert","Invert Bend","BOOL"),("radius","Guide point radius","DIST"))
     for k in modes:
         fields+=((k,k.capitalize()+" stage geometry","GEO"),(k+"_valid",k.capitalize()+" stage valid","BOOL"))
     g,i,o=stage(bpy,"D13 Internal Preview selector",fields,(("preview","Selected preview geometry","GEO"),("valid","Selected preview valid","BOOL")))
     pos=g.output(g.node("Working position","GeometryNodeInputPosition"),"Position")
-    x,y,zz=g.xyz("Working coordinates",g.vector_math("Bent guide relative to anchor","SUBTRACT",pos,i["anchor"]))
+    x,y,zz=g.xyz("Working coordinates",pos)
     reflected=g.combine("Bent output J",g.switch("Independent bent preview invert","FLOAT",i["invert"],x,g.math("Reflect bent X","MULTIPLY",x,-1.)),y,zz)
     # axis_coordinates has local node IDs, so compute its inverse field once
     # using the stage-selected reflection before any geometry is decorated.
@@ -5770,13 +5904,14 @@ def initialize_modifier_inputs(mod,ids):
 def build_public_output(bpy):
     """Choose the visible geometry and report the first failed stage."""
     flags=(("setup_active","Show bounds"),("is_result","Show result"),("selected","Has faces"),
-           ("guide","Guide"),("margins","Margins"),("mapping","Mapping"),("sections","Sections"),
-           ("stations","Support stations"),("flat","Flat guide"),("slicing","Slicing"),("bend","Bend"),
-           ("planar","Planar cuts"),("tri_enabled","Use triangles"),("tri_valid","Triangles"),
+           ("guide","Guide"),("margins","Margins"),("tri_enabled","Use triangles"),("tri_valid","Triangles"),
            ("preview","Preview"),("bounds","Bounds"))
-    fields=(("normal","Result or preview","GEO"),("setup","Bounds display","GEO"),("angle","Angle","ANGLE"))
+    fields=(("normal","Result or preview","GEO"),("setup","Bounds display","GEO"),("angle","Angle","ANGLE"),
+            ("checks","Cut checks","BUNDLE"),("map","Mapping","BUNDLE"))
     fields+=tuple((key,label,"BOOL") for key,label in flags)
     g,i,o=stage(bpy,"Result and messages",fields,(("result","Geometry","GEO"),))
+    i.update(g.unpack("Cut checks",CUT_CHECKS,i["checks"]))
+    i["mapping"]=g.unpack("Mapping",MAP_ITEMS,i["map"])["valid"]
     output=g.switch("Bounds setup or normal output","GEOMETRY",i["setup_active"],i["normal"],i["setup"])
     g.put(g.ins(o,"result"),output)
     not_setup=g.boolean("Not Bounds setup","NOT",i["setup_active"])
@@ -5784,9 +5919,9 @@ def build_public_output(bpy):
     # permanent INCOMPLETE warning. Unrelated preview stages stay usable.
     prior=and_all(g,"Result diagnostics active",not_setup,i["is_result"],i["selected"])
     for label,valid,message in (
-        ("D04 D05",i["guide"],"Guide construction undefined or outside Nightly 10 scope."),
-        ("D06 margins",i["margins"],"Straight Margins request undefined or outside Nightly 10 scope."),
-        ("D06 mapping",i["mapping"],"Requested Mapping/Freeze/Snap solution undefined or outside Nightly 10 scope."),
+        ("D04 D05",i["guide"],"Guide construction undefined for these settings."),
+        ("D06 margins",i["margins"],"Straight Margins request undefined for these settings."),
+        ("D06 mapping",i["mapping"],"Requested Mapping/Freeze/Snap solution undefined for these settings."),
         ("D06 sections",i["sections"],"Mapping or bend section table invalid."),
         ("D10 support stations",i["stations"],"Requested support stations invalid."),
         ("D07 flat guide",i["flat"],"Finalized Flat Guide or cut plan invalid."),
@@ -5836,15 +5971,15 @@ def generate(obj=None):
         "open":INCOMPLETE,"stages":[],"errors":[]}
     mod=None;root=None
     try:
-        mod=obj.modifiers.new("Z-Bend [Nightly 10 - building]","NODES")
+        mod=obj.modifiers.new(f"Z-Bend [{TEST_BUILD} - building]","NODES")
         mod.show_viewport=False;mod.show_render=False
-        root=Graph(bpy,"Z-Bend | Nightly 10 G3-59","ROOT")
+        root=Graph(bpy,f"Z-Bend | {TEST_BUILD} {CHECKPOINT}","ROOT")
         groups.append(root)
         # Do not bind an empty interface; construction changes its menu definitions and defaults.
-        root.tree.description="Nightly 10; native acceptance pending. Reserved attributes Z_Bend_*. Preview replaces Result (Render/Apply)."
+        root.tree.description=f"{TEST_BUILD}. Reserved attributes Z_Bend_*. Preview replaces Result (Render/Apply)."
         root.interface("geo","Geometry","GEO")
         panels={}
-        for p in (p for p in PARAMS if p.key!="origin_anchor"):
+        for p in (p for p in PARAMS if p.panel!="Final Position"):
             # Create panels lazily so Geometry and Selective precede all panels.
             if p.panel and p.panel not in panels:
                 panel=root.tree.interface.new_panel(name=p.panel,default_closed=dict(PANELS)[p.panel])
@@ -5854,12 +5989,17 @@ def generate(obj=None):
             if p.key=="width" and hasattr(item,"step"):
                 item.step=.1
         root.interface("result","Geometry","GEO","OUTPUT")
-        # Append the RNA socket after the old output so existing socket identifiers survive.
+        # Allocate the TEST 10 anchor ID before adding the new panel and socket.
         anchor_param=BY_KEY["origin_anchor"]
-        root.interface(anchor_param.key,anchor_param.label,anchor_param.kind,
-                       panel=panels[anchor_param.panel],description=anchor_param.description)
+        anchor_item=root.interface(anchor_param.key,anchor_param.label,anchor_param.kind,description=anchor_param.description)
+        final_panel=root.tree.interface.new_panel(name=anchor_param.panel,default_closed=False)
+        panels[anchor_param.panel]=final_panel
+        root.tree.interface.move_to_parent(anchor_item,final_panel,0)
+        offset_param=BY_KEY["anchor_offset"]
+        root.interface(offset_param.key,offset_param.label,offset_param.kind,default=offset_param.default,
+                       panel=final_panel,description=offset_param.description)
         i=root.inputs();o=root.outputs()
-        # Put each panel's inputs near its consumers instead of one 43-socket fan.
+        # Keep a panel's inputs near their consumers.
         local_inputs={name:root.node(name+" inputs","NodeGroupInput") for name,_ in PANELS}
         raw={p.key:root.outs(local_inputs[p.panel] if p.panel else i,p.key) for p in PARAMS}
         values={k:(root.select_menu(k,v,BY_KEY[k]) if BY_KEY[k].kind=="MENU" else v) for k,v in raw.items()}
@@ -5903,47 +6043,22 @@ def generate(obj=None):
         auto=build_auto_mapping(bpy,affine);groups.append(auto)
         ax,_,_=root.xyz("Effective source minimum",prepared["eff_min"])
         bx,_,_=root.xyz("Effective source maximum",prepared["eff_max"])
-        auto_solution=root.call("D06 Preliminary automatic mapping",auto,
-                  guide=after["bent"],guide_valid=after["valid"],length=after["length"],
-                  selected=split["has_faces"],a=ax,b=bx,mode=values["length_mode"],custom=values["custom_length"],
-                  alignment=values["alignment"],offset=values["placement"],f0=pairs["freeze"][0],f1=pairs["freeze"][1],
-                  manual=False,snap=False,m0=0.,m1=0.)
         paired_field=build_paired_map_field(bpy);groups.append(paired_field)
         manual_fixed=build_manual_fixed(bpy,paired_field);groups.append(manual_fixed)
-        fit_requested=root.compare("Fit Guide requested","EQUAL",values["length_mode"],0,"INT")
         interval_check=build_checked_interval(bpy);groups.append(interval_check)
         positive_root=build_positive_root(bpy);groups.append(positive_root)
         manual_unsnapped=build_manual_unsnapped(bpy,manual_fixed,interval_check=interval_check,positive_root=positive_root)
         groups.append(manual_unsnapped)
-        manual_solution=root.call("D06 unsnapped preserved Manual",manual_unsnapped,guide=after["bent"],auto_valid=auto_solution["valid"],
-            target_length=auto_solution["target_length"],
-            a=ax,b=bx,q=auto_solution["q"],r=auto_solution["r"],f0=auto_solution["f0_out"],f1=auto_solution["f1_out"],
-            fit=fit_requested,anchor=auto_solution["anchor"],width=values["width"],bias=values["bias"])
         freeze_rank=build_snap_straights(bpy,freeze_fit=True);groups.append(freeze_rank)
         fit_joint=build_fit_snap_manual(bpy,auto,freeze_rank,manual_fixed);groups.append(fit_joint)
-        fit_solution=root.call("D06 Fit Snap Freeze Manual",fit_joint,
-                  guide=after["bent"],guide_valid=after["valid"],length=after["length"],selected=split["has_faces"],
-                  a=ax,b=bx,mode=values["length_mode"],f0=pairs["freeze"][0],f1=pairs["freeze"][1],
-                  snap=values["snap_freeze"],rule=values["snap_rule"],manual=values["manual"],width=values["width"],bias=values["bias"])
-
         exterior_rank=build_snap_straights(bpy,freeze_fit=True,exterior=True);groups.append(exterior_rank)
         exterior_joint=build_exterior_snap_manual(bpy,auto,exterior_rank,manual_fixed,paired_field,extended=True,witness=True);groups.append(exterior_joint)
-        exterior_solution=root.call("D06 Exterior joint Snap",exterior_joint,
+        mapper=build_mapping_choice(bpy,auto,manual_unsnapped,fit_joint,exterior_joint);groups.append(mapper)
+        mapping=root.call("Map length",mapper,
             guide=after["bent"],guide_valid=after["valid"],length=after["length"],selected=split["has_faces"],
             a=ax,b=bx,mode=values["length_mode"],custom=values["custom_length"],alignment=values["alignment"],offset=values["placement"],
             f0=pairs["freeze"][0],f1=pairs["freeze"][1],snap=values["snap_freeze"],rule=values["snap_rule"],
-            manual=values["manual"],width=values["width"],bias=values["bias"])
-        # Request-driven dispatch only: never select a different solver when
-        # the requested candidate is invalid or outside its proved scope.
-        active_freeze=root.boolean("Any requested Freeze","OR",
-            root.compare("Start Freeze positive","GREATER_THAN",pairs["freeze"][0],0.),
-            root.compare("End Freeze positive","GREATER_THAN",pairs["freeze"][1],0.))
-        active_snap=root.boolean("Snap Freeze actively requested","AND",values["snap_freeze"],active_freeze)
-        picked={}
-        for key,kind in (("knots","GEOMETRY"),("stations","GEOMETRY"),("valid","BOOLEAN")):
-            direct=root.switch("Unsnapped "+key,kind,values["manual"],auto_solution[key],manual_solution[key])
-            snapped=root.switch("Snapped "+key,kind,fit_requested,exterior_solution[key],fit_solution[key])
-            picked[key]=root.switch("Requested Mapping "+key,kind,active_snap,direct,snapped)
+            manual=values["manual"],width=values["width"],bias=values["bias"])["map"]
 
         cut=build_axis_cut(bpy);groups.append(cut)
         repeat=build_axis_repeat(bpy,cut,guard=True);groups.append(repeat)
@@ -5956,22 +6071,20 @@ def generate(obj=None):
         finalized=build_finalized_flat_candidate(bpy,follow_plan,follow=True);groups.append(finalized)
         filter_plan=build_finalized_plan_filter(bpy);groups.append(filter_plan)
         planar_rows=build_planar_support_rows(bpy);groups.append(planar_rows)
+        support_guides=build_support_guides(bpy,support_stations,planar_rows);groups.append(support_guides)
         planar_cut=build_axis_cut(bpy,planar=True);groups.append(planar_cut)
         planar_repeat=build_planar_support_repeat(bpy,planar_cut);groups.append(planar_repeat)
         islands=build_island_slicing(bpy,filter_plan,repeat,canonical=True,post=(paired_field,deform,planar_repeat));groups.append(islands)
         paired_pipeline=build_paired_deform_pipeline(bpy,sections,filter_plan,islands,paired_field,deform,
-            supports=support_stations,planar=planar_rows,finalized=finalized,recover=True);groups.append(paired_pipeline)
+            supports=support_stations,planar=planar_rows,finalized=finalized,recover=True,support_guides=support_guides);groups.append(paired_pipeline)
         support_args=dict(start=values["support_start"],end=values["support_end"],placement=values["support_placement"],
             g0=pairs["support_gap"][0],g1=pairs["support_gap"][1])
         candidate=root.call("D06 D10 Requested selected pipeline",paired_pipeline,
-            geo=prepared["geo_out"],guide=after["bent"],guide_valid=after["valid"],knots=picked["knots"],
-            stations=picked["stations"],mapping_valid=picked["valid"],bend_mode=values["bend_mode"],
+            geo=prepared["geo_out"],guide=after["bent"],guide_valid=after["valid"],map=mapping,bend_mode=values["bend_mode"],
             angle=values["angle"],depth=values["curve_depth"],optimize=values["optimize"],**support_args)
+        checks=root.unpack("Cut checks",CUT_CHECKS,candidate["checks"])
         tri=build_triangulation(bpy);groups.append(tri)
         reflection=build_reflection_witness(bpy,sections,paired_field,deform);groups.append(reflection)
-        ref=root.call("D11 Actual mapping reflection context",reflection,guide=after["bent"],knots=picked["knots"],
-            stations=picked["stations"],valid_in=candidate["valid"],a=ax,b=bx,mode=values["bend_mode"],
-            angle=values["angle"],depth=values["curve_depth"],tol=0.)
         pairing=build_quad_cycle_witness(bpy);groups.append(pairing)
         feasibility=build_quad_diagonal_witness(bpy,runtime=True);groups.append(feasibility)
         order=build_coordinate_order(bpy);groups.append(order)
@@ -5990,35 +6103,21 @@ def generate(obj=None):
         clip_ngons=build_ngon_native_witness(bpy,ngon_method="CLIP",only_ngons=True,runtime=True);groups.append(clip_ngons)
         ngons=build_ngon_topology(bpy,cycles,convex,simple,common,native_ngons,alternate_native=clip_ngons);groups.append(ngons)
         topology=build_symmetric_topology(bpy,ordinary,strip,membership,graph,roots,solve,transfer,tri,ngons=ngons);groups.append(topology)
-        # R105: a global symmetric mapping is not a prerequisite for
-        # partial real face symmetry. The candidate plane must be defined;
-        # the actual reciprocal boundary tests certify each pair individually.
-        context=and_all(root,"Defined candidate reflection plane",candidate["valid"],ref["defined"])
-        triangulated=root.call("D11 Requested topology",topology,geo=candidate["mesh"],
-            valid_in=candidate["valid"],enabled=values["triangulate"],method=values["tri_method"],
-            context=context,source_sum=root.math("Calculated source interval sum","ADD",ax,bx),
-            origin=ref["origin"],normal=ref["normal"],match_tol=TRI_MATCH_EPS,plane_tol=TRI_MATCH_EPS)
-        anchor=build_origin_anchor(bpy);groups.append(anchor)
-        origin=root.call("Output anchor",anchor,guide=after["bent"],mode=values["origin_anchor"],before=lengths[0])["point"]
+        triangulate=build_final_topology(bpy,reflection,topology);groups.append(triangulate)
+        triangulated=root.call("Triangulate",triangulate,mesh=candidate["mesh"],map=mapping,guide=after["bent"],
+                              valid=checks["bend"],a=ax,b=bx,mode=values["bend_mode"],angle=values["angle"],
+                              depth=values["curve_depth"],enabled=values["triangulate"],method=values["tri_method"])
         finish=build_finish(bpy);groups.append(finish)
         # Optional Planar supports and triangulation may fail independently
         # of a valid bend. Keep the last complete valid stage with a warning.
         # If no complete bend is available, the PUBLIC output returns the
         # unchanged incoming geometry (not a partially generated mesh).
-        selected_ok=and_all(root,"Valid bent selected branch only",split["has_faces"],candidate["valid"])
-        tri_size=root.node("Triangulation output face count","GeometryNodeAttributeDomainSize",component="MESH")
-        root.wire(tri_size,Geometry=triangulated["mesh"])
-        verified_topology=and_all(root,"Complete nonempty selected topology",triangulated["valid"],
-            root.compare("Selected topology retains faces","GREATER_THAN",root.output(tri_size,"Face Count"),0,"INT"))
-        tri_ok=root.switch("Check requested topology","BOOLEAN",values["triangulate"],True,verified_topology)
-        recovered_mesh=root.switch("Show valid bent mesh if optional topology fails","GEOMETRY",
-            tri_ok,candidate["mesh"],triangulated["mesh"])
-        selected_mesh=root.switch("Apply requested topology","GEOMETRY",values["triangulate"],candidate["mesh"],recovered_mesh)
+        selected_ok=and_all(root,"Valid bent selected branch only",split["has_faces"],checks["bend"])
         finished=root.call("D12 Restore selected and preserve bypass",finish,
-            geo=empty_when(root,"Invalid selected geometry is empty",selected_ok,selected_mesh),bypass=split["bypass"],
-            has_faces=selected_ok,axis=values["axis"],invert=values["invert"],anchor=origin)
+            geo=empty_when(root,"Invalid selected geometry is empty",selected_ok,triangulated["result"]),bypass=split["bypass"],
+            has_faces=selected_ok,axis=values["axis"],invert=values["invert"])
         result_valid=root.boolean("Exact all-False or valid bent candidate","OR",
-            root.boolean("No selected faces","NOT",split["has_faces"]),candidate["valid"])
+            root.boolean("No selected faces","NOT",split["has_faces"]),checks["bend"])
         bounds=build_bounds_preview(bpy);groups.append(bounds)
         bound_preview=root.call("D13 Bounds setup on incoming source",bounds,geo=root.outs(i,"geo"),
             min=prepared["design_min"],max=prepared["design_max"],
@@ -6026,27 +6125,32 @@ def generate(obj=None):
             axis=values["axis"],mx=values["mirror_x"],my=values["mirror_y"],mz=values["mirror_z"])
         preview=build_preview_candidate(bpy);groups.append(preview)
         preview_out=root.call("D13 Requested preview",preview,mode=values["preview"],
-            axis=values["axis"],invert=values["invert"],radius=values["point_size"],anchor=origin,
+            axis=values["axis"],invert=values["invert"],radius=values["point_size"],
             result=finished["result"],result_valid=result_valid,
-            bent=after["bent"],bent_valid=after["valid"],flat=candidate["flat"],flat_valid=candidate["flat_valid"],
+            bent=after["bent"],bent_valid=after["valid"],flat=candidate["flat"],flat_valid=checks["flat"],
             prepared=prepared["geo_out"],prepared_valid=split["has_faces"],
-            sliced=candidate["sliced"],sliced_valid=candidate["plan_valid"])
+            sliced=candidate["sliced"],sliced_valid=checks["slicing"])
         # Normal Advanced preview behavior is unchanged. Show Bounds is a
         # separate viewport-only setup override, so no cut/deform is needed
         # to see the raw mesh and its design bounds.
         is_result=root.compare("Public Result selected","EQUAL",values["preview"],0,"INT")
         normal_output=root.switch("Public Result or requested Preview","GEOMETRY",is_result,preview_out["preview"],finished["result"])
         output_valid=root.switch("Requested public output valid","BOOLEAN",is_result,preview_out["valid"],result_valid)
+        anchor=build_origin_anchor(bpy);groups.append(anchor)
+        place_output=root.boolean("Place result or bent guide","OR",root.boolean("Processed result","AND",is_result,selected_ok),
+                                  root.compare("Bent preview","EQUAL",values["preview"],1,"INT"))
+        normal_output=root.call("Final position",anchor,geo=normal_output,active=place_output,guide=unified_out["bent"],
+                                mode=values["origin_anchor"],before=lengths[0],axis=values["axis"],
+                                invert=values["invert"],offset=values["anchor_offset"])["result"]
         normal_output=root.switch("Invalid stage shows exact incoming geometry","GEOMETRY",output_valid,root.outs(i,"geo"),normal_output)
         viewport=root.output(root.node("Is viewport setup","GeometryNodeIsViewport"),"Is Viewport")
         setup_active=and_all(root,"Show Bounds in viewport only",values["show_bounds"],viewport)
         display=build_public_output(bpy);groups.append(display)
         output=root.call("Bounds setup or normal output",display,normal=normal_output,setup=bound_preview["setup"],
             setup_active=setup_active,is_result=is_result,selected=split["has_faces"],angle=values["angle"],
-            guide=unified_out["valid"],margins=after["valid"],mapping=picked["valid"],
-            sections=candidate["mapping_sections_valid"],stations=candidate["support_valid"],flat=candidate["flat_valid"],
-            slicing=candidate["plan_valid"],bend=candidate["valid"],planar=candidate["planar_valid"],
-            tri_enabled=values["triangulate"],tri_valid=tri_ok,preview=preview_out["valid"],bounds=bound_preview["valid"])["result"]
+            guide=unified_out["valid"],margins=after["valid"],map=mapping,
+            checks=candidate["checks"],
+            tri_enabled=values["triangulate"],tri_valid=triangulated["complete"],preview=preview_out["valid"],bounds=bound_preview["valid"])["result"]
         root.put(root.ins(o,"result"),output)
         missing=[p.key for p in PARAMS if not raw[p.key].links]
         if missing:raise BuildError(f"Unconnected public controls: {missing}")
@@ -6061,7 +6165,7 @@ def generate(obj=None):
         report["modifier_inputs"]=initialize_modifier_inputs(mod,ids)
         report["modifier_inputs_verified"]=len(report["modifier_inputs"])
         obj.update_tag()
-        mod.name="Z-Bend [Nightly 10]"
+        mod.name=f"Z-Bend [{TEST_BUILD}]"
         mod.show_render=True;mod.show_viewport=True
         report["status"]="TEST_ASSEMBLED_UNVERIFIED";report["ready_for_manual_test"]=True
     except Exception as exc:
@@ -6069,7 +6173,7 @@ def generate(obj=None):
         report["errors"].append(f"{type(exc).__name__}: {exc}")
         report["traceback"]=traceback.format_exc()
         if mod is not None:
-            mod.show_viewport=False;mod.show_render=False;mod.name="Z-Bend [Nightly 10 - BUILD ERROR]"
+            mod.show_viewport=False;mod.show_render=False;mod.name=f"Z-Bend [{TEST_BUILD} - BUILD ERROR]"
             if root is not None and mod.node_group is None:
                 try:
                     mod.node_group=root.tree
@@ -6079,7 +6183,7 @@ def generate(obj=None):
     if root is not None:root.tree["Z_Bend_BuildReport"]=json.dumps(report,ensure_ascii=False,allow_nan=False)
     print("ZB_BUILD_REPORT "+json.dumps(report,ensure_ascii=False,allow_nan=False),flush=True)
     if report["ready_for_manual_test"]:
-        print("Z-Bend Nightly 10 assembled. See the branch test report for known cases. Preview replaces Render/Apply output.",flush=True)
+        print(f"Z-Bend {TEST_BUILD} assembled. See the branch test report for known cases. Preview replaces Render/Apply output.",flush=True)
     else:
         print(report.get("traceback","Z-Bend build failed"),flush=True)
     return mod,report
