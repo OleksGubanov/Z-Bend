@@ -3292,6 +3292,9 @@ def build_planar_support_rows(bpy):
 def build_planar_support_repeat(bpy,cut):
     """Exactly the existing D08 partition/merge routine in Planar mode.
     Caller preserves original island identity before pre-cutting/deformation.
+    Crossing faces are triangulated before FLOAT. A deformed source polygon
+    can be self-crossing even when the authored face was valid, while FLOAT
+    partitions its triangle children reliably and retains their corner data.
     No-op only if the physical plane does not strictly cross a single face.
     """
     g,i,o=stage(bpy,"D10 Planar cuts one original island",
@@ -3322,7 +3325,9 @@ def build_planar_support_repeat(bpy,cut):
     stat=g.node("Any crossed face corners","GeometryNodeAttributeStatistic",data_type="FLOAT",domain="CORNER")
     g.wire(stat,Geometry=previous,Attribute=g.switch("Face crosses as float","FLOAT",crosses,0.,1.))
     needed=g.compare("Actual crossing exists","GREATER_THAN",g.output(stat,"Max"),0.)
-    out=g.call("Shared FLOAT triangle partition",cut,geo=previous,p=p,n=n)
+    triangles=g.node("Triangulate only faces crossing this plane","GeometryNodeTriangulate")
+    g.wire(triangles,Mesh=previous,Selection=crosses)
+    out=g.call("Shared FLOAT triangle partition",cut,geo=g.output(triangles,"Mesh"),p=p,n=n)
     nxt=g.switch("Only cut an actual crossing","GEOMETRY",needed,previous,out["cut"])
     step_ok=g.boolean("No actual crossing or valid partition","OR",g.boolean("No crossing","NOT",needed),out["valid"])
     passed=and_all(g,"Keep earlier Planar failure sticky",g.output(ri,"AllCutsValid"),step_ok)

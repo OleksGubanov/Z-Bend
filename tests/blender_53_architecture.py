@@ -184,12 +184,20 @@ def run(output_dir, suite, generator):
         obj.data = data
         src = snapshot(data)
         baseline = {}
-        for profile, options in (("bend", {}), ("supports_y", dict(axis="Y", support_start=True, support_end=True)),
-                                 ("supports_y_wide", dict(axis="Y", support_start=True, support_end=True,
-                                                         length=(3.5, 3.5), setback=(2.5, 2.5))),
-                                 ("beauty", dict(triangulate=True, tri_method="Beauty")),
-                                 ("symmetric", dict(triangulate=True, tri_method="Symmetric")),
-                                 ("alternate", dict(triangulate=True, tri_method="Symmetric Alternate"))):
+        profiles=[("bend", {}), ("supports_y", dict(axis="Y", support_start=True, support_end=True)),
+                  ("supports_y_wide", dict(axis="Y", support_start=True, support_end=True,
+                                           length=(3.5, 3.5), setback=(2.5, 2.5))),
+                  ("beauty", dict(triangulate=True, tri_method="Beauty")),
+                  ("symmetric", dict(triangulate=True, tri_method="Symmetric")),
+                  ("alternate", dict(triangulate=True, tri_method="Symmetric Alternate"))]
+        if label == "wall_3m":
+            profiles.extend((
+                ("supports_y_symmetric", dict(axis="Y", support_start=True, support_end=True,
+                                               triangulate=True, tri_method="Symmetric")),
+                ("supports_y_alternate", dict(axis="Y", support_start=True, support_end=True,
+                                               triangulate=True, tri_method="Symmetric Alternate")),
+            ))
+        for profile, options in profiles:
             if suite == "baseline" and profile != "bend":
                 continue
             def check(row):
@@ -209,7 +217,7 @@ def run(output_dir, suite, generator):
                         evaluated(obj)
                         times.append(perf_counter()-start)
                     row.update(update_seconds=times, median_update_seconds=median(times))
-                elif profile in {"supports_y", "supports_y_wide"}:
+                elif profile.startswith("supports_y"):
                     set_values(support_start=False, support_end=False)
                     off = evaluated(obj)
                     row["without_supports"] = summary(off)
@@ -231,6 +239,8 @@ def run(output_dir, suite, generator):
                     assert not any(residual), ("Planar supports left crossed faces",crossings,residual)
                     if any(crossings):
                         assert len(out["faces"])>len(off["faces"]), "No cuts on crossing planes"
+                    if profile in {"supports_y_symmetric", "supports_y_alternate"}:
+                        assert all(len(face) == 3 for face in out["faces"]), "Final triangulation missing after Planar"
                 else:
                     assert baseline and all(len(f)==3 for f in out["faces"]), "Requested triangles missing"
                     assert len(out["faces"]) == sum(len(f)-2 for f in baseline["faces"]), "Unexpected triangle count"
