@@ -92,3 +92,22 @@ Blender 5.3.0, build hash 02f0899d78e3, SHA256 точного standalone script 
 
 Повтор A/B с точным baseline из commit 47b37ce1034192206d6c3f2cb101171bdd79c293:
     blender -b --python-exit-code 1 --python tests/blender_53_end_weld_regression.py -- result.json /path/to/test12-z_bend.py
+
+## Support Edge dissolve
+
+29.11.2026, автор: чистый вход проходит TEST 13; upstream stack SS_Window → Z Edge Prepare → Decimate (Planar) → Z Edge Restore → Z-Bend даёт паразитные вершины, при отключении растворителя они исчезают. Дополнительный Triangulate после Slicing Cutters показывает разбиение **подготовленного исходника вместе с резаками**, а не внутреннего Boolean output. После Sliced Mesh Triangulate не добавляет вершин — лишь рёбра; показанные диагонали не обязательно тождественны Boolean FLOAT tessellation.
+
+Воспроизведена историческая схема атрибутов: сохранить sharp_edge/uv_seam, sharp_edge = NOT support_edge, native Planar Decimate angle limit 0.1°, Delimit Sharp, вернуть sharp/UV seam на сохранившихся рёбрах и удалить временные атрибуты. Это не восстановление исходной топологии. Данный тест использует настоящую операцию Blender, имитирует записи атрибутов; оригинальные node groups и .blend автора не предоставлены. Оконная fixture (52 points, 34 faces) действительным source-X D08 на двух корневых планах даёт:
+
+| Маска растворения | Prepared faces | Extra Auto / Custom | Из них совпадают с пересечениями входных loop-triangle diagonals |
+|---|---:|---:|---:|
+| Original | 34 | 0 / 0 | 0 / 0 |
+| shared_5_0 (2 edges) | 32 | 8 / 9 | 4 / 5 |
+| shared_2_1 | 19 | 16 / 21 | 10 / 13 |
+| all_shared_near_planar | 13 | 8 / 12 | 5 / 8 |
+
+Нативные 32 оконных cases + 40 синтетических cases (20 пар) в [report](diagnostics/results/test-13/support-dissolve.json). В синтетике при объединении 6 квадов получается n-gon, симметричные координаты не гарантируют зеркальные loop triangles: наблюдались 7 из 11 unmatched reflected diagonals даже на симметричной геометрии; при малой складке допустимый 0.1° может объединять нестрого копланарные грани. Синтетические случаи не дали лишних точек; не каждый n-gon вызывает дефект, и совпадения с loop diagonals объясняют часть extra, но не доказывают точный механизм каждого Boolean. Дефект на чистом исходнике и stress cases не исключён; точную сцену можно проверить только с .blend до Z-Bend.
+
+Не растворять Support Edges до Z-Bend, если вход после этой операции воспроизводит артефакт. Не добавлять глобальную предварительную Triangulate/dissolve: новые authored diagonals сами могут пересекать станции. Возможное post-bend растворение — самостоятельная задача с маской исходных support edges, сохранением новых станций, UV, seam/sharp, материалов, геометрии. Никакого такого изменения в pre.4.
+
+Reproduce: `blender -b -t 2 --python-exit-code 1 --python tests/blender_53_support_dissolve_interaction.py -- report.json`. Диагностика измеряет, не сертифицирует совместимость. Исходник TEST 13 SHA-256 3130c6afe5ae53c8ab2810c710b5f5a21d8915d753637075c70fe61243581ead.

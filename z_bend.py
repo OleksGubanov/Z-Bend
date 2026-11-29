@@ -1,9 +1,9 @@
-"""Z-Bend TEST 13 (G3-65; slicing regression candidate), Blender 5.3.x ONLY.
+"""Z-Bend 0.1.0-pre.4 (G3-65), Blender 5.3.x ONLY.
 
 Run Script on an active mesh in Object Mode. Builds a NEW independent GN
 modifier; enables it only after graph assembly and link checks succeed.
 Python constructs nodes; all geometry computation is in Geometry Nodes.
-Internal test build. Native results and open cases are in docs/NIGHTLY_STABILIZATION.md.
+Pre-release. Native results and open cases are in docs/NIGHTLY_STABILIZATION.md.
 Preview replaces the output for viewport, Render and Apply.
 """
 from __future__ import annotations
@@ -19,7 +19,7 @@ import time
 import traceback
 
 CHECKPOINT = "G3-65"
-TEST_BUILD = "TEST 13"
+TEST_BUILD = "0.1.0-pre.4"
 EPS_MERGE = 1e-6
 EPS_GUIDE = 1e-5
 # Private correspondence only; no weld or geometric drift.
