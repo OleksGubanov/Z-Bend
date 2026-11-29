@@ -13,3 +13,11 @@ Keep exact cut plan, native FLOAT triangle, original island isolation, EPS=1e-6,
 5. Reduce spatial searches only with reused exact correspondence witnesses (do not trust Boolean interpolated IDs). Earlier extra birth-witness write had no clear benefit; whole pair shared cleanup often slower than separate halves, so not first priorities.
 
 Scoped pre-study temporary prototypes with native pure D08 evaluation, original and support-dissolved public window, 1/4/8/12/24 cuts. Early exit and instance accumulator matched reference canonical geometry, tested UVs/normals and edge flags in ten scenarios; no full root certification yet. Approximate sample times on same support-dissolved window (ms): 8 cuts TEST 15=74.5, TEST 16=102.6, A+B=92.5; 12 cuts 102.4/150.1/135.5. Improvement still insufficient; batch is promising. Actual production model not available as mesh. 
+
+## TEST 17 / G3-69 — first optimization candidate
+
+Separate branch `impl/test17-fast-cleanup`, based on immutable pre.5. Implements work order 1 and 2 together. The quick decision tests only current/unknown birth points in each unwelded half; unknown birth always goes through the exact classifier. Known non-candidates retain diagnostic class and birth, not just mesh shape. Full candidate checks and seam fallback remain unchanged. Boolean Switches avoid certificate evaluation when no candidate/continuation exists; empty equal seams do not run spatial searches. The completed left pieces accumulate as identity instances; realize only immediately before the existing end weld. No public sockets or settings changed.
+
+Added native public A/B harness `tests/blender_53_pre5_equivalence.py` (120 cases across eight authored inputs, including partial/full planar dissolution, custom bounds, 1/6/7/8/12/24 segments, supports and all three triangulation methods). Canonical records compare multiplicity, coordinates/UV/normals/user FLOAT attributes to 7 decimal places, oriented faces, edge flags, material, smooth, schema and warnings. Added D08-only timing harness `tests/blender_53_optimization_benchmark.py` (two meshes, 1/4/8/12/24 actual plan rows, warm interleaved repetitions with exact source hashes).
+
+No promotion until regression gate and manual evaluation. Continue with independent candidate batches after this test is reviewed.

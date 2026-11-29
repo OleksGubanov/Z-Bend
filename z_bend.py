@@ -1,9 +1,9 @@
-"""Z-Bend 0.1.0-pre.5 (G3-68), Blender 5.3.x ONLY.
+"""Z-Bend TEST 17 (G3-69; performance candidate), Blender 5.3.x ONLY.
 
 Run Script on an active mesh in Object Mode. Builds a NEW independent GN
 modifier; enables it only after graph assembly and link checks succeed.
 Python constructs nodes; all geometry computation is in Geometry Nodes.
-Pre-release. Native results and open cases are in docs/LOCAL_PEEL_SLICING.md.
+Experimental candidate based on the accepted pre.5; see docs/OPTIMIZATION_ROADMAP.md.
 Preview replaces the output for viewport, Render and Apply.
 """
 from __future__ import annotations
@@ -18,8 +18,8 @@ import json
 import time
 import traceback
 
-CHECKPOINT = "G3-68"
-TEST_BUILD = "0.1.0-pre.5"
+CHECKPOINT = "G3-69"
+TEST_BUILD = "TEST 17"
 EPS_MERGE = 1e-6
 EPS_GUIDE = 1e-5
 # Private correspondence only; no weld or geometric drift.
@@ -3327,7 +3327,7 @@ def build_cleanup_one(bpy,uv_check):
     uv_checked=g.call("Check dynamic UV layers",uv_check,geo=marked)["mesh"]
     checked=g.switch("Skip UV checks without any candidates","GEOMETRY",possible,src,uv_checked)
     uv_safe=and_all(g,"UV and topology eligible",read_point(g,"Captured candidate selection",CLEAN_CANDIDATE,"BOOLEAN"),read_point(g,"Read UV safe",CLEAN_UV,"BOOLEAN"))
-    have=g.compare("Any safe candidate","GREATER_THAN",point_stat(g,"Safe candidate count",checked,uv_safe,output="Sum"),0.)
+    have=g.switch("No safe candidate if no topology candidate","BOOLEAN",possible,False,g.compare("Any safe candidate","GREATER_THAN",point_stat(g,"Safe candidate count",checked,uv_safe,output="Sum"),0.))
     size=g.node("Before counts","GeometryNodeAttributeDomainSize",component="MESH");g.wire(size,Geometry=src)
     bounded=g.compare("Index fits precise statistic","LESS_EQUAL",g.output(size,"Point Count"),16777216,"INT")
     selected=and_all(g,"Ready to dissolve",possible,have,bounded)
@@ -3408,7 +3408,7 @@ def build_cleanup_one(bpy,uv_check):
     clean=g.node("Remove transient collapse IDs","GeometryNodeRemoveAttribute")
     set_menu(clean,"Pattern Mode","WILDCARD","Wildcard")
     g.wire(clean,Geometry=g.output(transfer,"Target"),Name="Z_Bend_Collapse*")
-    success=and_all(g,"Verified single point dissolution",selected,counts,coords,correspondence,edges_ok)
+    success=g.switch("Evaluate collapse certificate only when selected","BOOLEAN",selected,False,and_all(g,"Verified single point dissolution",counts,coords,correspondence,edges_ok))
     g.put(g.ins(o,"mesh"),g.switch("Reject unsafe collapse without affecting mesh","GEOMETRY",success,src,g.output(clean)))
     g.put(g.ins(o,"more"),success)
     return g
@@ -3443,7 +3443,7 @@ def build_cleanup_slice_vertices(bpy,one, *, planar=False):
     g.wire(ri,Continue=True)
     step=g.call("One safe point at a time",one,geo=previous,normal=normal)
     nxt=g.switch("Skip steps after no safe collapse","GEOMETRY",g.output(ri,"Continue"),previous,step["mesh"])
-    g.wire(ro,Geometry=nxt,Continue=g.boolean("Still making progress","AND",g.output(ri,"Continue"),step["more"]))
+    g.wire(ro,Geometry=nxt,Continue=g.switch("Do not check a stopped collapse repeat","BOOLEAN",g.output(ri,"Continue"),False,step["more"]))
     g.put(g.ins(o,"mesh"),g.output(ro))
     return g
 
@@ -3486,7 +3486,7 @@ def build_cut_boundary_agreement(bpy):
         g.wire(stat,Geometry=src,Attribute=g.switch(key+" mismatch indicator","FLOAT",okay,1.,0.))
         return g.compare(key+" all edges match","EQUAL",g.output(stat,"Max"),0.)
     equal=g.compare("Same number of new boundary edges","EQUAL",lc,rc,"INT")
-    good=and_all(g,"Unwelded seam agreement",equal,matches("Left to right",left,right),matches("Right to left",right,left))
+    good=g.switch("Only compare equally segmented seams","BOOLEAN",equal,False,g.switch("Empty seam matches without spatial search","BOOLEAN",g.compare("No fresh boundary edges","EQUAL",lc,0,"INT"),and_all(g,"Unwelded seam agreement",matches("Left to right",left,right),matches("Right to left",right,left)),True))
     g.put(g.ins(o,"agree"),good)
     return g
 
@@ -3512,8 +3512,25 @@ def build_peel_pair(bpy,cleanup,agreement):
     split=g.node("Partition actual unwelded faces by side","GeometryNodeSeparateGeometry",domain="FACE")
     g.wire(split,Geometry=i["geo"],Selection=choose)
     raw_r=g.output(split,"Selection");raw_l=g.output(split,"Inverted")
-    clean_l=g.call("Local negative half dissolve",cleanup,geo=raw_l,reference=i["reference"],plan=i["plan"])["mesh"]
-    clean_r=g.call("Local positive half dissolve",cleanup,geo=raw_r,reference=i["reference"],plan=i["plan"])["mesh"]
+    birth=read_point(g,"Current step point provenance",SLICE_BIRTH,"INT")
+    current=g.compare("New point of current cut","EQUAL",birth,i["step"],"INT")
+    unknown=g.compare("Unproven point birth","LESS_THAN",birth,0,"INT")
+    candidate=cleanup_cut_candidate(g,"Quick current cut decision",birth)
+    needs_proof=g.boolean("Candidate or unknown birth needs full cleanup","OR",candidate,unknown)
+    selected=g.boolean("Only current points or unknown birth","OR",current,unknown)
+    def maybe_clean(key,raw):
+        # A positive current ID is assigned only to a point with no previous
+        # coordinate witness. Earlier points were protected by reference.
+        # For an unknown birth do not assume a diagnostic class; run the
+        # exact pre.5 classifier. Otherwise no same-cut degree-two point
+        # implies every current point is class 1, previous points class 0.
+        have=g.compare(key+" any possible cut point or unknown ID","GREATER_THAN",point_stat(g,key+" cheap candidate count",raw,needs_proof,selection=selected,output="Sum"),0.)
+        no_candidates=store_point(g,key+" mark known noncandidate or previous point",raw,CLEAN_CLASS,"INT",g.switch(key+" known current noncandidate","INT",current,0,1))
+        no_candidates=store_point(g,key+" retain actual birth for diagnostics",no_candidates,CLEAN_BIRTH,"INT",birth)
+        full=g.call(key+" full pre.5 procedure only when needed",cleanup,geo=raw,reference=i["reference"],plan=i["plan"])["mesh"]
+        return g.switch(key+" skip certification on no possible point","GEOMETRY",have,no_candidates,full)
+    clean_l=maybe_clean("Negative half",raw_l)
+    clean_r=maybe_clean("Positive half",raw_r)
     clean_ok=g.call("Agree on cleaned seam",agreement,left=clean_l,right=clean_r,step=i["step"])["agree"]
     raw_ok=g.call("Validate untouched seam when cleanup is not accepted",agreement,left=raw_l,right=raw_r,step=i["step"])["agree"]
     out_l=g.switch("Accept negative cleanup only jointly","GEOMETRY",clean_ok,raw_l,clean_l)
@@ -3608,7 +3625,9 @@ def build_axis_repeat(bpy,cut, *, guard=False, birth=None, cleanup=None, pair=No
         pair_result=g.call("Clean both halves of current cut only",pair,geo=cut_mesh,reference=previous,plan=i["plan"],x=x,
             step=g.math("Current actual cut ID","ADD",it,1.))
         valid=and_all(g,"Only compatible paired seams",valid,pair_result["valid"])
-        completed=g.join("Accumulate finalized left pieces without welding",g.output(ri,"Completed"),pair_result["left"])
+        instance=g.node("Store completed piece as a geometry instance","GeometryNodeGeometryToInstance")
+        g.wire(instance,Geometry=pair_result["left"])
+        completed=g.join("Accumulate only completed instance references",g.output(ri,"Completed"),g.output(instance,"Instances"))
         g.wire(ro,Completed=empty_when(g,"Discard completed pieces after failed cut",valid,completed))
         cut_mesh=pair_result["right"]
     next_geo=empty_when(g,"No geometry after partition failure",valid,cut_mesh) if guard else cut_mesh
@@ -3621,6 +3640,9 @@ def build_axis_repeat(bpy,cut, *, guard=False, birth=None, cleanup=None, pair=No
     out=g.output(ro,"Geometry")
     if peeling:
         out=g.join("Join finished pieces and final right part only once",g.output(ro,"Completed"),out)
+        realize=g.node("Realize completed parts immediately before end weld","GeometryNodeRealizeInstances")
+        g.wire(realize,Geometry=out)
+        out=g.output(realize,"Geometry")
     if batch_x:
         # Only vertices on actual plan planes are eligible; no global mesh weld.
         # Work on this original island only, once after every Boolean operation.
