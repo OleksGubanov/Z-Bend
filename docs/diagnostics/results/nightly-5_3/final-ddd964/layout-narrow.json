@@ -1,0 +1,114 @@
+{
+  "version": [
+    5,
+    3,
+    0
+  ],
+  "build": "02f0899d78e3",
+  "generator_sha256": "a1204327a8f8a5557cc6047a5037a08190f70aab8a2602b95d612e84e920a640",
+  "groups": [
+    {
+      "stage": "ROOT",
+      "nodes": 88,
+      "links": 268,
+      "opposite_order_link_pairs": 36,
+      "overlaps": 0,
+      "overlap_examples": [],
+      "frames": 0,
+      "frame_collisions": 0,
+      "frame_examples": [],
+      "backwards": 0,
+      "backwards_examples": [],
+      "estimated_obstructed_links": 98
+    },
+    {
+      "stage": "Check chord spacing",
+      "nodes": 39,
+      "links": 83,
+      "opposite_order_link_pairs": 11,
+      "overlaps": 0,
+      "overlap_examples": [],
+      "frames": 0,
+      "frame_collisions": 0,
+      "frame_examples": [],
+      "backwards": 0,
+      "backwards_examples": [],
+      "estimated_obstructed_links": 28
+    },
+    {
+      "stage": "D04 Equal chord candidate",
+      "nodes": 83,
+      "links": 153,
+      "opposite_order_link_pairs": 9,
+      "overlaps": 0,
+      "overlap_examples": [],
+      "frames": 0,
+      "frame_collisions": 0,
+      "frame_examples": [],
+      "backwards": 0,
+      "backwards_examples": [],
+      "estimated_obstructed_links": 38
+    },
+    {
+      "stage": "Origin Anchor",
+      "nodes": 45,
+      "links": 70,
+      "opposite_order_link_pairs": 0,
+      "overlaps": 0,
+      "overlap_examples": [],
+      "frames": 0,
+      "frame_collisions": 0,
+      "frame_examples": [],
+      "backwards": 0,
+      "backwards_examples": [],
+      "estimated_obstructed_links": 19
+    },
+    {
+      "stage": "Positive root",
+      "nodes": 57,
+      "links": 85,
+      "opposite_order_link_pairs": 3,
+      "overlaps": 0,
+      "overlap_examples": [],
+      "frames": 2,
+      "frame_collisions": 0,
+      "frame_examples": [],
+      "backwards": 0,
+      "backwards_examples": [],
+      "estimated_obstructed_links": 11
+    },
+    {
+      "stage": "D06 Straight Margins candidate",
+      "nodes": 263,
+      "links": 497,
+      "opposite_order_link_pairs": 104,
+      "overlaps": 0,
+      "overlap_examples": [],
+      "frames": 0,
+      "frame_collisions": 0,
+      "frame_examples": [],
+      "backwards": 0,
+      "backwards_examples": [],
+      "estimated_obstructed_links": 173
+    },
+    {
+      "stage": "D06 Unsnapped preserved Manual placement",
+      "nodes": 254,
+      "links": 526,
+      "opposite_order_link_pairs": 120,
+      "overlaps": 0,
+      "overlap_examples": [],
+      "frames": 4,
+      "frame_collisions": 0,
+      "frame_examples": [],
+      "backwards": 0,
+      "backwards_examples": [],
+      "estimated_obstructed_links": 121
+    }
+  ],
+  "editor_region_pixels": [
+    867,
+    648
+  ],
+  "complete": true
+}

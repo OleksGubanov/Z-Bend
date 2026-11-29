@@ -1,0 +1,1686 @@
+{
+  "build": "02f0899d78e3",
+  "generator_sha256": "a1204327a8f8a5557cc6047a5037a08190f70aab8a2602b95d612e84e920a640",
+  "version": [
+    5,
+    3,
+    0
+  ],
+  "cases": [
+    {
+      "case": "wall_3m/margins/-90/under_both",
+      "shoulders": [
+        1.0,
+        1.750000000000004
+      ],
+      "expected": [
+        1.0,
+        1.750000000000004
+      ],
+      "guide_length": 3.53413707290631,
+      "status": "PASS"
+    },
+    {
+      "case": "wall_3m/margins/-90/start",
+      "shoulders": [
+        1.199999950334329,
+        1.7500000000000042
+      ],
+      "expected": [
+        1.2,
+        1.750000000000004
+      ],
+      "guide_length": 3.5341369385196852,
+      "status": "PASS"
+    },
+    {
+      "case": "wall_3m/margins/-90/end",
+      "shoulders": [
+        1.0,
+        1.8999997913285267
+      ],
+      "expected": [
+        1.0,
+        1.9
+      ],
+      "guide_length": 3.5341369036827697,
+      "status": "PASS"
+    },
+    {
+      "case": "wall_3m/margins/-90/reserve",
+      "shoulders": [
+        1.3291665921871783,
+        2.184970452591588
+      ],
+      "expected": [
+        1.3291667390981012,
+        2.184970333808209
+      ],
+      "guide_length": 3.534137123433365,
+      "status": "PASS"
+    },
+    {
+      "case": "wall_3m/margins/-90/previous",
+      "shoulders": [
+        1.0980170909351994,
+        1.7500000000000038
+      ],
+      "expected": [
+        1.0980171263282863,
+        1.750000000000004
+      ],
+      "guide_length": 3.534137037513223,
+      "status": "PASS"
+    },
+    {
+      "case": "wall_3m/margins/-90/nearest",
+      "shoulders": [
+        1.1960340712483335,
+        1.7500000000000038
+      ],
+      "expected": [
+        1.19603420563496,
+        1.750000000000004
+      ],
+      "guide_length": 3.5341369385196835,
+      "status": "PASS"
+    },
+    {
+      "case": "wall_3m/margins/-90/next",
+      "shoulders": [
+        1.1960340712483335,
+        1.7500000000000038
+      ],
+      "expected": [
+        1.19603420563496,
+        1.750000000000004
+      ],
+      "guide_length": 3.5341369385196835,
+      "status": "PASS"
+    },
+    {
+      "case": "wall_3m/margins/90/under_both",
+      "shoulders": [
+        1.0,
+        1.750000000000004
+      ],
+      "expected": [
+        1.0,
+        1.750000000000004
+      ],
+      "guide_length": 3.53413707290631,
+      "status": "PASS"
+    },
+    {
+      "case": "wall_3m/margins/90/start",
+      "shoulders": [
+        1.199999950334329,
+        1.7500000000000042
+      ],
+      "expected": [
+        1.2,
+        1.750000000000004
+      ],
+      "guide_length": 3.5341369385196852,
+      "status": "PASS"
+    },
+    {
+      "case": "wall_3m/margins/90/end",
+      "shoulders": [
+        1.0,
+        1.8999997913285267
+      ],
+      "expected": [
+        1.0,
+        1.9
+      ],
+      "guide_length": 3.5341369036827697,
+      "status": "PASS"
+    },
+    {
+      "case": "wall_3m/margins/90/reserve",
+      "shoulders": [
+        1.3291665921871783,
+        2.184970452591588
+      ],
+      "expected": [
+        1.3291667390981012,
+        2.184970333808209
+      ],
+      "guide_length": 3.534137123433365,
+      "status": "PASS"
+    },
+    {
+      "case": "wall_3m/margins/90/previous",
+      "shoulders": [
+        1.0980170909351994,
+        1.7500000000000038
+      ],
+      "expected": [
+        1.0980171263282863,
+        1.750000000000004
+      ],
+      "guide_length": 3.534137037513223,
+      "status": "PASS"
+    },
+    {
+      "case": "wall_3m/margins/90/nearest",
+      "shoulders": [
+        1.1960340712483335,
+        1.7500000000000038
+      ],
+      "expected": [
+        1.19603420563496,
+        1.750000000000004
+      ],
+      "guide_length": 3.5341369385196835,
+      "status": "PASS"
+    },
+    {
+      "case": "wall_3m/margins/90/next",
+      "shoulders": [
+        1.1960340712483335,
+        1.7500000000000038
+      ],
+      "expected": [
+        1.19603420563496,
+        1.750000000000004
+      ],
+      "guide_length": 3.5341369385196835,
+      "status": "PASS"
+    },
+    {
+      "case": "wall_3m/width/-25.0",
+      "width": -25.0,
+      "bias": -0.4,
+      "source_bend_span": 0.403721877610712,
+      "flat_error": 1.5027430455560875e-07,
+      "crossings_theoretical": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "crossings_measured": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "status": "PASS"
+    },
+    {
+      "case": "wall_3m/width/25.0",
+      "width": 25.0,
+      "bias": 0.0,
+      "source_bend_span": 0.6728697960178532,
+      "flat_error": 8.878719037763716e-08,
+      "crossings_theoretical": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "crossings_measured": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "status": "PASS"
+    },
+    {
+      "case": "wall_3m/width/40.0",
+      "width": 40.0,
+      "bias": 0.35,
+      "source_bend_span": 0.7536141715399957,
+      "flat_error": 9.881548235224358e-08,
+      "crossings_theoretical": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "crossings_measured": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "status": "PASS"
+    },
+    {
+      "case": "wall_opening/margins/-90/under_both",
+      "shoulders": [
+        1.0,
+        1.750000000000004
+      ],
+      "expected": [
+        1.0,
+        1.750000000000004
+      ],
+      "guide_length": 3.53413707290631,
+      "status": "PASS"
+    },
+    {
+      "case": "wall_opening/margins/-90/start",
+      "shoulders": [
+        1.199999950334329,
+        1.7500000000000042
+      ],
+      "expected": [
+        1.2,
+        1.750000000000004
+      ],
+      "guide_length": 3.5341369385196852,
+      "status": "PASS"
+    },
+    {
+      "case": "wall_opening/margins/-90/end",
+      "shoulders": [
+        1.0,
+        1.8999997913285267
+      ],
+      "expected": [
+        1.0,
+        1.9
+      ],
+      "guide_length": 3.5341369036827697,
+      "status": "PASS"
+    },
+    {
+      "case": "wall_opening/margins/-90/reserve",
+      "shoulders": [
+        1.3291665921871783,
+        2.184970452591588
+      ],
+      "expected": [
+        1.3291667390981012,
+        2.184970333808209
+      ],
+      "guide_length": 3.534137123433365,
+      "status": "PASS"
+    },
+    {
+      "case": "wall_opening/margins/-90/previous",
+      "shoulders": [
+        1.0980170909351994,
+        1.7500000000000038
+      ],
+      "expected": [
+        1.0980171263282863,
+        1.750000000000004
+      ],
+      "guide_length": 3.534137037513223,
+      "status": "PASS"
+    },
+    {
+      "case": "wall_opening/margins/-90/nearest",
+      "shoulders": [
+        1.1960340712483335,
+        1.7500000000000038
+      ],
+      "expected": [
+        1.19603420563496,
+        1.750000000000004
+      ],
+      "guide_length": 3.5341369385196835,
+      "status": "PASS"
+    },
+    {
+      "case": "wall_opening/margins/-90/next",
+      "shoulders": [
+        1.1960340712483335,
+        1.7500000000000038
+      ],
+      "expected": [
+        1.19603420563496,
+        1.750000000000004
+      ],
+      "guide_length": 3.5341369385196835,
+      "status": "PASS"
+    },
+    {
+      "case": "wall_opening/margins/90/under_both",
+      "shoulders": [
+        1.0,
+        1.750000000000004
+      ],
+      "expected": [
+        1.0,
+        1.750000000000004
+      ],
+      "guide_length": 3.53413707290631,
+      "status": "PASS"
+    },
+    {
+      "case": "wall_opening/margins/90/start",
+      "shoulders": [
+        1.199999950334329,
+        1.7500000000000042
+      ],
+      "expected": [
+        1.2,
+        1.750000000000004
+      ],
+      "guide_length": 3.5341369385196852,
+      "status": "PASS"
+    },
+    {
+      "case": "wall_opening/margins/90/end",
+      "shoulders": [
+        1.0,
+        1.8999997913285267
+      ],
+      "expected": [
+        1.0,
+        1.9
+      ],
+      "guide_length": 3.5341369036827697,
+      "status": "PASS"
+    },
+    {
+      "case": "wall_opening/margins/90/reserve",
+      "shoulders": [
+        1.3291665921871783,
+        2.184970452591588
+      ],
+      "expected": [
+        1.3291667390981012,
+        2.184970333808209
+      ],
+      "guide_length": 3.534137123433365,
+      "status": "PASS"
+    },
+    {
+      "case": "wall_opening/margins/90/previous",
+      "shoulders": [
+        1.0980170909351994,
+        1.7500000000000038
+      ],
+      "expected": [
+        1.0980171263282863,
+        1.750000000000004
+      ],
+      "guide_length": 3.534137037513223,
+      "status": "PASS"
+    },
+    {
+      "case": "wall_opening/margins/90/nearest",
+      "shoulders": [
+        1.1960340712483335,
+        1.7500000000000038
+      ],
+      "expected": [
+        1.19603420563496,
+        1.750000000000004
+      ],
+      "guide_length": 3.5341369385196835,
+      "status": "PASS"
+    },
+    {
+      "case": "wall_opening/margins/90/next",
+      "shoulders": [
+        1.1960340712483335,
+        1.7500000000000038
+      ],
+      "expected": [
+        1.19603420563496,
+        1.750000000000004
+      ],
+      "guide_length": 3.5341369385196835,
+      "status": "PASS"
+    },
+    {
+      "case": "wall_opening/width/-25.0",
+      "width": -25.0,
+      "bias": -0.4,
+      "source_bend_span": 0.5382958368142826,
+      "flat_error": 1.0102466507788677e-07,
+      "crossings_theoretical": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "crossings_measured": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "status": "PASS"
+    },
+    {
+      "case": "wall_opening/width/25.0",
+      "width": 25.0,
+      "bias": 0.0,
+      "source_bend_span": 0.8971597280238043,
+      "flat_error": 1.3825113553966872e-07,
+      "crossings_theoretical": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "crossings_measured": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "status": "PASS"
+    },
+    {
+      "case": "wall_opening/width/40.0",
+      "width": 40.0,
+      "bias": 0.35,
+      "source_bend_span": 1.0048188953866608,
+      "flat_error": 8.530660899896958e-08,
+      "crossings_theoretical": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "crossings_measured": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "status": "PASS"
+    },
+    {
+      "case": "wall_thick/margins/-90/under_both",
+      "shoulders": [
+        1.0,
+        1.750000000000004
+      ],
+      "expected": [
+        1.0,
+        1.750000000000004
+      ],
+      "guide_length": 3.53413707290631,
+      "status": "PASS"
+    },
+    {
+      "case": "wall_thick/margins/-90/start",
+      "shoulders": [
+        1.199999950334329,
+        1.7500000000000042
+      ],
+      "expected": [
+        1.2,
+        1.750000000000004
+      ],
+      "guide_length": 3.5341369385196852,
+      "status": "PASS"
+    },
+    {
+      "case": "wall_thick/margins/-90/end",
+      "shoulders": [
+        1.0,
+        1.8999997913285267
+      ],
+      "expected": [
+        1.0,
+        1.9
+      ],
+      "guide_length": 3.5341369036827697,
+      "status": "PASS"
+    },
+    {
+      "case": "wall_thick/margins/-90/reserve",
+      "shoulders": [
+        1.3291665921871783,
+        2.184970452591588
+      ],
+      "expected": [
+        1.3291667390981012,
+        2.184970333808209
+      ],
+      "guide_length": 3.534137123433365,
+      "status": "PASS"
+    },
+    {
+      "case": "wall_thick/margins/-90/previous",
+      "shoulders": [
+        1.0980170909351994,
+        1.7500000000000038
+      ],
+      "expected": [
+        1.0980171263282863,
+        1.750000000000004
+      ],
+      "guide_length": 3.534137037513223,
+      "status": "PASS"
+    },
+    {
+      "case": "wall_thick/margins/-90/nearest",
+      "shoulders": [
+        1.1960340712483335,
+        1.7500000000000038
+      ],
+      "expected": [
+        1.19603420563496,
+        1.750000000000004
+      ],
+      "guide_length": 3.5341369385196835,
+      "status": "PASS"
+    },
+    {
+      "case": "wall_thick/margins/-90/next",
+      "shoulders": [
+        1.1960340712483335,
+        1.7500000000000038
+      ],
+      "expected": [
+        1.19603420563496,
+        1.750000000000004
+      ],
+      "guide_length": 3.5341369385196835,
+      "status": "PASS"
+    },
+    {
+      "case": "wall_thick/margins/90/under_both",
+      "shoulders": [
+        1.0,
+        1.750000000000004
+      ],
+      "expected": [
+        1.0,
+        1.750000000000004
+      ],
+      "guide_length": 3.53413707290631,
+      "status": "PASS"
+    },
+    {
+      "case": "wall_thick/margins/90/start",
+      "shoulders": [
+        1.199999950334329,
+        1.7500000000000042
+      ],
+      "expected": [
+        1.2,
+        1.750000000000004
+      ],
+      "guide_length": 3.5341369385196852,
+      "status": "PASS"
+    },
+    {
+      "case": "wall_thick/margins/90/end",
+      "shoulders": [
+        1.0,
+        1.8999997913285267
+      ],
+      "expected": [
+        1.0,
+        1.9
+      ],
+      "guide_length": 3.5341369036827697,
+      "status": "PASS"
+    },
+    {
+      "case": "wall_thick/margins/90/reserve",
+      "shoulders": [
+        1.3291665921871783,
+        2.184970452591588
+      ],
+      "expected": [
+        1.3291667390981012,
+        2.184970333808209
+      ],
+      "guide_length": 3.534137123433365,
+      "status": "PASS"
+    },
+    {
+      "case": "wall_thick/margins/90/previous",
+      "shoulders": [
+        1.0980170909351994,
+        1.7500000000000038
+      ],
+      "expected": [
+        1.0980171263282863,
+        1.750000000000004
+      ],
+      "guide_length": 3.534137037513223,
+      "status": "PASS"
+    },
+    {
+      "case": "wall_thick/margins/90/nearest",
+      "shoulders": [
+        1.1960340712483335,
+        1.7500000000000038
+      ],
+      "expected": [
+        1.19603420563496,
+        1.750000000000004
+      ],
+      "guide_length": 3.5341369385196835,
+      "status": "PASS"
+    },
+    {
+      "case": "wall_thick/margins/90/next",
+      "shoulders": [
+        1.1960340712483335,
+        1.7500000000000038
+      ],
+      "expected": [
+        1.19603420563496,
+        1.750000000000004
+      ],
+      "guide_length": 3.5341369385196835,
+      "status": "PASS"
+    },
+    {
+      "case": "wall_thick/width/-25.0",
+      "width": -25.0,
+      "bias": -0.4,
+      "source_bend_span": 0.403721877610712,
+      "flat_error": 1.5027430455560875e-07,
+      "crossings_theoretical": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "crossings_measured": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "status": "PASS"
+    },
+    {
+      "case": "wall_thick/width/25.0",
+      "width": 25.0,
+      "bias": 0.0,
+      "source_bend_span": 0.6728697960178532,
+      "flat_error": 8.878719037763716e-08,
+      "crossings_theoretical": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "crossings_measured": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "status": "PASS"
+    },
+    {
+      "case": "wall_thick/width/40.0",
+      "width": 40.0,
+      "bias": 0.35,
+      "source_bend_span": 0.7536141715399957,
+      "flat_error": 9.881548235224358e-08,
+      "crossings_theoretical": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "crossings_measured": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "status": "PASS"
+    },
+    {
+      "case": "window_frame/margins/-90/under_both",
+      "shoulders": [
+        1.0,
+        1.750000000000004
+      ],
+      "expected": [
+        1.0,
+        1.750000000000004
+      ],
+      "guide_length": 3.53413707290631,
+      "status": "PASS"
+    },
+    {
+      "case": "window_frame/margins/-90/start",
+      "shoulders": [
+        1.199999950334329,
+        1.7500000000000042
+      ],
+      "expected": [
+        1.2,
+        1.750000000000004
+      ],
+      "guide_length": 3.5341369385196852,
+      "status": "PASS"
+    },
+    {
+      "case": "window_frame/margins/-90/end",
+      "shoulders": [
+        1.0,
+        1.8999997913285267
+      ],
+      "expected": [
+        1.0,
+        1.9
+      ],
+      "guide_length": 3.5341369036827697,
+      "status": "PASS"
+    },
+    {
+      "case": "window_frame/margins/-90/reserve",
+      "shoulders": [
+        1.3291665921871783,
+        2.184970452591588
+      ],
+      "expected": [
+        1.3291667390981012,
+        2.184970333808209
+      ],
+      "guide_length": 3.534137123433365,
+      "status": "PASS"
+    },
+    {
+      "case": "window_frame/margins/-90/previous",
+      "shoulders": [
+        1.0980170909351994,
+        1.7500000000000038
+      ],
+      "expected": [
+        1.0980171263282863,
+        1.750000000000004
+      ],
+      "guide_length": 3.534137037513223,
+      "status": "PASS"
+    },
+    {
+      "case": "window_frame/margins/-90/nearest",
+      "shoulders": [
+        1.1960340712483335,
+        1.7500000000000038
+      ],
+      "expected": [
+        1.19603420563496,
+        1.750000000000004
+      ],
+      "guide_length": 3.5341369385196835,
+      "status": "PASS"
+    },
+    {
+      "case": "window_frame/margins/-90/next",
+      "shoulders": [
+        1.1960340712483335,
+        1.7500000000000038
+      ],
+      "expected": [
+        1.19603420563496,
+        1.750000000000004
+      ],
+      "guide_length": 3.5341369385196835,
+      "status": "PASS"
+    },
+    {
+      "case": "window_frame/margins/90/under_both",
+      "shoulders": [
+        1.0,
+        1.750000000000004
+      ],
+      "expected": [
+        1.0,
+        1.750000000000004
+      ],
+      "guide_length": 3.53413707290631,
+      "status": "PASS"
+    },
+    {
+      "case": "window_frame/margins/90/start",
+      "shoulders": [
+        1.199999950334329,
+        1.7500000000000042
+      ],
+      "expected": [
+        1.2,
+        1.750000000000004
+      ],
+      "guide_length": 3.5341369385196852,
+      "status": "PASS"
+    },
+    {
+      "case": "window_frame/margins/90/end",
+      "shoulders": [
+        1.0,
+        1.8999997913285267
+      ],
+      "expected": [
+        1.0,
+        1.9
+      ],
+      "guide_length": 3.5341369036827697,
+      "status": "PASS"
+    },
+    {
+      "case": "window_frame/margins/90/reserve",
+      "shoulders": [
+        1.3291665921871783,
+        2.184970452591588
+      ],
+      "expected": [
+        1.3291667390981012,
+        2.184970333808209
+      ],
+      "guide_length": 3.534137123433365,
+      "status": "PASS"
+    },
+    {
+      "case": "window_frame/margins/90/previous",
+      "shoulders": [
+        1.0980170909351994,
+        1.7500000000000038
+      ],
+      "expected": [
+        1.0980171263282863,
+        1.750000000000004
+      ],
+      "guide_length": 3.534137037513223,
+      "status": "PASS"
+    },
+    {
+      "case": "window_frame/margins/90/nearest",
+      "shoulders": [
+        1.1960340712483335,
+        1.7500000000000038
+      ],
+      "expected": [
+        1.19603420563496,
+        1.750000000000004
+      ],
+      "guide_length": 3.5341369385196835,
+      "status": "PASS"
+    },
+    {
+      "case": "window_frame/margins/90/next",
+      "shoulders": [
+        1.1960340712483335,
+        1.7500000000000038
+      ],
+      "expected": [
+        1.19603420563496,
+        1.750000000000004
+      ],
+      "guide_length": 3.5341369385196835,
+      "status": "PASS"
+    },
+    {
+      "case": "window_frame/width/-25.0",
+      "width": -25.0,
+      "bias": -0.4,
+      "source_bend_span": 0.04205436225111583,
+      "flat_error": 1.0686519683056339e-08,
+      "crossings_theoretical": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "crossings_measured": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "status": "PASS"
+    },
+    {
+      "case": "window_frame/width/25.0",
+      "width": 25.0,
+      "bias": 0.0,
+      "source_bend_span": 0.07009060375185971,
+      "flat_error": 8.006902231516566e-09,
+      "crossings_theoretical": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "crossings_measured": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "status": "PASS"
+    },
+    {
+      "case": "window_frame/width/40.0",
+      "width": 40.0,
+      "bias": 0.35,
+      "source_bend_span": 0.07850147620208286,
+      "flat_error": 1.8901698844997483e-08,
+      "crossings_theoretical": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "crossings_measured": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "status": "PASS"
+    },
+    {
+      "case": "awning/margins/-90/under_both",
+      "shoulders": [
+        1.0,
+        1.750000000000004
+      ],
+      "expected": [
+        1.0,
+        1.750000000000004
+      ],
+      "guide_length": 3.53413707290631,
+      "status": "PASS"
+    },
+    {
+      "case": "awning/margins/-90/start",
+      "shoulders": [
+        1.199999950334329,
+        1.7500000000000042
+      ],
+      "expected": [
+        1.2,
+        1.750000000000004
+      ],
+      "guide_length": 3.5341369385196852,
+      "status": "PASS"
+    },
+    {
+      "case": "awning/margins/-90/end",
+      "shoulders": [
+        1.0,
+        1.8999997913285267
+      ],
+      "expected": [
+        1.0,
+        1.9
+      ],
+      "guide_length": 3.5341369036827697,
+      "status": "PASS"
+    },
+    {
+      "case": "awning/margins/-90/reserve",
+      "shoulders": [
+        1.3291665921871783,
+        2.184970452591588
+      ],
+      "expected": [
+        1.3291667390981012,
+        2.184970333808209
+      ],
+      "guide_length": 3.534137123433365,
+      "status": "PASS"
+    },
+    {
+      "case": "awning/margins/-90/previous",
+      "shoulders": [
+        1.0980170909351994,
+        1.7500000000000038
+      ],
+      "expected": [
+        1.0980171263282863,
+        1.750000000000004
+      ],
+      "guide_length": 3.534137037513223,
+      "status": "PASS"
+    },
+    {
+      "case": "awning/margins/-90/nearest",
+      "shoulders": [
+        1.1960340712483335,
+        1.7500000000000038
+      ],
+      "expected": [
+        1.19603420563496,
+        1.750000000000004
+      ],
+      "guide_length": 3.5341369385196835,
+      "status": "PASS"
+    },
+    {
+      "case": "awning/margins/-90/next",
+      "shoulders": [
+        1.1960340712483335,
+        1.7500000000000038
+      ],
+      "expected": [
+        1.19603420563496,
+        1.750000000000004
+      ],
+      "guide_length": 3.5341369385196835,
+      "status": "PASS"
+    },
+    {
+      "case": "awning/margins/90/under_both",
+      "shoulders": [
+        1.0,
+        1.750000000000004
+      ],
+      "expected": [
+        1.0,
+        1.750000000000004
+      ],
+      "guide_length": 3.53413707290631,
+      "status": "PASS"
+    },
+    {
+      "case": "awning/margins/90/start",
+      "shoulders": [
+        1.199999950334329,
+        1.7500000000000042
+      ],
+      "expected": [
+        1.2,
+        1.750000000000004
+      ],
+      "guide_length": 3.5341369385196852,
+      "status": "PASS"
+    },
+    {
+      "case": "awning/margins/90/end",
+      "shoulders": [
+        1.0,
+        1.8999997913285267
+      ],
+      "expected": [
+        1.0,
+        1.9
+      ],
+      "guide_length": 3.5341369036827697,
+      "status": "PASS"
+    },
+    {
+      "case": "awning/margins/90/reserve",
+      "shoulders": [
+        1.3291665921871783,
+        2.184970452591588
+      ],
+      "expected": [
+        1.3291667390981012,
+        2.184970333808209
+      ],
+      "guide_length": 3.534137123433365,
+      "status": "PASS"
+    },
+    {
+      "case": "awning/margins/90/previous",
+      "shoulders": [
+        1.0980170909351994,
+        1.7500000000000038
+      ],
+      "expected": [
+        1.0980171263282863,
+        1.750000000000004
+      ],
+      "guide_length": 3.534137037513223,
+      "status": "PASS"
+    },
+    {
+      "case": "awning/margins/90/nearest",
+      "shoulders": [
+        1.1960340712483335,
+        1.7500000000000038
+      ],
+      "expected": [
+        1.19603420563496,
+        1.750000000000004
+      ],
+      "guide_length": 3.5341369385196835,
+      "status": "PASS"
+    },
+    {
+      "case": "awning/margins/90/next",
+      "shoulders": [
+        1.1960340712483335,
+        1.7500000000000038
+      ],
+      "expected": [
+        1.19603420563496,
+        1.750000000000004
+      ],
+      "guide_length": 3.5341369385196835,
+      "status": "PASS"
+    },
+    {
+      "case": "awning/width/-25.0",
+      "width": -25.0,
+      "bias": -0.4,
+      "source_bend_span": 0.13457399128850278,
+      "flat_error": 2.009566729688217e-08,
+      "crossings_theoretical": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "crossings_measured": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "status": "PASS"
+    },
+    {
+      "case": "awning/width/25.0",
+      "width": 25.0,
+      "bias": 0.0,
+      "source_bend_span": 0.224289985480838,
+      "flat_error": 3.390263039748653e-08,
+      "crossings_theoretical": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "crossings_measured": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "status": "PASS"
+    },
+    {
+      "case": "awning/width/40.0",
+      "width": 40.0,
+      "bias": 0.35,
+      "source_bend_span": 0.25120478373853855,
+      "flat_error": 4.9848398631091584e-08,
+      "crossings_theoretical": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "crossings_measured": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "status": "PASS"
+    },
+    {
+      "case": "cornice/margins/-90/under_both",
+      "shoulders": [
+        1.0,
+        1.750000000000004
+      ],
+      "expected": [
+        1.0,
+        1.750000000000004
+      ],
+      "guide_length": 3.53413707290631,
+      "status": "PASS"
+    },
+    {
+      "case": "cornice/margins/-90/start",
+      "shoulders": [
+        1.199999950334329,
+        1.7500000000000042
+      ],
+      "expected": [
+        1.2,
+        1.750000000000004
+      ],
+      "guide_length": 3.5341369385196852,
+      "status": "PASS"
+    },
+    {
+      "case": "cornice/margins/-90/end",
+      "shoulders": [
+        1.0,
+        1.8999997913285267
+      ],
+      "expected": [
+        1.0,
+        1.9
+      ],
+      "guide_length": 3.5341369036827697,
+      "status": "PASS"
+    },
+    {
+      "case": "cornice/margins/-90/reserve",
+      "shoulders": [
+        1.3291665921871783,
+        2.184970452591588
+      ],
+      "expected": [
+        1.3291667390981012,
+        2.184970333808209
+      ],
+      "guide_length": 3.534137123433365,
+      "status": "PASS"
+    },
+    {
+      "case": "cornice/margins/-90/previous",
+      "shoulders": [
+        1.0980170909351994,
+        1.7500000000000038
+      ],
+      "expected": [
+        1.0980171263282863,
+        1.750000000000004
+      ],
+      "guide_length": 3.534137037513223,
+      "status": "PASS"
+    },
+    {
+      "case": "cornice/margins/-90/nearest",
+      "shoulders": [
+        1.1960340712483335,
+        1.7500000000000038
+      ],
+      "expected": [
+        1.19603420563496,
+        1.750000000000004
+      ],
+      "guide_length": 3.5341369385196835,
+      "status": "PASS"
+    },
+    {
+      "case": "cornice/margins/-90/next",
+      "shoulders": [
+        1.1960340712483335,
+        1.7500000000000038
+      ],
+      "expected": [
+        1.19603420563496,
+        1.750000000000004
+      ],
+      "guide_length": 3.5341369385196835,
+      "status": "PASS"
+    },
+    {
+      "case": "cornice/margins/90/under_both",
+      "shoulders": [
+        1.0,
+        1.750000000000004
+      ],
+      "expected": [
+        1.0,
+        1.750000000000004
+      ],
+      "guide_length": 3.53413707290631,
+      "status": "PASS"
+    },
+    {
+      "case": "cornice/margins/90/start",
+      "shoulders": [
+        1.199999950334329,
+        1.7500000000000042
+      ],
+      "expected": [
+        1.2,
+        1.750000000000004
+      ],
+      "guide_length": 3.5341369385196852,
+      "status": "PASS"
+    },
+    {
+      "case": "cornice/margins/90/end",
+      "shoulders": [
+        1.0,
+        1.8999997913285267
+      ],
+      "expected": [
+        1.0,
+        1.9
+      ],
+      "guide_length": 3.5341369036827697,
+      "status": "PASS"
+    },
+    {
+      "case": "cornice/margins/90/reserve",
+      "shoulders": [
+        1.3291665921871783,
+        2.184970452591588
+      ],
+      "expected": [
+        1.3291667390981012,
+        2.184970333808209
+      ],
+      "guide_length": 3.534137123433365,
+      "status": "PASS"
+    },
+    {
+      "case": "cornice/margins/90/previous",
+      "shoulders": [
+        1.0980170909351994,
+        1.7500000000000038
+      ],
+      "expected": [
+        1.0980171263282863,
+        1.750000000000004
+      ],
+      "guide_length": 3.534137037513223,
+      "status": "PASS"
+    },
+    {
+      "case": "cornice/margins/90/nearest",
+      "shoulders": [
+        1.1960340712483335,
+        1.7500000000000038
+      ],
+      "expected": [
+        1.19603420563496,
+        1.750000000000004
+      ],
+      "guide_length": 3.5341369385196835,
+      "status": "PASS"
+    },
+    {
+      "case": "cornice/margins/90/next",
+      "shoulders": [
+        1.1960340712483335,
+        1.7500000000000038
+      ],
+      "expected": [
+        1.19603420563496,
+        1.750000000000004
+      ],
+      "guide_length": 3.5341369385196835,
+      "status": "PASS"
+    },
+    {
+      "case": "cornice/width/-25.0",
+      "width": -25.0,
+      "bias": -0.4,
+      "source_bend_span": 0.13457395920357065,
+      "flat_error": 2.525616626947169e-08,
+      "crossings_theoretical": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "crossings_measured": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "status": "PASS"
+    },
+    {
+      "case": "cornice/width/25.0",
+      "width": 25.0,
+      "bias": 0.0,
+      "source_bend_span": 0.22428993200595107,
+      "flat_error": 3.456278388491718e-08,
+      "crossings_theoretical": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "crossings_measured": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "status": "PASS"
+    },
+    {
+      "case": "cornice/width/40.0",
+      "width": 40.0,
+      "bias": 0.35,
+      "source_bend_span": 0.2512047238466652,
+      "flat_error": 2.1326652249742395e-08,
+      "crossings_theoretical": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "crossings_measured": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "status": "PASS"
+    },
+    {
+      "case": "preview/X/Flat Guide",
+      "points": 10,
+      "faces": 0,
+      "status": "PASS"
+    },
+    {
+      "case": "preview/X/Prepared Mesh",
+      "points": 4,
+      "faces": 2,
+      "status": "PASS"
+    },
+    {
+      "case": "preview/X/Sliced Mesh",
+      "points": 28,
+      "faces": 18,
+      "status": "PASS"
+    },
+    {
+      "case": "preview/X/Bounds",
+      "points": 12,
+      "faces": 2,
+      "status": "PASS"
+    },
+    {
+      "case": "preview/Y/Flat Guide",
+      "points": 10,
+      "faces": 0,
+      "status": "PASS"
+    },
+    {
+      "case": "preview/Y/Prepared Mesh",
+      "points": 4,
+      "faces": 2,
+      "status": "PASS"
+    },
+    {
+      "case": "preview/Y/Sliced Mesh",
+      "points": 28,
+      "faces": 18,
+      "status": "PASS"
+    },
+    {
+      "case": "preview/Y/Bounds",
+      "points": 12,
+      "faces": 2,
+      "status": "PASS"
+    },
+    {
+      "case": "preview/Z/Flat Guide",
+      "points": 10,
+      "faces": 0,
+      "status": "PASS"
+    },
+    {
+      "case": "preview/Z/Prepared Mesh",
+      "points": 4,
+      "faces": 2,
+      "status": "PASS"
+    },
+    {
+      "case": "preview/Z/Sliced Mesh",
+      "points": 28,
+      "faces": 18,
+      "status": "PASS"
+    },
+    {
+      "case": "preview/Z/Bounds",
+      "points": 12,
+      "faces": 2,
+      "status": "PASS"
+    },
+    {
+      "case": "save_reopen_two_modifiers",
+      "modifiers": 2,
+      "restored_vertices": 31,
+      "restored_faces": 20,
+      "status": "PASS"
+    }
+  ]
+}
