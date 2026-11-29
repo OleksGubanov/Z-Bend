@@ -1,0 +1,8872 @@
+{
+  "run_id": 46314556210,
+  "source_sha256": "540d2c263458748ec82ae1b24e72bb951d9b6d8cfff173f957d2a855c5b3279b",
+  "runtime": "Blender 5.3.0 02f0899d78e3",
+  "equivalence": {
+    "passed": 132,
+    "cases": [
+      {
+        "case": "window/sliced/1",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 1,
+          "cleanup_cuts": true,
+          "triangulate": false,
+          "tri_method": "Beauty",
+          "support_start": false,
+          "support_end": false,
+          "bounds_mode": "Auto",
+          "preview": "Sliced Mesh",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            106,
+            167,
+            70
+          ],
+          [
+            106,
+            167,
+            70
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          []
+        ]
+      },
+      {
+        "case": "window/sliced/6",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 6,
+          "cleanup_cuts": true,
+          "triangulate": false,
+          "tri_method": "Beauty",
+          "support_start": false,
+          "support_end": false,
+          "bounds_mode": "Auto",
+          "preview": "Sliced Mesh",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            241,
+            392,
+            160
+          ],
+          [
+            241,
+            392,
+            160
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          []
+        ]
+      },
+      {
+        "case": "window/sliced/7",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 7,
+          "cleanup_cuts": true,
+          "triangulate": false,
+          "tri_method": "Beauty",
+          "support_start": false,
+          "support_end": false,
+          "bounds_mode": "Auto",
+          "preview": "Sliced Mesh",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            268,
+            437,
+            178
+          ],
+          [
+            268,
+            437,
+            178
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          []
+        ]
+      },
+      {
+        "case": "window/sliced/8",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 8,
+          "cleanup_cuts": true,
+          "triangulate": false,
+          "tri_method": "Beauty",
+          "support_start": false,
+          "support_end": false,
+          "bounds_mode": "Auto",
+          "preview": "Sliced Mesh",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            295,
+            482,
+            196
+          ],
+          [
+            295,
+            482,
+            196
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          []
+        ]
+      },
+      {
+        "case": "window/sliced/12",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 12,
+          "cleanup_cuts": true,
+          "triangulate": false,
+          "tri_method": "Beauty",
+          "support_start": false,
+          "support_end": false,
+          "bounds_mode": "Auto",
+          "preview": "Sliced Mesh",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            403,
+            662,
+            268
+          ],
+          [
+            403,
+            662,
+            268
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          []
+        ]
+      },
+      {
+        "case": "window/sliced/24",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 24,
+          "cleanup_cuts": true,
+          "triangulate": false,
+          "tri_method": "Beauty",
+          "support_start": false,
+          "support_end": false,
+          "bounds_mode": "Auto",
+          "preview": "Sliced Mesh",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            727,
+            1202,
+            484
+          ],
+          [
+            727,
+            1202,
+            484
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          []
+        ]
+      },
+      {
+        "case": "window/Beauty/6",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 6,
+          "cleanup_cuts": true,
+          "triangulate": true,
+          "tri_method": "Beauty",
+          "support_start": false,
+          "support_end": false,
+          "bounds_mode": "Auto",
+          "preview": "Result",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            241,
+            518,
+            286
+          ],
+          [
+            241,
+            518,
+            286
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          []
+        ]
+      },
+      {
+        "case": "window/Symmetric/6",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 6,
+          "cleanup_cuts": true,
+          "triangulate": true,
+          "tri_method": "Symmetric",
+          "support_start": false,
+          "support_end": false,
+          "bounds_mode": "Auto",
+          "preview": "Result",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            241,
+            518,
+            286
+          ],
+          [
+            241,
+            518,
+            286
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          []
+        ]
+      },
+      {
+        "case": "window/Symmetric Alternate/6",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 6,
+          "cleanup_cuts": true,
+          "triangulate": true,
+          "tri_method": "Symmetric Alternate",
+          "support_start": false,
+          "support_end": false,
+          "bounds_mode": "Auto",
+          "preview": "Result",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            241,
+            518,
+            286
+          ],
+          [
+            241,
+            518,
+            286
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          []
+        ]
+      },
+      {
+        "case": "window/Beauty/7",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 7,
+          "cleanup_cuts": true,
+          "triangulate": true,
+          "tri_method": "Beauty",
+          "support_start": false,
+          "support_end": false,
+          "bounds_mode": "Auto",
+          "preview": "Result",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            268,
+            581,
+            322
+          ],
+          [
+            268,
+            581,
+            322
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          []
+        ]
+      },
+      {
+        "case": "window/Symmetric/7",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 7,
+          "cleanup_cuts": true,
+          "triangulate": true,
+          "tri_method": "Symmetric",
+          "support_start": false,
+          "support_end": false,
+          "bounds_mode": "Auto",
+          "preview": "Result",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            268,
+            581,
+            322
+          ],
+          [
+            268,
+            581,
+            322
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          []
+        ]
+      },
+      {
+        "case": "window/Symmetric Alternate/7",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 7,
+          "cleanup_cuts": true,
+          "triangulate": true,
+          "tri_method": "Symmetric Alternate",
+          "support_start": false,
+          "support_end": false,
+          "bounds_mode": "Auto",
+          "preview": "Result",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            268,
+            581,
+            322
+          ],
+          [
+            268,
+            581,
+            322
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          []
+        ]
+      },
+      {
+        "case": "window/Beauty/8",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 8,
+          "cleanup_cuts": true,
+          "triangulate": true,
+          "tri_method": "Beauty",
+          "support_start": false,
+          "support_end": false,
+          "bounds_mode": "Auto",
+          "preview": "Result",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            295,
+            644,
+            358
+          ],
+          [
+            295,
+            644,
+            358
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          []
+        ]
+      },
+      {
+        "case": "window/Symmetric/8",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 8,
+          "cleanup_cuts": true,
+          "triangulate": true,
+          "tri_method": "Symmetric",
+          "support_start": false,
+          "support_end": false,
+          "bounds_mode": "Auto",
+          "preview": "Result",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            295,
+            644,
+            358
+          ],
+          [
+            295,
+            644,
+            358
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          []
+        ]
+      },
+      {
+        "case": "window/Symmetric Alternate/8",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 8,
+          "cleanup_cuts": true,
+          "triangulate": true,
+          "tri_method": "Symmetric Alternate",
+          "support_start": false,
+          "support_end": false,
+          "bounds_mode": "Auto",
+          "preview": "Result",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            295,
+            644,
+            358
+          ],
+          [
+            295,
+            644,
+            358
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          []
+        ]
+      },
+      {
+        "case": "window/Beauty/12",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 12,
+          "cleanup_cuts": true,
+          "triangulate": true,
+          "tri_method": "Beauty",
+          "support_start": false,
+          "support_end": false,
+          "bounds_mode": "Auto",
+          "preview": "Result",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            403,
+            896,
+            502
+          ],
+          [
+            403,
+            896,
+            502
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          []
+        ]
+      },
+      {
+        "case": "window/Symmetric/12",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 12,
+          "cleanup_cuts": true,
+          "triangulate": true,
+          "tri_method": "Symmetric",
+          "support_start": false,
+          "support_end": false,
+          "bounds_mode": "Auto",
+          "preview": "Result",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            403,
+            896,
+            502
+          ],
+          [
+            403,
+            896,
+            502
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          []
+        ]
+      },
+      {
+        "case": "window/Symmetric Alternate/12",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 12,
+          "cleanup_cuts": true,
+          "triangulate": true,
+          "tri_method": "Symmetric Alternate",
+          "support_start": false,
+          "support_end": false,
+          "bounds_mode": "Auto",
+          "preview": "Result",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            403,
+            896,
+            502
+          ],
+          [
+            403,
+            896,
+            502
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          []
+        ]
+      },
+      {
+        "case": "window/Beauty/24",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 24,
+          "cleanup_cuts": true,
+          "triangulate": true,
+          "tri_method": "Beauty",
+          "support_start": false,
+          "support_end": false,
+          "bounds_mode": "Auto",
+          "preview": "Result",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            727,
+            1652,
+            934
+          ],
+          [
+            727,
+            1652,
+            934
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          []
+        ]
+      },
+      {
+        "case": "window/Symmetric/24",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 24,
+          "cleanup_cuts": true,
+          "triangulate": true,
+          "tri_method": "Symmetric",
+          "support_start": false,
+          "support_end": false,
+          "bounds_mode": "Auto",
+          "preview": "Result",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            727,
+            1652,
+            934
+          ],
+          [
+            727,
+            1652,
+            934
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          []
+        ]
+      },
+      {
+        "case": "window/Symmetric Alternate/24",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 24,
+          "cleanup_cuts": true,
+          "triangulate": true,
+          "tri_method": "Symmetric Alternate",
+          "support_start": false,
+          "support_end": false,
+          "bounds_mode": "Auto",
+          "preview": "Result",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            727,
+            1652,
+            934
+          ],
+          [
+            727,
+            1652,
+            934
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          []
+        ]
+      },
+      {
+        "case": "window/Planar/Beauty",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 8,
+          "cleanup_cuts": true,
+          "triangulate": true,
+          "tri_method": "Beauty",
+          "support_start": true,
+          "support_end": true,
+          "bounds_mode": "Auto",
+          "preview": "Result",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            349,
+            770,
+            430
+          ],
+          [
+            349,
+            770,
+            430
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          []
+        ]
+      },
+      {
+        "case": "window/Planar/Symmetric",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 8,
+          "cleanup_cuts": true,
+          "triangulate": true,
+          "tri_method": "Symmetric",
+          "support_start": true,
+          "support_end": true,
+          "bounds_mode": "Auto",
+          "preview": "Result",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            349,
+            770,
+            430
+          ],
+          [
+            349,
+            770,
+            430
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          []
+        ]
+      },
+      {
+        "case": "window/Planar/Symmetric Alternate",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 8,
+          "cleanup_cuts": true,
+          "triangulate": true,
+          "tri_method": "Symmetric Alternate",
+          "support_start": true,
+          "support_end": true,
+          "bounds_mode": "Auto",
+          "preview": "Result",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            349,
+            770,
+            430
+          ],
+          [
+            349,
+            770,
+            430
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          []
+        ]
+      },
+      {
+        "case": "window/Follow Profile/Beauty",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 8,
+          "cleanup_cuts": true,
+          "triangulate": true,
+          "tri_method": "Beauty",
+          "support_start": true,
+          "support_end": true,
+          "bounds_mode": "Auto",
+          "preview": "Result",
+          "support_placement": "Follow Profile",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            349,
+            770,
+            430
+          ],
+          [
+            349,
+            770,
+            430
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          []
+        ]
+      },
+      {
+        "case": "window/Follow Profile/Symmetric",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 8,
+          "cleanup_cuts": true,
+          "triangulate": true,
+          "tri_method": "Symmetric",
+          "support_start": true,
+          "support_end": true,
+          "bounds_mode": "Auto",
+          "preview": "Result",
+          "support_placement": "Follow Profile",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            349,
+            770,
+            430
+          ],
+          [
+            349,
+            770,
+            430
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          []
+        ]
+      },
+      {
+        "case": "window/Follow Profile/Symmetric Alternate",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 8,
+          "cleanup_cuts": true,
+          "triangulate": true,
+          "tri_method": "Symmetric Alternate",
+          "support_start": true,
+          "support_end": true,
+          "bounds_mode": "Auto",
+          "preview": "Result",
+          "support_placement": "Follow Profile",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            349,
+            770,
+            430
+          ],
+          [
+            349,
+            770,
+            430
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          []
+        ]
+      },
+      {
+        "case": "window/custom/sliced",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 8,
+          "cleanup_cuts": true,
+          "triangulate": false,
+          "tri_method": "Beauty",
+          "support_start": false,
+          "support_end": false,
+          "bounds_mode": "Custom",
+          "preview": "Sliced Mesh",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -0.125,
+            -0.04500000067055225,
+            0.037999999523162846
+          ],
+          "bounds_max": [
+            0.125,
+            -0.005000000074505806,
+            0.34199999570846557
+          ]
+        },
+        "counts": [
+          [
+            331,
+            546,
+            224
+          ],
+          [
+            331,
+            546,
+            224
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          []
+        ]
+      },
+      {
+        "case": "window/custom/symmetric",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 8,
+          "cleanup_cuts": true,
+          "triangulate": true,
+          "tri_method": "Symmetric",
+          "support_start": false,
+          "support_end": false,
+          "bounds_mode": "Custom",
+          "preview": "Result",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -0.125,
+            -0.04500000067055225,
+            0.037999999523162846
+          ],
+          "bounds_max": [
+            0.125,
+            -0.005000000074505806,
+            0.34199999570846557
+          ]
+        },
+        "counts": [
+          [
+            331,
+            736,
+            414
+          ],
+          [
+            331,
+            736,
+            414
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          []
+        ]
+      },
+      {
+        "case": "window/legacy_off",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 8,
+          "cleanup_cuts": false,
+          "triangulate": true,
+          "tri_method": "Symmetric",
+          "support_start": false,
+          "support_end": false,
+          "bounds_mode": "Auto",
+          "preview": "Result",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            295,
+            644,
+            358
+          ],
+          [
+            295,
+            644,
+            358
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          []
+        ]
+      },
+      {
+        "case": "support_dissolve/sliced/1",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 1,
+          "cleanup_cuts": true,
+          "triangulate": false,
+          "tri_method": "Beauty",
+          "support_start": false,
+          "support_end": false,
+          "bounds_mode": "Auto",
+          "preview": "Sliced Mesh",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            96,
+            138,
+            51
+          ],
+          [
+            96,
+            138,
+            51
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          []
+        ]
+      },
+      {
+        "case": "support_dissolve/sliced/6",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 6,
+          "cleanup_cuts": true,
+          "triangulate": false,
+          "tri_method": "Beauty",
+          "support_start": false,
+          "support_end": false,
+          "bounds_mode": "Auto",
+          "preview": "Sliced Mesh",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            206,
+            313,
+            116
+          ],
+          [
+            206,
+            313,
+            116
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          []
+        ]
+      },
+      {
+        "case": "support_dissolve/sliced/7",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 7,
+          "cleanup_cuts": true,
+          "triangulate": false,
+          "tri_method": "Beauty",
+          "support_start": false,
+          "support_end": false,
+          "bounds_mode": "Auto",
+          "preview": "Sliced Mesh",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            228,
+            348,
+            129
+          ],
+          [
+            228,
+            348,
+            129
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          []
+        ]
+      },
+      {
+        "case": "support_dissolve/sliced/8",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 8,
+          "cleanup_cuts": true,
+          "triangulate": false,
+          "tri_method": "Beauty",
+          "support_start": false,
+          "support_end": false,
+          "bounds_mode": "Auto",
+          "preview": "Sliced Mesh",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            250,
+            383,
+            142
+          ],
+          [
+            250,
+            383,
+            142
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          []
+        ]
+      },
+      {
+        "case": "support_dissolve/sliced/12",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 12,
+          "cleanup_cuts": true,
+          "triangulate": false,
+          "tri_method": "Beauty",
+          "support_start": false,
+          "support_end": false,
+          "bounds_mode": "Auto",
+          "preview": "Sliced Mesh",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            338,
+            523,
+            194
+          ],
+          [
+            338,
+            523,
+            194
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          []
+        ]
+      },
+      {
+        "case": "support_dissolve/sliced/24",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 24,
+          "cleanup_cuts": true,
+          "triangulate": false,
+          "tri_method": "Beauty",
+          "support_start": false,
+          "support_end": false,
+          "bounds_mode": "Auto",
+          "preview": "Sliced Mesh",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            602,
+            943,
+            350
+          ],
+          [
+            602,
+            943,
+            350
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          []
+        ]
+      },
+      {
+        "case": "support_dissolve/Beauty/6",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 6,
+          "cleanup_cuts": true,
+          "triangulate": true,
+          "tri_method": "Beauty",
+          "support_start": false,
+          "support_end": false,
+          "bounds_mode": "Auto",
+          "preview": "Result",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            206,
+            413,
+            216
+          ],
+          [
+            206,
+            413,
+            216
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          []
+        ]
+      },
+      {
+        "case": "support_dissolve/Symmetric/6",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 6,
+          "cleanup_cuts": true,
+          "triangulate": true,
+          "tri_method": "Symmetric",
+          "support_start": false,
+          "support_end": false,
+          "bounds_mode": "Auto",
+          "preview": "Result",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            206,
+            413,
+            216
+          ],
+          [
+            206,
+            413,
+            216
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          []
+        ]
+      },
+      {
+        "case": "support_dissolve/Symmetric Alternate/6",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 6,
+          "cleanup_cuts": true,
+          "triangulate": true,
+          "tri_method": "Symmetric Alternate",
+          "support_start": false,
+          "support_end": false,
+          "bounds_mode": "Auto",
+          "preview": "Result",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            206,
+            413,
+            216
+          ],
+          [
+            206,
+            413,
+            216
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          []
+        ]
+      },
+      {
+        "case": "support_dissolve/Beauty/7",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 7,
+          "cleanup_cuts": true,
+          "triangulate": true,
+          "tri_method": "Beauty",
+          "support_start": false,
+          "support_end": false,
+          "bounds_mode": "Auto",
+          "preview": "Result",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            228,
+            461,
+            242
+          ],
+          [
+            228,
+            461,
+            242
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          []
+        ]
+      },
+      {
+        "case": "support_dissolve/Symmetric/7",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 7,
+          "cleanup_cuts": true,
+          "triangulate": true,
+          "tri_method": "Symmetric",
+          "support_start": false,
+          "support_end": false,
+          "bounds_mode": "Auto",
+          "preview": "Result",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            228,
+            461,
+            242
+          ],
+          [
+            228,
+            461,
+            242
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          []
+        ]
+      },
+      {
+        "case": "support_dissolve/Symmetric Alternate/7",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 7,
+          "cleanup_cuts": true,
+          "triangulate": true,
+          "tri_method": "Symmetric Alternate",
+          "support_start": false,
+          "support_end": false,
+          "bounds_mode": "Auto",
+          "preview": "Result",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            228,
+            461,
+            242
+          ],
+          [
+            228,
+            461,
+            242
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          []
+        ]
+      },
+      {
+        "case": "support_dissolve/Beauty/8",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 8,
+          "cleanup_cuts": true,
+          "triangulate": true,
+          "tri_method": "Beauty",
+          "support_start": false,
+          "support_end": false,
+          "bounds_mode": "Auto",
+          "preview": "Result",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            250,
+            509,
+            268
+          ],
+          [
+            250,
+            509,
+            268
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          []
+        ]
+      },
+      {
+        "case": "support_dissolve/Symmetric/8",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 8,
+          "cleanup_cuts": true,
+          "triangulate": true,
+          "tri_method": "Symmetric",
+          "support_start": false,
+          "support_end": false,
+          "bounds_mode": "Auto",
+          "preview": "Result",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            250,
+            509,
+            268
+          ],
+          [
+            250,
+            509,
+            268
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          []
+        ]
+      },
+      {
+        "case": "support_dissolve/Symmetric Alternate/8",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 8,
+          "cleanup_cuts": true,
+          "triangulate": true,
+          "tri_method": "Symmetric Alternate",
+          "support_start": false,
+          "support_end": false,
+          "bounds_mode": "Auto",
+          "preview": "Result",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            250,
+            509,
+            268
+          ],
+          [
+            250,
+            509,
+            268
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          []
+        ]
+      },
+      {
+        "case": "support_dissolve/Beauty/12",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 12,
+          "cleanup_cuts": true,
+          "triangulate": true,
+          "tri_method": "Beauty",
+          "support_start": false,
+          "support_end": false,
+          "bounds_mode": "Auto",
+          "preview": "Result",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            338,
+            701,
+            372
+          ],
+          [
+            338,
+            701,
+            372
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          []
+        ]
+      },
+      {
+        "case": "support_dissolve/Symmetric/12",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 12,
+          "cleanup_cuts": true,
+          "triangulate": true,
+          "tri_method": "Symmetric",
+          "support_start": false,
+          "support_end": false,
+          "bounds_mode": "Auto",
+          "preview": "Result",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            338,
+            701,
+            372
+          ],
+          [
+            338,
+            701,
+            372
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          []
+        ]
+      },
+      {
+        "case": "support_dissolve/Symmetric Alternate/12",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 12,
+          "cleanup_cuts": true,
+          "triangulate": true,
+          "tri_method": "Symmetric Alternate",
+          "support_start": false,
+          "support_end": false,
+          "bounds_mode": "Auto",
+          "preview": "Result",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            338,
+            701,
+            372
+          ],
+          [
+            338,
+            701,
+            372
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          []
+        ]
+      },
+      {
+        "case": "support_dissolve/Beauty/24",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 24,
+          "cleanup_cuts": true,
+          "triangulate": true,
+          "tri_method": "Beauty",
+          "support_start": false,
+          "support_end": false,
+          "bounds_mode": "Auto",
+          "preview": "Result",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            602,
+            1277,
+            684
+          ],
+          [
+            602,
+            1277,
+            684
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          []
+        ]
+      },
+      {
+        "case": "support_dissolve/Symmetric/24",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 24,
+          "cleanup_cuts": true,
+          "triangulate": true,
+          "tri_method": "Symmetric",
+          "support_start": false,
+          "support_end": false,
+          "bounds_mode": "Auto",
+          "preview": "Result",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            602,
+            1277,
+            684
+          ],
+          [
+            602,
+            1277,
+            684
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          []
+        ]
+      },
+      {
+        "case": "support_dissolve/Symmetric Alternate/24",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 24,
+          "cleanup_cuts": true,
+          "triangulate": true,
+          "tri_method": "Symmetric Alternate",
+          "support_start": false,
+          "support_end": false,
+          "bounds_mode": "Auto",
+          "preview": "Result",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            602,
+            1277,
+            684
+          ],
+          [
+            602,
+            1277,
+            684
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          []
+        ]
+      },
+      {
+        "case": "support_dissolve/Planar/Beauty",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 8,
+          "cleanup_cuts": true,
+          "triangulate": true,
+          "tri_method": "Beauty",
+          "support_start": true,
+          "support_end": true,
+          "bounds_mode": "Auto",
+          "preview": "Result",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            294,
+            605,
+            320
+          ],
+          [
+            294,
+            605,
+            320
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          []
+        ]
+      },
+      {
+        "case": "support_dissolve/Planar/Symmetric",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 8,
+          "cleanup_cuts": true,
+          "triangulate": true,
+          "tri_method": "Symmetric",
+          "support_start": true,
+          "support_end": true,
+          "bounds_mode": "Auto",
+          "preview": "Result",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            294,
+            605,
+            320
+          ],
+          [
+            294,
+            605,
+            320
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          []
+        ]
+      },
+      {
+        "case": "support_dissolve/Planar/Symmetric Alternate",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 8,
+          "cleanup_cuts": true,
+          "triangulate": true,
+          "tri_method": "Symmetric Alternate",
+          "support_start": true,
+          "support_end": true,
+          "bounds_mode": "Auto",
+          "preview": "Result",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            294,
+            605,
+            320
+          ],
+          [
+            294,
+            605,
+            320
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          []
+        ]
+      },
+      {
+        "case": "support_dissolve/Follow Profile/Beauty",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 8,
+          "cleanup_cuts": true,
+          "triangulate": true,
+          "tri_method": "Beauty",
+          "support_start": true,
+          "support_end": true,
+          "bounds_mode": "Auto",
+          "preview": "Result",
+          "support_placement": "Follow Profile",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            294,
+            605,
+            320
+          ],
+          [
+            294,
+            605,
+            320
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          []
+        ]
+      },
+      {
+        "case": "support_dissolve/Follow Profile/Symmetric",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 8,
+          "cleanup_cuts": true,
+          "triangulate": true,
+          "tri_method": "Symmetric",
+          "support_start": true,
+          "support_end": true,
+          "bounds_mode": "Auto",
+          "preview": "Result",
+          "support_placement": "Follow Profile",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            294,
+            605,
+            320
+          ],
+          [
+            294,
+            605,
+            320
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          []
+        ]
+      },
+      {
+        "case": "support_dissolve/Follow Profile/Symmetric Alternate",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 8,
+          "cleanup_cuts": true,
+          "triangulate": true,
+          "tri_method": "Symmetric Alternate",
+          "support_start": true,
+          "support_end": true,
+          "bounds_mode": "Auto",
+          "preview": "Result",
+          "support_placement": "Follow Profile",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            294,
+            605,
+            320
+          ],
+          [
+            294,
+            605,
+            320
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          []
+        ]
+      },
+      {
+        "case": "support_dissolve/custom/sliced",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 8,
+          "cleanup_cuts": true,
+          "triangulate": false,
+          "tri_method": "Beauty",
+          "support_start": false,
+          "support_end": false,
+          "bounds_mode": "Custom",
+          "preview": "Sliced Mesh",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -0.125,
+            -0.04500000067055225,
+            0.037999999523162846
+          ],
+          "bounds_max": [
+            0.125,
+            -0.005000000074505806,
+            0.34199999570846557
+          ]
+        },
+        "counts": [
+          [
+            278,
+            431,
+            162
+          ],
+          [
+            278,
+            431,
+            162
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          []
+        ]
+      },
+      {
+        "case": "support_dissolve/custom/symmetric",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 8,
+          "cleanup_cuts": true,
+          "triangulate": true,
+          "tri_method": "Symmetric",
+          "support_start": false,
+          "support_end": false,
+          "bounds_mode": "Custom",
+          "preview": "Result",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -0.125,
+            -0.04500000067055225,
+            0.037999999523162846
+          ],
+          "bounds_max": [
+            0.125,
+            -0.005000000074505806,
+            0.34199999570846557
+          ]
+        },
+        "counts": [
+          [
+            278,
+            577,
+            308
+          ],
+          [
+            278,
+            577,
+            308
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          []
+        ]
+      },
+      {
+        "case": "support_dissolve/legacy_off",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 8,
+          "cleanup_cuts": false,
+          "triangulate": true,
+          "tri_method": "Symmetric",
+          "support_start": false,
+          "support_end": false,
+          "bounds_mode": "Auto",
+          "preview": "Result",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            270,
+            569,
+            308
+          ],
+          [
+            270,
+            569,
+            308
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          []
+        ]
+      },
+      {
+        "case": "all_planar/sliced/1",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 1,
+          "cleanup_cuts": true,
+          "triangulate": false,
+          "tri_method": "Beauty",
+          "support_start": false,
+          "support_end": false,
+          "bounds_mode": "Auto",
+          "preview": "Sliced Mesh",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            90,
+            114,
+            33
+          ],
+          [
+            90,
+            114,
+            33
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          []
+        ]
+      },
+      {
+        "case": "all_planar/sliced/6",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 6,
+          "cleanup_cuts": true,
+          "triangulate": false,
+          "tri_method": "Beauty",
+          "support_start": false,
+          "support_end": false,
+          "bounds_mode": "Auto",
+          "preview": "Sliced Mesh",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            185,
+            259,
+            83
+          ],
+          [
+            185,
+            259,
+            83
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          []
+        ]
+      },
+      {
+        "case": "all_planar/sliced/7",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 7,
+          "cleanup_cuts": true,
+          "triangulate": false,
+          "tri_method": "Beauty",
+          "support_start": false,
+          "support_end": false,
+          "bounds_mode": "Auto",
+          "preview": "Sliced Mesh",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            204,
+            288,
+            93
+          ],
+          [
+            204,
+            288,
+            93
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          []
+        ]
+      },
+      {
+        "case": "all_planar/sliced/8",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 8,
+          "cleanup_cuts": true,
+          "triangulate": false,
+          "tri_method": "Beauty",
+          "support_start": false,
+          "support_end": false,
+          "bounds_mode": "Auto",
+          "preview": "Sliced Mesh",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            223,
+            317,
+            103
+          ],
+          [
+            223,
+            317,
+            103
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          []
+        ]
+      },
+      {
+        "case": "all_planar/sliced/12",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 12,
+          "cleanup_cuts": true,
+          "triangulate": false,
+          "tri_method": "Beauty",
+          "support_start": false,
+          "support_end": false,
+          "bounds_mode": "Auto",
+          "preview": "Sliced Mesh",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            299,
+            433,
+            143
+          ],
+          [
+            299,
+            433,
+            143
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          []
+        ]
+      },
+      {
+        "case": "all_planar/sliced/24",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 24,
+          "cleanup_cuts": true,
+          "triangulate": false,
+          "tri_method": "Beauty",
+          "support_start": false,
+          "support_end": false,
+          "bounds_mode": "Auto",
+          "preview": "Sliced Mesh",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            527,
+            781,
+            263
+          ],
+          [
+            527,
+            781,
+            263
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          []
+        ]
+      },
+      {
+        "case": "all_planar/Beauty/6",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 6,
+          "cleanup_cuts": true,
+          "triangulate": true,
+          "tri_method": "Beauty",
+          "support_start": false,
+          "support_end": false,
+          "bounds_mode": "Auto",
+          "preview": "Result",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            185,
+            350,
+            174
+          ],
+          [
+            185,
+            350,
+            174
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          []
+        ]
+      },
+      {
+        "case": "all_planar/Symmetric/6",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 6,
+          "cleanup_cuts": true,
+          "triangulate": true,
+          "tri_method": "Symmetric",
+          "support_start": false,
+          "support_end": false,
+          "bounds_mode": "Auto",
+          "preview": "Result",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            185,
+            259,
+            83
+          ],
+          [
+            185,
+            259,
+            83
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [
+            "Requested triangulation skipped. Showing the polygons before triangulation. Check for collapsed faces or change Method."
+          ],
+          [
+            "Requested triangulation skipped. Showing the polygons before triangulation. Check for collapsed faces or change Method."
+          ]
+        ]
+      },
+      {
+        "case": "all_planar/Symmetric Alternate/6",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 6,
+          "cleanup_cuts": true,
+          "triangulate": true,
+          "tri_method": "Symmetric Alternate",
+          "support_start": false,
+          "support_end": false,
+          "bounds_mode": "Auto",
+          "preview": "Result",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            185,
+            259,
+            83
+          ],
+          [
+            185,
+            259,
+            83
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [
+            "Requested triangulation skipped. Showing the polygons before triangulation. Check for collapsed faces or change Method."
+          ],
+          [
+            "Requested triangulation skipped. Showing the polygons before triangulation. Check for collapsed faces or change Method."
+          ]
+        ]
+      },
+      {
+        "case": "all_planar/Beauty/7",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 7,
+          "cleanup_cuts": true,
+          "triangulate": true,
+          "tri_method": "Beauty",
+          "support_start": false,
+          "support_end": false,
+          "bounds_mode": "Auto",
+          "preview": "Result",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            204,
+            389,
+            194
+          ],
+          [
+            204,
+            389,
+            194
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          []
+        ]
+      },
+      {
+        "case": "all_planar/Symmetric/7",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 7,
+          "cleanup_cuts": true,
+          "triangulate": true,
+          "tri_method": "Symmetric",
+          "support_start": false,
+          "support_end": false,
+          "bounds_mode": "Auto",
+          "preview": "Result",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            204,
+            288,
+            93
+          ],
+          [
+            204,
+            288,
+            93
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [
+            "Requested triangulation skipped. Showing the polygons before triangulation. Check for collapsed faces or change Method."
+          ],
+          [
+            "Requested triangulation skipped. Showing the polygons before triangulation. Check for collapsed faces or change Method."
+          ]
+        ]
+      },
+      {
+        "case": "all_planar/Symmetric Alternate/7",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 7,
+          "cleanup_cuts": true,
+          "triangulate": true,
+          "tri_method": "Symmetric Alternate",
+          "support_start": false,
+          "support_end": false,
+          "bounds_mode": "Auto",
+          "preview": "Result",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            204,
+            288,
+            93
+          ],
+          [
+            204,
+            288,
+            93
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [
+            "Requested triangulation skipped. Showing the polygons before triangulation. Check for collapsed faces or change Method."
+          ],
+          [
+            "Requested triangulation skipped. Showing the polygons before triangulation. Check for collapsed faces or change Method."
+          ]
+        ]
+      },
+      {
+        "case": "all_planar/Beauty/8",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 8,
+          "cleanup_cuts": true,
+          "triangulate": true,
+          "tri_method": "Beauty",
+          "support_start": false,
+          "support_end": false,
+          "bounds_mode": "Auto",
+          "preview": "Result",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            223,
+            428,
+            214
+          ],
+          [
+            223,
+            428,
+            214
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          []
+        ]
+      },
+      {
+        "case": "all_planar/Symmetric/8",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 8,
+          "cleanup_cuts": true,
+          "triangulate": true,
+          "tri_method": "Symmetric",
+          "support_start": false,
+          "support_end": false,
+          "bounds_mode": "Auto",
+          "preview": "Result",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            223,
+            428,
+            214
+          ],
+          [
+            223,
+            428,
+            214
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          []
+        ]
+      },
+      {
+        "case": "all_planar/Symmetric Alternate/8",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 8,
+          "cleanup_cuts": true,
+          "triangulate": true,
+          "tri_method": "Symmetric Alternate",
+          "support_start": false,
+          "support_end": false,
+          "bounds_mode": "Auto",
+          "preview": "Result",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            223,
+            428,
+            214
+          ],
+          [
+            223,
+            428,
+            214
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          []
+        ]
+      },
+      {
+        "case": "all_planar/Beauty/12",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 12,
+          "cleanup_cuts": true,
+          "triangulate": true,
+          "tri_method": "Beauty",
+          "support_start": false,
+          "support_end": false,
+          "bounds_mode": "Auto",
+          "preview": "Result",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            299,
+            584,
+            294
+          ],
+          [
+            299,
+            584,
+            294
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          []
+        ]
+      },
+      {
+        "case": "all_planar/Symmetric/12",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 12,
+          "cleanup_cuts": true,
+          "triangulate": true,
+          "tri_method": "Symmetric",
+          "support_start": false,
+          "support_end": false,
+          "bounds_mode": "Auto",
+          "preview": "Result",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            299,
+            433,
+            143
+          ],
+          [
+            299,
+            433,
+            143
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [
+            "Requested triangulation skipped. Showing the polygons before triangulation. Check for collapsed faces or change Method."
+          ],
+          [
+            "Requested triangulation skipped. Showing the polygons before triangulation. Check for collapsed faces or change Method."
+          ]
+        ]
+      },
+      {
+        "case": "all_planar/Symmetric Alternate/12",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 12,
+          "cleanup_cuts": true,
+          "triangulate": true,
+          "tri_method": "Symmetric Alternate",
+          "support_start": false,
+          "support_end": false,
+          "bounds_mode": "Auto",
+          "preview": "Result",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            299,
+            433,
+            143
+          ],
+          [
+            299,
+            433,
+            143
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [
+            "Requested triangulation skipped. Showing the polygons before triangulation. Check for collapsed faces or change Method."
+          ],
+          [
+            "Requested triangulation skipped. Showing the polygons before triangulation. Check for collapsed faces or change Method."
+          ]
+        ]
+      },
+      {
+        "case": "all_planar/Beauty/24",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 24,
+          "cleanup_cuts": true,
+          "triangulate": true,
+          "tri_method": "Beauty",
+          "support_start": false,
+          "support_end": false,
+          "bounds_mode": "Auto",
+          "preview": "Result",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            527,
+            1052,
+            534
+          ],
+          [
+            527,
+            1052,
+            534
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          []
+        ]
+      },
+      {
+        "case": "all_planar/Symmetric/24",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 24,
+          "cleanup_cuts": true,
+          "triangulate": true,
+          "tri_method": "Symmetric",
+          "support_start": false,
+          "support_end": false,
+          "bounds_mode": "Auto",
+          "preview": "Result",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            527,
+            781,
+            263
+          ],
+          [
+            527,
+            781,
+            263
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [
+            "Requested triangulation skipped. Showing the polygons before triangulation. Check for collapsed faces or change Method."
+          ],
+          [
+            "Requested triangulation skipped. Showing the polygons before triangulation. Check for collapsed faces or change Method."
+          ]
+        ]
+      },
+      {
+        "case": "all_planar/Symmetric Alternate/24",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 24,
+          "cleanup_cuts": true,
+          "triangulate": true,
+          "tri_method": "Symmetric Alternate",
+          "support_start": false,
+          "support_end": false,
+          "bounds_mode": "Auto",
+          "preview": "Result",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            527,
+            781,
+            263
+          ],
+          [
+            527,
+            781,
+            263
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [
+            "Requested triangulation skipped. Showing the polygons before triangulation. Check for collapsed faces or change Method."
+          ],
+          [
+            "Requested triangulation skipped. Showing the polygons before triangulation. Check for collapsed faces or change Method."
+          ]
+        ]
+      },
+      {
+        "case": "all_planar/Planar/Beauty",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 8,
+          "cleanup_cuts": true,
+          "triangulate": true,
+          "tri_method": "Beauty",
+          "support_start": true,
+          "support_end": true,
+          "bounds_mode": "Auto",
+          "preview": "Result",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            261,
+            506,
+            254
+          ],
+          [
+            261,
+            506,
+            254
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          []
+        ]
+      },
+      {
+        "case": "all_planar/Planar/Symmetric",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 8,
+          "cleanup_cuts": true,
+          "triangulate": true,
+          "tri_method": "Symmetric",
+          "support_start": true,
+          "support_end": true,
+          "bounds_mode": "Auto",
+          "preview": "Result",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            261,
+            375,
+            123
+          ],
+          [
+            261,
+            375,
+            123
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [
+            "Requested triangulation skipped. Showing the polygons before triangulation. Check for collapsed faces or change Method."
+          ],
+          [
+            "Requested triangulation skipped. Showing the polygons before triangulation. Check for collapsed faces or change Method."
+          ]
+        ]
+      },
+      {
+        "case": "all_planar/Planar/Symmetric Alternate",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 8,
+          "cleanup_cuts": true,
+          "triangulate": true,
+          "tri_method": "Symmetric Alternate",
+          "support_start": true,
+          "support_end": true,
+          "bounds_mode": "Auto",
+          "preview": "Result",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            261,
+            375,
+            123
+          ],
+          [
+            261,
+            375,
+            123
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [
+            "Requested triangulation skipped. Showing the polygons before triangulation. Check for collapsed faces or change Method."
+          ],
+          [
+            "Requested triangulation skipped. Showing the polygons before triangulation. Check for collapsed faces or change Method."
+          ]
+        ]
+      },
+      {
+        "case": "all_planar/Follow Profile/Beauty",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 8,
+          "cleanup_cuts": true,
+          "triangulate": true,
+          "tri_method": "Beauty",
+          "support_start": true,
+          "support_end": true,
+          "bounds_mode": "Auto",
+          "preview": "Result",
+          "support_placement": "Follow Profile",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            261,
+            506,
+            254
+          ],
+          [
+            261,
+            506,
+            254
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          []
+        ]
+      },
+      {
+        "case": "all_planar/Follow Profile/Symmetric",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 8,
+          "cleanup_cuts": true,
+          "triangulate": true,
+          "tri_method": "Symmetric",
+          "support_start": true,
+          "support_end": true,
+          "bounds_mode": "Auto",
+          "preview": "Result",
+          "support_placement": "Follow Profile",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            261,
+            506,
+            254
+          ],
+          [
+            261,
+            506,
+            254
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          []
+        ]
+      },
+      {
+        "case": "all_planar/Follow Profile/Symmetric Alternate",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 8,
+          "cleanup_cuts": true,
+          "triangulate": true,
+          "tri_method": "Symmetric Alternate",
+          "support_start": true,
+          "support_end": true,
+          "bounds_mode": "Auto",
+          "preview": "Result",
+          "support_placement": "Follow Profile",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            261,
+            506,
+            254
+          ],
+          [
+            261,
+            506,
+            254
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          []
+        ]
+      },
+      {
+        "case": "all_planar/custom/sliced",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 8,
+          "cleanup_cuts": true,
+          "triangulate": false,
+          "tri_method": "Beauty",
+          "support_start": false,
+          "support_end": false,
+          "bounds_mode": "Custom",
+          "preview": "Sliced Mesh",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -0.125,
+            -0.04500000067055225,
+            0.037999999523162846
+          ],
+          "bounds_max": [
+            0.125,
+            -0.005000000074505806,
+            0.34199999570846557
+          ]
+        },
+        "counts": [
+          [
+            243,
+            349,
+            115
+          ],
+          [
+            243,
+            349,
+            115
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          []
+        ]
+      },
+      {
+        "case": "all_planar/custom/symmetric",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 8,
+          "cleanup_cuts": true,
+          "triangulate": true,
+          "tri_method": "Symmetric",
+          "support_start": false,
+          "support_end": false,
+          "bounds_mode": "Custom",
+          "preview": "Result",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -0.125,
+            -0.04500000067055225,
+            0.037999999523162846
+          ],
+          "bounds_max": [
+            0.125,
+            -0.005000000074505806,
+            0.34199999570846557
+          ]
+        },
+        "counts": [
+          [
+            243,
+            472,
+            238
+          ],
+          [
+            243,
+            472,
+            238
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          []
+        ]
+      },
+      {
+        "case": "all_planar/legacy_off",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 8,
+          "cleanup_cuts": false,
+          "triangulate": true,
+          "tri_method": "Symmetric",
+          "support_start": false,
+          "support_end": false,
+          "bounds_mode": "Auto",
+          "preview": "Result",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            231,
+            452,
+            230
+          ],
+          [
+            231,
+            452,
+            230
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          []
+        ]
+      },
+      {
+        "case": "wall_3m/untriangulated",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 8,
+          "cleanup_cuts": true,
+          "triangulate": false,
+          "tri_method": "Beauty",
+          "support_start": false,
+          "support_end": false,
+          "bounds_mode": "Auto",
+          "preview": "Result",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            31,
+            50,
+            20
+          ],
+          [
+            31,
+            50,
+            20
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          []
+        ]
+      },
+      {
+        "case": "wall_3m/sliced",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 8,
+          "cleanup_cuts": true,
+          "triangulate": false,
+          "tri_method": "Beauty",
+          "support_start": false,
+          "support_end": false,
+          "bounds_mode": "Auto",
+          "preview": "Sliced Mesh",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            31,
+            50,
+            20
+          ],
+          [
+            31,
+            50,
+            20
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          []
+        ]
+      },
+      {
+        "case": "wall_3m/symmetric",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 8,
+          "cleanup_cuts": true,
+          "triangulate": true,
+          "tri_method": "Symmetric",
+          "support_start": false,
+          "support_end": false,
+          "bounds_mode": "Auto",
+          "preview": "Result",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            31,
+            68,
+            38
+          ],
+          [
+            31,
+            68,
+            38
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          []
+        ]
+      },
+      {
+        "case": "wall_3m/alternate",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 8,
+          "cleanup_cuts": true,
+          "triangulate": true,
+          "tri_method": "Symmetric Alternate",
+          "support_start": false,
+          "support_end": false,
+          "bounds_mode": "Auto",
+          "preview": "Result",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            31,
+            68,
+            38
+          ],
+          [
+            31,
+            68,
+            38
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          []
+        ]
+      },
+      {
+        "case": "wall_3m/beauty",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 8,
+          "cleanup_cuts": true,
+          "triangulate": true,
+          "tri_method": "Beauty",
+          "support_start": false,
+          "support_end": false,
+          "bounds_mode": "Auto",
+          "preview": "Result",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            31,
+            68,
+            38
+          ],
+          [
+            31,
+            68,
+            38
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          []
+        ]
+      },
+      {
+        "case": "wall_3m/supports_y",
+        "status": "PASS",
+        "settings": {
+          "axis": "Y",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 8,
+          "cleanup_cuts": true,
+          "triangulate": true,
+          "tri_method": "Symmetric",
+          "support_start": true,
+          "support_end": true,
+          "bounds_mode": "Auto",
+          "preview": "Result",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            57,
+            142,
+            86
+          ],
+          [
+            57,
+            142,
+            86
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          []
+        ]
+      },
+      {
+        "case": "wall_opening/untriangulated",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 8,
+          "cleanup_cuts": true,
+          "triangulate": false,
+          "tri_method": "Beauty",
+          "support_start": false,
+          "support_end": false,
+          "bounds_mode": "Auto",
+          "preview": "Result",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            1037,
+            1778,
+            764
+          ],
+          [
+            1037,
+            1778,
+            764
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          []
+        ]
+      },
+      {
+        "case": "wall_opening/sliced",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 8,
+          "cleanup_cuts": true,
+          "triangulate": false,
+          "tri_method": "Beauty",
+          "support_start": false,
+          "support_end": false,
+          "bounds_mode": "Auto",
+          "preview": "Sliced Mesh",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            1037,
+            1778,
+            764
+          ],
+          [
+            1037,
+            1778,
+            764
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          []
+        ]
+      },
+      {
+        "case": "wall_opening/symmetric",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 8,
+          "cleanup_cuts": true,
+          "triangulate": true,
+          "tri_method": "Symmetric",
+          "support_start": false,
+          "support_end": false,
+          "bounds_mode": "Auto",
+          "preview": "Result",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            1037,
+            2232,
+            1218
+          ],
+          [
+            1037,
+            2232,
+            1218
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          []
+        ]
+      },
+      {
+        "case": "wall_opening/alternate",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 8,
+          "cleanup_cuts": true,
+          "triangulate": true,
+          "tri_method": "Symmetric Alternate",
+          "support_start": false,
+          "support_end": false,
+          "bounds_mode": "Auto",
+          "preview": "Result",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            1037,
+            2232,
+            1218
+          ],
+          [
+            1037,
+            2232,
+            1218
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          []
+        ]
+      },
+      {
+        "case": "wall_opening/beauty",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 8,
+          "cleanup_cuts": true,
+          "triangulate": true,
+          "tri_method": "Beauty",
+          "support_start": false,
+          "support_end": false,
+          "bounds_mode": "Auto",
+          "preview": "Result",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            1037,
+            2232,
+            1218
+          ],
+          [
+            1037,
+            2232,
+            1218
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          []
+        ]
+      },
+      {
+        "case": "wall_opening/supports_y",
+        "status": "PASS",
+        "settings": {
+          "axis": "Y",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 8,
+          "cleanup_cuts": true,
+          "triangulate": true,
+          "tri_method": "Symmetric",
+          "support_start": true,
+          "support_end": true,
+          "bounds_mode": "Auto",
+          "preview": "Result",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            1107,
+            2430,
+            1346
+          ],
+          [
+            1107,
+            2430,
+            1346
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          []
+        ]
+      },
+      {
+        "case": "wall_thick/untriangulated",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 8,
+          "cleanup_cuts": true,
+          "triangulate": false,
+          "tri_method": "Beauty",
+          "support_start": false,
+          "support_end": false,
+          "bounds_mode": "Auto",
+          "preview": "Result",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            132,
+            210,
+            84
+          ],
+          [
+            132,
+            210,
+            84
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          []
+        ]
+      },
+      {
+        "case": "wall_thick/sliced",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 8,
+          "cleanup_cuts": true,
+          "triangulate": false,
+          "tri_method": "Beauty",
+          "support_start": false,
+          "support_end": false,
+          "bounds_mode": "Auto",
+          "preview": "Sliced Mesh",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            132,
+            210,
+            84
+          ],
+          [
+            132,
+            210,
+            84
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          []
+        ]
+      },
+      {
+        "case": "wall_thick/symmetric",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 8,
+          "cleanup_cuts": true,
+          "triangulate": true,
+          "tri_method": "Symmetric",
+          "support_start": false,
+          "support_end": false,
+          "bounds_mode": "Auto",
+          "preview": "Result",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            132,
+            282,
+            156
+          ],
+          [
+            132,
+            282,
+            156
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          []
+        ]
+      },
+      {
+        "case": "wall_thick/alternate",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 8,
+          "cleanup_cuts": true,
+          "triangulate": true,
+          "tri_method": "Symmetric Alternate",
+          "support_start": false,
+          "support_end": false,
+          "bounds_mode": "Auto",
+          "preview": "Result",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            132,
+            282,
+            156
+          ],
+          [
+            132,
+            282,
+            156
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          []
+        ]
+      },
+      {
+        "case": "wall_thick/beauty",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 8,
+          "cleanup_cuts": true,
+          "triangulate": true,
+          "tri_method": "Beauty",
+          "support_start": false,
+          "support_end": false,
+          "bounds_mode": "Auto",
+          "preview": "Result",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            132,
+            282,
+            156
+          ],
+          [
+            132,
+            282,
+            156
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          []
+        ]
+      },
+      {
+        "case": "wall_thick/supports_y",
+        "status": "PASS",
+        "settings": {
+          "axis": "Y",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 8,
+          "cleanup_cuts": true,
+          "triangulate": true,
+          "tri_method": "Symmetric",
+          "support_start": true,
+          "support_end": true,
+          "bounds_mode": "Auto",
+          "preview": "Result",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            196,
+            458,
+            268
+          ],
+          [
+            196,
+            458,
+            268
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          []
+        ]
+      },
+      {
+        "case": "awning/untriangulated",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 8,
+          "cleanup_cuts": true,
+          "triangulate": false,
+          "tri_method": "Beauty",
+          "support_start": false,
+          "support_end": false,
+          "bounds_mode": "Auto",
+          "preview": "Result",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            268,
+            428,
+            172
+          ],
+          [
+            268,
+            428,
+            172
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          []
+        ]
+      },
+      {
+        "case": "awning/sliced",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 8,
+          "cleanup_cuts": true,
+          "triangulate": false,
+          "tri_method": "Beauty",
+          "support_start": false,
+          "support_end": false,
+          "bounds_mode": "Auto",
+          "preview": "Sliced Mesh",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            268,
+            428,
+            172
+          ],
+          [
+            268,
+            428,
+            172
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          []
+        ]
+      },
+      {
+        "case": "awning/symmetric",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 8,
+          "cleanup_cuts": true,
+          "triangulate": true,
+          "tri_method": "Symmetric",
+          "support_start": false,
+          "support_end": false,
+          "bounds_mode": "Auto",
+          "preview": "Result",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            268,
+            572,
+            316
+          ],
+          [
+            268,
+            572,
+            316
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          []
+        ]
+      },
+      {
+        "case": "awning/alternate",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 8,
+          "cleanup_cuts": true,
+          "triangulate": true,
+          "tri_method": "Symmetric Alternate",
+          "support_start": false,
+          "support_end": false,
+          "bounds_mode": "Auto",
+          "preview": "Result",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            268,
+            572,
+            316
+          ],
+          [
+            268,
+            572,
+            316
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          []
+        ]
+      },
+      {
+        "case": "awning/beauty",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 8,
+          "cleanup_cuts": true,
+          "triangulate": true,
+          "tri_method": "Beauty",
+          "support_start": false,
+          "support_end": false,
+          "bounds_mode": "Auto",
+          "preview": "Result",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            268,
+            572,
+            316
+          ],
+          [
+            268,
+            572,
+            316
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          []
+        ]
+      },
+      {
+        "case": "awning/supports_y",
+        "status": "PASS",
+        "settings": {
+          "axis": "Y",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 8,
+          "cleanup_cuts": true,
+          "triangulate": true,
+          "tri_method": "Symmetric",
+          "support_start": true,
+          "support_end": true,
+          "bounds_mode": "Auto",
+          "preview": "Result",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            316,
+            684,
+            380
+          ],
+          [
+            316,
+            684,
+            380
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          []
+        ]
+      },
+      {
+        "case": "cornice/untriangulated",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 8,
+          "cleanup_cuts": true,
+          "triangulate": false,
+          "tri_method": "Beauty",
+          "support_start": false,
+          "support_end": false,
+          "bounds_mode": "Auto",
+          "preview": "Result",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            156,
+            246,
+            100
+          ],
+          [
+            156,
+            246,
+            100
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          []
+        ]
+      },
+      {
+        "case": "cornice/sliced",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 8,
+          "cleanup_cuts": true,
+          "triangulate": false,
+          "tri_method": "Beauty",
+          "support_start": false,
+          "support_end": false,
+          "bounds_mode": "Auto",
+          "preview": "Sliced Mesh",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            156,
+            246,
+            100
+          ],
+          [
+            156,
+            246,
+            100
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          []
+        ]
+      },
+      {
+        "case": "cornice/symmetric",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 8,
+          "cleanup_cuts": true,
+          "triangulate": true,
+          "tri_method": "Symmetric",
+          "support_start": false,
+          "support_end": false,
+          "bounds_mode": "Auto",
+          "preview": "Result",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            156,
+            318,
+            172
+          ],
+          [
+            156,
+            318,
+            172
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          []
+        ]
+      },
+      {
+        "case": "cornice/alternate",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 8,
+          "cleanup_cuts": true,
+          "triangulate": true,
+          "tri_method": "Symmetric Alternate",
+          "support_start": false,
+          "support_end": false,
+          "bounds_mode": "Auto",
+          "preview": "Result",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            156,
+            318,
+            172
+          ],
+          [
+            156,
+            318,
+            172
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          []
+        ]
+      },
+      {
+        "case": "cornice/beauty",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 8,
+          "cleanup_cuts": true,
+          "triangulate": true,
+          "tri_method": "Beauty",
+          "support_start": false,
+          "support_end": false,
+          "bounds_mode": "Auto",
+          "preview": "Result",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            156,
+            318,
+            172
+          ],
+          [
+            156,
+            318,
+            172
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          []
+        ]
+      },
+      {
+        "case": "cornice/supports_y",
+        "status": "PASS",
+        "settings": {
+          "axis": "Y",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 8,
+          "cleanup_cuts": true,
+          "triangulate": true,
+          "tri_method": "Symmetric",
+          "support_start": true,
+          "support_end": true,
+          "bounds_mode": "Auto",
+          "preview": "Result",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            180,
+            374,
+            204
+          ],
+          [
+            180,
+            374,
+            204
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          []
+        ]
+      },
+      {
+        "case": "window_4_islands/untriangulated",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 8,
+          "cleanup_cuts": true,
+          "triangulate": false,
+          "tri_method": "Beauty",
+          "support_start": false,
+          "support_end": false,
+          "bounds_mode": "Auto",
+          "preview": "Result",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            1183,
+            1931,
+            784
+          ],
+          [
+            1183,
+            1931,
+            784
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          []
+        ]
+      },
+      {
+        "case": "window_4_islands/sliced",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 8,
+          "cleanup_cuts": true,
+          "triangulate": false,
+          "tri_method": "Beauty",
+          "support_start": false,
+          "support_end": false,
+          "bounds_mode": "Auto",
+          "preview": "Sliced Mesh",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            1183,
+            1931,
+            784
+          ],
+          [
+            1183,
+            1931,
+            784
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          []
+        ]
+      },
+      {
+        "case": "window_4_islands/symmetric",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 8,
+          "cleanup_cuts": true,
+          "triangulate": true,
+          "tri_method": "Symmetric",
+          "support_start": false,
+          "support_end": false,
+          "bounds_mode": "Auto",
+          "preview": "Result",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            1183,
+            2585,
+            1438
+          ],
+          [
+            1183,
+            2585,
+            1438
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          []
+        ]
+      },
+      {
+        "case": "window_4_islands/alternate",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 8,
+          "cleanup_cuts": true,
+          "triangulate": true,
+          "tri_method": "Symmetric Alternate",
+          "support_start": false,
+          "support_end": false,
+          "bounds_mode": "Auto",
+          "preview": "Result",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            1183,
+            2585,
+            1438
+          ],
+          [
+            1183,
+            2585,
+            1438
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          []
+        ]
+      },
+      {
+        "case": "window_4_islands/beauty",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 8,
+          "cleanup_cuts": true,
+          "triangulate": true,
+          "tri_method": "Beauty",
+          "support_start": false,
+          "support_end": false,
+          "bounds_mode": "Auto",
+          "preview": "Result",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            1183,
+            2585,
+            1438
+          ],
+          [
+            1183,
+            2585,
+            1438
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          []
+        ]
+      },
+      {
+        "case": "window_4_islands/supports_y",
+        "status": "PASS",
+        "settings": {
+          "axis": "Y",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 8,
+          "cleanup_cuts": true,
+          "triangulate": true,
+          "tri_method": "Symmetric",
+          "support_start": true,
+          "support_end": true,
+          "bounds_mode": "Auto",
+          "preview": "Result",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            1396,
+            3080,
+            1720
+          ],
+          [
+            1396,
+            3080,
+            1720
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          []
+        ]
+      },
+      {
+        "case": "window_8_islands/untriangulated",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 8,
+          "cleanup_cuts": true,
+          "triangulate": false,
+          "tri_method": "Beauty",
+          "support_start": false,
+          "support_end": false,
+          "bounds_mode": "Auto",
+          "preview": "Result",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            2369,
+            3865,
+            1568
+          ],
+          [
+            2369,
+            3865,
+            1568
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          []
+        ]
+      },
+      {
+        "case": "window_8_islands/sliced",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 8,
+          "cleanup_cuts": true,
+          "triangulate": false,
+          "tri_method": "Beauty",
+          "support_start": false,
+          "support_end": false,
+          "bounds_mode": "Auto",
+          "preview": "Sliced Mesh",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            2369,
+            3865,
+            1568
+          ],
+          [
+            2369,
+            3865,
+            1568
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          []
+        ]
+      },
+      {
+        "case": "window_8_islands/symmetric",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 8,
+          "cleanup_cuts": true,
+          "triangulate": true,
+          "tri_method": "Symmetric",
+          "support_start": false,
+          "support_end": false,
+          "bounds_mode": "Auto",
+          "preview": "Result",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            2369,
+            5179,
+            2882
+          ],
+          [
+            2369,
+            5179,
+            2882
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          []
+        ]
+      },
+      {
+        "case": "window_8_islands/alternate",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 8,
+          "cleanup_cuts": true,
+          "triangulate": true,
+          "tri_method": "Symmetric Alternate",
+          "support_start": false,
+          "support_end": false,
+          "bounds_mode": "Auto",
+          "preview": "Result",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            2369,
+            5179,
+            2882
+          ],
+          [
+            2369,
+            5179,
+            2882
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          []
+        ]
+      },
+      {
+        "case": "window_8_islands/beauty",
+        "status": "PASS",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 8,
+          "cleanup_cuts": true,
+          "triangulate": true,
+          "tri_method": "Beauty",
+          "support_start": false,
+          "support_end": false,
+          "bounds_mode": "Auto",
+          "preview": "Result",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            2369,
+            5179,
+            2882
+          ],
+          [
+            2369,
+            5179,
+            2882
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          []
+        ]
+      },
+      {
+        "case": "window_8_islands/supports_y",
+        "status": "PASS",
+        "settings": {
+          "axis": "Y",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0
+          ],
+          "setback": [
+            0.5,
+            0
+          ],
+          "segments": 8,
+          "cleanup_cuts": true,
+          "triangulate": true,
+          "tri_method": "Symmetric",
+          "support_start": true,
+          "support_end": true,
+          "bounds_mode": "Auto",
+          "preview": "Result",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1,
+            -1,
+            -1
+          ],
+          "bounds_max": [
+            1,
+            1,
+            1
+          ]
+        },
+        "counts": [
+          [
+            2792,
+            6160,
+            3440
+          ],
+          [
+            2792,
+            6160,
+            3440
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          []
+        ]
+      }
+    ]
+  },
+  "timing": {
+    "pre5": [
+      {
+        "case": "original",
+        "cuts": 1,
+        "vertices": 79,
+        "same": true,
+        "ms": [
+          21.202656499998085,
+          20.63661100000047
+        ],
+        "samples": [
+          [
+            21.388676000000828,
+            21.64606199999497,
+            21.01663699999534,
+            20.624801000003856,
+            21.573314000001176,
+            20.615183000003867
+          ],
+          [
+            20.236623999998926,
+            21.784030999995707,
+            20.568175000001077,
+            20.829014000000257,
+            20.705046999999865,
+            20.47039899999703
+          ]
+        ]
+      },
+      {
+        "case": "original",
+        "cuts": 4,
+        "vertices": 160,
+        "same": true,
+        "ms": [
+          66.62482899999844,
+          58.95663449999944
+        ],
+        "samples": [
+          [
+            66.15362299999816,
+            89.50310500000569,
+            67.09603499999872,
+            69.47289600000062,
+            65.20734499999747,
+            64.89609399999807
+          ],
+          [
+            57.54095799999703,
+            65.51304700000316,
+            58.09623799999741,
+            60.35521799999799,
+            58.14389700000078,
+            59.7693719999981
+          ]
+        ]
+      },
+      {
+        "case": "original",
+        "cuts": 8,
+        "vertices": 250,
+        "same": true,
+        "ms": [
+          113.36504300000172,
+          103.51806800000318
+        ],
+        "samples": [
+          [
+            121.36204999999478,
+            105.72871900000536,
+            121.66595800000124,
+            105.4300409999982,
+            120.66062000000244,
+            106.069466000001
+          ],
+          [
+            110.26116800000096,
+            97.75849600000441,
+            109.27764000000195,
+            97.09911400000237,
+            110.5354799999958,
+            97.72261900000245
+          ]
+        ]
+      },
+      {
+        "case": "original",
+        "cuts": 12,
+        "vertices": 340,
+        "same": true,
+        "ms": [
+          290.79128049999883,
+          261.9520014999992
+        ],
+        "samples": [
+          [
+            289.70843300000126,
+            292.18966999999907,
+            294.5464080000022,
+            245.40479699999906,
+            291.87412799999635,
+            253.13065299999948
+          ],
+          [
+            257.8655439999977,
+            241.13215700000268,
+            266.03845900000067,
+            278.3892879999996,
+            248.62718699999675,
+            277.81384400000064
+          ]
+        ]
+      },
+      {
+        "case": "original",
+        "cuts": 24,
+        "vertices": 628,
+        "same": true,
+        "ms": [
+          310.8984254999996,
+          285.8532075000006
+        ],
+        "samples": [
+          [
+            528.1181910000043,
+            293.1110350000026,
+            328.9761790000014,
+            290.8276860000001,
+            328.6858159999966,
+            291.7292699999976
+          ],
+          [
+            521.3024210000015,
+            272.8505130000016,
+            298.8559019999997,
+            261.5280019999986,
+            311.85866700000275,
+            259.50463100000576
+          ]
+        ]
+      },
+      {
+        "case": "support_dissolve",
+        "cuts": 1,
+        "vertices": 74,
+        "same": true,
+        "ms": [
+          25.538384000000747,
+          25.112298000003364
+        ],
+        "samples": [
+          [
+            25.57277300000038,
+            25.05060699999717,
+            25.50399500000111,
+            25.217138999998667,
+            25.718719000003887,
+            25.94497599999812
+          ],
+          [
+            24.59196999999591,
+            25.0728190000018,
+            24.51607900000141,
+            25.151777000004927,
+            25.899183999996467,
+            25.223279000002208
+          ]
+        ]
+      },
+      {
+        "case": "support_dissolve",
+        "cuts": 4,
+        "vertices": 140,
+        "same": true,
+        "ms": [
+          83.18154150000012,
+          81.24416700000126
+        ],
+        "samples": [
+          [
+            85.15223800000626,
+            81.39526999999447,
+            84.84393199999829,
+            81.0140170000011,
+            90.18546000000072,
+            81.51915100000195
+          ],
+          [
+            84.66232199999979,
+            79.62034399999851,
+            82.867990000004,
+            79.15788999999762,
+            83.04432999999989,
+            79.01782900000143
+          ]
+        ]
+      },
+      {
+        "case": "support_dissolve",
+        "cuts": 8,
+        "vertices": 212,
+        "same": true,
+        "ms": [
+          141.38455199999456,
+          134.7157140000057
+        ],
+        "samples": [
+          [
+            161.64249399999875,
+            132.96082600000148,
+            147.37786799999952,
+            133.65682699999581,
+            148.2605169999971,
+            135.3912359999896
+          ],
+          [
+            152.25355600000512,
+            126.65571800000208,
+            138.05022300000047,
+            131.38120500001094,
+            139.02495399999282,
+            130.68684899999994
+          ]
+        ]
+      },
+      {
+        "case": "support_dissolve",
+        "cuts": 12,
+        "vertices": 284,
+        "same": true,
+        "ms": [
+          213.91594199999275,
+          193.25020900000567
+        ],
+        "samples": [
+          [
+            211.0521119999902,
+            196.47902299999487,
+            216.77977199999532,
+            236.749997000004,
+            220.42882200000236,
+            197.52855100000488
+          ],
+          [
+            194.94260000000452,
+            190.36617100000797,
+            199.85719800000368,
+            191.55781800000682,
+            195.806778000005,
+            189.8779320000017
+          ]
+        ]
+      },
+      {
+        "case": "support_dissolve",
+        "cuts": 24,
+        "vertices": 516,
+        "same": true,
+        "ms": [
+          371.2506950000005,
+          351.55727449999574
+        ],
+        "samples": [
+          [
+            396.1143709999959,
+            346.4036230000005,
+            391.37855799999954,
+            348.03653200000895,
+            403.92005300000733,
+            351.1228320000015
+          ],
+          [
+            368.9848890000036,
+            333.4940419999981,
+            369.33513500000004,
+            330.2651520000097,
+            368.191178999993,
+            334.9233699999985
+          ]
+        ]
+      },
+      {
+        "case": "8_islands",
+        "cuts": 1,
+        "vertices": 632,
+        "same": true,
+        "ms": [
+          140.72695349999975,
+          135.69802350000515
+        ],
+        "samples": [
+          [
+            140.57351200000312,
+            139.54554100000394,
+            140.88039499999638,
+            141.64039499999603,
+            140.2289709999991,
+            154.546394999997
+          ],
+          [
+            135.58764700000836,
+            143.19166500000335,
+            135.80840000000194,
+            131.34866900000475,
+            136.1319550000104,
+            134.24797500000807
+          ]
+        ]
+      },
+      {
+        "case": "8_islands",
+        "cuts": 8,
+        "vertices": 2000,
+        "same": true,
+        "ms": [
+          873.1929850000029,
+          786.1641089999978
+        ],
+        "samples": [
+          [
+            947.9267539999938,
+            810.6961519999913,
+            928.5574580000002,
+            817.8285120000055,
+            930.5154259999995,
+            814.485617999992
+          ],
+          [
+            829.7248599999989,
+            752.9923029999992,
+            819.3359149999964,
+            751.321235000006,
+            845.2167690000039,
+            744.1910659999991
+          ]
+        ]
+      },
+      {
+        "case": "8_islands",
+        "cuts": 24,
+        "vertices": 5047,
+        "same": true,
+        "ms": [
+          2513.2187235000033,
+          2297.295356999996
+        ],
+        "samples": [
+          [
+            2663.9829299999747,
+            2416.4811299999938,
+            2611.793613999993,
+            2423.5179609999877,
+            2593.035762999989,
+            2433.4016840000177
+          ],
+          [
+            2366.484065999998,
+            2228.1066479999936,
+            2389.4585179999976,
+            2216.0019450000163,
+            2381.1797609999985,
+            2216.7032680000034
+          ]
+        ]
+      },
+      {
+        "case": "16_islands",
+        "cuts": 1,
+        "vertices": 1184,
+        "same": true,
+        "ms": [
+          291.0166779999912,
+          281.81524999999397
+        ],
+        "samples": [
+          [
+            294.367641000008,
+            304.38619399998856,
+            290.8530839999912,
+            291.1802719999912,
+            285.1198299999851,
+            285.10516499997607
+          ],
+          [
+            286.2564039999995,
+            277.64912000000663,
+            274.73824099999433,
+            288.72942500001386,
+            285.9813799999813,
+            274.8722119999911
+          ]
+        ]
+      },
+      {
+        "case": "16_islands",
+        "cuts": 8,
+        "vertices": 3407,
+        "same": true,
+        "ms": [
+          1735.8427595000167,
+          1565.4756745000072
+        ],
+        "samples": [
+          [
+            1821.780763000021,
+            1645.5734209999946,
+            1823.2047319999936,
+            1649.9047560000122,
+            1839.054089000001,
+            1629.9016099999903
+          ],
+          [
+            1654.6853229999954,
+            1497.9002330000242,
+            1652.742135000011,
+            1486.6203210000037,
+            1633.05111599999,
+            1482.5867130000177
+          ]
+        ]
+      },
+      {
+        "case": "16_islands",
+        "cuts": 24,
+        "vertices": 8360,
+        "same": true,
+        "ms": [
+          4999.190649000014,
+          4497.503622500006
+        ],
+        "samples": [
+          [
+            5128.896073000022,
+            4738.269022999986,
+            5268.903647000002,
+            4869.485225000006,
+            5163.263067000003,
+            4739.571829999988
+          ],
+          [
+            4670.367040999963,
+            4303.0765199999905,
+            4764.509384999997,
+            4291.043356999979,
+            4667.492389000017,
+            4327.514855999993
+          ]
+        ]
+      }
+    ],
+    "test17": [
+      {
+        "case": "original",
+        "cuts": 1,
+        "vertices": 79,
+        "same": true,
+        "ms": [
+          18.879305500007604,
+          20.005811000004314
+        ],
+        "samples": [
+          [
+            19.76169499999969,
+            18.864949000032993,
+            18.979724000018905,
+            18.734315000017432,
+            18.785379999997076,
+            18.893661999982214
+          ],
+          [
+            24.609372999975676,
+            20.89457200003153,
+            19.802291000019068,
+            20.20933099998956,
+            19.541353000022355,
+            19.574314000010418
+          ]
+        ]
+      },
+      {
+        "case": "original",
+        "cuts": 4,
+        "vertices": 160,
+        "same": true,
+        "ms": [
+          56.773345500005234,
+          58.24167399998714
+        ],
+        "samples": [
+          [
+            56.451879999997345,
+            57.094811000013124,
+            56.24989199998254,
+            56.30633700002363,
+            58.32764500001986,
+            58.128273000022546
+          ],
+          [
+            59.81675800001085,
+            58.43117799997799,
+            56.6005780000296,
+            58.052169999996295,
+            56.79080299995576,
+            58.59853099997281
+          ]
+        ]
+      },
+      {
+        "case": "original",
+        "cuts": 8,
+        "vertices": 250,
+        "same": true,
+        "ms": [
+          107.29769249999777,
+          103.13974549995919
+        ],
+        "samples": [
+          [
+            110.58033800003386,
+            96.31139599997596,
+            115.5114880000383,
+            95.62169999998105,
+            106.7206820000024,
+            107.87470299999313
+          ],
+          [
+            110.5779439999992,
+            97.91271700004245,
+            108.68275399997174,
+            97.11585499997,
+            108.14073899996401,
+            98.13875199995437
+          ]
+        ]
+      },
+      {
+        "case": "original",
+        "cuts": 12,
+        "vertices": 340,
+        "same": true,
+        "ms": [
+          155.67831500001716,
+          157.98670749998678
+        ],
+        "samples": [
+          [
+            152.7586690000362,
+            157.5453310000512,
+            154.641947000016,
+            159.57540499999823,
+            155.38768300001493,
+            155.9689470000194
+          ],
+          [
+            155.0475459999916,
+            159.60133400000132,
+            154.9126630000046,
+            160.74270699999715,
+            156.37208099997224,
+            160.1831719999609
+          ]
+        ]
+      },
+      {
+        "case": "original",
+        "cuts": 24,
+        "vertices": 628,
+        "same": true,
+        "ms": [
+          277.9509725000082,
+          287.1084964999966
+        ],
+        "samples": [
+          [
+            306.8407889999776,
+            256.73842100002275,
+            293.8546929999575,
+            262.49910300003876,
+            293.4028419999777,
+            256.77655200001936
+          ],
+          [
+            299.09565899998825,
+            275.12133400000494,
+            302.24041399998214,
+            266.2489719999712,
+            309.5262790000106,
+            265.4743140000164
+          ]
+        ]
+      },
+      {
+        "case": "support_dissolve",
+        "cuts": 1,
+        "vertices": 74,
+        "same": true,
+        "ms": [
+          23.720771000000695,
+          24.500056999983144
+        ],
+        "samples": [
+          [
+            23.56084699999883,
+            29.38132300005236,
+            23.555747000045812,
+            24.580952999997407,
+            23.88069500000256,
+            23.320015999956922
+          ],
+          [
+            24.201573999960146,
+            24.600138999971932,
+            23.751392999997734,
+            24.711104999994404,
+            24.51113299997587,
+            24.488980999990417
+          ]
+        ]
+      },
+      {
+        "case": "support_dissolve",
+        "cuts": 4,
+        "vertices": 140,
+        "same": true,
+        "ms": [
+          79.56492849999108,
+          83.25362099998301
+        ],
+        "samples": [
+          [
+            80.96385199996803,
+            77.70197700000381,
+            85.00336299999844,
+            77.37748099998498,
+            81.4824320000298,
+            78.16600500001414
+          ],
+          [
+            82.916651000005,
+            79.590096000004,
+            83.93558599999551,
+            77.94239700001526,
+            83.59059099996102,
+            87.14300899998761
+          ]
+        ]
+      },
+      {
+        "case": "support_dissolve",
+        "cuts": 8,
+        "vertices": 212,
+        "same": true,
+        "ms": [
+          131.07014799999206,
+          135.72065350001594
+        ],
+        "samples": [
+          [
+            137.2408540000265,
+            124.98977100000275,
+            137.41705299997875,
+            124.28055600003063,
+            137.15052499998137,
+            124.91702500000201
+          ],
+          [
+            139.23609300002227,
+            127.44751400003906,
+            139.62290499995333,
+            132.20521400000962,
+            141.8933879999713,
+            126.66451100000131
+          ]
+        ]
+      },
+      {
+        "case": "support_dissolve",
+        "cuts": 12,
+        "vertices": 284,
+        "same": true,
+        "ms": [
+          188.14059449999831,
+          196.00271400000224
+        ],
+        "samples": [
+          [
+            190.20477500004063,
+            185.41701899999907,
+            190.19190500000605,
+            186.08928399999058,
+            192.5483740000118,
+            185.46811500004878
+          ],
+          [
+            198.11916399999063,
+            194.3566110000461,
+            197.6488169999584,
+            192.06420999995544,
+            200.8808310000063,
+            189.61682100001553
+          ]
+        ]
+      },
+      {
+        "case": "support_dissolve",
+        "cuts": 24,
+        "vertices": 516,
+        "same": true,
+        "ms": [
+          345.10285700000054,
+          351.3334410000084
+        ],
+        "samples": [
+          [
+            381.21478400000797,
+            321.3471750000281,
+            367.13755800002446,
+            321.1349059999975,
+            367.1381179999571,
+            323.0681559999766
+          ],
+          [
+            365.8079749999956,
+            330.16949200003864,
+            378.5735849999696,
+            336.8589070000212,
+            375.25871000002553,
+            330.0973220000287
+          ]
+        ]
+      },
+      {
+        "case": "8_islands",
+        "cuts": 1,
+        "vertices": 632,
+        "same": true,
+        "ms": [
+          129.7415889999627,
+          139.0810625000256
+        ],
+        "samples": [
+          [
+            129.58032299997058,
+            129.0058690000251,
+            129.9028549999548,
+            129.2750420000175,
+            130.45653599999696,
+            130.4863319999754
+          ],
+          [
+            131.94846700002927,
+            143.10788500000626,
+            136.3618529999826,
+            141.64366400001427,
+            136.51846100003695,
+            158.9249379999842
+          ]
+        ]
+      },
+      {
+        "case": "8_islands",
+        "cuts": 8,
+        "vertices": 2000,
+        "same": true,
+        "ms": [
+          781.349876500002,
+          796.0637074999966
+        ],
+        "samples": [
+          [
+            817.872221000016,
+            742.5469460000045,
+            823.6089939999829,
+            739.844220000009,
+            821.5558859999987,
+            744.827531999988
+          ],
+          [
+            836.1450819999732,
+            743.8044250000075,
+            839.2116909999459,
+            755.9823330000199,
+            843.3443569999781,
+            754.3312359999845
+          ]
+        ]
+      },
+      {
+        "case": "8_islands",
+        "cuts": 24,
+        "vertices": 5047,
+        "same": true,
+        "ms": [
+          2264.1330710000034,
+          2313.050253499995
+        ],
+        "samples": [
+          [
+            2332.3995959999593,
+            2182.15696499999,
+            2409.05468699998,
+            2195.8665460000475,
+            2362.991745000045,
+            2194.8794039999484
+          ],
+          [
+            2373.9357540000015,
+            2210.3317639999887,
+            2375.728004999985,
+            2252.164752999988,
+            2381.4683300000183,
+            2233.489941000016
+          ]
+        ]
+      },
+      {
+        "case": "16_islands",
+        "cuts": 1,
+        "vertices": 1184,
+        "same": true,
+        "ms": [
+          267.936313000007,
+          274.0303350000204
+        ],
+        "samples": [
+          [
+            272.02865300000667,
+            268.44975200003773,
+            267.4228739999762,
+            266.4064059999873,
+            265.94092599998476,
+            275.9118839999246
+          ],
+          [
+            279.81997899996713,
+            277.62320099998306,
+            269.6283149999772,
+            272.6815490000263,
+            275.3791210000145,
+            271.1694939999916
+          ]
+        ]
+      },
+      {
+        "case": "16_islands",
+        "cuts": 8,
+        "vertices": 3407,
+        "same": true,
+        "ms": [
+          1551.5010944999972,
+          1582.9818725000564
+        ],
+        "samples": [
+          [
+            1632.6116200000342,
+            1479.234621000046,
+            1623.7675679999484,
+            1478.0166350000172,
+            1641.2894780000897,
+            1467.6573479999888
+          ],
+          [
+            1659.588754000083,
+            1505.9887300000128,
+            1651.4467420000756,
+            1514.5170030000372,
+            1654.5290889999933,
+            1503.4052469999324
+          ]
+        ]
+      },
+      {
+        "case": "16_islands",
+        "cuts": 24,
+        "vertices": 8360,
+        "same": true,
+        "ms": [
+          4463.903160499967,
+          4528.598810500057
+        ],
+        "samples": [
+          [
+            4711.360099999979,
+            4300.320868999961,
+            4627.4854519999735,
+            4246.181164000063,
+            4658.971772999962,
+            4272.544873000015
+          ],
+          [
+            4701.650289999975,
+            4337.203939000005,
+            4686.045219000107,
+            4319.85643500002,
+            4705.939900999965,
+            4371.152402000007
+          ]
+        ]
+      }
+    ]
+  }
+}

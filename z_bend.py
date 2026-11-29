@@ -1,4 +1,4 @@
-"""Z-Bend TEST 18 (G3-70; batched optimization candidate), Blender 5.3.x ONLY.
+"""Z-Bend TEST 19 (G3-71; localized topology optimization candidate), Blender 5.3.x ONLY.
 
 Run Script on an active mesh in Object Mode. Builds a NEW independent GN
 modifier; enables it only after graph assembly and link checks succeed.
@@ -18,12 +18,14 @@ import json
 import time
 import traceback
 
-CHECKPOINT = "G3-70"
-TEST_BUILD = "TEST 18"
+CHECKPOINT = "G3-71"
+TEST_BUILD = "TEST 19"
 # Internal independent experiment selectors, not modifier inputs.
-OPT_BATCH = True
-OPT_ISLANDS = True
-OPT_MASK_ORIGIN = True
+OPT_BATCH = False
+OPT_ISLANDS = False
+OPT_MASK_ORIGIN = False
+OPT_MASK_ELIGIBILITY = True
+OPT_FACE_SCAN = True
 EPS_MERGE = 1e-6
 EPS_GUIDE = 1e-5
 # Private correspondence only; no weld or geometric drift.
@@ -3337,8 +3339,20 @@ def build_cleanup_one(bpy,uv_check, *, batch=OPT_BATCH, serial=None):
         g.compare("Collinear within existing tolerance","LESS_EQUAL",cleanup_distance(g,"Line residual",pos,projected),EPS_MERGE),
         *same_planes)
     # Skip UV evaluation on geometry without any topological candidates.
-    possible=g.compare("Any topological candidate","GREATER_THAN",point_stat(g,"Candidate count",src,eligible,output="Sum"),0.)
-    marked=store_point(g,"Capture topology candidate selection",src,CLEAN_CANDIDATE,"BOOLEAN",eligible)
+    if OPT_MASK_ELIGIBILITY:
+        # Class 2 is a necessary condition of the unchanged topology proof.
+        # Reset the private flag each iteration; a previous winner's flag may
+        # have survived attribute transfer on other vertices. Restrict the
+        # expensive field to the class-2 subset, then reuse its captured value.
+        potential=g.compare("Only proven origin class two","EQUAL",read_point(g,"Candidate origin mask",CLEAN_CLASS,"INT"),2,"INT")
+        initial=store_point(g,"Reset candidate mask",src,CLEAN_CANDIDATE,"BOOLEAN",False)
+        capture=g.node("Evaluate topology proof only on possible origins","GeometryNodeStoreNamedAttribute",domain="POINT",data_type="BOOLEAN")
+        g.wire(capture,Geometry=initial,Selection=potential,Name=CLEAN_CANDIDATE,Value=eligible)
+        marked=g.output(capture)
+        possible=g.compare("Any captured topology candidate","GREATER_THAN",point_stat(g,"Captured candidate count",marked,read_point(g,"Read captured proof",CLEAN_CANDIDATE,"BOOLEAN"),output="Sum"),0.)
+    else:
+        possible=g.compare("Any topological candidate","GREATER_THAN",point_stat(g,"Candidate count",src,eligible,output="Sum"),0.)
+        marked=store_point(g,"Capture topology candidate selection",src,CLEAN_CANDIDATE,"BOOLEAN",eligible)
     uv_checked=g.call("Check dynamic UV layers",uv_check,geo=marked)["mesh"]
     checked=g.switch("Skip UV checks without any candidates","GEOMETRY",possible,src,uv_checked)
     uv_safe=and_all(g,"UV and topology eligible",read_point(g,"Captured candidate selection",CLEAN_CANDIDATE,"BOOLEAN"),read_point(g,"Read UV safe",CLEAN_UV,"BOOLEAN"))
@@ -3583,10 +3597,24 @@ def build_peel_pair(bpy,cleanup,agreement):
     pos=g.output(g.node("Actual output position","GeometryNodeInputPosition"),"Position")
     px=g.xyz("Working X",pos)[0]
     fi=g.output(g.node("Actual output face index","GeometryNodeInputIndex"),"Index")
-    c=g.node("Rightmost face corner","GeometryNodeCornersOfFace")
-    g.wire(c,Face_Index=fi,Weights=g.math("Descending X","MULTIPLY",px,-1.),Sort_Index=0)
-    maxx=cleanup_at(g,"Actual rightmost X","CORNER","FLOAT",px,g.output(c,"Corner Index"))
-    choose=g.compare("Faces on positive side","GREATER_THAN",maxx,g.math("Right-hand plane tolerance","ADD",i["x"],EPS_MERGE))
+    threshold=g.math("Right-hand plane tolerance","ADD",i["x"],EPS_MERGE)
+    if OPT_FACE_SCAN:
+        # max(corner X)>threshold iff at least one corner exceeds threshold.
+        # Sum the exact same comparison per polygon, not a weighted sort of
+        # every polygon's corners. All corners of a face have identical Total.
+        fo=g.node("Face of each actual corner","GeometryNodeFaceOfCorner")
+        g.wire(fo,Corner_Index=fi)
+        positive=g.compare("Corner on positive side","GREATER_THAN",px,threshold)
+        total=g.node("Count positive corners per face","GeometryNodeAccumulateField",data_type="INT",domain="CORNER")
+        g.wire(total,Value=positive,Group_ID=g.output(fo,"Face Index"))
+        on_corner=g.node("Keep face decision on its corner domain","GeometryNodeFieldOnDomain",data_type="BOOLEAN",domain="CORNER")
+        g.wire(on_corner,Value=g.compare("Any positive corner","GREATER_THAN",g.output(total,"Total"),0,"INT"))
+        choose=g.output(on_corner,"Value")
+    else:
+        c=g.node("Rightmost face corner","GeometryNodeCornersOfFace")
+        g.wire(c,Face_Index=fi,Weights=g.math("Descending X","MULTIPLY",px,-1.),Sort_Index=0)
+        maxx=cleanup_at(g,"Actual rightmost X","CORNER","FLOAT",px,g.output(c,"Corner Index"))
+        choose=g.compare("Faces on positive side","GREATER_THAN",maxx,threshold)
     split=g.node("Partition actual unwelded faces by side","GeometryNodeSeparateGeometry",domain="FACE")
     g.wire(split,Geometry=i["geo"],Selection=choose)
     raw_r=g.output(split,"Selection");raw_l=g.output(split,"Inverted")

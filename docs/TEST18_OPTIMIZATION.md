@@ -29,4 +29,4 @@ Exact official Blender 5.3.0 build 02f0899d78e3. The first smoke fixture for sha
 | distinct generator cases | 57/57 |
 | host | 23/23 |
 
-All above jobs exited successfully. [Log-derived case index](diagnostics/results/test-18/native-log-index.json). Full pre.5 root-equivalence and comparative timing remain in progress as of this initial report. Do not publish a manual draft until they finish and speed is evaluated.
+All above jobs exited successfully. [Log-derived case index](diagnostics/results/test-18/native-log-index.json). Full 132/132 pre.5 root equivalence and all 32 timing signatures matched; actual timings generally slower than TEST 17, so no manual draft. See TEST 19 for isolated ablations.

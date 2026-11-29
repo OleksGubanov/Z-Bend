@@ -17,6 +17,7 @@ z.require_target(bpy)
 # executing its cases or assuming any custom sample implementation.
 source=(ROOT/"tests/blender_53_cleanup_contract.py").read_text()
 exec(compile(source[:source.index("for name,n,opts in [")],str(ROOT/"tests/blender_53_cleanup_contract.py"),"exec"))
+one=z.build_cleanup_one(bpy,uv_check,batch=True);one.finish()
 serial=z.build_cleanup_one(bpy,uv_check,batch=False);serial.finish()
 output=Path(sys.argv[-1])
 def make(name,verts,faces,candidates,generated_edges,*,unsafe=()):
