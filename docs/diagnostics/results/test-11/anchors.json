@@ -1,0 +1,1170 @@
+{
+  "version": [
+    5,
+    3,
+    0
+  ],
+  "build": "02f0899d78e3",
+  "generator_sha256": "7af53bb3502258bddcbff4eb1a0ad50b5b3c72e45e18c295e9a4cdd6b93c9bcd",
+  "cases": [
+    {
+      "case": "anchor/Z/-120/forward/Start",
+      "anchor": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "mesh_error": 0.0,
+      "guide_error": 0.0,
+      "status": "PASS",
+      "seconds": 0.048393881000002636
+    },
+    {
+      "case": "anchor/Z/-120/forward/Middle",
+      "anchor": [
+        1.2445368766784668,
+        -0.1474916636943817,
+        0.0
+      ],
+      "mesh_error": 2.9802322387695312e-08,
+      "guide_error": 2.9802322387695312e-08,
+      "status": "PASS",
+      "seconds": 0.04810486399999547
+    },
+    {
+      "case": "anchor/Z/-120/forward/End",
+      "anchor": [
+        0.37499988079071045,
+        -1.9485571384429932,
+        0.0
+      ],
+      "mesh_error": 0.0,
+      "guide_error": 0.0,
+      "status": "PASS",
+      "seconds": 0.04618118100000146
+    },
+    {
+      "case": "anchor/Z/-120/forward/Corner",
+      "anchor": [
+        1.5,
+        0.0,
+        0.0
+      ],
+      "mesh_error": 0.0,
+      "guide_error": 0.0,
+      "status": "PASS",
+      "seconds": 0.043255883000000495
+    },
+    {
+      "case": "anchor/Z/-90/forward/Start",
+      "anchor": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "mesh_error": 0.0,
+      "guide_error": 0.0,
+      "status": "PASS",
+      "seconds": 0.04382334599999638
+    },
+    {
+      "case": "anchor/Z/-90/forward/Middle",
+      "anchor": [
+        1.3492004871368408,
+        -0.1507994532585144,
+        0.0
+      ],
+      "mesh_error": 5.960464477539063e-08,
+      "guide_error": 5.960464477539063e-08,
+      "status": "PASS",
+      "seconds": 0.04375188799999563
+    },
+    {
+      "case": "anchor/Z/-90/forward/End",
+      "anchor": [
+        1.4999998807907104,
+        -2.25,
+        0.0
+      ],
+      "mesh_error": 0.0,
+      "guide_error": 0.0,
+      "status": "PASS",
+      "seconds": 0.044717638999998144
+    },
+    {
+      "case": "anchor/Z/-90/forward/Corner",
+      "anchor": [
+        1.5,
+        0.0,
+        0.0
+      ],
+      "mesh_error": 0.0,
+      "guide_error": 0.0,
+      "status": "PASS",
+      "seconds": 0.04345406099999849
+    },
+    {
+      "case": "anchor/Z/90/forward/Start",
+      "anchor": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "mesh_error": 0.0,
+      "guide_error": 0.0,
+      "status": "PASS",
+      "seconds": 0.04303451999999908
+    },
+    {
+      "case": "anchor/Z/90/forward/Middle",
+      "anchor": [
+        1.3492004871368408,
+        0.1507994532585144,
+        0.0
+      ],
+      "mesh_error": 5.960464477539063e-08,
+      "guide_error": 5.960464477539063e-08,
+      "status": "PASS",
+      "seconds": 0.043899129999999786
+    },
+    {
+      "case": "anchor/Z/90/forward/End",
+      "anchor": [
+        1.4999998807907104,
+        2.25,
+        0.0
+      ],
+      "mesh_error": 0.0,
+      "guide_error": 0.0,
+      "status": "PASS",
+      "seconds": 0.04213392799999838
+    },
+    {
+      "case": "anchor/Z/90/forward/Corner",
+      "anchor": [
+        1.5,
+        0.0,
+        0.0
+      ],
+      "mesh_error": 0.0,
+      "guide_error": 0.0,
+      "status": "PASS",
+      "seconds": 0.044666051000000095
+    },
+    {
+      "case": "anchor/Z/120/forward/Start",
+      "anchor": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "mesh_error": 0.0,
+      "guide_error": 0.0,
+      "status": "PASS",
+      "seconds": 0.04379660499999716
+    },
+    {
+      "case": "anchor/Z/120/forward/Middle",
+      "anchor": [
+        1.2445368766784668,
+        0.1474916636943817,
+        0.0
+      ],
+      "mesh_error": 2.9802322387695312e-08,
+      "guide_error": 2.9802322387695312e-08,
+      "status": "PASS",
+      "seconds": 0.0429231829999992
+    },
+    {
+      "case": "anchor/Z/120/forward/End",
+      "anchor": [
+        0.37499988079071045,
+        1.9485571384429932,
+        0.0
+      ],
+      "mesh_error": 1.1920928955078125e-07,
+      "guide_error": 0.0,
+      "status": "PASS",
+      "seconds": 0.048529684999998324
+    },
+    {
+      "case": "anchor/Z/120/forward/Corner",
+      "anchor": [
+        1.5,
+        0.0,
+        0.0
+      ],
+      "mesh_error": 0.0,
+      "guide_error": 0.0,
+      "status": "PASS",
+      "seconds": 0.043471476999997094
+    },
+    {
+      "case": "anchor/Z/-120/inverted/Start",
+      "anchor": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "mesh_error": 0.0,
+      "guide_error": 0.0,
+      "status": "PASS",
+      "seconds": 0.04034788599999928
+    },
+    {
+      "case": "anchor/Z/-120/inverted/Middle",
+      "anchor": [
+        -1.2445368766784668,
+        -0.1474916636943817,
+        0.0
+      ],
+      "mesh_error": 2.9802322387695312e-08,
+      "guide_error": 2.9802322387695312e-08,
+      "status": "PASS",
+      "seconds": 0.041483501000001866
+    },
+    {
+      "case": "anchor/Z/-120/inverted/End",
+      "anchor": [
+        -0.37499988079071045,
+        -1.9485571384429932,
+        0.0
+      ],
+      "mesh_error": 0.0,
+      "guide_error": 0.0,
+      "status": "PASS",
+      "seconds": 0.040875818000003505
+    },
+    {
+      "case": "anchor/Z/-120/inverted/Corner",
+      "anchor": [
+        -1.5,
+        -0.0,
+        -0.0
+      ],
+      "mesh_error": 0.0,
+      "guide_error": 0.0,
+      "status": "PASS",
+      "seconds": 0.04150253000000248
+    },
+    {
+      "case": "anchor/Z/-90/inverted/Start",
+      "anchor": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "mesh_error": 0.0,
+      "guide_error": 0.0,
+      "status": "PASS",
+      "seconds": 0.04538609299999763
+    },
+    {
+      "case": "anchor/Z/-90/inverted/Middle",
+      "anchor": [
+        -1.3492004871368408,
+        -0.1507994532585144,
+        0.0
+      ],
+      "mesh_error": 5.960464477539063e-08,
+      "guide_error": 5.960464477539063e-08,
+      "status": "PASS",
+      "seconds": 0.04737442999999786
+    },
+    {
+      "case": "anchor/Z/-90/inverted/End",
+      "anchor": [
+        -1.4999998807907104,
+        -2.25,
+        0.0
+      ],
+      "mesh_error": 0.0,
+      "guide_error": 0.0,
+      "status": "PASS",
+      "seconds": 0.04608002500000197
+    },
+    {
+      "case": "anchor/Z/-90/inverted/Corner",
+      "anchor": [
+        -1.5,
+        -0.0,
+        -0.0
+      ],
+      "mesh_error": 0.0,
+      "guide_error": 0.0,
+      "status": "PASS",
+      "seconds": 0.04078039499999875
+    },
+    {
+      "case": "anchor/Z/90/inverted/Start",
+      "anchor": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "mesh_error": 0.0,
+      "guide_error": 0.0,
+      "status": "PASS",
+      "seconds": 0.04121638000000161
+    },
+    {
+      "case": "anchor/Z/90/inverted/Middle",
+      "anchor": [
+        -1.3492004871368408,
+        0.1507994532585144,
+        0.0
+      ],
+      "mesh_error": 5.960464477539063e-08,
+      "guide_error": 5.960464477539063e-08,
+      "status": "PASS",
+      "seconds": 0.04051419600000372
+    },
+    {
+      "case": "anchor/Z/90/inverted/End",
+      "anchor": [
+        -1.4999998807907104,
+        2.25,
+        0.0
+      ],
+      "mesh_error": 0.0,
+      "guide_error": 0.0,
+      "status": "PASS",
+      "seconds": 0.043092707999996094
+    },
+    {
+      "case": "anchor/Z/90/inverted/Corner",
+      "anchor": [
+        -1.5,
+        -0.0,
+        -0.0
+      ],
+      "mesh_error": 0.0,
+      "guide_error": 0.0,
+      "status": "PASS",
+      "seconds": 0.04161781200000547
+    },
+    {
+      "case": "anchor/Z/120/inverted/Start",
+      "anchor": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "mesh_error": 0.0,
+      "guide_error": 0.0,
+      "status": "PASS",
+      "seconds": 0.04037509599999822
+    },
+    {
+      "case": "anchor/Z/120/inverted/Middle",
+      "anchor": [
+        -1.2445368766784668,
+        0.1474916636943817,
+        0.0
+      ],
+      "mesh_error": 2.9802322387695312e-08,
+      "guide_error": 2.9802322387695312e-08,
+      "status": "PASS",
+      "seconds": 0.043473628999997516
+    },
+    {
+      "case": "anchor/Z/120/inverted/End",
+      "anchor": [
+        -0.37499988079071045,
+        1.9485571384429932,
+        0.0
+      ],
+      "mesh_error": 1.1920928955078125e-07,
+      "guide_error": 0.0,
+      "status": "PASS",
+      "seconds": 0.04166378100000401
+    },
+    {
+      "case": "anchor/Z/120/inverted/Corner",
+      "anchor": [
+        -1.5,
+        -0.0,
+        -0.0
+      ],
+      "mesh_error": 0.0,
+      "guide_error": 0.0,
+      "status": "PASS",
+      "seconds": 0.04412343700000321
+    },
+    {
+      "case": "anchor/Y/-120/forward/Start",
+      "anchor": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "mesh_error": 0.0,
+      "guide_error": 0.0,
+      "status": "PASS",
+      "seconds": 0.0445226360000035
+    },
+    {
+      "case": "anchor/Y/-120/forward/Middle",
+      "anchor": [
+        1.2445368766784668,
+        0.0,
+        -0.1474916636943817
+      ],
+      "mesh_error": 2.9802322387695312e-08,
+      "guide_error": 2.9802322387695312e-08,
+      "status": "PASS",
+      "seconds": 0.043423033999999916
+    },
+    {
+      "case": "anchor/Y/-120/forward/End",
+      "anchor": [
+        0.37499988079071045,
+        0.0,
+        -1.9485571384429932
+      ],
+      "mesh_error": 1.1920928955078125e-07,
+      "guide_error": 0.0,
+      "status": "PASS",
+      "seconds": 0.04383063599999559
+    },
+    {
+      "case": "anchor/Y/-120/forward/Corner",
+      "anchor": [
+        1.5,
+        0.0,
+        0.0
+      ],
+      "mesh_error": 0.0,
+      "guide_error": 0.0,
+      "status": "PASS",
+      "seconds": 0.04169492899999483
+    },
+    {
+      "case": "anchor/Y/-90/forward/Start",
+      "anchor": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "mesh_error": 0.0,
+      "guide_error": 0.0,
+      "status": "PASS",
+      "seconds": 0.043038246000001834
+    },
+    {
+      "case": "anchor/Y/-90/forward/Middle",
+      "anchor": [
+        1.3492004871368408,
+        0.0,
+        -0.1507994532585144
+      ],
+      "mesh_error": 5.960464477539063e-08,
+      "guide_error": 5.960464477539063e-08,
+      "status": "PASS",
+      "seconds": 0.042638817000003826
+    },
+    {
+      "case": "anchor/Y/-90/forward/End",
+      "anchor": [
+        1.4999998807907104,
+        0.0,
+        -2.25
+      ],
+      "mesh_error": 0.0,
+      "guide_error": 0.0,
+      "status": "PASS",
+      "seconds": 0.04180940999999905
+    },
+    {
+      "case": "anchor/Y/-90/forward/Corner",
+      "anchor": [
+        1.5,
+        0.0,
+        0.0
+      ],
+      "mesh_error": 0.0,
+      "guide_error": 0.0,
+      "status": "PASS",
+      "seconds": 0.042925146000001746
+    },
+    {
+      "case": "anchor/Y/90/forward/Start",
+      "anchor": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "mesh_error": 0.0,
+      "guide_error": 0.0,
+      "status": "PASS",
+      "seconds": 0.05277926800000188
+    },
+    {
+      "case": "anchor/Y/90/forward/Middle",
+      "anchor": [
+        1.3492004871368408,
+        0.0,
+        0.1507994532585144
+      ],
+      "mesh_error": 5.960464477539063e-08,
+      "guide_error": 5.960464477539063e-08,
+      "status": "PASS",
+      "seconds": 0.0592389619999949
+    },
+    {
+      "case": "anchor/Y/90/forward/End",
+      "anchor": [
+        1.4999998807907104,
+        0.0,
+        2.25
+      ],
+      "mesh_error": 0.0,
+      "guide_error": 0.0,
+      "status": "PASS",
+      "seconds": 0.060197650999995744
+    },
+    {
+      "case": "anchor/Y/90/forward/Corner",
+      "anchor": [
+        1.5,
+        0.0,
+        0.0
+      ],
+      "mesh_error": 0.0,
+      "guide_error": 0.0,
+      "status": "PASS",
+      "seconds": 0.057409483000000705
+    },
+    {
+      "case": "anchor/Y/120/forward/Start",
+      "anchor": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "mesh_error": 0.0,
+      "guide_error": 0.0,
+      "status": "PASS",
+      "seconds": 0.0549427179999995
+    },
+    {
+      "case": "anchor/Y/120/forward/Middle",
+      "anchor": [
+        1.2445368766784668,
+        0.0,
+        0.1474916636943817
+      ],
+      "mesh_error": 2.9802322387695312e-08,
+      "guide_error": 2.9802322387695312e-08,
+      "status": "PASS",
+      "seconds": 0.05447761899999648
+    },
+    {
+      "case": "anchor/Y/120/forward/End",
+      "anchor": [
+        0.37499988079071045,
+        0.0,
+        1.9485571384429932
+      ],
+      "mesh_error": 1.1920928955078125e-07,
+      "guide_error": 0.0,
+      "status": "PASS",
+      "seconds": 0.0527823319999996
+    },
+    {
+      "case": "anchor/Y/120/forward/Corner",
+      "anchor": [
+        1.5,
+        0.0,
+        0.0
+      ],
+      "mesh_error": 0.0,
+      "guide_error": 0.0,
+      "status": "PASS",
+      "seconds": 0.05575155200000381
+    },
+    {
+      "case": "anchor/Y/-120/inverted/Start",
+      "anchor": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "mesh_error": 0.0,
+      "guide_error": 0.0,
+      "status": "PASS",
+      "seconds": 0.07772733199999493
+    },
+    {
+      "case": "anchor/Y/-120/inverted/Middle",
+      "anchor": [
+        -1.2445368766784668,
+        0.0,
+        -0.1474916636943817
+      ],
+      "mesh_error": 2.9802322387695312e-08,
+      "guide_error": 2.9802322387695312e-08,
+      "status": "PASS",
+      "seconds": 0.057551185999997756
+    },
+    {
+      "case": "anchor/Y/-120/inverted/End",
+      "anchor": [
+        -0.37499988079071045,
+        0.0,
+        -1.9485571384429932
+      ],
+      "mesh_error": 1.1920928955078125e-07,
+      "guide_error": 0.0,
+      "status": "PASS",
+      "seconds": 0.05436108399999995
+    },
+    {
+      "case": "anchor/Y/-120/inverted/Corner",
+      "anchor": [
+        -1.5,
+        -0.0,
+        -0.0
+      ],
+      "mesh_error": 0.0,
+      "guide_error": 0.0,
+      "status": "PASS",
+      "seconds": 0.05359350100000171
+    },
+    {
+      "case": "anchor/Y/-90/inverted/Start",
+      "anchor": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "mesh_error": 0.0,
+      "guide_error": 0.0,
+      "status": "PASS",
+      "seconds": 0.058265468999998404
+    },
+    {
+      "case": "anchor/Y/-90/inverted/Middle",
+      "anchor": [
+        -1.3492004871368408,
+        0.0,
+        -0.1507994532585144
+      ],
+      "mesh_error": 5.960464477539063e-08,
+      "guide_error": 5.960464477539063e-08,
+      "status": "PASS",
+      "seconds": 0.05648420299999657
+    },
+    {
+      "case": "anchor/Y/-90/inverted/End",
+      "anchor": [
+        -1.4999998807907104,
+        0.0,
+        -2.25
+      ],
+      "mesh_error": 0.0,
+      "guide_error": 0.0,
+      "status": "PASS",
+      "seconds": 0.06019149200000129
+    },
+    {
+      "case": "anchor/Y/-90/inverted/Corner",
+      "anchor": [
+        -1.5,
+        -0.0,
+        -0.0
+      ],
+      "mesh_error": 0.0,
+      "guide_error": 0.0,
+      "status": "PASS",
+      "seconds": 0.05635957600000552
+    },
+    {
+      "case": "anchor/Y/90/inverted/Start",
+      "anchor": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "mesh_error": 0.0,
+      "guide_error": 0.0,
+      "status": "PASS",
+      "seconds": 0.052745227000002615
+    },
+    {
+      "case": "anchor/Y/90/inverted/Middle",
+      "anchor": [
+        -1.3492004871368408,
+        0.0,
+        0.1507994532585144
+      ],
+      "mesh_error": 5.960464477539063e-08,
+      "guide_error": 5.960464477539063e-08,
+      "status": "PASS",
+      "seconds": 0.05359206899999691
+    },
+    {
+      "case": "anchor/Y/90/inverted/End",
+      "anchor": [
+        -1.4999998807907104,
+        0.0,
+        2.25
+      ],
+      "mesh_error": 0.0,
+      "guide_error": 0.0,
+      "status": "PASS",
+      "seconds": 0.054460482999999726
+    },
+    {
+      "case": "anchor/Y/90/inverted/Corner",
+      "anchor": [
+        -1.5,
+        -0.0,
+        -0.0
+      ],
+      "mesh_error": 0.0,
+      "guide_error": 0.0,
+      "status": "PASS",
+      "seconds": 0.05756514799999479
+    },
+    {
+      "case": "anchor/Y/120/inverted/Start",
+      "anchor": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "mesh_error": 0.0,
+      "guide_error": 0.0,
+      "status": "PASS",
+      "seconds": 0.05706690799999592
+    },
+    {
+      "case": "anchor/Y/120/inverted/Middle",
+      "anchor": [
+        -1.2445368766784668,
+        0.0,
+        0.1474916636943817
+      ],
+      "mesh_error": 2.9802322387695312e-08,
+      "guide_error": 2.9802322387695312e-08,
+      "status": "PASS",
+      "seconds": 0.05986046400000333
+    },
+    {
+      "case": "anchor/Y/120/inverted/End",
+      "anchor": [
+        -0.37499988079071045,
+        0.0,
+        1.9485571384429932
+      ],
+      "mesh_error": 1.1920928955078125e-07,
+      "guide_error": 0.0,
+      "status": "PASS",
+      "seconds": 0.06740624900000114
+    },
+    {
+      "case": "anchor/Y/120/inverted/Corner",
+      "anchor": [
+        -1.5,
+        -0.0,
+        -0.0
+      ],
+      "mesh_error": 0.0,
+      "guide_error": 0.0,
+      "status": "PASS",
+      "seconds": 0.0549014260000007
+    },
+    {
+      "case": "anchor/X/-120/forward/Start",
+      "anchor": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "mesh_error": 0.0,
+      "guide_error": 0.0,
+      "status": "PASS",
+      "seconds": 0.052790474999994785
+    },
+    {
+      "case": "anchor/X/-120/forward/Middle",
+      "anchor": [
+        0.0,
+        -0.1474916636943817,
+        1.2445368766784668
+      ],
+      "mesh_error": 2.9802322387695312e-08,
+      "guide_error": 2.9802322387695312e-08,
+      "status": "PASS",
+      "seconds": 0.05342541800000333
+    },
+    {
+      "case": "anchor/X/-120/forward/End",
+      "anchor": [
+        0.0,
+        -1.9485571384429932,
+        0.37499988079071045
+      ],
+      "mesh_error": 0.0,
+      "guide_error": 0.0,
+      "status": "PASS",
+      "seconds": 0.05318688999999921
+    },
+    {
+      "case": "anchor/X/-120/forward/Corner",
+      "anchor": [
+        0.0,
+        0.0,
+        1.5
+      ],
+      "mesh_error": 0.0,
+      "guide_error": 0.0,
+      "status": "PASS",
+      "seconds": 0.0552296890000008
+    },
+    {
+      "case": "anchor/X/-90/forward/Start",
+      "anchor": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "mesh_error": 0.0,
+      "guide_error": 0.0,
+      "status": "PASS",
+      "seconds": 0.05685983800000116
+    },
+    {
+      "case": "anchor/X/-90/forward/Middle",
+      "anchor": [
+        0.0,
+        -0.1507994532585144,
+        1.3492004871368408
+      ],
+      "mesh_error": 5.960464477539063e-08,
+      "guide_error": 5.960464477539063e-08,
+      "status": "PASS",
+      "seconds": 0.05681646199999335
+    },
+    {
+      "case": "anchor/X/-90/forward/End",
+      "anchor": [
+        0.0,
+        -2.25,
+        1.4999998807907104
+      ],
+      "mesh_error": 0.0,
+      "guide_error": 0.0,
+      "status": "PASS",
+      "seconds": 0.05691029399999792
+    },
+    {
+      "case": "anchor/X/-90/forward/Corner",
+      "anchor": [
+        0.0,
+        0.0,
+        1.5
+      ],
+      "mesh_error": 0.0,
+      "guide_error": 0.0,
+      "status": "PASS",
+      "seconds": 0.05953569699999406
+    },
+    {
+      "case": "anchor/X/90/forward/Start",
+      "anchor": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "mesh_error": 0.0,
+      "guide_error": 0.0,
+      "status": "PASS",
+      "seconds": 0.05903474400000164
+    },
+    {
+      "case": "anchor/X/90/forward/Middle",
+      "anchor": [
+        0.0,
+        0.1507994532585144,
+        1.3492004871368408
+      ],
+      "mesh_error": 5.960464477539063e-08,
+      "guide_error": 5.960464477539063e-08,
+      "status": "PASS",
+      "seconds": 0.057277774999995756
+    },
+    {
+      "case": "anchor/X/90/forward/End",
+      "anchor": [
+        0.0,
+        2.25,
+        1.4999998807907104
+      ],
+      "mesh_error": 0.0,
+      "guide_error": 0.0,
+      "status": "PASS",
+      "seconds": 0.05796562899999458
+    },
+    {
+      "case": "anchor/X/90/forward/Corner",
+      "anchor": [
+        0.0,
+        0.0,
+        1.5
+      ],
+      "mesh_error": 0.0,
+      "guide_error": 0.0,
+      "status": "PASS",
+      "seconds": 0.06163253599999763
+    },
+    {
+      "case": "anchor/X/120/forward/Start",
+      "anchor": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "mesh_error": 0.0,
+      "guide_error": 0.0,
+      "status": "PASS",
+      "seconds": 0.05841149799999812
+    },
+    {
+      "case": "anchor/X/120/forward/Middle",
+      "anchor": [
+        0.0,
+        0.1474916636943817,
+        1.2445368766784668
+      ],
+      "mesh_error": 2.9802322387695312e-08,
+      "guide_error": 2.9802322387695312e-08,
+      "status": "PASS",
+      "seconds": 0.0572318359999997
+    },
+    {
+      "case": "anchor/X/120/forward/End",
+      "anchor": [
+        0.0,
+        1.9485571384429932,
+        0.37499988079071045
+      ],
+      "mesh_error": 0.0,
+      "guide_error": 0.0,
+      "status": "PASS",
+      "seconds": 0.056760557999993466
+    },
+    {
+      "case": "anchor/X/120/forward/Corner",
+      "anchor": [
+        0.0,
+        0.0,
+        1.5
+      ],
+      "mesh_error": 0.0,
+      "guide_error": 0.0,
+      "status": "PASS",
+      "seconds": 0.055785462999999424
+    },
+    {
+      "case": "anchor/X/-120/inverted/Start",
+      "anchor": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "mesh_error": 0.0,
+      "guide_error": 0.0,
+      "status": "PASS",
+      "seconds": 0.0646215760000004
+    },
+    {
+      "case": "anchor/X/-120/inverted/Middle",
+      "anchor": [
+        0.0,
+        -0.1474916636943817,
+        -1.2445368766784668
+      ],
+      "mesh_error": 2.9802322387695312e-08,
+      "guide_error": 2.9802322387695312e-08,
+      "status": "PASS",
+      "seconds": 0.05266394399999541
+    },
+    {
+      "case": "anchor/X/-120/inverted/End",
+      "anchor": [
+        0.0,
+        -1.9485571384429932,
+        -0.37499988079071045
+      ],
+      "mesh_error": 0.0,
+      "guide_error": 0.0,
+      "status": "PASS",
+      "seconds": 0.051402359000000786
+    },
+    {
+      "case": "anchor/X/-120/inverted/Corner",
+      "anchor": [
+        -0.0,
+        -0.0,
+        -1.5
+      ],
+      "mesh_error": 0.0,
+      "guide_error": 0.0,
+      "status": "PASS",
+      "seconds": 0.05154510500000242
+    },
+    {
+      "case": "anchor/X/-90/inverted/Start",
+      "anchor": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "mesh_error": 0.0,
+      "guide_error": 0.0,
+      "status": "PASS",
+      "seconds": 0.05305850799999945
+    },
+    {
+      "case": "anchor/X/-90/inverted/Middle",
+      "anchor": [
+        0.0,
+        -0.1507994532585144,
+        -1.3492004871368408
+      ],
+      "mesh_error": 5.960464477539063e-08,
+      "guide_error": 5.960464477539063e-08,
+      "status": "PASS",
+      "seconds": 0.05321398099999897
+    },
+    {
+      "case": "anchor/X/-90/inverted/End",
+      "anchor": [
+        0.0,
+        -2.25,
+        -1.4999998807907104
+      ],
+      "mesh_error": 0.0,
+      "guide_error": 0.0,
+      "status": "PASS",
+      "seconds": 0.05432652199999666
+    },
+    {
+      "case": "anchor/X/-90/inverted/Corner",
+      "anchor": [
+        -0.0,
+        -0.0,
+        -1.5
+      ],
+      "mesh_error": 0.0,
+      "guide_error": 0.0,
+      "status": "PASS",
+      "seconds": 0.054048334000000864
+    },
+    {
+      "case": "anchor/X/90/inverted/Start",
+      "anchor": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "mesh_error": 0.0,
+      "guide_error": 0.0,
+      "status": "PASS",
+      "seconds": 0.0506253430000001
+    },
+    {
+      "case": "anchor/X/90/inverted/Middle",
+      "anchor": [
+        0.0,
+        0.1507994532585144,
+        -1.3492004871368408
+      ],
+      "mesh_error": 5.960464477539063e-08,
+      "guide_error": 5.960464477539063e-08,
+      "status": "PASS",
+      "seconds": 0.05564094799999708
+    },
+    {
+      "case": "anchor/X/90/inverted/End",
+      "anchor": [
+        0.0,
+        2.25,
+        -1.4999998807907104
+      ],
+      "mesh_error": 0.0,
+      "guide_error": 0.0,
+      "status": "PASS",
+      "seconds": 0.06273424100000113
+    },
+    {
+      "case": "anchor/X/90/inverted/Corner",
+      "anchor": [
+        -0.0,
+        -0.0,
+        -1.5
+      ],
+      "mesh_error": 0.0,
+      "guide_error": 0.0,
+      "status": "PASS",
+      "seconds": 0.04891486400000389
+    },
+    {
+      "case": "anchor/X/120/inverted/Start",
+      "anchor": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "mesh_error": 0.0,
+      "guide_error": 0.0,
+      "status": "PASS",
+      "seconds": 0.05132485300000411
+    },
+    {
+      "case": "anchor/X/120/inverted/Middle",
+      "anchor": [
+        0.0,
+        0.1474916636943817,
+        -1.2445368766784668
+      ],
+      "mesh_error": 2.9802322387695312e-08,
+      "guide_error": 2.9802322387695312e-08,
+      "status": "PASS",
+      "seconds": 0.05201489899999956
+    },
+    {
+      "case": "anchor/X/120/inverted/End",
+      "anchor": [
+        0.0,
+        1.9485571384429932,
+        -0.37499988079071045
+      ],
+      "mesh_error": 0.0,
+      "guide_error": 0.0,
+      "status": "PASS",
+      "seconds": 0.053665580000000546
+    },
+    {
+      "case": "anchor/X/120/inverted/Corner",
+      "anchor": [
+        -0.0,
+        -0.0,
+        -1.5
+      ],
+      "mesh_error": 0.0,
+      "guide_error": 0.0,
+      "status": "PASS",
+      "seconds": 0.053092184000000486
+    }
+  ],
+  "inputs": {
+    "wall_3m": "fbe8e907e502381db5d9f87676ef9e34522e35fc95a401a754d3e4984819338b"
+  },
+  "build_seconds": 6.528737881000005,
+  "groups": 73,
+  "nodes": 6186,
+  "links": 10879
+}

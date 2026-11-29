@@ -1,0 +1,1317 @@
+{
+  "version": [
+    5,
+    3,
+    0
+  ],
+  "build": "02f0899d78e3",
+  "generator_sha256": "7af53bb3502258bddcbff4eb1a0ad50b5b3c72e45e18c295e9a4cdd6b93c9bcd",
+  "fixtures": {
+    "wall_3m": [
+      "building-kit/floor.glb",
+      "face"
+    ],
+    "wall_opening": [
+      "building-kit/wall-window-wide-round-detailed.glb",
+      "window"
+    ],
+    "wall_thick": [
+      "building-kit/floor.glb",
+      "slab"
+    ]
+  },
+  "cases": [
+    {
+      "scene": "wall_3m",
+      "side": "Start",
+      "origin": [
+        0.9800000190734863,
+        0.0,
+        -0.0
+      ],
+      "normal": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "before_crossings": 11,
+      "whole": {
+        "faces": 24,
+        "native_valid": false,
+        "crossings": 7
+      },
+      "isolated": [
+        {
+          "source_face": 1,
+          "shape": "simple",
+          "sides": 4,
+          "faces": 2,
+          "native_valid": true,
+          "crossings": 0
+        },
+        {
+          "source_face": 2,
+          "shape": "self_crossing",
+          "sides": 4,
+          "faces": 1,
+          "native_valid": false,
+          "crossings": 1
+        },
+        {
+          "source_face": 3,
+          "shape": "simple",
+          "sides": 4,
+          "faces": 2,
+          "native_valid": true,
+          "crossings": 0
+        },
+        {
+          "source_face": 4,
+          "shape": "self_crossing",
+          "sides": 4,
+          "faces": 1,
+          "native_valid": false,
+          "crossings": 1
+        },
+        {
+          "source_face": 6,
+          "shape": "self_crossing",
+          "sides": 4,
+          "faces": 1,
+          "native_valid": false,
+          "crossings": 1
+        },
+        {
+          "source_face": 8,
+          "shape": "self_crossing",
+          "sides": 4,
+          "faces": 1,
+          "native_valid": false,
+          "crossings": 1
+        },
+        {
+          "source_face": 10,
+          "shape": "self_crossing",
+          "sides": 4,
+          "faces": 1,
+          "native_valid": false,
+          "crossings": 1
+        },
+        {
+          "source_face": 12,
+          "shape": "self_crossing",
+          "sides": 4,
+          "faces": 1,
+          "native_valid": false,
+          "crossings": 1
+        },
+        {
+          "source_face": 14,
+          "shape": "self_crossing",
+          "sides": 4,
+          "faces": 1,
+          "native_valid": false,
+          "crossings": 1
+        },
+        {
+          "source_face": 16,
+          "shape": "self_crossing",
+          "sides": 4,
+          "faces": 2,
+          "native_valid": true,
+          "crossings": 0
+        },
+        {
+          "source_face": 19,
+          "shape": "simple",
+          "sides": 4,
+          "faces": 2,
+          "native_valid": true,
+          "crossings": 0
+        }
+      ],
+      "isolated_success_by_shape": {
+        "simple": 3,
+        "self_crossing": 1
+      },
+      "isolated_failure_by_shape": {
+        "self_crossing": 7
+      },
+      "status": "PASS"
+    },
+    {
+      "scene": "wall_3m",
+      "side": "End",
+      "origin": [
+        1.5,
+        0.5199999809265137,
+        0.0
+      ],
+      "normal": [
+        -1.1920928955078125e-07,
+        1.0,
+        0.0
+      ],
+      "before_crossings": 12,
+      "whole": {
+        "faces": 25,
+        "native_valid": false,
+        "crossings": 7
+      },
+      "isolated": [
+        {
+          "source_face": 0,
+          "shape": "simple",
+          "sides": 3,
+          "faces": 2,
+          "native_valid": true,
+          "crossings": 0
+        },
+        {
+          "source_face": 1,
+          "shape": "simple",
+          "sides": 4,
+          "faces": 2,
+          "native_valid": true,
+          "crossings": 0
+        },
+        {
+          "source_face": 2,
+          "shape": "self_crossing",
+          "sides": 4,
+          "faces": 1,
+          "native_valid": false,
+          "crossings": 1
+        },
+        {
+          "source_face": 4,
+          "shape": "self_crossing",
+          "sides": 4,
+          "faces": 1,
+          "native_valid": false,
+          "crossings": 1
+        },
+        {
+          "source_face": 6,
+          "shape": "self_crossing",
+          "sides": 4,
+          "faces": 1,
+          "native_valid": false,
+          "crossings": 1
+        },
+        {
+          "source_face": 8,
+          "shape": "self_crossing",
+          "sides": 4,
+          "faces": 1,
+          "native_valid": false,
+          "crossings": 1
+        },
+        {
+          "source_face": 10,
+          "shape": "self_crossing",
+          "sides": 4,
+          "faces": 1,
+          "native_valid": false,
+          "crossings": 1
+        },
+        {
+          "source_face": 12,
+          "shape": "self_crossing",
+          "sides": 4,
+          "faces": 1,
+          "native_valid": false,
+          "crossings": 1
+        },
+        {
+          "source_face": 14,
+          "shape": "self_crossing",
+          "sides": 4,
+          "faces": 1,
+          "native_valid": false,
+          "crossings": 1
+        },
+        {
+          "source_face": 16,
+          "shape": "self_crossing",
+          "sides": 4,
+          "faces": 2,
+          "native_valid": true,
+          "crossings": 0
+        },
+        {
+          "source_face": 18,
+          "shape": "simple",
+          "sides": 3,
+          "faces": 2,
+          "native_valid": true,
+          "crossings": 0
+        },
+        {
+          "source_face": 19,
+          "shape": "simple",
+          "sides": 4,
+          "faces": 2,
+          "native_valid": true,
+          "crossings": 0
+        }
+      ],
+      "isolated_success_by_shape": {
+        "simple": 4,
+        "self_crossing": 1
+      },
+      "isolated_failure_by_shape": {
+        "self_crossing": 7
+      },
+      "status": "PASS"
+    },
+    {
+      "scene": "wall_opening",
+      "side": "Start",
+      "origin": [
+        0.9800000190734863,
+        0.0,
+        -0.0
+      ],
+      "normal": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "before_crossings": 30,
+      "whole": {
+        "faces": 792,
+        "native_valid": false,
+        "crossings": 2
+      },
+      "isolated": [
+        {
+          "source_face": 11,
+          "shape": "simple",
+          "sides": 4,
+          "faces": 2,
+          "native_valid": true,
+          "crossings": 0
+        },
+        {
+          "source_face": 15,
+          "shape": "simple",
+          "sides": 4,
+          "faces": 2,
+          "native_valid": true,
+          "crossings": 0
+        },
+        {
+          "source_face": 16,
+          "shape": "simple",
+          "sides": 4,
+          "faces": 2,
+          "native_valid": true,
+          "crossings": 0
+        },
+        {
+          "source_face": 20,
+          "shape": "self_crossing",
+          "sides": 4,
+          "faces": 1,
+          "native_valid": false,
+          "crossings": 1
+        },
+        {
+          "source_face": 24,
+          "shape": "self_crossing",
+          "sides": 4,
+          "faces": 2,
+          "native_valid": true,
+          "crossings": 0
+        },
+        {
+          "source_face": 28,
+          "shape": "self_crossing",
+          "sides": 4,
+          "faces": 2,
+          "native_valid": true,
+          "crossings": 0
+        },
+        {
+          "source_face": 32,
+          "shape": "self_crossing",
+          "sides": 4,
+          "faces": 2,
+          "native_valid": true,
+          "crossings": 0
+        },
+        {
+          "source_face": 36,
+          "shape": "self_crossing",
+          "sides": 4,
+          "faces": 2,
+          "native_valid": true,
+          "crossings": 0
+        },
+        {
+          "source_face": 40,
+          "shape": "self_crossing",
+          "sides": 4,
+          "faces": 2,
+          "native_valid": true,
+          "crossings": 0
+        },
+        {
+          "source_face": 44,
+          "shape": "simple",
+          "sides": 4,
+          "faces": 2,
+          "native_valid": true,
+          "crossings": 0
+        },
+        {
+          "source_face": 48,
+          "shape": "simple",
+          "sides": 4,
+          "faces": 2,
+          "native_valid": true,
+          "crossings": 0
+        },
+        {
+          "source_face": 49,
+          "shape": "simple",
+          "sides": 3,
+          "faces": 2,
+          "native_valid": true,
+          "crossings": 0
+        },
+        {
+          "source_face": 50,
+          "shape": "simple",
+          "sides": 3,
+          "faces": 2,
+          "native_valid": true,
+          "crossings": 0
+        },
+        {
+          "source_face": 51,
+          "shape": "simple",
+          "sides": 3,
+          "faces": 2,
+          "native_valid": true,
+          "crossings": 0
+        },
+        {
+          "source_face": 82,
+          "shape": "simple",
+          "sides": 4,
+          "faces": 2,
+          "native_valid": true,
+          "crossings": 0
+        },
+        {
+          "source_face": 92,
+          "shape": "simple",
+          "sides": 4,
+          "faces": 2,
+          "native_valid": true,
+          "crossings": 0
+        },
+        {
+          "source_face": 93,
+          "shape": "simple",
+          "sides": 4,
+          "faces": 2,
+          "native_valid": true,
+          "crossings": 0
+        },
+        {
+          "source_face": 96,
+          "shape": "self_crossing",
+          "sides": 4,
+          "faces": 1,
+          "native_valid": false,
+          "crossings": 1
+        },
+        {
+          "source_face": 101,
+          "shape": "self_crossing",
+          "sides": 4,
+          "faces": 2,
+          "native_valid": true,
+          "crossings": 0
+        },
+        {
+          "source_face": 105,
+          "shape": "self_crossing",
+          "sides": 4,
+          "faces": 2,
+          "native_valid": true,
+          "crossings": 0
+        },
+        {
+          "source_face": 107,
+          "shape": "self_crossing",
+          "sides": 5,
+          "faces": 2,
+          "native_valid": true,
+          "crossings": 0
+        },
+        {
+          "source_face": 112,
+          "shape": "self_crossing",
+          "sides": 6,
+          "faces": 2,
+          "native_valid": true,
+          "crossings": 0
+        },
+        {
+          "source_face": 115,
+          "shape": "self_crossing",
+          "sides": 5,
+          "faces": 2,
+          "native_valid": true,
+          "crossings": 0
+        },
+        {
+          "source_face": 121,
+          "shape": "simple",
+          "sides": 4,
+          "faces": 2,
+          "native_valid": true,
+          "crossings": 0
+        },
+        {
+          "source_face": 130,
+          "shape": "simple",
+          "sides": 3,
+          "faces": 2,
+          "native_valid": true,
+          "crossings": 0
+        },
+        {
+          "source_face": 131,
+          "shape": "simple",
+          "sides": 3,
+          "faces": 2,
+          "native_valid": true,
+          "crossings": 0
+        },
+        {
+          "source_face": 132,
+          "shape": "simple",
+          "sides": 3,
+          "faces": 2,
+          "native_valid": true,
+          "crossings": 0
+        },
+        {
+          "source_face": 135,
+          "shape": "simple",
+          "sides": 4,
+          "faces": 2,
+          "native_valid": true,
+          "crossings": 0
+        },
+        {
+          "source_face": 138,
+          "shape": "simple",
+          "sides": 3,
+          "faces": 2,
+          "native_valid": true,
+          "crossings": 0
+        },
+        {
+          "source_face": 139,
+          "shape": "simple",
+          "sides": 3,
+          "faces": 2,
+          "native_valid": true,
+          "crossings": 0
+        }
+      ],
+      "isolated_success_by_shape": {
+        "simple": 18,
+        "self_crossing": 10
+      },
+      "isolated_failure_by_shape": {
+        "self_crossing": 2
+      },
+      "status": "PASS"
+    },
+    {
+      "scene": "wall_opening",
+      "side": "End",
+      "origin": [
+        1.5,
+        0.5199999809265137,
+        0.0
+      ],
+      "normal": [
+        -1.1920928955078125e-07,
+        1.0,
+        0.0
+      ],
+      "before_crossings": 32,
+      "whole": {
+        "faces": 794,
+        "native_valid": false,
+        "crossings": 2
+      },
+      "isolated": [
+        {
+          "source_face": 7,
+          "shape": "simple",
+          "sides": 3,
+          "faces": 2,
+          "native_valid": true,
+          "crossings": 0
+        },
+        {
+          "source_face": 8,
+          "shape": "simple",
+          "sides": 3,
+          "faces": 2,
+          "native_valid": true,
+          "crossings": 0
+        },
+        {
+          "source_face": 9,
+          "shape": "simple",
+          "sides": 3,
+          "faces": 2,
+          "native_valid": true,
+          "crossings": 0
+        },
+        {
+          "source_face": 10,
+          "shape": "simple",
+          "sides": 3,
+          "faces": 2,
+          "native_valid": true,
+          "crossings": 0
+        },
+        {
+          "source_face": 11,
+          "shape": "simple",
+          "sides": 4,
+          "faces": 2,
+          "native_valid": true,
+          "crossings": 0
+        },
+        {
+          "source_face": 12,
+          "shape": "simple",
+          "sides": 3,
+          "faces": 2,
+          "native_valid": true,
+          "crossings": 0
+        },
+        {
+          "source_face": 16,
+          "shape": "simple",
+          "sides": 4,
+          "faces": 2,
+          "native_valid": true,
+          "crossings": 0
+        },
+        {
+          "source_face": 20,
+          "shape": "self_crossing",
+          "sides": 4,
+          "faces": 1,
+          "native_valid": false,
+          "crossings": 1
+        },
+        {
+          "source_face": 24,
+          "shape": "self_crossing",
+          "sides": 4,
+          "faces": 2,
+          "native_valid": true,
+          "crossings": 0
+        },
+        {
+          "source_face": 28,
+          "shape": "self_crossing",
+          "sides": 4,
+          "faces": 2,
+          "native_valid": true,
+          "crossings": 0
+        },
+        {
+          "source_face": 32,
+          "shape": "self_crossing",
+          "sides": 4,
+          "faces": 2,
+          "native_valid": true,
+          "crossings": 0
+        },
+        {
+          "source_face": 36,
+          "shape": "self_crossing",
+          "sides": 4,
+          "faces": 2,
+          "native_valid": true,
+          "crossings": 0
+        },
+        {
+          "source_face": 40,
+          "shape": "self_crossing",
+          "sides": 4,
+          "faces": 2,
+          "native_valid": true,
+          "crossings": 0
+        },
+        {
+          "source_face": 44,
+          "shape": "simple",
+          "sides": 4,
+          "faces": 2,
+          "native_valid": true,
+          "crossings": 0
+        },
+        {
+          "source_face": 48,
+          "shape": "simple",
+          "sides": 4,
+          "faces": 2,
+          "native_valid": true,
+          "crossings": 0
+        },
+        {
+          "source_face": 57,
+          "shape": "simple",
+          "sides": 3,
+          "faces": 2,
+          "native_valid": true,
+          "crossings": 0
+        },
+        {
+          "source_face": 81,
+          "shape": "simple",
+          "sides": 3,
+          "faces": 2,
+          "native_valid": true,
+          "crossings": 0
+        },
+        {
+          "source_face": 82,
+          "shape": "simple",
+          "sides": 4,
+          "faces": 2,
+          "native_valid": true,
+          "crossings": 0
+        },
+        {
+          "source_face": 83,
+          "shape": "simple",
+          "sides": 3,
+          "faces": 2,
+          "native_valid": true,
+          "crossings": 0
+        },
+        {
+          "source_face": 84,
+          "shape": "simple",
+          "sides": 3,
+          "faces": 2,
+          "native_valid": true,
+          "crossings": 0
+        },
+        {
+          "source_face": 93,
+          "shape": "simple",
+          "sides": 4,
+          "faces": 2,
+          "native_valid": true,
+          "crossings": 0
+        },
+        {
+          "source_face": 96,
+          "shape": "self_crossing",
+          "sides": 4,
+          "faces": 1,
+          "native_valid": false,
+          "crossings": 1
+        },
+        {
+          "source_face": 101,
+          "shape": "self_crossing",
+          "sides": 4,
+          "faces": 2,
+          "native_valid": true,
+          "crossings": 0
+        },
+        {
+          "source_face": 105,
+          "shape": "self_crossing",
+          "sides": 4,
+          "faces": 2,
+          "native_valid": true,
+          "crossings": 0
+        },
+        {
+          "source_face": 107,
+          "shape": "self_crossing",
+          "sides": 5,
+          "faces": 2,
+          "native_valid": true,
+          "crossings": 0
+        },
+        {
+          "source_face": 112,
+          "shape": "self_crossing",
+          "sides": 6,
+          "faces": 2,
+          "native_valid": true,
+          "crossings": 0
+        },
+        {
+          "source_face": 115,
+          "shape": "self_crossing",
+          "sides": 5,
+          "faces": 2,
+          "native_valid": true,
+          "crossings": 0
+        },
+        {
+          "source_face": 121,
+          "shape": "simple",
+          "sides": 4,
+          "faces": 2,
+          "native_valid": true,
+          "crossings": 0
+        },
+        {
+          "source_face": 133,
+          "shape": "simple",
+          "sides": 3,
+          "faces": 2,
+          "native_valid": true,
+          "crossings": 0
+        },
+        {
+          "source_face": 135,
+          "shape": "simple",
+          "sides": 4,
+          "faces": 2,
+          "native_valid": true,
+          "crossings": 0
+        },
+        {
+          "source_face": 136,
+          "shape": "simple",
+          "sides": 3,
+          "faces": 2,
+          "native_valid": true,
+          "crossings": 0
+        },
+        {
+          "source_face": 137,
+          "shape": "simple",
+          "sides": 3,
+          "faces": 2,
+          "native_valid": true,
+          "crossings": 0
+        }
+      ],
+      "isolated_success_by_shape": {
+        "simple": 20,
+        "self_crossing": 10
+      },
+      "isolated_failure_by_shape": {
+        "self_crossing": 2
+      },
+      "status": "PASS"
+    },
+    {
+      "scene": "wall_thick",
+      "side": "Start",
+      "origin": [
+        0.9800000190734863,
+        0.0,
+        -0.0
+      ],
+      "normal": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "before_crossings": 27,
+      "whole": {
+        "faces": 97,
+        "native_valid": false,
+        "crossings": 14
+      },
+      "isolated": [
+        {
+          "source_face": 0,
+          "shape": "simple",
+          "sides": 4,
+          "faces": 2,
+          "native_valid": true,
+          "crossings": 0
+        },
+        {
+          "source_face": 1,
+          "shape": "simple",
+          "sides": 3,
+          "faces": 2,
+          "native_valid": true,
+          "crossings": 0
+        },
+        {
+          "source_face": 42,
+          "shape": "simple",
+          "sides": 3,
+          "faces": 2,
+          "native_valid": true,
+          "crossings": 0
+        },
+        {
+          "source_face": 43,
+          "shape": "simple",
+          "sides": 4,
+          "faces": 2,
+          "native_valid": true,
+          "crossings": 0
+        },
+        {
+          "source_face": 45,
+          "shape": "self_crossing",
+          "sides": 4,
+          "faces": 2,
+          "native_valid": true,
+          "crossings": 0
+        },
+        {
+          "source_face": 47,
+          "shape": "self_crossing",
+          "sides": 4,
+          "faces": 1,
+          "native_valid": false,
+          "crossings": 1
+        },
+        {
+          "source_face": 49,
+          "shape": "self_crossing",
+          "sides": 4,
+          "faces": 1,
+          "native_valid": false,
+          "crossings": 1
+        },
+        {
+          "source_face": 51,
+          "shape": "self_crossing",
+          "sides": 4,
+          "faces": 1,
+          "native_valid": false,
+          "crossings": 1
+        },
+        {
+          "source_face": 53,
+          "shape": "self_crossing",
+          "sides": 4,
+          "faces": 1,
+          "native_valid": false,
+          "crossings": 1
+        },
+        {
+          "source_face": 55,
+          "shape": "self_crossing",
+          "sides": 4,
+          "faces": 1,
+          "native_valid": false,
+          "crossings": 1
+        },
+        {
+          "source_face": 57,
+          "shape": "self_crossing",
+          "sides": 4,
+          "faces": 1,
+          "native_valid": false,
+          "crossings": 1
+        },
+        {
+          "source_face": 59,
+          "shape": "self_crossing",
+          "sides": 4,
+          "faces": 1,
+          "native_valid": false,
+          "crossings": 1
+        },
+        {
+          "source_face": 60,
+          "shape": "simple",
+          "sides": 3,
+          "faces": 2,
+          "native_valid": true,
+          "crossings": 0
+        },
+        {
+          "source_face": 61,
+          "shape": "simple",
+          "sides": 4,
+          "faces": 2,
+          "native_valid": true,
+          "crossings": 0
+        },
+        {
+          "source_face": 62,
+          "shape": "simple",
+          "sides": 3,
+          "faces": 2,
+          "native_valid": true,
+          "crossings": 0
+        },
+        {
+          "source_face": 63,
+          "shape": "simple",
+          "sides": 3,
+          "faces": 2,
+          "native_valid": true,
+          "crossings": 0
+        },
+        {
+          "source_face": 65,
+          "shape": "simple",
+          "sides": 4,
+          "faces": 2,
+          "native_valid": true,
+          "crossings": 0
+        },
+        {
+          "source_face": 66,
+          "shape": "self_crossing",
+          "sides": 4,
+          "faces": 1,
+          "native_valid": false,
+          "crossings": 1
+        },
+        {
+          "source_face": 67,
+          "shape": "simple",
+          "sides": 4,
+          "faces": 2,
+          "native_valid": true,
+          "crossings": 0
+        },
+        {
+          "source_face": 68,
+          "shape": "self_crossing",
+          "sides": 4,
+          "faces": 1,
+          "native_valid": false,
+          "crossings": 1
+        },
+        {
+          "source_face": 70,
+          "shape": "self_crossing",
+          "sides": 4,
+          "faces": 1,
+          "native_valid": false,
+          "crossings": 1
+        },
+        {
+          "source_face": 72,
+          "shape": "self_crossing",
+          "sides": 4,
+          "faces": 1,
+          "native_valid": false,
+          "crossings": 1
+        },
+        {
+          "source_face": 74,
+          "shape": "self_crossing",
+          "sides": 4,
+          "faces": 1,
+          "native_valid": false,
+          "crossings": 1
+        },
+        {
+          "source_face": 76,
+          "shape": "self_crossing",
+          "sides": 4,
+          "faces": 1,
+          "native_valid": false,
+          "crossings": 1
+        },
+        {
+          "source_face": 78,
+          "shape": "self_crossing",
+          "sides": 4,
+          "faces": 1,
+          "native_valid": false,
+          "crossings": 1
+        },
+        {
+          "source_face": 80,
+          "shape": "self_crossing",
+          "sides": 4,
+          "faces": 2,
+          "native_valid": true,
+          "crossings": 0
+        },
+        {
+          "source_face": 83,
+          "shape": "simple",
+          "sides": 4,
+          "faces": 2,
+          "native_valid": true,
+          "crossings": 0
+        }
+      ],
+      "isolated_success_by_shape": {
+        "simple": 11,
+        "self_crossing": 2
+      },
+      "isolated_failure_by_shape": {
+        "self_crossing": 14
+      },
+      "status": "PASS"
+    },
+    {
+      "scene": "wall_thick",
+      "side": "End",
+      "origin": [
+        1.5,
+        0.5199999809265137,
+        0.0
+      ],
+      "normal": [
+        -1.1920928955078125e-07,
+        1.0,
+        0.0
+      ],
+      "before_crossings": 27,
+      "whole": {
+        "faces": 97,
+        "native_valid": false,
+        "crossings": 14
+      },
+      "isolated": [
+        {
+          "source_face": 18,
+          "shape": "simple",
+          "sides": 4,
+          "faces": 2,
+          "native_valid": true,
+          "crossings": 0
+        },
+        {
+          "source_face": 19,
+          "shape": "simple",
+          "sides": 3,
+          "faces": 2,
+          "native_valid": true,
+          "crossings": 0
+        },
+        {
+          "source_face": 20,
+          "shape": "simple",
+          "sides": 3,
+          "faces": 2,
+          "native_valid": true,
+          "crossings": 0
+        },
+        {
+          "source_face": 21,
+          "shape": "simple",
+          "sides": 3,
+          "faces": 2,
+          "native_valid": true,
+          "crossings": 0
+        },
+        {
+          "source_face": 43,
+          "shape": "simple",
+          "sides": 4,
+          "faces": 2,
+          "native_valid": true,
+          "crossings": 0
+        },
+        {
+          "source_face": 45,
+          "shape": "self_crossing",
+          "sides": 4,
+          "faces": 2,
+          "native_valid": true,
+          "crossings": 0
+        },
+        {
+          "source_face": 47,
+          "shape": "self_crossing",
+          "sides": 4,
+          "faces": 1,
+          "native_valid": false,
+          "crossings": 1
+        },
+        {
+          "source_face": 49,
+          "shape": "self_crossing",
+          "sides": 4,
+          "faces": 1,
+          "native_valid": false,
+          "crossings": 1
+        },
+        {
+          "source_face": 51,
+          "shape": "self_crossing",
+          "sides": 4,
+          "faces": 1,
+          "native_valid": false,
+          "crossings": 1
+        },
+        {
+          "source_face": 53,
+          "shape": "self_crossing",
+          "sides": 4,
+          "faces": 1,
+          "native_valid": false,
+          "crossings": 1
+        },
+        {
+          "source_face": 55,
+          "shape": "self_crossing",
+          "sides": 4,
+          "faces": 1,
+          "native_valid": false,
+          "crossings": 1
+        },
+        {
+          "source_face": 57,
+          "shape": "self_crossing",
+          "sides": 4,
+          "faces": 1,
+          "native_valid": false,
+          "crossings": 1
+        },
+        {
+          "source_face": 58,
+          "shape": "simple",
+          "sides": 4,
+          "faces": 2,
+          "native_valid": true,
+          "crossings": 0
+        },
+        {
+          "source_face": 59,
+          "shape": "self_crossing",
+          "sides": 4,
+          "faces": 1,
+          "native_valid": false,
+          "crossings": 1
+        },
+        {
+          "source_face": 61,
+          "shape": "simple",
+          "sides": 4,
+          "faces": 2,
+          "native_valid": true,
+          "crossings": 0
+        },
+        {
+          "source_face": 64,
+          "shape": "simple",
+          "sides": 3,
+          "faces": 2,
+          "native_valid": true,
+          "crossings": 0
+        },
+        {
+          "source_face": 65,
+          "shape": "simple",
+          "sides": 4,
+          "faces": 2,
+          "native_valid": true,
+          "crossings": 0
+        },
+        {
+          "source_face": 66,
+          "shape": "self_crossing",
+          "sides": 4,
+          "faces": 1,
+          "native_valid": false,
+          "crossings": 1
+        },
+        {
+          "source_face": 68,
+          "shape": "self_crossing",
+          "sides": 4,
+          "faces": 1,
+          "native_valid": false,
+          "crossings": 1
+        },
+        {
+          "source_face": 70,
+          "shape": "self_crossing",
+          "sides": 4,
+          "faces": 1,
+          "native_valid": false,
+          "crossings": 1
+        },
+        {
+          "source_face": 72,
+          "shape": "self_crossing",
+          "sides": 4,
+          "faces": 1,
+          "native_valid": false,
+          "crossings": 1
+        },
+        {
+          "source_face": 74,
+          "shape": "self_crossing",
+          "sides": 4,
+          "faces": 1,
+          "native_valid": false,
+          "crossings": 1
+        },
+        {
+          "source_face": 76,
+          "shape": "self_crossing",
+          "sides": 4,
+          "faces": 1,
+          "native_valid": false,
+          "crossings": 1
+        },
+        {
+          "source_face": 78,
+          "shape": "self_crossing",
+          "sides": 4,
+          "faces": 1,
+          "native_valid": false,
+          "crossings": 1
+        },
+        {
+          "source_face": 80,
+          "shape": "self_crossing",
+          "sides": 4,
+          "faces": 2,
+          "native_valid": true,
+          "crossings": 0
+        },
+        {
+          "source_face": 82,
+          "shape": "simple",
+          "sides": 3,
+          "faces": 2,
+          "native_valid": true,
+          "crossings": 0
+        },
+        {
+          "source_face": 83,
+          "shape": "simple",
+          "sides": 4,
+          "faces": 2,
+          "native_valid": true,
+          "crossings": 0
+        }
+      ],
+      "isolated_success_by_shape": {
+        "simple": 11,
+        "self_crossing": 2
+      },
+      "isolated_failure_by_shape": {
+        "self_crossing": 14
+      },
+      "status": "PASS"
+    }
+  ]
+}

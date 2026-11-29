@@ -49,7 +49,7 @@
 | Geometry (выход) | Geometry | computed | Result/Preview | П |
 
 Примечания:
-- UI панелей по рабочему сценарию, не порядок вычислений; Orientation, Shape, Bounds, Mapping, Freeze, Straight Margins, Supports, Topology, Advanced. Панели Freeze/Margins/Supports/Advanced по умолчанию свернуты (111 A); Shape/Orientation открыты. Geometry и Selective вне панелей. Размеры трех Size Modes хранятся независимо: не переинтерпретировать Setback при смене Size Mode.
+- Порядок панелей в TEST 11 — Orientation, Shape, Bounds, Mapping, Freeze, Straight Margins, Supports, Topology, Advanced, Final Position. Панели Freeze/Margins/Supports/Advanced по умолчанию свернуты (111 A). Shape, Orientation и Final Position открыты. Geometry и Selective находятся вне панелей. Три Size Modes хранят свои размеры независимо.
 - Все preview геометрии в локальном пространстве объекта с теми же anchor/offset, что соответствующая стадия Result; Preview заменяет Result, не overlay и не auto-fit. R31: Show Bounds — отдельный режим исходного меша с единственным каркасом активных Design Bounds в viewport; обычный Preview в Render.
 - Исторические F08 Origin Anchor, F09 Mesh Offset, F28 Source Alignment, F53 text debug — не добавлять автоматически как новые публичные controls. F08 покрывается Guide Alignment по текущим правилам; F09 отдельная финальная трансляция не утверждена свежим R-контрактом; Source Alignment отложен; BuildReport Info и runtime diagnostics обязательны, отдельный checkbox debug не требуется для базового интерфейса. 115 A подтверждает этот scope.
 - Уведомление о reserved Z_Bend_* и Render/Apply Preview. Не обещать conditional UI, пока не подтвержден API. Если native interface ограничивает видимость, согласовать вынужденный UI compromise отдельно.
