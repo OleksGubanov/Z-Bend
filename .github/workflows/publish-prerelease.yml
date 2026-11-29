@@ -1,0 +1,92 @@
+name: Publish Z-Bend prerelease
+on:
+  push:
+    branches: [impl/test-releases]
+    paths: ['.github/prerelease.json']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-z-bend-prerelease
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          path: product
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Stage the standalone generator from main
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+          import re
+          import subprocess
+
+          req = json.loads(Path(".github/prerelease.json").read_text())
+          tag, source = req["tag"], req["commit"]
+          assert re.fullmatch(r"v\d+\.\d+\.\d+-pre\.[1-9]\d*", tag), tag
+          assert re.fullmatch(r"[a-f0-9]{40}", source), source
+          subprocess.run(["git", "-C", "product", "merge-base", "--is-ancestor", source, "HEAD"], check=True)
+          script = subprocess.check_output(["git", "-C", "product", "show", f"{source}:z_bend.py"])
+          digest = hashlib.sha256(script).hexdigest()
+          assert digest == req["sha256"], (digest, req["sha256"])
+          compile(script, "z_bend.py", "exec")
+          out = Path("dist")
+          out.mkdir()
+          (out / "z_bend.py").write_bytes(script)
+          (out / "notes.md").write_text(req["notes"] + f"\n\nSHA-256 `{digest}`\n", encoding="utf-8")
+          with open(os.environ["GITHUB_ENV"], "a") as env:
+              env.write(f"TAG={tag}\nSOURCE={source}\nDIGEST={digest}\nSIZE={len(script)}\n")
+          PY
+      - name: Publish and verify the prerelease and its asset
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          find_release() {
+            gh api --paginate "repos/$GITHUB_REPOSITORY/releases" --jq ".[] | select(.tag_name == \"$TAG\") | .id"
+          }
+          id=$(find_release)
+          if [[ -z "$id" ]]; then
+            gh api --paginate "repos/$GITHUB_REPOSITORY/tags" --jq '.[].name' > tags.txt
+            if grep -Fxq "$TAG" tags.txt; then
+              test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$TAG" --jq .sha)" = "$SOURCE"
+            fi
+            gh release create "$TAG" dist/z_bend.py --draft --prerelease --latest=false \
+              --target "$SOURCE" --title "Z-Bend ${TAG#v}" --notes-file dist/notes.md
+            id=$(find_release)
+          fi
+          [[ "$id" =~ ^[0-9]+$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/releases/$id" > release.json
+          verify() {
+            jq -e --arg tag "$TAG" --arg source "$SOURCE" --arg digest "sha256:$DIGEST" --argjson size "$SIZE" \
+              '.tag_name == $tag and .target_commitish == $source and .prerelease == true and
+               ([.assets[] | select(.name == "z_bend.py" and .state == "uploaded" and .digest == $digest and .size == $size)] | length) == 1' release.json
+          }
+          verify
+          if jq -e '.draft' release.json > /dev/null; then
+            gh api --method PATCH "repos/$GITHUB_REPOSITORY/releases/$id" \
+              -F draft=false -F prerelease=true -f make_latest=false > /dev/null
+          fi
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" > release.json
+          verify
+          jq -e '.draft == false' release.json
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$TAG" --jq .sha)" = "$SOURCE"
+          jq -r .html_url release.json >> "$GITHUB_STEP_SUMMARY"
