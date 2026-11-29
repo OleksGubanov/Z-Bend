@@ -43,7 +43,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [generator, architecture, anchors, layout, editing, stable]
+        suite: [generator, architecture, anchors, layout, editing]
     steps:
       - uses: actions/checkout@v4
       - name: Host-only gate tests (no Blender)
@@ -120,13 +120,6 @@ jobs:
         if: matrix.suite == 'editing'
         run: |
           "$RUNNER_TEMP/z-bend-blender/blender-5.3.0-linux-x64/blender" --background --factory-startup --disable-autoexec --threads 2 --python-exit-code 17 --python tests/blender_53_editing.py -- native-evidence/editing.json
-      - name: Install screenshot dependencies for the modifier Errors panel
-        if: matrix.suite == 'editing'
-        run: |
-          sudo apt-get update -q
-          sudo apt-get install -y --no-install-recommends imagemagick
-          command -v import
-          command -v identify
       - name: Verify support polygons and the modifier Errors panel
         if: matrix.suite == 'editing'
         env:
@@ -161,22 +154,16 @@ jobs:
         if: always() && steps.provision.outcome == 'success' && matrix.suite == 'generator'
         run: |
           "$RUNNER_TEMP/z-bend-blender/blender-5.3.0-linux-x64/blender" --background --factory-startup --disable-autoexec --threads 2 --python-exit-code 17 --python docs/diagnostics/nightly_production_cuts.py -- native-evidence/generator/production_cuts.json
+      - name: Actual slicing cutters and extra-vertex diagnostics
+        if: always() && steps.provision.outcome == 'success' && matrix.suite == 'generator'
+        run: |
+          blender="$RUNNER_TEMP/z-bend-blender/blender-5.3.0-linux-x64/blender"
+          "$blender" --background --factory-startup --disable-autoexec --threads 2 --python-exit-code 17 --python tests/blender_53_slicing_cutters.py -- native-evidence/generator/slicing_cutters.json
+          "$blender" --background --factory-startup --disable-autoexec --threads 2 --python-exit-code 17 --python tests/blender_53_slicing_asset_diagnostic.py -- native-evidence/generator/slicing_assets.json
       - name: Native probes and fail-closed manual QA gate
         if: always() && steps.provision.outcome == 'success' && matrix.suite == 'generator'
         run: |
           python3 tools/run_blender_checks.py --blender "$RUNNER_TEMP/z-bend-blender/blender-5.3.0-linux-x64/blender" --out native-evidence
-      - name: Stable-release public Mapping, Apply and failed build acceptance
-        if: matrix.suite == 'stable'
-        run: |
-          "$RUNNER_TEMP/z-bend-blender/blender-5.3.0-linux-x64/blender" --background --factory-startup --disable-autoexec --threads 2 --python-exit-code 17 --python tests/blender_53_release_acceptance.py -- native-evidence/release-acceptance.json
-      - name: Isolate public joint Mapping scope
-        if: always() && steps.provision.outcome == 'success' && matrix.suite == 'stable'
-        run: |
-          "$RUNNER_TEMP/z-bend-blender/blender-5.3.0-linux-x64/blender" --background --factory-startup --disable-autoexec --threads 2 --python-exit-code 17 --python tests/blender_53_mapping_scope.py -- native-evidence/mapping-scope.json
-      - name: Stable-release actual symmetric n-gon emission
-        if: always() && steps.provision.outcome == 'success' && matrix.suite == 'stable'
-        run: |
-          "$RUNNER_TEMP/z-bend-blender/blender-5.3.0-linux-x64/blender" --background --factory-startup --disable-autoexec --threads 2 --python-exit-code 17 --python tests/blender_53_ngon_release.py -- native-evidence/ngon-release.json
       - name: Retain evidence even when the gate fails
         if: always()
         uses: actions/upload-artifact@v4

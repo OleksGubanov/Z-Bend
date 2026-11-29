@@ -1,4 +1,4 @@
-"""Z-Bend 0.1.0-pre.4 (G3-63), Blender 5.3.x ONLY.
+"""Z-Bend TEST 12 (G3-64; pre.4 candidate), Blender 5.3.x ONLY.
 
 Run Script on an active mesh in Object Mode. Builds a NEW independent GN
 modifier; enables it only after graph assembly and link checks succeed.
@@ -18,8 +18,8 @@ import json
 import time
 import traceback
 
-CHECKPOINT = "G3-63"
-TEST_BUILD = "0.1.0-pre.4"
+CHECKPOINT = "G3-64"
+TEST_BUILD = "TEST 12"
 EPS_MERGE = 1e-6
 EPS_GUIDE = 1e-5
 # Private correspondence only; no weld or geometric drift.
@@ -98,7 +98,7 @@ PARAMS = (
     P("triangulate","Topology","Triangulate","BOOL",False),
     P("tri_method","Topology","Method","MENU","Symmetric",entries=("Beauty","Symmetric","Symmetric Alternate")),
     P("snap_rule","Advanced","Snap Rule","MENU","Nearest",entries=("Previous","Nearest","Next")),
-    P("preview","Advanced","Preview","MENU","Result",entries=("Result","Bent Guide","Flat Guide","Prepared Mesh","Sliced Mesh"),description="Preview replaces Result, including Render/Apply."),
+    P("preview","Advanced","Preview","MENU","Result",entries=("Result","Bent Guide","Flat Guide","Prepared Mesh","Sliced Mesh","Slicing Cutters"),description="Preview replaces Result, including Render/Apply."),
     P("point_size","Advanced","Point Size","DIST",.025,(0.,None)),
     P("realize","Advanced","Realize Instances","BOOL",False),
 )
@@ -2844,7 +2844,7 @@ def build_axis_cut(bpy, *, diagnostic_local_x=False, diagnostic_right_triangle=F
     if planar and (diagnostic_local_x or diagnostic_right_triangle or diagnostic_dyadic_triangle or diagnostic_circle):raise ValueError("Diagnostic X variants only")
     if diagnostic_dyadic_triangle and (diagnostic_local_x or diagnostic_right_triangle or diagnostic_circle):raise ValueError("Separate dyadic experiment")
     fields=(("geo","Island","GEO"),)+((("p","Plane origin","VECTOR"),("n","Unit plane normal","VECTOR")) if planar else (("x","Cut X","DIST"),))
-    g,i,o=stage(bpy,"D08 Single Island Planar Cut" if planar else "D08 Single Island X Cut",fields,(("cut","Cut mesh","GEO"),("valid","Necessary partition checks pass","BOOL")))
+    g,i,o=stage(bpy,"D08 Single Island Planar Cut" if planar else "D08 Single Island X Cut",fields,(("cut","Cut mesh","GEO"),("valid","Necessary partition checks pass","BOOL"),("cutter","Actual Boolean cutter","GEO")))
     mark="Z_Bend_CutterOrigin"
     working=i["geo"]
     cut_x=0. if planar else i["x"]
@@ -2951,6 +2951,8 @@ def build_axis_cut(bpy, *, diagnostic_local_x=False, diagnostic_right_triangle=F
             xyz=g.vector_math("Place Planar triangle","ADD",i["p"],planar_offset)
         else:xyz=g.combine("Exact X plane",cut_x,U,Z)
     cutter=store_face(g,"Mark cutter faces",g.set_position("Place triangle",g.output(circ,"Mesh"),xyz),mark,2)
+    # Expose the very same geometry connected to both native Boolean nodes.
+    g.put(g.ins(o,"cutter"),cutter)
     result=[]
     for op in ("DIFFERENCE","INTERSECT"):
         n=g.node("FLOAT "+op,"GeometryNodeMeshBoolean",operation=op,solver="FLOAT")
@@ -3044,13 +3046,14 @@ def build_axis_repeat(bpy,cut, *, guard=False):
     """
     g,i,o=stage(bpy,"D08 Single Island X Repeat"+(" guarded" if guard else ""),
         (("geo","Original island","GEO"),("plan","Validated ordered cut plan","GEO"),
-         ("plan_valid","Cut plan valid","BOOL")),
-        (("cut","Sliced island","GEO"),("valid","All partition checks pass","BOOL")))
+         ("plan_valid","Cut plan valid","BOOL"),("collect","Collect actual cutters","BOOL")),
+        (("cut","Sliced island","GEO"),("valid","All partition checks pass","BOOL"),("cutters","Applied X cutters","GEO")))
     size=g.node("Count cut plan points","GeometryNodeAttributeDomainSize",component="MESH")
     g.wire(size,Geometry=i["plan"])
     count=g.switch("Do not iterate invalid plan","INT",i["plan_valid"],0,g.output(size,"Point Count"))
     ri,ro,previous=repeat_geo(g,"Apply each cut in order",count,i["geo"])
     ro.repeat_items.new("BOOLEAN","AllCutsValid")
+    ro.repeat_items.new("GEOMETRY","Cutters")
     g.wire(ri,AllCutsValid=i["plan_valid"])
     pos=g.output(g.node("Cut plan position","GeometryNodeInputPosition"),"Position")
     station=sample_point(g,"Read immutable cut plan point",i["plan"],pos,g.output(ri,"Iteration"),"FLOAT_VECTOR")
@@ -3058,10 +3061,15 @@ def build_axis_repeat(bpy,cut, *, guard=False):
     result=g.call("Cut previous iteration mesh",cut,geo=previous,x=x)
     valid=and_all(g,"Keep earlier failure sticky",g.output(ri,"AllCutsValid"),result["valid"])
     next_geo=empty_when(g,"No geometry after partition failure",valid,result["cut"]) if guard else result["cut"]
-    g.wire(ro,Geometry=next_geo,AllCutsValid=valid)
+    # Collect only on explicit request; do not join meshes for normal output.
+    # Each triangle comes from the actual previous-iteration bounds.
+    collect_cut=empty_when(g,"Collect cutter only in diagnostic mode",i["collect"],result["cutter"])
+    cutters=g.join("Accumulate actual cut triangles",g.output(ri,"Cutters"),collect_cut)
+    g.wire(ro,Geometry=next_geo,AllCutsValid=valid,Cutters=cutters)
     passed=g.output(ro,"AllCutsValid")
     g.put(g.ins(o,"cut"),empty_when(g,"Only valid guarded result" if guard else "Only valid raw plan",passed if guard else i["plan_valid"],g.output(ro,"Geometry")))
     g.put(g.ins(o,"valid"),passed)
+    g.put(g.ins(o,"cutters"),empty_when(g,"Complete valid cut triangles only",passed,g.output(ro,"Cutters")))
     return g
 
 
@@ -3654,7 +3662,8 @@ def build_island_slicing(bpy,plan,repeat, *, follow=False, post=None, canonical=
         fields=(("geo","Prepared selected mesh","GEO"),("rows","Canonical finalized cut rows","GEO"),
             ("knots","Mapping knots","GEO"),("sections","Section table","GEO"),("valid_in","Validated finalized rows","BOOL"))
     elif follow:fields+=(("support_rows","Support rows","GEO"),("support_valid","Supports valid","BOOL"))
-    outputs=(("cut","All original sliced islands","GEO"),("valid","All plans valid","BOOL"))
+    fields+=(("collect","Collect actual cutters","BOOL"),)
+    outputs=(("cut","All original sliced islands","GEO"),("valid","All plans valid","BOOL"),("cutters","All pre-bend cutters","GEO"))
     if post:
         fields+=(("planes","Post-deform planes","GEO"),("planes_valid","Planes valid","BOOL"),("angle","Angle","ANGLE"),("depth","Curve Depth","DIST"))
         outputs+=(("mesh","All original deformed islands with Planar supports","GEO"),("final_valid","Final islands valid","BOOL"),
@@ -3668,6 +3677,7 @@ def build_island_slicing(bpy,plan,repeat, *, follow=False, post=None, canonical=
     ro=g.node("Original islands output","GeometryNodeRepeatOutput")
     ri.pair_with_output(ro)
     ro.repeat_items.new("BOOLEAN","AllValid")
+    ro.repeat_items.new("GEOMETRY","Cutters")
     if post:
         ro.repeat_items.new("GEOMETRY","FinalMesh")
         ro.repeat_items.new("BOOLEAN","AllFinalValid")
@@ -3689,12 +3699,13 @@ def build_island_slicing(bpy,plan,repeat, *, follow=False, post=None, canonical=
         extra={k:i[k] for k in ("support_rows","support_valid")} if follow else {}
         p=g.call("Plan restricted to this original island",plan,stations=i["stations"],knots=i["knots"],
             sections=i["sections"],valid_in=i["valid_in"],min_x=lo,max_x=hi,optimize=i["optimize"],**extra)
-    sliced=g.call("Slice only this island",repeat,geo=component,plan=p["plan"],plan_valid=p["valid"])
+    sliced=g.call("Slice only this island",repeat,geo=component,plan=p["plan"],plan_valid=p["valid"],collect=i["collect"])
     island_valid=and_all(g,"Actual plan and partition checks",p["valid"],sliced["valid"])
     result=empty_when(g,"Discard invalid island output",island_valid,sliced["cut"])
     valid=g.boolean("Accumulate every island validity","AND",g.output(ri,"AllValid"),island_valid)
     joined=g.join("Accumulate without cross-island welding",g.output(ri),result)
-    g.wire(ro,Geometry=joined,AllValid=valid)
+    collected=g.join("Accumulate per-island actual cutters",g.output(ri,"Cutters"),sliced["cutters"])
+    g.wire(ro,Geometry=joined,AllValid=valid,Cutters=collected)
     if post:
         paired,deform,planar_repeat=post
         pos=g.output(g.node("Sliced component vertex","GeometryNodeInputPosition"),"Position")
@@ -3725,6 +3736,7 @@ def build_island_slicing(bpy,plan,repeat, *, follow=False, post=None, canonical=
     valid=g.output(ro,"AllValid")
     g.put(g.ins(o,"cut"),empty_when(g,"Refuse partial selected result",valid,g.output(ro)))
     g.put(g.ins(o,"valid"),valid)
+    g.put(g.ins(o,"cutters"),empty_when(g,"Complete per-island cutters only",valid,g.output(ro,"Cutters")))
     return g
 
 
@@ -3784,7 +3796,8 @@ def build_paired_deform_pipeline(bpy,sections,plan,islands,paired,deform, *, sup
         # The public modifier consumes the per-island cuts. The whole-bounds
         # probe and its reporting sockets belong to the isolated stage fixture.
         fields=tuple(f for f in fields if f[0] not in {"knots","stations","mapping_valid"})+(("map","Mapping","BUNDLE"),)
-        outputs=tuple(f for f in outputs if f[0] in {"mesh","sliced","flat"})+(("checks","Cut checks","BUNDLE"),)
+        fields+=(("collect","Collect actual cutters","BOOL"),)
+        outputs=tuple(f for f in outputs if f[0] in {"mesh","sliced","flat"})+(("checks","Cut checks","BUNDLE"),("cutters","Actual pre-bend cutters","GEO"))
     g,i,o=stage(bpy,"D06 D10 Support candidate" if planar else "D06 D09 Follow Profile candidate" if supports else "D06 D09 Paired mapping to actual selected mesh",fields,outputs)
     if support_guides:
         mapped=g.unpack("Mapping",MAP_ITEMS,i["map"])
@@ -3825,7 +3838,8 @@ def build_paired_deform_pipeline(bpy,sections,plan,islands,paired,deform, *, sup
         whole=g.call("Whole-bounds diagnostic plan",plan,min_x=lo,max_x=hi,**common)
         slice_args=common
     post_args=dict(planes=plane["planes"],planes_valid=plane["valid"],angle=i["angle"],depth=i["depth"]) if planar else {}
-    sliced=g.call("Cut each island",islands,geo=i["geo"],**slice_args,**post_args)
+    collect_args={"collect":i["collect"]} if support_guides else {}
+    sliced=g.call("Cut each island",islands,geo=i["geo"],**slice_args,**post_args,**collect_args)
     if planar:
         geometry=sliced["mesh"];valid=sliced["final_valid"]
         if recover:
@@ -3839,6 +3853,7 @@ def build_paired_deform_pipeline(bpy,sections,plan,islands,paired,deform, *, sup
                 g.put(g.ins(o,"checks"),g.pack("Cut checks",CUT_CHECKS,checks))
                 g.put(g.ins(o,"mesh"),geometry)
                 g.put(g.ins(o,"sliced"),sliced["cut"])
+                g.put(g.ins(o,"cutters"),sliced["cutters"])
                 return g
             g.put(g.ins(o,"planar_valid"),sliced["final_valid"])
         for k,v in (("mesh",geometry),("sliced",sliced["cut"]),("plan",whole["plan"]),
@@ -6027,7 +6042,7 @@ def build_preview_candidate(bpy):
     The separate Bounds setup is handled by the root, not this selector.
     Flat Guide remains the actual finalized stage output.
     """
-    modes=("result","bent","flat","prepared","sliced")
+    modes=("result","bent","flat","prepared","sliced","cutters")
     fields=(("mode","Preview index","INT"),("axis","Working axis","INT"),
             ("invert","Invert Bend","BOOL"),("radius","Guide point radius","DIST"))
     for k in modes:
@@ -6047,7 +6062,7 @@ def build_preview_candidate(bpy):
         selected_valid=g.switch("Validity "+k,"BOOLEAN",active,selected_valid,i[k+"_valid"])
         if j>1:nonresult=g.switch("Select "+k,"GEOMETRY",active,nonresult,i[k])
     recognized=and_all(g,"Known Preview index",g.compare("Preview lower","GREATER_EQUAL",i["mode"],0,"INT"),
-                  g.compare("Preview upper","LESS_EQUAL",i["mode"],4,"INT"))
+                  g.compare("Preview upper","LESS_EQUAL",i["mode"],len(modes)-1,"INT"))
     axis_ok=and_all(g,"Known working axis",g.compare("Axis lower","GREATER_EQUAL",i["axis"],0,"INT"),
                   g.compare("Axis upper","LESS_EQUAL",i["axis"],2,"INT"))
     guide=g.boolean("Guide display mode","OR",is_bent,g.compare("Flat Guide selected","EQUAL",i["mode"],2,"INT"))
@@ -6329,7 +6344,8 @@ def generate(obj=None):
             g0=pairs["support_gap"][0],g1=pairs["support_gap"][1])
         candidate=root.call("D06 D10 Requested selected pipeline",paired_pipeline,
             geo=prepared["geo_out"],guide=after["bent"],guide_valid=after["valid"],map=mapping,bend_mode=values["bend_mode"],
-            angle=values["angle"],depth=values["curve_depth"],optimize=values["optimize"],**support_args)
+            angle=values["angle"],depth=values["curve_depth"],optimize=values["optimize"],
+            collect=root.compare("Slicing Cutters selected","EQUAL",values["preview"],5,"INT"),**support_args)
         checks=root.unpack("Cut checks",CUT_CHECKS,candidate["checks"])
         tri=build_triangulation(bpy);groups.append(tri)
         reflection=build_reflection_witness(bpy,sections,paired_field,deform);groups.append(reflection)
@@ -6379,7 +6395,9 @@ def generate(obj=None):
             result=finished["result"],result_valid=result_valid,
             bent=after["bent"],bent_valid=after["valid"],flat=candidate["flat"],flat_valid=checks["flat"],
             prepared=prepared["geo_out"],prepared_valid=split["has_faces"],
-            sliced=candidate["sliced"],sliced_valid=checks["slicing"])
+            sliced=candidate["sliced"],sliced_valid=checks["slicing"],
+            cutters=root.join("Prepared mesh and actual slicing cutters",prepared["geo_out"],candidate["cutters"]),
+            cutters_valid=root.boolean("Prepared mesh and complete cutters valid","AND",split["has_faces"],checks["slicing"]))
         # Normal Advanced preview behavior is unchanged. Show Bounds is a
         # separate viewport-only setup override, so no cut/deform is needed
         # to see the raw mesh and its design bounds.

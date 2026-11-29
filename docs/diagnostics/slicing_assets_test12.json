@@ -1,0 +1,192 @@
+{
+  "version": [
+    5,
+    3,
+    0
+  ],
+  "build_hash": "02f0899d78e3",
+  "source_sha256": "5cb5706998042529ca40864148b70966fa588cb4a2617911fb4ca19a83878b60",
+  "cases": [
+    {
+      "asset": "wall_3m",
+      "custom": false,
+      "prepared": 4,
+      "sliced": 31,
+      "cutters": 9,
+      "off_source_edge_count": 0,
+      "details": []
+    },
+    {
+      "asset": "wall_3m",
+      "custom": true,
+      "prepared": 4,
+      "sliced": 37,
+      "cutters": 11,
+      "off_source_edge_count": 0,
+      "details": []
+    },
+    {
+      "asset": "window_frame",
+      "custom": false,
+      "prepared": 52,
+      "sliced": 302,
+      "cutters": 63,
+      "off_source_edge_count": 7,
+      "details": [
+        {
+          "co": [
+            -0.02200348675251007,
+            -0.05000000447034836,
+            0.3448146879673004
+          ],
+          "degree": 2,
+          "on_cut": true,
+          "collinear": true,
+          "planar_cut_neighbors": 2
+        },
+        {
+          "co": [
+            -0.011001735925674438,
+            -0.05000000447034836,
+            0.34375622868537903
+          ],
+          "degree": 2,
+          "on_cut": true,
+          "collinear": true,
+          "planar_cut_neighbors": 2
+        },
+        {
+          "co": [
+            0.0,
+            -0.05000000447034836,
+            0.34269776940345764
+          ],
+          "degree": 2,
+          "on_cut": true,
+          "collinear": true,
+          "planar_cut_neighbors": 2
+        },
+        {
+          "co": [
+            0.0,
+            -0.05000000819563866,
+            0.004394955933094025
+          ],
+          "degree": 2,
+          "on_cut": true,
+          "collinear": true,
+          "planar_cut_neighbors": 2
+        },
+        {
+          "co": [
+            0.011001735925674438,
+            -0.05000000447034836,
+            0.34163931012153625
+          ],
+          "degree": 2,
+          "on_cut": true,
+          "collinear": true,
+          "planar_cut_neighbors": 2
+        },
+        {
+          "co": [
+            0.011001735925674438,
+            -0.05000000819563866,
+            0.00878991186618805
+          ],
+          "degree": 2,
+          "on_cut": true,
+          "collinear": true,
+          "planar_cut_neighbors": 2
+        },
+        {
+          "co": [
+            0.04400697350502014,
+            -0.05000000447034836,
+            0.0069565740413963795
+          ],
+          "degree": 2,
+          "on_cut": true,
+          "collinear": true,
+          "planar_cut_neighbors": 2
+        }
+      ]
+    },
+    {
+      "asset": "window_frame",
+      "custom": true,
+      "prepared": 52,
+      "sliced": 337,
+      "cutters": 71,
+      "off_source_edge_count": 6,
+      "details": [
+        {
+          "co": [
+            -0.03520556539297104,
+            -0.04999999701976776,
+            0.01835882104933262
+          ],
+          "degree": 2,
+          "on_cut": true,
+          "collinear": true,
+          "planar_cut_neighbors": 2
+        },
+        {
+          "co": [
+            -0.026404179632663727,
+            -0.04999999701976776,
+            0.020158298313617706
+          ],
+          "degree": 2,
+          "on_cut": true,
+          "collinear": true,
+          "planar_cut_neighbors": 2
+        },
+        {
+          "co": [
+            0.0,
+            -0.04999999329447746,
+            0.0035819115582853556
+          ],
+          "degree": 2,
+          "on_cut": true,
+          "collinear": true,
+          "planar_cut_neighbors": 2
+        },
+        {
+          "co": [
+            0.008801385760307312,
+            -0.04999999329447746,
+            0.0071638235822319984
+          ],
+          "degree": 2,
+          "on_cut": true,
+          "collinear": true,
+          "planar_cut_neighbors": 2
+        },
+        {
+          "co": [
+            0.017602786421775818,
+            -0.04999999329447746,
+            0.010745741426944733
+          ],
+          "degree": 2,
+          "on_cut": true,
+          "collinear": true,
+          "planar_cut_neighbors": 2
+        },
+        {
+          "co": [
+            0.02640417218208313,
+            -0.04999999329447746,
+            0.014327652752399445
+          ],
+          "degree": 2,
+          "on_cut": true,
+          "collinear": true,
+          "planar_cut_neighbors": 2
+        }
+      ]
+    }
+  ]
+}

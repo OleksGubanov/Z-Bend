@@ -24,7 +24,7 @@ class GeneratorContract(unittest.TestCase):
         self.assertEqual(z.BY_KEY["origin_anchor"].entries,("Start","Middle","End","Corner"))
         self.assertEqual(z.BY_KEY["show_bounds"].panel,"Bounds")
         self.assertFalse(z.BY_KEY["show_bounds"].default)
-        self.assertEqual(z.BY_KEY["preview"].entries,("Result","Bent Guide","Flat Guide","Prepared Mesh","Sliced Mesh"))
+        self.assertEqual(z.BY_KEY["preview"].entries,("Result","Bent Guide","Flat Guide","Prepared Mesh","Sliced Mesh","Slicing Cutters"))
         self.assertEqual(z.BY_KEY["angle"].limits,(-math.pi,math.pi))
         self.assertEqual(z.BY_KEY["angle"].default,math.pi/2)
         self.assertEqual(z.BY_KEY["length"].default,(1.5,0.))

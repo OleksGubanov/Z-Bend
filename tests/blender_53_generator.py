@@ -4793,14 +4793,14 @@ def native_preview_selector():
     # source face for the two non-guide stages, real wire for both guides.
     p=h.output(h.node("Original fixture position","GeometryNodeInputPosition"),"Position")
     payload={"result":i["geo"]}
-    for mode,name in ((3,"prepared"),(4,"sliced")):
+    for mode,name in ((3,"prepared"),(4,"sliced"),(5,"cutters")):
         payload[name]=h.set_position("Distinct supplied "+name,i["geo"],
             h.vector_math("Offset "+name,"ADD",p,(mode*10.,0.,0.)))
     for mode,name in ((1,"bent"),(2,"flat")):
         line=h.node("Actual "+name+" guide wire","GeometryNodeMeshLine")
         h.wire(line,Count=3,Start_Location=(mode*10.,1.,2.),Offset=(1.,.5,.25))
         payload[name]=z.store_point(h,"Private guide attribute "+name,h.output(line,"Mesh"),"Z_Bend_Station","INT",97)
-    for mode,name in enumerate(("result","bent","flat","prepared","sliced")):
+    for mode,name in enumerate(("result","bent","flat","prepared","sliced","cutters")):
         payload[name+"_valid"]=h.compare("Stage "+name+" is valid","NOT_EQUAL",i["invalid"],mode,"INT")
     result=h.call("Actual D13 candidate",child,mode=i["mode"],axis=i["axis"],invert=i["invert"],radius=i["radius"],**payload)
     parts=h.node("Read actual components","GeometryNodeSeparateComponents");h.wire(parts,Geometry=result["preview"])
@@ -4828,8 +4828,8 @@ def native_preview_selector():
     for mode in range(5):
         for axis in range(3):cases.append((mode,axis,bool(axis%2),.025 if axis!=2 else 0.,-1,True))
     cases.extend([(1,0,True,.1,-1,True),(2,0,True,-1.,-1,True),
-                  (0,9,True,.025,-1,True),(1,9,False,.025,-1,False),(-1,0,False,.025,-1,False),(5,0,False,.025,-1,False)])
-    cases.extend((mode,0,False,.025,mode,False) for mode in range(5))
+                  (0,9,True,.025,-1,True),(1,9,False,.025,-1,False),(-1,0,False,.025,-1,False),(6,0,False,.025,-1,False)])
+    cases.extend((mode,0,False,.025,mode,False) for mode in range(6))
     for mode,axis,invert,r,invalid,valid in cases:
         args=dict(mode=mode,axis=axis,invert=invert,radius=r,invalid=invalid)
         state=evaluate(obj,h,"state",**args)["verts"]
@@ -4850,7 +4850,7 @@ def native_preview_selector():
             if mode==0:assert a["attrs"]["Z_Bend_Station"]==[77]*3,a
             else:assert "Z_Bend_Station" not in a["attrs"],a
     return dict(native_cases=len(cases),defined=sum(c[-1] for c in cases),expected_guards=sum(not c[-1] for c in cases),
-                scope="native selector of five supplied stage payloads; no Flat Guide generation claim")
+                scope="native selector of six supplied stage payloads; no Flat Guide generation claim")
 
 
 def native_automatic_root_candidate():
