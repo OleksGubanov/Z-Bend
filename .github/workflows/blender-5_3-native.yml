@@ -120,6 +120,13 @@ jobs:
         if: matrix.suite == 'editing'
         run: |
           "$RUNNER_TEMP/z-bend-blender/blender-5.3.0-linux-x64/blender" --background --factory-startup --disable-autoexec --threads 2 --python-exit-code 17 --python tests/blender_53_editing.py -- native-evidence/editing.json
+      - name: Install screenshot dependencies for the modifier Errors panel
+        if: matrix.suite == 'editing'
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y --no-install-recommends imagemagick
+          command -v import
+          command -v identify
       - name: Verify support polygons and the modifier Errors panel
         if: matrix.suite == 'editing'
         env:
