@@ -1,4 +1,4 @@
-"""Z-Bend 0.1.0-pre.3 (G3-62), Blender 5.3.x ONLY.
+"""Z-Bend 0.1.0-pre.4 (G3-63), Blender 5.3.x ONLY.
 
 Run Script on an active mesh in Object Mode. Builds a NEW independent GN
 modifier; enables it only after graph assembly and link checks succeed.
@@ -18,8 +18,8 @@ import json
 import time
 import traceback
 
-CHECKPOINT = "G3-62"
-TEST_BUILD = "0.1.0-pre.3"
+CHECKPOINT = "G3-63"
+TEST_BUILD = "0.1.0-pre.4"
 EPS_MERGE = 1e-6
 EPS_GUIDE = 1e-5
 # Private correspondence only; no weld or geometric drift.
@@ -4676,7 +4676,90 @@ TRI_NGON_CHILD_HITS = "Z_Bend_NgonChildHits"
 TRI_NGON_CHILD_SCOPE = "Z_Bend_NgonChildScope"
 
 
-def build_ngon_native_witness(bpy, *, ngon_method="BEAUTY", only_ngons=False, runtime=False):
+TRI_FAN_ORIGINAL = "Z_Bend_FanOriginalPosition"
+
+
+def build_convex_pair_fan_pose(bpy):
+    """Candidate only: a strict convex reciprocal pair with isolated vertices.
+
+    Every non-root proxy point lies on a convex parabola above the fan root.
+    The interior is below that chain; non-root nonboundary diagonals lie
+    outside the proxy polygon. Native CLIP must choose a fan. We still check
+    the actual reflected child sets and restore exact carried POINT positions.
+    No proxy is applied to shared vertices, unmatched, central or concave faces.
+    """
+    g,i,o=stage(bpy,"D11 Isolated convex reciprocal fan pose",(("geo","Certified original polygons","GEO"),),
+                 (("mesh","Private posed native input","GEO"),))
+    src=i["geo"]
+    ix=g.output(g.node("Original domain index","GeometryNodeInputIndex"),"Index")
+    pos=g.output(g.node("Original point position","GeometryNodeInputPosition"),"Position")
+    count=g.output(g.node("Original polygon boundary count","GeometryNodeInputMeshFaceNeighbors"),"Vertex Count")
+    fc=g.node("Original corner face and ordinal","GeometryNodeFaceOfCorner");g.wire(fc,Corner_Index=ix)
+    face=g.output(fc,"Face Index");ordinal=g.output(fc,"Index in Face")
+    vc=g.node("Corner incident point","GeometryNodeVertexOfCorner");g.wire(vc,Corner_Index=ix)
+    neighbors=g.node("Original point face incidence","GeometryNodeInputMeshVertexNeighbors")
+    def sample(key,domain,kind,value,address):
+        n=g.node(key,"GeometryNodeSampleIndex",domain=domain,data_type=kind,clamp=False)
+        g.wire(n,Geometry=src,Value=value,Index=address);return g.output(n,"Value")
+    def corner(key,f,weight):
+        n=g.node(key,"GeometryNodeCornersOfFace");g.wire(n,Face_Index=f,Weights=weight,Sort_Index=0)
+        return g.output(n,"Corner Index")
+    first=corner("Original first corner",ix,ix)
+    incidence=sample("Original corner point face incidence","POINT","INT",g.output(neighbors,"Face Count"),g.output(vc,"Vertex Index"))
+    bad=g.compare("Shared corner point","NOT_EQUAL",incidence,1,"INT")
+    acc=g.node("Count shared points per face","GeometryNodeAccumulateField",data_type="INT",domain="CORNER")
+    g.wire(acc,Value=bad,Group_ID=face)
+    isolated=g.compare("Original face has only isolated points","EQUAL",sample("Original face shared point count","CORNER","INT",g.output(acc,"Total"),first),0,"INT")
+    mate=read_point(g,"Reciprocal original face address",TRI_MATCH_FACE,"INT")
+    pair=read_point(g,"Original unique reciprocal cycle",TRI_MATCH_RECIPROCAL,"INT")
+    convex=read_point(g,"Original strict convex certificate",TRI_CONVEX_SCOPE,"INT")
+    eligible=and_all(g,"Both distinct convex faces have isolated points",pair,convex,isolated,
+        g.compare("At least five original corners","GREATER_EQUAL",count,5,"INT"),
+        g.compare("Distinct reciprocal polygons","NOT_EQUAL",mate,ix,"INT"),
+        sample("Reciprocal polygon convex certificate","FACE","INT",convex,mate),
+        sample("Reciprocal polygon isolated vertices","FACE","BOOLEAN",isolated,mate))
+    # Choose the master on the smaller source-X side so the fan root is
+    # geometrically stable under FACE/POINT indexing permutations.
+    sx,sy,sz=g.xyz("Original source corner coordinate",read_point(g,"Source lineage position",TRI_SOURCE,"FLOAT_VECTOR"))
+    remote_x=sample("Mirror face source center X","FACE","FLOAT",sx,mate)
+    choose_own=g.compare("Source center on canonical smaller X side","LESS_THAN",sx,remote_x)
+    different=g.compare("Distinct source center X","NOT_EQUAL",sx,remote_x)
+    master=g.switch("Canonical master face","INT",choose_own,mate,ix)
+    # Rank using source X, then Z, then Y, with other candidates excluded.
+    min_x=sample("Actual least X on this corner's face","CORNER","FLOAT",sx,corner("Least source X corner",face,sx))
+    x_ok=g.compare("Source X tied with actual minimum","EQUAL",sx,min_x)
+    z_weight=g.switch("Only source X minima compete on Z","FLOAT",x_ok,3.402823e38,sz)
+    min_z=sample("Actual least Z among X minima","CORNER","FLOAT",sz,corner("Least source Z among X minima",face,z_weight))
+    xz_ok=and_all(g,"X and Z minima",x_ok,g.compare("Source Z tied with minimum","EQUAL",sz,min_z))
+    y_weight=g.switch("Only source XZ minima compete on Y","FLOAT",xz_ok,3.402823e38,sy)
+    root_corner=corner("Canonical master geometric root",master,y_weight)
+    root=sample("Master root boundary ordinal","CORNER","INT",ordinal,root_corner)
+    shift=read_point(g,"Reversal correspondence",TRI_MATCH_SHIFT,"INT")
+    safe_count=g.math("Safe polygon corner count","MAXIMUM",count,3.)
+    reversed_root=g.math("Reflected master ordinal","MODULO",g.math("Positive reverse root","SUBTRACT",g.math("Count plus shift","ADD",count,shift),root),safe_count)
+    face_root=g.switch("Matched actual root ordinal","INT",choose_own,reversed_root,root)
+    good=and_all(g,"Safe isolated strict convex pair",eligible,different)
+    # Read the only incident face and corner explicitly in POINT context.
+    cv=g.node("Point's unique incident corner","GeometryNodeCornersOfVertex")
+    g.wire(cv,Vertex_Index=ix,Weights=0.,Sort_Index=0)
+    c=g.output(cv,"Corner Index")
+    f=sample("Point's original face","CORNER","INT",face,c)
+    k=sample("Point's original ordinal","CORNER","INT",ordinal,c)
+    n=sample("Point's original face corner count","FACE","INT",count,f)
+    r=sample("Point's face matched root","FACE","INT",face_root,f)
+    use=and_all(g,"Pose only original isolated points of eligible face",
+        g.compare("Point has exactly one incident face","EQUAL",g.output(neighbors,"Face Count"),1,"INT"),
+        sample("Original face eligibility","FACE","BOOLEAN",good,f))
+    t=g.math("Cyclic ordinal from fan root","MODULO",g.math("Positive cyclic offset","SUBTRACT",g.math("Ordinal plus count","ADD",k,n),r),g.math("Safe point polygon count","MAXIMUM",n,3.))
+    x=g.math("Parabola X","SUBTRACT",g.math("Scale parabola to [-1,1]","MULTIPLY",2.,g.math("Normalized non-root ordinal","DIVIDE",g.math("Exclude root ordinal","SUBTRACT",t,1.),g.math("Safe n minus two","MAXIMUM",g.math("Non-root span","SUBTRACT",n,2.),1.))),1.)
+    y=g.math("Parabola height","MULTIPLY",x,x)
+    proxy=g.switch("Fan root or unique parabola chain","VECTOR",g.compare("Fan root","EQUAL",t,0.),g.combine("Parabola proxy",x,y,0.),(0.,-2.,0.))
+    snapshot=store_point(g,"Capture original position exactly",src,TRI_FAN_ORIGINAL,"FLOAT_VECTOR",pos)
+    posed=g.set_position("Pose isolated certified convex pair only",snapshot,g.switch("Keep every other point","VECTOR",use,pos,proxy))
+    g.put(g.ins(o,"mesh"),posed);return g
+
+
+def build_ngon_native_witness(bpy, *, ngon_method="BEAUTY", only_ngons=False, runtime=False, fan_pose=None):
     """Actual reflected native n-gon triangles on certified convex domain.
 
     Record original FACE and CORNER identities prior to native operation.
@@ -4685,7 +4768,7 @@ def build_ngon_native_witness(bpy, *, ngon_method="BEAUTY", only_ngons=False, ru
     Verify counts n-2 and complete child evidence on both parents.
     Native incompatibility is not a proof of impossible triangulation.
     """
-    g,i,o=stage(bpy,"D11 Actual n-gon "+ngon_method+" compatibility witness",
+    g,i,o=stage(bpy,"D11 Actual n-gon "+ngon_method+(" fan" if fan_pose else "")+" compatibility witness",
         (("geo","Actual general cycles and convex certificates","GEO"),),
         (("mesh","Original FACE with native compatibility evidence","GEO"),("native","Actual diagnostic triangles","GEO")))
     src=i["geo"];ix=g.output(g.node("Actual domain index","GeometryNodeInputIndex"),"Index")
@@ -4698,7 +4781,12 @@ def build_ngon_native_witness(bpy, *, ngon_method="BEAUTY", only_ngons=False, ru
     n=g.node("Capture actual cyclic CORNER ordinal","GeometryNodeStoreNamedAttribute",domain="CORNER",data_type="INT")
     marked=g.output(g.wire(n,Geometry=parent,Name=TRI_BEAUTY_CORNER,Value=ordinal))
     polygon=g.compare("Only requested nontriangle polygons","GREATER_EQUAL",count,5 if only_ngons else 4,"INT")
+    if fan_pose:
+        marked=g.call("Private isolated convex fan pose",fan_pose,geo=marked)["mesh"]
     native=triangulate_native(g,"Actual native "+ngon_method,marked,polygon,"BEAUTY",ngon_method=ngon_method)
+    if fan_pose:
+        native=g.set_position("Exact original positions from native POINT lineage",native,
+            read_point(g,"Carried unposed point position",TRI_FAN_ORIGINAL,"FLOAT_VECTOR"))
     size=g.node("Actual triangulated mesh sizes","GeometryNodeAttributeDomainSize",component="MESH");g.wire(size,Geometry=native)
     F=g.output(size,"Face Count")
     def sample(key,geo,domain,kind,value,address):
@@ -5644,7 +5732,7 @@ def build_alt_transfer_witness(bpy, *, runtime=False):
     return g
 
 
-def build_ngon_topology(bpy,cycles,convex,simple,feasibility,native, *, alternate_native=None):
+def build_ngon_topology(bpy,cycles,convex,simple,feasibility,native, *, alternate_native=None, fan_native=None):
     """D11 consume the actual witnessed n-gon triangulation, not a replay.
 
     Existing triangles and quads remain unchanged. Accept an n-gon only
@@ -5695,6 +5783,16 @@ def build_ngon_topology(bpy,cycles,convex,simple,feasibility,native, *, alternat
             g.compare("No unresolved second n-gon","EQUAL",g.output(test,"Max"),0.))
         native_result=g.switch("Only accepted actual n-gon candidate","GEOMETRY",valid,K["native"],B["native"])
         valid=g.switch("First candidate or independently certified second","BOOLEAN",valid,alt_valid,True)
+    if fan_native is not None:
+        J=g.call("Third actual certified convex pair candidate",fan_native,geo=P["mesh"])
+        J_simple=g.call("Third candidate simplicity",simple,geo=J["mesh"],tol=i["plane_tol"])
+        J_common=g.call("Third candidate common feasibility",feasibility,geo=J_simple["mesh"])
+        test=g.node("Reject unresolved third n-gon candidate","GeometryNodeAttributeStatistic",domain="FACE",data_type="FLOAT")
+        g.wire(test,Geometry=J_common["mesh"],Selection=ngon,Attribute=g.switch("Third unresolved n-gon indicator","FLOAT",allowed,1.,0.))
+        fan_valid=and_all(g,"Third actual candidate certified",i["valid_in"],
+            g.compare("No unresolved third n-gon","EQUAL",g.output(test,"Max"),0.))
+        native_result=g.switch("Preserve accepted native topology or actual certified fan","GEOMETRY",valid,J["native"],native_result)
+        valid=g.switch("Existing candidate or actual certified fan","BOOLEAN",valid,fan_valid,True)
     complete=g.switch("No n-gons needs no planning","BOOLEAN",has_ngons,i["valid_in"],valid)
     # Consume the actual witnessed native geometry, never replay it.
     out=g.switch("Leave triangles and quads alone when no n-gons","GEOMETRY",has_ngons,src,native_result)
@@ -6251,7 +6349,9 @@ def generate(obj=None):
         common=build_ngon_common_feasibility(bpy);groups.append(common)
         native_ngons=build_ngon_native_witness(bpy,only_ngons=True,runtime=True);groups.append(native_ngons)
         clip_ngons=build_ngon_native_witness(bpy,ngon_method="CLIP",only_ngons=True,runtime=True);groups.append(clip_ngons)
-        ngons=build_ngon_topology(bpy,cycles,convex,simple,common,native_ngons,alternate_native=clip_ngons);groups.append(ngons)
+        fan_pose=build_convex_pair_fan_pose(bpy);groups.append(fan_pose)
+        fan_native=build_ngon_native_witness(bpy,ngon_method="CLIP",only_ngons=True,runtime=True,fan_pose=fan_pose);groups.append(fan_native)
+        ngons=build_ngon_topology(bpy,cycles,convex,simple,common,native_ngons,alternate_native=clip_ngons,fan_native=fan_native);groups.append(ngons)
         topology=build_symmetric_topology(bpy,ordinary,strip,membership,graph,roots,solve,transfer,tri,ngons=ngons);groups.append(topology)
         triangulate=build_final_topology(bpy,reflection,topology);groups.append(triangulate)
         triangulated=root.call("Triangulate",triangulate,mesh=candidate["mesh"],map=mapping,guide=after["bent"],

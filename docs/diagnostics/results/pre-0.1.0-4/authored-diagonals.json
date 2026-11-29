@@ -1,0 +1,421 @@
+{
+  "version": [
+    5,
+    3,
+    0
+  ],
+  "build": "02f0899d78e3",
+  "generator_sha256": "fa7cbe80769808c4059c915f5892bb40edb2ec968b2a2b86a64eeae5e1736516",
+  "tolerance": 1e-05,
+  "cases": [
+    {
+      "asset": "wall_3m",
+      "source": "building-kit/floor.glb",
+      "source_sha256": "fbe8e907e502381db5d9f87676ef9e34522e35fc95a401a754d3e4984819338b",
+      "preparation": "face",
+      "eligible_quads": 18,
+      "unique_mirror_pairs": 0,
+      "mirror_origin": [
+        0.7499999403953552,
+        0.75,
+        0.0
+      ],
+      "mirror_normal": [
+        0.7071067690849304,
+        0.7071068286895752,
+        0.0
+      ],
+      "methods": {
+        "Beauty": {
+          "recovered_quads": 18,
+          "triangles": 38,
+          "verified_pairs": 0,
+          "unresolved_pairs": [],
+          "mismatched_pairs": []
+        },
+        "Symmetric": {
+          "recovered_quads": 18,
+          "triangles": 38,
+          "verified_pairs": 0,
+          "unresolved_pairs": [],
+          "mismatched_pairs": []
+        },
+        "Symmetric Alternate": {
+          "recovered_quads": 18,
+          "triangles": 38,
+          "verified_pairs": 0,
+          "unresolved_pairs": [],
+          "mismatched_pairs": []
+        }
+      },
+      "Symmetric versus Beauty": {
+        "compared": 18,
+        "different": 0
+      },
+      "Symmetric versus Symmetric Alternate": {
+        "compared": 18,
+        "different": 0
+      },
+      "status": "PASS"
+    },
+    {
+      "asset": "wall_opening",
+      "source": "building-kit/wall-window-wide-round-detailed.glb",
+      "source_sha256": "dc6fdce83e3b28a95b8d89cfb339c416d8ad61f658880e384dd07ee3833bbcf6",
+      "preparation": "window",
+      "eligible_quads": 427,
+      "unique_mirror_pairs": 0,
+      "mirror_origin": [
+        0.7499999403953552,
+        0.75,
+        0.0
+      ],
+      "mirror_normal": [
+        0.7071067690849304,
+        0.7071068286895752,
+        0.0
+      ],
+      "methods": {
+        "Beauty": {
+          "recovered_quads": 427,
+          "triangles": 1262,
+          "verified_pairs": 0,
+          "unresolved_pairs": [],
+          "mismatched_pairs": []
+        },
+        "Symmetric": {
+          "recovered_quads": 427,
+          "triangles": 1262,
+          "verified_pairs": 0,
+          "unresolved_pairs": [],
+          "mismatched_pairs": []
+        },
+        "Symmetric Alternate": {
+          "recovered_quads": 427,
+          "triangles": 1262,
+          "verified_pairs": 0,
+          "unresolved_pairs": [],
+          "mismatched_pairs": []
+        }
+      },
+      "Symmetric versus Beauty": {
+        "compared": 427,
+        "different": 0
+      },
+      "Symmetric versus Symmetric Alternate": {
+        "compared": 427,
+        "different": 0
+      },
+      "status": "PASS"
+    },
+    {
+      "asset": "wall_thick",
+      "source": "building-kit/floor.glb",
+      "source_sha256": "fbe8e907e502381db5d9f87676ef9e34522e35fc95a401a754d3e4984819338b",
+      "preparation": "slab",
+      "eligible_quads": 72,
+      "unique_mirror_pairs": 0,
+      "mirror_origin": [
+        0.7499999403953552,
+        0.75,
+        0.0
+      ],
+      "mirror_normal": [
+        0.7071067690849304,
+        0.7071068286895752,
+        0.0
+      ],
+      "methods": {
+        "Beauty": {
+          "recovered_quads": 72,
+          "triangles": 156,
+          "verified_pairs": 0,
+          "unresolved_pairs": [],
+          "mismatched_pairs": []
+        },
+        "Symmetric": {
+          "recovered_quads": 72,
+          "triangles": 156,
+          "verified_pairs": 0,
+          "unresolved_pairs": [],
+          "mismatched_pairs": []
+        },
+        "Symmetric Alternate": {
+          "recovered_quads": 72,
+          "triangles": 156,
+          "verified_pairs": 0,
+          "unresolved_pairs": [],
+          "mismatched_pairs": []
+        }
+      },
+      "Symmetric versus Beauty": {
+        "compared": 72,
+        "different": 0
+      },
+      "Symmetric versus Symmetric Alternate": {
+        "compared": 72,
+        "different": 0
+      },
+      "status": "PASS"
+    },
+    {
+      "asset": "window_frame",
+      "source": "modular-buildings/window-white-detailed.glb",
+      "source_sha256": "0669529ff365456d090dbb524947486c7c85f1a152134d4ff2f5e0eae849eac5",
+      "preparation": "as_authored",
+      "eligible_quads": 152,
+      "unique_mirror_pairs": 0,
+      "mirror_origin": [
+        0.7499999403953552,
+        0.75,
+        0.0
+      ],
+      "mirror_normal": [
+        0.7071067690849304,
+        0.7071068286895752,
+        0.0
+      ],
+      "methods": {
+        "Beauty": {
+          "recovered_quads": 152,
+          "triangles": 372,
+          "verified_pairs": 0,
+          "unresolved_pairs": [],
+          "mismatched_pairs": []
+        },
+        "Symmetric": {
+          "recovered_quads": 152,
+          "triangles": 372,
+          "verified_pairs": 0,
+          "unresolved_pairs": [],
+          "mismatched_pairs": []
+        },
+        "Symmetric Alternate": {
+          "recovered_quads": 152,
+          "triangles": 372,
+          "verified_pairs": 0,
+          "unresolved_pairs": [],
+          "mismatched_pairs": []
+        }
+      },
+      "Symmetric versus Beauty": {
+        "compared": 152,
+        "different": 0
+      },
+      "Symmetric versus Symmetric Alternate": {
+        "compared": 152,
+        "different": 0
+      },
+      "status": "PASS"
+    },
+    {
+      "asset": "awning",
+      "source": "modular-buildings/roof-flat-awning-a.glb",
+      "source_sha256": "9fd940215f252ea982ad3df9301b46e4f1d1a8802779830df2e9780d658b9858",
+      "preparation": "as_authored",
+      "eligible_quads": 144,
+      "unique_mirror_pairs": 0,
+      "mirror_origin": [
+        0.7499999403953552,
+        0.75,
+        0.0
+      ],
+      "mirror_normal": [
+        0.7071067690849304,
+        0.7071068286895752,
+        0.0
+      ],
+      "methods": {
+        "Beauty": {
+          "recovered_quads": 144,
+          "triangles": 316,
+          "verified_pairs": 0,
+          "unresolved_pairs": [],
+          "mismatched_pairs": []
+        },
+        "Symmetric": {
+          "recovered_quads": 144,
+          "triangles": 316,
+          "verified_pairs": 0,
+          "unresolved_pairs": [],
+          "mismatched_pairs": []
+        },
+        "Symmetric Alternate": {
+          "recovered_quads": 144,
+          "triangles": 316,
+          "verified_pairs": 0,
+          "unresolved_pairs": [],
+          "mismatched_pairs": []
+        }
+      },
+      "Symmetric versus Beauty": {
+        "compared": 144,
+        "different": 0
+      },
+      "Symmetric versus Symmetric Alternate": {
+        "compared": 144,
+        "different": 0
+      },
+      "status": "PASS"
+    },
+    {
+      "asset": "cornice",
+      "source": "modular-buildings/roof-flat-border-straight.glb",
+      "source_sha256": "4360bb7e57ca38b405e51c7016941ec145b83d471a3b60435b6e8ce293dc3fae",
+      "preparation": "as_authored",
+      "eligible_quads": 72,
+      "unique_mirror_pairs": 0,
+      "mirror_origin": [
+        0.7499999403953552,
+        0.75,
+        0.0
+      ],
+      "mirror_normal": [
+        0.7071067690849304,
+        0.7071068286895752,
+        0.0
+      ],
+      "methods": {
+        "Beauty": {
+          "recovered_quads": 72,
+          "triangles": 172,
+          "verified_pairs": 0,
+          "unresolved_pairs": [],
+          "mismatched_pairs": []
+        },
+        "Symmetric": {
+          "recovered_quads": 72,
+          "triangles": 172,
+          "verified_pairs": 0,
+          "unresolved_pairs": [],
+          "mismatched_pairs": []
+        },
+        "Symmetric Alternate": {
+          "recovered_quads": 72,
+          "triangles": 172,
+          "verified_pairs": 0,
+          "unresolved_pairs": [],
+          "mismatched_pairs": []
+        }
+      },
+      "Symmetric versus Beauty": {
+        "compared": 72,
+        "different": 0
+      },
+      "Symmetric versus Symmetric Alternate": {
+        "compared": 72,
+        "different": 0
+      },
+      "status": "PASS"
+    },
+    {
+      "asset": "quad_panel_control",
+      "source": "building-kit/floor.glb",
+      "source_sha256": "fbe8e907e502381db5d9f87676ef9e34522e35fc95a401a754d3e4984819338b",
+      "preparation": "Derived regression: dissolve one coplanar source diagonal",
+      "eligible_quads": 10,
+      "unique_mirror_pairs": 5,
+      "mirror_origin": [
+        0.7499999403953552,
+        0.75,
+        0.0
+      ],
+      "mirror_normal": [
+        0.7071067690849304,
+        0.7071068286895752,
+        0.0
+      ],
+      "methods": {
+        "Beauty": {
+          "recovered_quads": 10,
+          "triangles": 20,
+          "verified_pairs": 0,
+          "unresolved_pairs": [],
+          "mismatched_pairs": [
+            [
+              0,
+              9
+            ],
+            [
+              1,
+              8
+            ],
+            [
+              2,
+              7
+            ],
+            [
+              3,
+              6
+            ],
+            [
+              4,
+              5
+            ]
+          ]
+        },
+        "Symmetric": {
+          "recovered_quads": 10,
+          "triangles": 20,
+          "verified_pairs": 5,
+          "unresolved_pairs": [],
+          "mismatched_pairs": []
+        },
+        "Symmetric Alternate": {
+          "recovered_quads": 10,
+          "triangles": 20,
+          "verified_pairs": 5,
+          "unresolved_pairs": [],
+          "mismatched_pairs": []
+        }
+      },
+      "Symmetric versus Beauty": {
+        "compared": 10,
+        "different": 5
+      },
+      "Symmetric versus Symmetric Alternate": {
+        "compared": 10,
+        "different": 4
+      },
+      "strip_signs": {
+        "Beauty": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "Symmetric": [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "Symmetric Alternate": [
+          -1,
+          1,
+          -1,
+          1,
+          -1,
+          1,
+          -1,
+          1,
+          -1,
+          1
+        ]
+      },
+      "status": "PASS"
+    }
+  ]
+}

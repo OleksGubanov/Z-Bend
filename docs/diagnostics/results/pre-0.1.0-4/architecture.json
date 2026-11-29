@@ -1,0 +1,2421 @@
+{
+  "version": [
+    5,
+    3,
+    0
+  ],
+  "build": "02f0899d78e3",
+  "generator_sha256": "fa7cbe80769808c4059c915f5892bb40edb2ec968b2a2b86a64eeae5e1736516",
+  "cases": [
+    {
+      "case": "wall_3m/bend",
+      "asset": "building-kit/floor.glb",
+      "settings": {},
+      "source": {
+        "points": 4,
+        "faces": 2,
+        "sides": {
+          "3": 2
+        },
+        "raw": true,
+        "marked_edges": 5,
+        "uv": [
+          "UVMap"
+        ],
+        "materials": {
+          "colormap": 2
+        }
+      },
+      "result": {
+        "points": 31,
+        "faces": 20,
+        "sides": {
+          "3": 2,
+          "4": 18
+        },
+        "raw": false,
+        "marked_edges": 32,
+        "uv": [
+          "UVMap"
+        ],
+        "materials": {
+          "colormap": 20
+        }
+      },
+      "warnings": [],
+      "update_seconds": [
+        0.04885638700034178,
+        0.04466812900045625,
+        0.04048555800000031
+      ],
+      "median_update_seconds": 0.04466812900045625,
+      "status": "PASS",
+      "seconds": 0.44127370299975155
+    },
+    {
+      "case": "wall_3m/supports_y",
+      "asset": "building-kit/floor.glb",
+      "settings": {
+        "axis": "Y",
+        "support_start": true,
+        "support_end": true
+      },
+      "source": {
+        "points": 4,
+        "faces": 2,
+        "sides": {
+          "3": 2
+        },
+        "raw": true,
+        "marked_edges": 5,
+        "uv": [
+          "UVMap"
+        ],
+        "materials": {
+          "colormap": 2
+        }
+      },
+      "result": {
+        "points": 57,
+        "faces": 45,
+        "sides": {
+          "4": 28,
+          "5": 5,
+          "6": 1,
+          "3": 11
+        },
+        "raw": false,
+        "marked_edges": 39,
+        "uv": [
+          "UVMap"
+        ],
+        "materials": {
+          "colormap": 45
+        }
+      },
+      "warnings": [],
+      "without_supports": {
+        "points": 31,
+        "faces": 20,
+        "sides": {
+          "3": 2,
+          "4": 18
+        },
+        "raw": false,
+        "marked_edges": 32,
+        "uv": [
+          "UVMap"
+        ],
+        "materials": {
+          "colormap": 20
+        }
+      },
+      "planes": [
+        {
+          "point": [
+            0.9800000190734863,
+            0.0,
+            0.0
+          ],
+          "normal": [
+            1.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "point": [
+            1.5,
+            0.0,
+            0.5199999809265137
+          ],
+          "normal": [
+            -1.1920928955078125e-07,
+            0.0,
+            1.0
+          ]
+        }
+      ],
+      "crossed_faces_before": [
+        11,
+        12
+      ],
+      "crossed_faces_after": [
+        0,
+        0
+      ],
+      "status": "PASS",
+      "seconds": 0.14689287599958334
+    },
+    {
+      "case": "wall_3m/supports_y_wide",
+      "asset": "building-kit/floor.glb",
+      "settings": {
+        "axis": "Y",
+        "support_start": true,
+        "support_end": true,
+        "length": [
+          3.5,
+          3.5
+        ],
+        "setback": [
+          2.5,
+          2.5
+        ]
+      },
+      "source": {
+        "points": 4,
+        "faces": 2,
+        "sides": {
+          "3": 2
+        },
+        "raw": true,
+        "marked_edges": 5,
+        "uv": [
+          "UVMap"
+        ],
+        "materials": {
+          "colormap": 2
+        }
+      },
+      "result": {
+        "points": 39,
+        "faces": 26,
+        "sides": {
+          "3": 6,
+          "4": 16,
+          "5": 4
+        },
+        "raw": false,
+        "marked_edges": 38,
+        "uv": [
+          "UVMap"
+        ],
+        "materials": {
+          "colormap": 26
+        }
+      },
+      "warnings": [],
+      "without_supports": {
+        "points": 31,
+        "faces": 20,
+        "sides": {
+          "3": 2,
+          "4": 18
+        },
+        "raw": false,
+        "marked_edges": 32,
+        "uv": [
+          "UVMap"
+        ],
+        "materials": {
+          "colormap": 20
+        }
+      },
+      "planes": [
+        {
+          "point": [
+            0.9800000190734863,
+            0.0,
+            0.0
+          ],
+          "normal": [
+            1.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "point": [
+            3.5,
+            0.0,
+            2.5199999809265137
+          ],
+          "normal": [
+            -2.384185791015625e-07,
+            0.0,
+            1.0
+          ]
+        }
+      ],
+      "crossed_faces_before": [
+        3,
+        3
+      ],
+      "crossed_faces_after": [
+        0,
+        0
+      ],
+      "status": "PASS",
+      "seconds": 0.13812933600001998
+    },
+    {
+      "case": "wall_3m/beauty",
+      "asset": "building-kit/floor.glb",
+      "settings": {
+        "triangulate": true,
+        "tri_method": "Beauty"
+      },
+      "source": {
+        "points": 4,
+        "faces": 2,
+        "sides": {
+          "3": 2
+        },
+        "raw": true,
+        "marked_edges": 5,
+        "uv": [
+          "UVMap"
+        ],
+        "materials": {
+          "colormap": 2
+        }
+      },
+      "result": {
+        "points": 31,
+        "faces": 38,
+        "sides": {
+          "3": 38
+        },
+        "raw": false,
+        "marked_edges": 32,
+        "uv": [
+          "UVMap"
+        ],
+        "materials": {
+          "colormap": 38
+        }
+      },
+      "warnings": [],
+      "status": "PASS",
+      "seconds": 0.1423980230001689
+    },
+    {
+      "case": "wall_3m/symmetric",
+      "asset": "building-kit/floor.glb",
+      "settings": {
+        "triangulate": true,
+        "tri_method": "Symmetric"
+      },
+      "source": {
+        "points": 4,
+        "faces": 2,
+        "sides": {
+          "3": 2
+        },
+        "raw": true,
+        "marked_edges": 5,
+        "uv": [
+          "UVMap"
+        ],
+        "materials": {
+          "colormap": 2
+        }
+      },
+      "result": {
+        "points": 31,
+        "faces": 38,
+        "sides": {
+          "3": 38
+        },
+        "raw": false,
+        "marked_edges": 32,
+        "uv": [
+          "UVMap"
+        ],
+        "materials": {
+          "colormap": 38
+        }
+      },
+      "warnings": [],
+      "status": "PASS",
+      "seconds": 0.12821060199985368
+    },
+    {
+      "case": "wall_3m/alternate",
+      "asset": "building-kit/floor.glb",
+      "settings": {
+        "triangulate": true,
+        "tri_method": "Symmetric Alternate"
+      },
+      "source": {
+        "points": 4,
+        "faces": 2,
+        "sides": {
+          "3": 2
+        },
+        "raw": true,
+        "marked_edges": 5,
+        "uv": [
+          "UVMap"
+        ],
+        "materials": {
+          "colormap": 2
+        }
+      },
+      "result": {
+        "points": 31,
+        "faces": 38,
+        "sides": {
+          "3": 38
+        },
+        "raw": false,
+        "marked_edges": 32,
+        "uv": [
+          "UVMap"
+        ],
+        "materials": {
+          "colormap": 38
+        }
+      },
+      "warnings": [],
+      "status": "PASS",
+      "seconds": 0.14981941299993196
+    },
+    {
+      "case": "wall_3m/supports_y_symmetric",
+      "asset": "building-kit/floor.glb",
+      "settings": {
+        "axis": "Y",
+        "support_start": true,
+        "support_end": true,
+        "triangulate": true,
+        "tri_method": "Symmetric"
+      },
+      "source": {
+        "points": 4,
+        "faces": 2,
+        "sides": {
+          "3": 2
+        },
+        "raw": true,
+        "marked_edges": 5,
+        "uv": [
+          "UVMap"
+        ],
+        "materials": {
+          "colormap": 2
+        }
+      },
+      "result": {
+        "points": 57,
+        "faces": 86,
+        "sides": {
+          "3": 86
+        },
+        "raw": false,
+        "marked_edges": 39,
+        "uv": [
+          "UVMap"
+        ],
+        "materials": {
+          "colormap": 86
+        }
+      },
+      "warnings": [],
+      "without_supports": {
+        "points": 31,
+        "faces": 38,
+        "sides": {
+          "3": 38
+        },
+        "raw": false,
+        "marked_edges": 32,
+        "uv": [
+          "UVMap"
+        ],
+        "materials": {
+          "colormap": 38
+        }
+      },
+      "planes": [
+        {
+          "point": [
+            0.9800000190734863,
+            0.0,
+            0.0
+          ],
+          "normal": [
+            1.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "point": [
+            1.5,
+            0.0,
+            0.5199999809265137
+          ],
+          "normal": [
+            -1.1920928955078125e-07,
+            0.0,
+            1.0
+          ]
+        }
+      ],
+      "crossed_faces_before": [
+        20,
+        21
+      ],
+      "crossed_faces_after": [
+        0,
+        0
+      ],
+      "status": "PASS",
+      "seconds": 0.7658642050000708
+    },
+    {
+      "case": "wall_3m/supports_y_alternate",
+      "asset": "building-kit/floor.glb",
+      "settings": {
+        "axis": "Y",
+        "support_start": true,
+        "support_end": true,
+        "triangulate": true,
+        "tri_method": "Symmetric Alternate"
+      },
+      "source": {
+        "points": 4,
+        "faces": 2,
+        "sides": {
+          "3": 2
+        },
+        "raw": true,
+        "marked_edges": 5,
+        "uv": [
+          "UVMap"
+        ],
+        "materials": {
+          "colormap": 2
+        }
+      },
+      "result": {
+        "points": 57,
+        "faces": 86,
+        "sides": {
+          "3": 86
+        },
+        "raw": false,
+        "marked_edges": 39,
+        "uv": [
+          "UVMap"
+        ],
+        "materials": {
+          "colormap": 86
+        }
+      },
+      "warnings": [],
+      "without_supports": {
+        "points": 31,
+        "faces": 38,
+        "sides": {
+          "3": 38
+        },
+        "raw": false,
+        "marked_edges": 32,
+        "uv": [
+          "UVMap"
+        ],
+        "materials": {
+          "colormap": 38
+        }
+      },
+      "planes": [
+        {
+          "point": [
+            0.9800000190734863,
+            0.0,
+            0.0
+          ],
+          "normal": [
+            1.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "point": [
+            1.5,
+            0.0,
+            0.5199999809265137
+          ],
+          "normal": [
+            -1.1920928955078125e-07,
+            0.0,
+            1.0
+          ]
+        }
+      ],
+      "crossed_faces_before": [
+        20,
+        21
+      ],
+      "crossed_faces_after": [
+        0,
+        0
+      ],
+      "status": "PASS",
+      "seconds": 0.6419804019997173
+    },
+    {
+      "case": "wall_opening/bend",
+      "asset": "building-kit/wall-window-wide-round-detailed.glb",
+      "settings": {},
+      "source": {
+        "points": 356,
+        "faces": 310,
+        "sides": {
+          "3": 310
+        },
+        "raw": true,
+        "marked_edges": 643,
+        "uv": [
+          "UVMap"
+        ],
+        "materials": {
+          "colormap.001": 310
+        }
+      },
+      "result": {
+        "points": 1059,
+        "faces": 764,
+        "sides": {
+          "3": 310,
+          "4": 427,
+          "5": 13,
+          "6": 11,
+          "7": 3
+        },
+        "raw": false,
+        "marked_edges": 1324,
+        "uv": [
+          "UVMap"
+        ],
+        "materials": {
+          "colormap.001": 764
+        }
+      },
+      "warnings": [],
+      "update_seconds": [
+        0.22123383399957675,
+        0.21896811199985677,
+        0.22017210499961948
+      ],
+      "median_update_seconds": 0.22017210499961948,
+      "status": "PASS",
+      "seconds": 0.8966319300006944
+    },
+    {
+      "case": "wall_opening/supports_y",
+      "asset": "building-kit/wall-window-wide-round-detailed.glb",
+      "settings": {
+        "axis": "Y",
+        "support_start": true,
+        "support_end": true
+      },
+      "source": {
+        "points": 356,
+        "faces": 310,
+        "sides": {
+          "3": 310
+        },
+        "raw": true,
+        "marked_edges": 643,
+        "uv": [
+          "UVMap"
+        ],
+        "materials": {
+          "colormap.001": 310
+        }
+      },
+      "result": {
+        "points": 1117,
+        "faces": 830,
+        "sides": {
+          "3": 328,
+          "4": 473,
+          "6": 5,
+          "5": 24
+        },
+        "raw": false,
+        "marked_edges": 1356,
+        "uv": [
+          "UVMap"
+        ],
+        "materials": {
+          "colormap.001": 830
+        }
+      },
+      "warnings": [],
+      "without_supports": {
+        "points": 1047,
+        "faces": 764,
+        "sides": {
+          "3": 310,
+          "4": 437,
+          "5": 14,
+          "6": 3
+        },
+        "raw": false,
+        "marked_edges": 1324,
+        "uv": [
+          "UVMap"
+        ],
+        "materials": {
+          "colormap.001": 764
+        }
+      },
+      "planes": [
+        {
+          "point": [
+            0.9800000190734863,
+            0.0,
+            0.0
+          ],
+          "normal": [
+            1.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "point": [
+            1.5,
+            0.0,
+            0.5199999809265137
+          ],
+          "normal": [
+            -1.1920928955078125e-07,
+            0.0,
+            1.0
+          ]
+        }
+      ],
+      "crossed_faces_before": [
+        30,
+        32
+      ],
+      "crossed_faces_after": [
+        0,
+        0
+      ],
+      "status": "PASS",
+      "seconds": 0.7373992389993873
+    },
+    {
+      "case": "wall_opening/supports_y_wide",
+      "asset": "building-kit/wall-window-wide-round-detailed.glb",
+      "settings": {
+        "axis": "Y",
+        "support_start": true,
+        "support_end": true,
+        "length": [
+          3.5,
+          3.5
+        ],
+        "setback": [
+          2.5,
+          2.5
+        ]
+      },
+      "source": {
+        "points": 356,
+        "faces": 310,
+        "sides": {
+          "3": 310
+        },
+        "raw": true,
+        "marked_edges": 643,
+        "uv": [
+          "UVMap"
+        ],
+        "materials": {
+          "colormap.001": 310
+        }
+      },
+      "result": {
+        "points": 1226,
+        "faces": 890,
+        "sides": {
+          "3": 324,
+          "4": 537,
+          "5": 26,
+          "6": 3
+        },
+        "raw": false,
+        "marked_edges": 1500,
+        "uv": [
+          "UVMap"
+        ],
+        "materials": {
+          "colormap.001": 890
+        }
+      },
+      "warnings": [],
+      "without_supports": {
+        "points": 1066,
+        "faces": 782,
+        "sides": {
+          "3": 314,
+          "4": 451,
+          "5": 16,
+          "6": 1
+        },
+        "raw": false,
+        "marked_edges": 1346,
+        "uv": [
+          "UVMap"
+        ],
+        "materials": {
+          "colormap.001": 782
+        }
+      },
+      "planes": [
+        {
+          "point": [
+            0.9800000190734863,
+            0.0,
+            0.0
+          ],
+          "normal": [
+            1.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "point": [
+            3.5,
+            0.0,
+            2.5199999809265137
+          ],
+          "normal": [
+            -2.384185791015625e-07,
+            0.0,
+            1.0
+          ]
+        }
+      ],
+      "crossed_faces_before": [
+        54,
+        54
+      ],
+      "crossed_faces_after": [
+        0,
+        0
+      ],
+      "status": "PASS",
+      "seconds": 0.861893162999877
+    },
+    {
+      "case": "wall_opening/beauty",
+      "asset": "building-kit/wall-window-wide-round-detailed.glb",
+      "settings": {
+        "triangulate": true,
+        "tri_method": "Beauty"
+      },
+      "source": {
+        "points": 356,
+        "faces": 310,
+        "sides": {
+          "3": 310
+        },
+        "raw": true,
+        "marked_edges": 643,
+        "uv": [
+          "UVMap"
+        ],
+        "materials": {
+          "colormap.001": 310
+        }
+      },
+      "result": {
+        "points": 1059,
+        "faces": 1262,
+        "sides": {
+          "3": 1262
+        },
+        "raw": false,
+        "marked_edges": 1324,
+        "uv": [
+          "UVMap"
+        ],
+        "materials": {
+          "colormap.001": 1262
+        }
+      },
+      "warnings": [],
+      "status": "PASS",
+      "seconds": 11.660480428000483
+    },
+    {
+      "case": "wall_opening/symmetric",
+      "asset": "building-kit/wall-window-wide-round-detailed.glb",
+      "settings": {
+        "triangulate": true,
+        "tri_method": "Symmetric"
+      },
+      "source": {
+        "points": 356,
+        "faces": 310,
+        "sides": {
+          "3": 310
+        },
+        "raw": true,
+        "marked_edges": 643,
+        "uv": [
+          "UVMap"
+        ],
+        "materials": {
+          "colormap.001": 310
+        }
+      },
+      "result": {
+        "points": 1059,
+        "faces": 1262,
+        "sides": {
+          "3": 1262
+        },
+        "raw": false,
+        "marked_edges": 1324,
+        "uv": [
+          "UVMap"
+        ],
+        "materials": {
+          "colormap.001": 1262
+        }
+      },
+      "warnings": [],
+      "status": "PASS",
+      "seconds": 14.423831467000127
+    },
+    {
+      "case": "wall_opening/alternate",
+      "asset": "building-kit/wall-window-wide-round-detailed.glb",
+      "settings": {
+        "triangulate": true,
+        "tri_method": "Symmetric Alternate"
+      },
+      "source": {
+        "points": 356,
+        "faces": 310,
+        "sides": {
+          "3": 310
+        },
+        "raw": true,
+        "marked_edges": 643,
+        "uv": [
+          "UVMap"
+        ],
+        "materials": {
+          "colormap.001": 310
+        }
+      },
+      "result": {
+        "points": 1059,
+        "faces": 1262,
+        "sides": {
+          "3": 1262
+        },
+        "raw": false,
+        "marked_edges": 1324,
+        "uv": [
+          "UVMap"
+        ],
+        "materials": {
+          "colormap.001": 1262
+        }
+      },
+      "warnings": [],
+      "status": "PASS",
+      "seconds": 12.839556832999733
+    },
+    {
+      "case": "wall_thick/bend",
+      "asset": "building-kit/floor.glb",
+      "settings": {},
+      "source": {
+        "points": 24,
+        "faces": 12,
+        "sides": {
+          "3": 12
+        },
+        "raw": true,
+        "marked_edges": 30,
+        "uv": [
+          "UVMap"
+        ],
+        "materials": {
+          "colormap.002": 12
+        }
+      },
+      "result": {
+        "points": 132,
+        "faces": 84,
+        "sides": {
+          "4": 72,
+          "3": 12
+        },
+        "raw": false,
+        "marked_edges": 138,
+        "uv": [
+          "UVMap"
+        ],
+        "materials": {
+          "colormap.002": 84
+        }
+      },
+      "warnings": [],
+      "update_seconds": [
+        0.08748677999938081,
+        0.07824345600056404,
+        0.07896574000005785
+      ],
+      "median_update_seconds": 0.07896574000005785,
+      "status": "PASS",
+      "seconds": 0.34554776000004495
+    },
+    {
+      "case": "wall_thick/supports_y",
+      "asset": "building-kit/floor.glb",
+      "settings": {
+        "axis": "Y",
+        "support_start": true,
+        "support_end": true
+      },
+      "source": {
+        "points": 24,
+        "faces": 12,
+        "sides": {
+          "3": 12
+        },
+        "raw": true,
+        "marked_edges": 30,
+        "uv": [
+          "UVMap"
+        ],
+        "materials": {
+          "colormap.002": 12
+        }
+      },
+      "result": {
+        "points": 196,
+        "faces": 142,
+        "sides": {
+          "4": 100,
+          "3": 30,
+          "5": 10,
+          "6": 2
+        },
+        "raw": false,
+        "marked_edges": 164,
+        "uv": [
+          "UVMap"
+        ],
+        "materials": {
+          "colormap.002": 142
+        }
+      },
+      "warnings": [],
+      "without_supports": {
+        "points": 132,
+        "faces": 84,
+        "sides": {
+          "4": 72,
+          "3": 12
+        },
+        "raw": false,
+        "marked_edges": 138,
+        "uv": [
+          "UVMap"
+        ],
+        "materials": {
+          "colormap.002": 84
+        }
+      },
+      "planes": [
+        {
+          "point": [
+            0.9800000190734863,
+            0.0,
+            0.0
+          ],
+          "normal": [
+            1.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "point": [
+            1.5,
+            0.0,
+            0.5199999809265137
+          ],
+          "normal": [
+            -1.1920928955078125e-07,
+            0.0,
+            1.0
+          ]
+        }
+      ],
+      "crossed_faces_before": [
+        27,
+        27
+      ],
+      "crossed_faces_after": [
+        0,
+        0
+      ],
+      "status": "PASS",
+      "seconds": 0.29775306200008345
+    },
+    {
+      "case": "wall_thick/supports_y_wide",
+      "asset": "building-kit/floor.glb",
+      "settings": {
+        "axis": "Y",
+        "support_start": true,
+        "support_end": true,
+        "length": [
+          3.5,
+          3.5
+        ],
+        "setback": [
+          2.5,
+          2.5
+        ]
+      },
+      "source": {
+        "points": 24,
+        "faces": 12,
+        "sides": {
+          "3": 12
+        },
+        "raw": true,
+        "marked_edges": 30,
+        "uv": [
+          "UVMap"
+        ],
+        "materials": {
+          "colormap.002": 12
+        }
+      },
+      "result": {
+        "points": 160,
+        "faces": 104,
+        "sides": {
+          "4": 76,
+          "3": 20,
+          "5": 8
+        },
+        "raw": false,
+        "marked_edges": 162,
+        "uv": [
+          "UVMap"
+        ],
+        "materials": {
+          "colormap.002": 104
+        }
+      },
+      "warnings": [],
+      "without_supports": {
+        "points": 132,
+        "faces": 84,
+        "sides": {
+          "4": 72,
+          "3": 12
+        },
+        "raw": false,
+        "marked_edges": 138,
+        "uv": [
+          "UVMap"
+        ],
+        "materials": {
+          "colormap.002": 84
+        }
+      },
+      "planes": [
+        {
+          "point": [
+            0.9800000190734863,
+            0.0,
+            0.0
+          ],
+          "normal": [
+            1.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "point": [
+            3.5,
+            0.0,
+            2.5199999809265137
+          ],
+          "normal": [
+            -2.384185791015625e-07,
+            0.0,
+            1.0
+          ]
+        }
+      ],
+      "crossed_faces_before": [
+        10,
+        10
+      ],
+      "crossed_faces_after": [
+        0,
+        0
+      ],
+      "status": "PASS",
+      "seconds": 0.30374089400083903
+    },
+    {
+      "case": "wall_thick/beauty",
+      "asset": "building-kit/floor.glb",
+      "settings": {
+        "triangulate": true,
+        "tri_method": "Beauty"
+      },
+      "source": {
+        "points": 24,
+        "faces": 12,
+        "sides": {
+          "3": 12
+        },
+        "raw": true,
+        "marked_edges": 30,
+        "uv": [
+          "UVMap"
+        ],
+        "materials": {
+          "colormap.002": 12
+        }
+      },
+      "result": {
+        "points": 132,
+        "faces": 156,
+        "sides": {
+          "3": 156
+        },
+        "raw": false,
+        "marked_edges": 138,
+        "uv": [
+          "UVMap"
+        ],
+        "materials": {
+          "colormap.002": 156
+        }
+      },
+      "warnings": [],
+      "status": "PASS",
+      "seconds": 0.3854516839992357
+    },
+    {
+      "case": "wall_thick/symmetric",
+      "asset": "building-kit/floor.glb",
+      "settings": {
+        "triangulate": true,
+        "tri_method": "Symmetric"
+      },
+      "source": {
+        "points": 24,
+        "faces": 12,
+        "sides": {
+          "3": 12
+        },
+        "raw": true,
+        "marked_edges": 30,
+        "uv": [
+          "UVMap"
+        ],
+        "materials": {
+          "colormap.002": 12
+        }
+      },
+      "result": {
+        "points": 132,
+        "faces": 156,
+        "sides": {
+          "3": 156
+        },
+        "raw": false,
+        "marked_edges": 138,
+        "uv": [
+          "UVMap"
+        ],
+        "materials": {
+          "colormap.002": 156
+        }
+      },
+      "warnings": [],
+      "status": "PASS",
+      "seconds": 0.4922631099998398
+    },
+    {
+      "case": "wall_thick/alternate",
+      "asset": "building-kit/floor.glb",
+      "settings": {
+        "triangulate": true,
+        "tri_method": "Symmetric Alternate"
+      },
+      "source": {
+        "points": 24,
+        "faces": 12,
+        "sides": {
+          "3": 12
+        },
+        "raw": true,
+        "marked_edges": 30,
+        "uv": [
+          "UVMap"
+        ],
+        "materials": {
+          "colormap.002": 12
+        }
+      },
+      "result": {
+        "points": 132,
+        "faces": 156,
+        "sides": {
+          "3": 156
+        },
+        "raw": false,
+        "marked_edges": 138,
+        "uv": [
+          "UVMap"
+        ],
+        "materials": {
+          "colormap.002": 156
+        }
+      },
+      "warnings": [],
+      "status": "PASS",
+      "seconds": 0.4213012610007354
+    },
+    {
+      "case": "window_frame/bend",
+      "asset": "modular-buildings/window-white-detailed.glb",
+      "settings": {},
+      "source": {
+        "points": 52,
+        "faces": 34,
+        "sides": {
+          "3": 34
+        },
+        "raw": true,
+        "marked_edges": 77,
+        "uv": [
+          "UVMap"
+        ],
+        "materials": {
+          "colormap.003": 34
+        }
+      },
+      "result": {
+        "points": 302,
+        "faces": 196,
+        "sides": {
+          "4": 152,
+          "3": 34,
+          "5": 6,
+          "6": 4
+        },
+        "raw": false,
+        "marked_edges": 320,
+        "uv": [
+          "UVMap"
+        ],
+        "materials": {
+          "colormap.003": 196
+        }
+      },
+      "warnings": [],
+      "update_seconds": [
+        0.12199893500019243,
+        0.10471101999974053,
+        0.12083539800005383
+      ],
+      "median_update_seconds": 0.12083539800005383,
+      "status": "PASS",
+      "seconds": 0.4834514879994458
+    },
+    {
+      "case": "window_frame/supports_y",
+      "asset": "modular-buildings/window-white-detailed.glb",
+      "settings": {
+        "axis": "Y",
+        "support_start": true,
+        "support_end": true
+      },
+      "source": {
+        "points": 52,
+        "faces": 34,
+        "sides": {
+          "3": 34
+        },
+        "raw": true,
+        "marked_edges": 77,
+        "uv": [
+          "UVMap"
+        ],
+        "materials": {
+          "colormap.003": 34
+        }
+      },
+      "result": {
+        "points": 353,
+        "faces": 232,
+        "sides": {
+          "4": 192,
+          "3": 34,
+          "5": 4,
+          "6": 2
+        },
+        "raw": false,
+        "marked_edges": 374,
+        "uv": [
+          "UVMap"
+        ],
+        "materials": {
+          "colormap.003": 232
+        }
+      },
+      "warnings": [],
+      "without_supports": {
+        "points": 298,
+        "faces": 196,
+        "sides": {
+          "4": 158,
+          "3": 34,
+          "5": 2,
+          "6": 2
+        },
+        "raw": false,
+        "marked_edges": 320,
+        "uv": [
+          "UVMap"
+        ],
+        "materials": {
+          "colormap.003": 196
+        }
+      },
+      "planes": [
+        {
+          "point": [
+            0.9800000190734863,
+            0.0,
+            0.0
+          ],
+          "normal": [
+            1.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "point": [
+            1.5,
+            0.0,
+            0.5199999809265137
+          ],
+          "normal": [
+            -1.1920928955078125e-07,
+            0.0,
+            1.0
+          ]
+        }
+      ],
+      "crossed_faces_before": [
+        18,
+        18
+      ],
+      "crossed_faces_after": [
+        0,
+        0
+      ],
+      "status": "PASS",
+      "seconds": 0.3319226309995429
+    },
+    {
+      "case": "window_frame/supports_y_wide",
+      "asset": "modular-buildings/window-white-detailed.glb",
+      "settings": {
+        "axis": "Y",
+        "support_start": true,
+        "support_end": true,
+        "length": [
+          3.5,
+          3.5
+        ],
+        "setback": [
+          2.5,
+          2.5
+        ]
+      },
+      "source": {
+        "points": 52,
+        "faces": 34,
+        "sides": {
+          "3": 34
+        },
+        "raw": true,
+        "marked_edges": 77,
+        "uv": [
+          "UVMap"
+        ],
+        "materials": {
+          "colormap.003": 34
+        }
+      },
+      "result": {
+        "points": 355,
+        "faces": 232,
+        "sides": {
+          "4": 188,
+          "3": 34,
+          "5": 8,
+          "6": 2
+        },
+        "raw": false,
+        "marked_edges": 374,
+        "uv": [
+          "UVMap"
+        ],
+        "materials": {
+          "colormap.003": 232
+        }
+      },
+      "warnings": [],
+      "without_supports": {
+        "points": 300,
+        "faces": 196,
+        "sides": {
+          "4": 154,
+          "3": 34,
+          "5": 6,
+          "6": 2
+        },
+        "raw": false,
+        "marked_edges": 320,
+        "uv": [
+          "UVMap"
+        ],
+        "materials": {
+          "colormap.003": 196
+        }
+      },
+      "planes": [
+        {
+          "point": [
+            0.9800000190734863,
+            0.0,
+            0.0
+          ],
+          "normal": [
+            1.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "point": [
+            3.5,
+            0.0,
+            2.5199999809265137
+          ],
+          "normal": [
+            -2.384185791015625e-07,
+            0.0,
+            1.0
+          ]
+        }
+      ],
+      "crossed_faces_before": [
+        18,
+        18
+      ],
+      "crossed_faces_after": [
+        0,
+        0
+      ],
+      "status": "PASS",
+      "seconds": 0.39584488499986037
+    },
+    {
+      "case": "window_frame/beauty",
+      "asset": "modular-buildings/window-white-detailed.glb",
+      "settings": {
+        "triangulate": true,
+        "tri_method": "Beauty"
+      },
+      "source": {
+        "points": 52,
+        "faces": 34,
+        "sides": {
+          "3": 34
+        },
+        "raw": true,
+        "marked_edges": 77,
+        "uv": [
+          "UVMap"
+        ],
+        "materials": {
+          "colormap.003": 34
+        }
+      },
+      "result": {
+        "points": 302,
+        "faces": 372,
+        "sides": {
+          "3": 372
+        },
+        "raw": false,
+        "marked_edges": 320,
+        "uv": [
+          "UVMap"
+        ],
+        "materials": {
+          "colormap.003": 372
+        }
+      },
+      "warnings": [],
+      "status": "PASS",
+      "seconds": 1.6643383950004136
+    },
+    {
+      "case": "window_frame/symmetric",
+      "asset": "modular-buildings/window-white-detailed.glb",
+      "settings": {
+        "triangulate": true,
+        "tri_method": "Symmetric"
+      },
+      "source": {
+        "points": 52,
+        "faces": 34,
+        "sides": {
+          "3": 34
+        },
+        "raw": true,
+        "marked_edges": 77,
+        "uv": [
+          "UVMap"
+        ],
+        "materials": {
+          "colormap.003": 34
+        }
+      },
+      "result": {
+        "points": 302,
+        "faces": 372,
+        "sides": {
+          "3": 372
+        },
+        "raw": false,
+        "marked_edges": 320,
+        "uv": [
+          "UVMap"
+        ],
+        "materials": {
+          "colormap.003": 372
+        }
+      },
+      "warnings": [],
+      "status": "PASS",
+      "seconds": 1.7810255370004597
+    },
+    {
+      "case": "window_frame/alternate",
+      "asset": "modular-buildings/window-white-detailed.glb",
+      "settings": {
+        "triangulate": true,
+        "tri_method": "Symmetric Alternate"
+      },
+      "source": {
+        "points": 52,
+        "faces": 34,
+        "sides": {
+          "3": 34
+        },
+        "raw": true,
+        "marked_edges": 77,
+        "uv": [
+          "UVMap"
+        ],
+        "materials": {
+          "colormap.003": 34
+        }
+      },
+      "result": {
+        "points": 302,
+        "faces": 372,
+        "sides": {
+          "3": 372
+        },
+        "raw": false,
+        "marked_edges": 320,
+        "uv": [
+          "UVMap"
+        ],
+        "materials": {
+          "colormap.003": 372
+        }
+      },
+      "warnings": [],
+      "status": "PASS",
+      "seconds": 1.7584299769996505
+    },
+    {
+      "case": "awning/bend",
+      "asset": "modular-buildings/roof-flat-awning-a.glb",
+      "settings": {},
+      "source": {
+        "points": 52,
+        "faces": 28,
+        "sides": {
+          "3": 28
+        },
+        "raw": true,
+        "marked_edges": 68,
+        "uv": [
+          "UVMap"
+        ],
+        "materials": {
+          "colormap.004": 28
+        }
+      },
+      "result": {
+        "points": 268,
+        "faces": 172,
+        "sides": {
+          "3": 28,
+          "4": 144
+        },
+        "raw": false,
+        "marked_edges": 284,
+        "uv": [
+          "UVMap"
+        ],
+        "materials": {
+          "colormap.004": 172
+        }
+      },
+      "warnings": [],
+      "update_seconds": [
+        0.09979451300023356,
+        0.12044296600015514,
+        0.09760808200007887
+      ],
+      "median_update_seconds": 0.09979451300023356,
+      "status": "PASS",
+      "seconds": 0.4357449280005312
+    },
+    {
+      "case": "awning/supports_y",
+      "asset": "modular-buildings/roof-flat-awning-a.glb",
+      "settings": {
+        "axis": "Y",
+        "support_start": true,
+        "support_end": true
+      },
+      "source": {
+        "points": 52,
+        "faces": 28,
+        "sides": {
+          "3": 28
+        },
+        "raw": true,
+        "marked_edges": 68,
+        "uv": [
+          "UVMap"
+        ],
+        "materials": {
+          "colormap.004": 28
+        }
+      },
+      "result": {
+        "points": 319,
+        "faces": 204,
+        "sides": {
+          "3": 28,
+          "4": 171,
+          "5": 4,
+          "6": 1
+        },
+        "raw": false,
+        "marked_edges": 332,
+        "uv": [
+          "UVMap"
+        ],
+        "materials": {
+          "colormap.004": 204
+        }
+      },
+      "warnings": [],
+      "without_supports": {
+        "points": 271,
+        "faces": 172,
+        "sides": {
+          "3": 28,
+          "4": 139,
+          "5": 4,
+          "6": 1
+        },
+        "raw": false,
+        "marked_edges": 284,
+        "uv": [
+          "UVMap"
+        ],
+        "materials": {
+          "colormap.004": 172
+        }
+      },
+      "planes": [
+        {
+          "point": [
+            0.9800000190734863,
+            0.0,
+            0.0
+          ],
+          "normal": [
+            1.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "point": [
+            1.5,
+            0.0,
+            0.5199999809265137
+          ],
+          "normal": [
+            -1.1920928955078125e-07,
+            0.0,
+            1.0
+          ]
+        }
+      ],
+      "crossed_faces_before": [
+        16,
+        16
+      ],
+      "crossed_faces_after": [
+        0,
+        0
+      ],
+      "status": "PASS",
+      "seconds": 0.358597319999717
+    },
+    {
+      "case": "awning/supports_y_wide",
+      "asset": "modular-buildings/roof-flat-awning-a.glb",
+      "settings": {
+        "axis": "Y",
+        "support_start": true,
+        "support_end": true,
+        "length": [
+          3.5,
+          3.5
+        ],
+        "setback": [
+          2.5,
+          2.5
+        ]
+      },
+      "source": {
+        "points": 52,
+        "faces": 28,
+        "sides": {
+          "3": 28
+        },
+        "raw": true,
+        "marked_edges": 68,
+        "uv": [
+          "UVMap"
+        ],
+        "materials": {
+          "colormap.004": 28
+        }
+      },
+      "result": {
+        "points": 327,
+        "faces": 204,
+        "sides": {
+          "3": 28,
+          "4": 164,
+          "5": 8,
+          "7": 2,
+          "8": 2
+        },
+        "raw": false,
+        "marked_edges": 332,
+        "uv": [
+          "UVMap"
+        ],
+        "materials": {
+          "colormap.004": 204
+        }
+      },
+      "warnings": [],
+      "without_supports": {
+        "points": 275,
+        "faces": 172,
+        "sides": {
+          "3": 28,
+          "4": 139,
+          "5": 1,
+          "7": 1,
+          "8": 2,
+          "6": 1
+        },
+        "raw": false,
+        "marked_edges": 284,
+        "uv": [
+          "UVMap"
+        ],
+        "materials": {
+          "colormap.004": 172
+        }
+      },
+      "planes": [
+        {
+          "point": [
+            0.9800000190734863,
+            0.0,
+            0.0
+          ],
+          "normal": [
+            1.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "point": [
+            3.5,
+            0.0,
+            2.5199999809265137
+          ],
+          "normal": [
+            -2.384185791015625e-07,
+            0.0,
+            1.0
+          ]
+        }
+      ],
+      "crossed_faces_before": [
+        16,
+        16
+      ],
+      "crossed_faces_after": [
+        0,
+        0
+      ],
+      "status": "PASS",
+      "seconds": 0.3253440860007686
+    },
+    {
+      "case": "awning/beauty",
+      "asset": "modular-buildings/roof-flat-awning-a.glb",
+      "settings": {
+        "triangulate": true,
+        "tri_method": "Beauty"
+      },
+      "source": {
+        "points": 52,
+        "faces": 28,
+        "sides": {
+          "3": 28
+        },
+        "raw": true,
+        "marked_edges": 68,
+        "uv": [
+          "UVMap"
+        ],
+        "materials": {
+          "colormap.004": 28
+        }
+      },
+      "result": {
+        "points": 268,
+        "faces": 316,
+        "sides": {
+          "3": 316
+        },
+        "raw": false,
+        "marked_edges": 284,
+        "uv": [
+          "UVMap"
+        ],
+        "materials": {
+          "colormap.004": 316
+        }
+      },
+      "warnings": [],
+      "status": "PASS",
+      "seconds": 0.6774225549997936
+    },
+    {
+      "case": "awning/symmetric",
+      "asset": "modular-buildings/roof-flat-awning-a.glb",
+      "settings": {
+        "triangulate": true,
+        "tri_method": "Symmetric"
+      },
+      "source": {
+        "points": 52,
+        "faces": 28,
+        "sides": {
+          "3": 28
+        },
+        "raw": true,
+        "marked_edges": 68,
+        "uv": [
+          "UVMap"
+        ],
+        "materials": {
+          "colormap.004": 28
+        }
+      },
+      "result": {
+        "points": 268,
+        "faces": 316,
+        "sides": {
+          "3": 316
+        },
+        "raw": false,
+        "marked_edges": 284,
+        "uv": [
+          "UVMap"
+        ],
+        "materials": {
+          "colormap.004": 316
+        }
+      },
+      "warnings": [],
+      "status": "PASS",
+      "seconds": 0.6461943129997962
+    },
+    {
+      "case": "awning/alternate",
+      "asset": "modular-buildings/roof-flat-awning-a.glb",
+      "settings": {
+        "triangulate": true,
+        "tri_method": "Symmetric Alternate"
+      },
+      "source": {
+        "points": 52,
+        "faces": 28,
+        "sides": {
+          "3": 28
+        },
+        "raw": true,
+        "marked_edges": 68,
+        "uv": [
+          "UVMap"
+        ],
+        "materials": {
+          "colormap.004": 28
+        }
+      },
+      "result": {
+        "points": 268,
+        "faces": 316,
+        "sides": {
+          "3": 316
+        },
+        "raw": false,
+        "marked_edges": 284,
+        "uv": [
+          "UVMap"
+        ],
+        "materials": {
+          "colormap.004": 316
+        }
+      },
+      "warnings": [],
+      "status": "PASS",
+      "seconds": 0.7394246210005804
+    },
+    {
+      "case": "cornice/bend",
+      "asset": "modular-buildings/roof-flat-border-straight.glb",
+      "settings": {},
+      "source": {
+        "points": 48,
+        "faces": 28,
+        "sides": {
+          "3": 28
+        },
+        "raw": true,
+        "marked_edges": 66,
+        "uv": [
+          "UVMap"
+        ],
+        "materials": {
+          "colormap.005": 28
+        }
+      },
+      "result": {
+        "points": 156,
+        "faces": 100,
+        "sides": {
+          "4": 72,
+          "3": 28
+        },
+        "raw": false,
+        "marked_edges": 174,
+        "uv": [
+          "UVMap"
+        ],
+        "materials": {
+          "colormap.005": 100
+        }
+      },
+      "warnings": [],
+      "update_seconds": [
+        0.07251895899935334,
+        0.06829136799933622,
+        0.062218729999585776
+      ],
+      "median_update_seconds": 0.06829136799933622,
+      "status": "PASS",
+      "seconds": 0.2781121070001973
+    },
+    {
+      "case": "cornice/supports_y",
+      "asset": "modular-buildings/roof-flat-border-straight.glb",
+      "settings": {
+        "axis": "Y",
+        "support_start": true,
+        "support_end": true
+      },
+      "source": {
+        "points": 48,
+        "faces": 28,
+        "sides": {
+          "3": 28
+        },
+        "raw": true,
+        "marked_edges": 66,
+        "uv": [
+          "UVMap"
+        ],
+        "materials": {
+          "colormap.005": 28
+        }
+      },
+      "result": {
+        "points": 181,
+        "faces": 116,
+        "sides": {
+          "5": 2,
+          "3": 28,
+          "4": 86
+        },
+        "raw": false,
+        "marked_edges": 198,
+        "uv": [
+          "UVMap"
+        ],
+        "materials": {
+          "colormap.005": 116
+        }
+      },
+      "warnings": [],
+      "without_supports": {
+        "points": 156,
+        "faces": 100,
+        "sides": {
+          "4": 72,
+          "3": 28
+        },
+        "raw": false,
+        "marked_edges": 174,
+        "uv": [
+          "UVMap"
+        ],
+        "materials": {
+          "colormap.005": 100
+        }
+      },
+      "planes": [
+        {
+          "point": [
+            0.9800000190734863,
+            0.0,
+            0.0
+          ],
+          "normal": [
+            1.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "point": [
+            1.5,
+            0.0,
+            0.5199999809265137
+          ],
+          "normal": [
+            -1.1920928955078125e-07,
+            0.0,
+            1.0
+          ]
+        }
+      ],
+      "crossed_faces_before": [
+        8,
+        8
+      ],
+      "crossed_faces_after": [
+        0,
+        0
+      ],
+      "status": "PASS",
+      "seconds": 0.219896138999502
+    },
+    {
+      "case": "cornice/supports_y_wide",
+      "asset": "modular-buildings/roof-flat-border-straight.glb",
+      "settings": {
+        "axis": "Y",
+        "support_start": true,
+        "support_end": true,
+        "length": [
+          3.5,
+          3.5
+        ],
+        "setback": [
+          2.5,
+          2.5
+        ]
+      },
+      "source": {
+        "points": 48,
+        "faces": 28,
+        "sides": {
+          "3": 28
+        },
+        "raw": true,
+        "marked_edges": 66,
+        "uv": [
+          "UVMap"
+        ],
+        "materials": {
+          "colormap.005": 28
+        }
+      },
+      "result": {
+        "points": 182,
+        "faces": 116,
+        "sides": {
+          "4": 84,
+          "3": 28,
+          "5": 4
+        },
+        "raw": false,
+        "marked_edges": 198,
+        "uv": [
+          "UVMap"
+        ],
+        "materials": {
+          "colormap.005": 116
+        }
+      },
+      "warnings": [],
+      "without_supports": {
+        "points": 156,
+        "faces": 100,
+        "sides": {
+          "4": 72,
+          "3": 28
+        },
+        "raw": false,
+        "marked_edges": 174,
+        "uv": [
+          "UVMap"
+        ],
+        "materials": {
+          "colormap.005": 100
+        }
+      },
+      "planes": [
+        {
+          "point": [
+            0.9800000190734863,
+            0.0,
+            0.0
+          ],
+          "normal": [
+            1.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "point": [
+            3.5,
+            0.0,
+            2.5199999809265137
+          ],
+          "normal": [
+            -2.384185791015625e-07,
+            0.0,
+            1.0
+          ]
+        }
+      ],
+      "crossed_faces_before": [
+        8,
+        8
+      ],
+      "crossed_faces_after": [
+        0,
+        0
+      ],
+      "status": "PASS",
+      "seconds": 0.2159444449998773
+    },
+    {
+      "case": "cornice/beauty",
+      "asset": "modular-buildings/roof-flat-border-straight.glb",
+      "settings": {
+        "triangulate": true,
+        "tri_method": "Beauty"
+      },
+      "source": {
+        "points": 48,
+        "faces": 28,
+        "sides": {
+          "3": 28
+        },
+        "raw": true,
+        "marked_edges": 66,
+        "uv": [
+          "UVMap"
+        ],
+        "materials": {
+          "colormap.005": 28
+        }
+      },
+      "result": {
+        "points": 156,
+        "faces": 172,
+        "sides": {
+          "3": 172
+        },
+        "raw": false,
+        "marked_edges": 174,
+        "uv": [
+          "UVMap"
+        ],
+        "materials": {
+          "colormap.005": 172
+        }
+      },
+      "warnings": [],
+      "status": "PASS",
+      "seconds": 0.4072388239992506
+    },
+    {
+      "case": "cornice/symmetric",
+      "asset": "modular-buildings/roof-flat-border-straight.glb",
+      "settings": {
+        "triangulate": true,
+        "tri_method": "Symmetric"
+      },
+      "source": {
+        "points": 48,
+        "faces": 28,
+        "sides": {
+          "3": 28
+        },
+        "raw": true,
+        "marked_edges": 66,
+        "uv": [
+          "UVMap"
+        ],
+        "materials": {
+          "colormap.005": 28
+        }
+      },
+      "result": {
+        "points": 156,
+        "faces": 172,
+        "sides": {
+          "3": 172
+        },
+        "raw": false,
+        "marked_edges": 174,
+        "uv": [
+          "UVMap"
+        ],
+        "materials": {
+          "colormap.005": 172
+        }
+      },
+      "warnings": [],
+      "status": "PASS",
+      "seconds": 0.40864719999990484
+    },
+    {
+      "case": "cornice/alternate",
+      "asset": "modular-buildings/roof-flat-border-straight.glb",
+      "settings": {
+        "triangulate": true,
+        "tri_method": "Symmetric Alternate"
+      },
+      "source": {
+        "points": 48,
+        "faces": 28,
+        "sides": {
+          "3": 28
+        },
+        "raw": true,
+        "marked_edges": 66,
+        "uv": [
+          "UVMap"
+        ],
+        "materials": {
+          "colormap.005": 28
+        }
+      },
+      "result": {
+        "points": 156,
+        "faces": 172,
+        "sides": {
+          "3": 172
+        },
+        "raw": false,
+        "marked_edges": 174,
+        "uv": [
+          "UVMap"
+        ],
+        "materials": {
+          "colormap.005": 172
+        }
+      },
+      "warnings": [],
+      "status": "PASS",
+      "seconds": 0.45613043699995615
+    }
+  ],
+  "inputs": {
+    "wall_3m": "fbe8e907e502381db5d9f87676ef9e34522e35fc95a401a754d3e4984819338b",
+    "wall_opening": "dc6fdce83e3b28a95b8d89cfb339c416d8ad61f658880e384dd07ee3833bbcf6",
+    "wall_thick": "fbe8e907e502381db5d9f87676ef9e34522e35fc95a401a754d3e4984819338b",
+    "window_frame": "0669529ff365456d090dbb524947486c7c85f1a152134d4ff2f5e0eae849eac5",
+    "awning": "9fd940215f252ea982ad3df9301b46e4f1d1a8802779830df2e9780d658b9858",
+    "cornice": "4360bb7e57ca38b405e51c7016941ec145b83d471a3b60435b6e8ce293dc3fae"
+  },
+  "build_seconds": 18.25282272000004,
+  "groups": 75,
+  "nodes": 6422,
+  "links": 11287
+}

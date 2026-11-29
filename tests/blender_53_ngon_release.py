@@ -58,8 +58,8 @@ def main(path):
     def settings(**values):
         for key,value in values.items():getattr(mod.properties.inputs,ids[key]).value=value
     rows=[]
-    for n in (5,6,7,8):
-        for concave in (False,True):
+    for n in (5,6,7,8,9,12,16):
+        for concave in ((False,True) if n<=8 else (False,)):
             for permuted in (False,True):
                 data=fixture(n,concave,permuted);obj.data=data
                 settings(angle=math.pi/2,length=(1.5,1.5),setback=(.2,.2),preview="Bent Guide",triangulate=False)
@@ -94,6 +94,45 @@ def main(path):
                         tri={frozenset(point_ids[out["vertices"][i]] for i in f) for f in out["faces"]}
                         assert {frozenset(partner[i] for i in f) for f in tri}==tri,"Child triangle symmetry mismatch"
                         qa.payload_valid(qa.snapshot(data),out)
+                        # One source corner per vertex in this isolated-pair fixture.
+                        # Require EXACT preserved UV values and per-face material for
+                        # each child, not only presence of the UV/material layers.
+                        corner_uv={}; parents={}; max_area_error=0.
+                        start=0
+                        poly_area={}
+                        def area(vertices):
+                            p=Vector(positions[vertices[0]])
+                            return .5*sum((Vector(positions[a])-p).cross(Vector(positions[b])-p).length
+                                           for a,b in zip(vertices[1:-1],vertices[2:]))
+                        for parent,face in enumerate(bent["faces"]):
+                            poly_area[parent]=area(face)
+                            for j,vertex in enumerate(face):
+                                parents[vertex]=parent
+                                corner_uv[vertex]=bent["uv"]["Pair UV"][start+j]
+                            start+=len(face)
+                        areas=Counter();start=0
+                        for index,face in enumerate(out["faces"]):
+                            child=[point_ids[out["vertices"][i]] for i in face]
+                            assert len({parents[i] for i in child})==1
+                            parent=parents[child[0]]
+                            actual_area=area(child)
+                            assert actual_area>0.
+                            areas[parent]+=actual_area
+                            assert out["materials"][index]==bent["materials"][parent]
+                            for j,vertex in enumerate(child):
+                                assert out["uv"]["Pair UV"][start+j]==corner_uv[vertex]
+                            start+=len(face)
+                        # For concave parents, a fan from arbitrary vertex may
+                        # overlap; use polygon vector area as the independent oracle.
+                        for parent,face in enumerate(bent["faces"]):
+                            poly_vector=Vector((0.,0.,0.))
+                            for a,b in zip(face,face[1:]+face[:1]):
+                                poly_vector+=Vector(positions[a]).cross(Vector(positions[b]))
+                            expected=.5*poly_vector.length
+                            err=abs(areas[parent]-expected)
+                            max_area_error=max(max_area_error,err)
+                            assert err<1e-5,(parent,areas[parent],expected)
+                        row["max_area_error"]=max_area_error
                         row["status"]="PASS"
                     except AssertionError:
                         row.update(status="FAIL",error=traceback.format_exc(limit=2))
