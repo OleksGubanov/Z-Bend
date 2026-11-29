@@ -1,0 +1,386 @@
+{
+  "version": [
+    5,
+    3,
+    0
+  ],
+  "build": "02f0899d78e3",
+  "origin_asset": "building-kit/floor.glb",
+  "generator_sha256": "0d598edd5216683a42827f4e5df83dca641f7f44433c53b0b1fb4c72abc61692",
+  "cases": [
+    {
+      "case": "X/1/start/Start",
+      "guide_error": 1.1920928955078125e-07,
+      "mesh_error": 1.1920928955078125e-07,
+      "fixed_endpoint_error": 0.0
+    },
+    {
+      "case": "X/1/start/Middle",
+      "guide_error": 5.960464477539063e-08,
+      "mesh_error": 1.1920928955078125e-07,
+      "fixed_endpoint_error": 0.0
+    },
+    {
+      "case": "X/1/start/End",
+      "guide_error": 0.0,
+      "mesh_error": 0.0,
+      "fixed_endpoint_error": 0.0
+    },
+    {
+      "case": "X/1/start/Corner",
+      "guide_error": 0.0,
+      "mesh_error": 0.0,
+      "fixed_endpoint_error": 0.0
+    },
+    {
+      "case": "X/1/end/Start",
+      "guide_error": 0.0,
+      "mesh_error": 1.1920928955078125e-07,
+      "fixed_endpoint_error": 0.0
+    },
+    {
+      "case": "X/1/end/Middle",
+      "guide_error": 5.960464477539063e-08,
+      "mesh_error": 6.143906154658885e-08,
+      "fixed_endpoint_error": 0.0
+    },
+    {
+      "case": "X/1/end/End",
+      "guide_error": 0.0,
+      "mesh_error": 1.1920928955078125e-07,
+      "fixed_endpoint_error": 0.0
+    },
+    {
+      "case": "X/1/end/Corner",
+      "guide_error": 0.0,
+      "mesh_error": 2.9802322387695312e-08,
+      "fixed_endpoint_error": 0.0
+    },
+    {
+      "case": "X/-1/start/Start",
+      "guide_error": 2.9802322387695312e-08,
+      "mesh_error": 2.9802322387695312e-08,
+      "fixed_endpoint_error": 0.0
+    },
+    {
+      "case": "X/-1/start/Middle",
+      "guide_error": 2.9802322387695312e-08,
+      "mesh_error": 2.9802322387695312e-08,
+      "fixed_endpoint_error": 0.0
+    },
+    {
+      "case": "X/-1/start/End",
+      "guide_error": 0.0,
+      "mesh_error": 0.0,
+      "fixed_endpoint_error": 0.0
+    },
+    {
+      "case": "X/-1/start/Corner",
+      "guide_error": 2.9802322387695312e-08,
+      "mesh_error": 2.9802322387695312e-08,
+      "fixed_endpoint_error": 0.0
+    },
+    {
+      "case": "X/-1/end/Start",
+      "guide_error": 2.9802322387695312e-08,
+      "mesh_error": 2.9802322387695312e-08,
+      "fixed_endpoint_error": 0.0
+    },
+    {
+      "case": "X/-1/end/Middle",
+      "guide_error": 5.960464477539063e-08,
+      "mesh_error": 8.940696716308594e-08,
+      "fixed_endpoint_error": 0.0
+    },
+    {
+      "case": "X/-1/end/End",
+      "guide_error": 0.0,
+      "mesh_error": 1.4901161193847656e-08,
+      "fixed_endpoint_error": 0.0
+    },
+    {
+      "case": "X/-1/end/Corner",
+      "guide_error": 2.9802322387695312e-08,
+      "mesh_error": 2.9802322387695312e-08,
+      "fixed_endpoint_error": 0.0
+    },
+    {
+      "case": "Y/1/start/Start",
+      "guide_error": 5.960464477539063e-08,
+      "mesh_error": 1.228781230931777e-07,
+      "fixed_endpoint_error": 0.0
+    },
+    {
+      "case": "Y/1/start/Middle",
+      "guide_error": 5.960464477539063e-08,
+      "mesh_error": 8.940696716308594e-08,
+      "fixed_endpoint_error": 0.0
+    },
+    {
+      "case": "Y/1/start/End",
+      "guide_error": 5.960464477539063e-08,
+      "mesh_error": 1.228781230931777e-07,
+      "fixed_endpoint_error": 0.0
+    },
+    {
+      "case": "Y/1/start/Corner",
+      "guide_error": 5.960464477539063e-08,
+      "mesh_error": 6.664001874625056e-08,
+      "fixed_endpoint_error": 0.0
+    },
+    {
+      "case": "Y/1/end/Start",
+      "guide_error": 0.0,
+      "mesh_error": 1.228781230931777e-07,
+      "fixed_endpoint_error": 0.0
+    },
+    {
+      "case": "Y/1/end/Middle",
+      "guide_error": 5.960464477539063e-08,
+      "mesh_error": 9.424321830774485e-08,
+      "fixed_endpoint_error": 0.0
+    },
+    {
+      "case": "Y/1/end/End",
+      "guide_error": 0.0,
+      "mesh_error": 1.228781230931777e-07,
+      "fixed_endpoint_error": 0.0
+    },
+    {
+      "case": "Y/1/end/Corner",
+      "guide_error": 0.0,
+      "mesh_error": 1.228781230931777e-07,
+      "fixed_endpoint_error": 0.0
+    },
+    {
+      "case": "Y/-1/start/Start",
+      "guide_error": 5.960464477539063e-08,
+      "mesh_error": 5.960464477539063e-08,
+      "fixed_endpoint_error": 0.0
+    },
+    {
+      "case": "Y/-1/start/Middle",
+      "guide_error": 5.960464477539063e-08,
+      "mesh_error": 1.1920928955078125e-07,
+      "fixed_endpoint_error": 0.0
+    },
+    {
+      "case": "Y/-1/start/End",
+      "guide_error": 0.0,
+      "mesh_error": 1.228781230931777e-07,
+      "fixed_endpoint_error": 0.0
+    },
+    {
+      "case": "Y/-1/start/Corner",
+      "guide_error": 5.960464477539063e-08,
+      "mesh_error": 5.960464477539063e-08,
+      "fixed_endpoint_error": 0.0
+    },
+    {
+      "case": "Y/-1/end/Start",
+      "guide_error": 0.0,
+      "mesh_error": 5.960464477539063e-08,
+      "fixed_endpoint_error": 0.0
+    },
+    {
+      "case": "Y/-1/end/Middle",
+      "guide_error": 5.960464477539063e-08,
+      "mesh_error": 1.228781230931777e-07,
+      "fixed_endpoint_error": 0.0
+    },
+    {
+      "case": "Y/-1/end/End",
+      "guide_error": 0.0,
+      "mesh_error": 1.228781230931777e-07,
+      "fixed_endpoint_error": 0.0
+    },
+    {
+      "case": "Y/-1/end/Corner",
+      "guide_error": 0.0,
+      "mesh_error": 5.960464477539063e-08,
+      "fixed_endpoint_error": 0.0
+    },
+    {
+      "case": "Z/1/start/Start",
+      "guide_error": 0.0,
+      "mesh_error": 1.1920928955078125e-07,
+      "fixed_endpoint_error": 0.0
+    },
+    {
+      "case": "Z/1/start/Middle",
+      "guide_error": 5.960464477539063e-08,
+      "mesh_error": 1.3328003749250113e-07,
+      "fixed_endpoint_error": 0.0
+    },
+    {
+      "case": "Z/1/start/End",
+      "guide_error": 0.0,
+      "mesh_error": 1.1920928955078125e-07,
+      "fixed_endpoint_error": 0.0
+    },
+    {
+      "case": "Z/1/start/Corner",
+      "guide_error": 0.0,
+      "mesh_error": 1.1920928955078125e-07,
+      "fixed_endpoint_error": 0.0
+    },
+    {
+      "case": "Z/1/end/Start",
+      "guide_error": 0.0,
+      "mesh_error": 2.9802322387695312e-08,
+      "fixed_endpoint_error": 0.0
+    },
+    {
+      "case": "Z/1/end/Middle",
+      "guide_error": 5.960464477539063e-08,
+      "mesh_error": 5.960464477539063e-08,
+      "fixed_endpoint_error": 0.0
+    },
+    {
+      "case": "Z/1/end/End",
+      "guide_error": 0.0,
+      "mesh_error": 1.1920928955078125e-07,
+      "fixed_endpoint_error": 0.0
+    },
+    {
+      "case": "Z/1/end/Corner",
+      "guide_error": 0.0,
+      "mesh_error": 2.9802322387695312e-08,
+      "fixed_endpoint_error": 0.0
+    },
+    {
+      "case": "Z/-1/start/Start",
+      "guide_error": 2.9802322387695312e-08,
+      "mesh_error": 1.228781230931777e-07,
+      "fixed_endpoint_error": 0.0
+    },
+    {
+      "case": "Z/-1/start/Middle",
+      "guide_error": 2.9802322387695312e-08,
+      "mesh_error": 1.3328003749250113e-07,
+      "fixed_endpoint_error": 0.0
+    },
+    {
+      "case": "Z/-1/start/End",
+      "guide_error": 0.0,
+      "mesh_error": 1.1920928955078125e-07,
+      "fixed_endpoint_error": 0.0
+    },
+    {
+      "case": "Z/-1/start/Corner",
+      "guide_error": 2.9802322387695312e-08,
+      "mesh_error": 1.228781230931777e-07,
+      "fixed_endpoint_error": 0.0
+    },
+    {
+      "case": "Z/-1/end/Start",
+      "guide_error": 2.9802322387695312e-08,
+      "mesh_error": 2.9802322387695312e-08,
+      "fixed_endpoint_error": 0.0
+    },
+    {
+      "case": "Z/-1/end/Middle",
+      "guide_error": 5.960464477539063e-08,
+      "mesh_error": 8.940696716308594e-08,
+      "fixed_endpoint_error": 0.0
+    },
+    {
+      "case": "Z/-1/end/End",
+      "guide_error": 0.0,
+      "mesh_error": 0.0,
+      "fixed_endpoint_error": 0.0
+    },
+    {
+      "case": "Z/-1/end/Corner",
+      "guide_error": 2.9802322387695312e-08,
+      "mesh_error": 2.9802322387695312e-08,
+      "fixed_endpoint_error": 0.0
+    },
+    {
+      "case": "screenshot/0.0",
+      "stations": 11,
+      "start": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "end": [
+        1.4999998807907104,
+        1.5,
+        0.0
+      ],
+      "fixed_endpoint_error": 0.0
+    },
+    {
+      "case": "screenshot/1.18",
+      "stations": 10,
+      "start": [
+        0.046808481216430664,
+        -0.30913037061691284,
+        0.0
+      ],
+      "end": [
+        1.4999998807907104,
+        1.5,
+        0.0
+      ],
+      "fixed_endpoint_error": 0.0
+    },
+    {
+      "case": "screenshot/1.21",
+      "stations": 9,
+      "start": [
+        0.1365337371826172,
+        -0.5257462859153748,
+        0.0
+      ],
+      "end": [
+        1.4999998807907104,
+        1.5,
+        0.0
+      ],
+      "fixed_endpoint_error": 0.0
+    },
+    {
+      "case": "screenshot/1.5",
+      "stations": 6,
+      "start": [
+        0.713312566280365,
+        -1.0919229984283447,
+        0.0
+      ],
+      "end": [
+        1.4999998807907104,
+        1.5,
+        0.0
+      ],
+      "fixed_endpoint_error": 0.0
+    },
+    {
+      "case": "placed_preview_markers",
+      "points": 6
+    },
+    {
+      "case": "mixed_selective/whole_result",
+      "mesh_error": 0.0,
+      "faces": 21
+    },
+    {
+      "case": "all_false/raw",
+      "vertices": 8
+    },
+    {
+      "case": "invalid_halfturn/Result",
+      "warnings": [
+        "Z-Bend: |Angle| > 120 degrees is not recommended.",
+        "Z-Bend D06 sections: Mapping or bend section table invalid. Original geometry shown; adjust settings or disable Z-Bend."
+      ]
+    },
+    {
+      "case": "invalid_guide/Bent Guide",
+      "warnings": [
+        "Z-Bend: requested Preview unavailable. Original geometry shown; choose an earlier valid stage."
+      ]
+    }
+  ]
+}

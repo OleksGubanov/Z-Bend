@@ -1,0 +1,74 @@
+Group,Nodes,Links,Node positions changed,"Obstructed links, pre.1","Obstructed links, pre.2","Opposite-order pairs, pre.1","Opposite-order pairs, pre.2"
+Check chord spacing,39,83,True,28,7,11,6
+Check interval,27,50,True,13,3,2,2
+Compare points,22,40,True,3,3,21,21
+D01 Effective Setbacks,50,95,True,20,8,20,5
+D02 Selective,27,45,True,14,3,6,2
+D03 Prepare,55,106,True,16,6,27,27
+D04 D05 Unified guide candidate,17,50,True,1,0,2,2
+D04 Equal chord candidate,83,153,True,38,20,9,5
+D04 Exact profile cases,173,291,True,76,56,109,46
+D04 Five Point Seed,30,46,True,10,4,1,0
+D04 General profile candidate,82,141,True,45,29,7,2
+D04 Native Bent Guide Candidate,195,306,True,57,36,93,53
+D04 PCR tridiagonal,76,117,True,25,9,15,7
+D04 Profile chord field,74,117,True,19,8,10,9
+D04 Profile field,83,133,True,23,3,42,24
+D05 Ordered semantic guide pair,66,103,True,17,9,16,9
+D06 Automatic mapping candidate,217,368,True,102,70,85,34
+D06 Before Margins pair rank,159,279,True,66,41,70,29
+D06 D10 Support candidate,10,44,True,18,8,0,0
+D06 Fit Freeze pair rank,159,279,True,70,34,103,41
+D06 Fit Guide joint Snap Freeze Manual candidate,63,132,True,50,30,3,2
+D06 Fixed exterior Freeze pair rank,160,282,True,61,30,111,53
+D06 Fixed placement Manual allocation,162,291,True,86,55,43,31
+D06 Fixed placement joint Snap extended,137,277,True,92,68,33,18
+D06 Paired knot field,48,92,True,33,16,8,3
+D06 Piecewise affine field,37,75,True,17,5,10,5
+D06 Straight Margins candidate,263,497,True,173,140,104,61
+D06 Unsnapped preserved Manual placement,254,526,True,121,86,120,120
+D07 Filter finalized rows for original island,11,17,True,4,3,0,0
+D07 Follow Profile cut union,45,62,True,11,1,2,1
+D07 Full-domain finalized Flat Guide candidate,38,64,True,14,7,5,1
+D07 Ordered Follow Profile plan,4,15,True,4,0,0,0
+D07 Ordered source cut plan,126,212,True,52,27,57,29
+D08 D10 Original island pipeline,40,82,True,27,9,0,0
+D08 Single Island Planar Cut,95,131,True,18,7,12,7
+D08 Single Island X Cut,93,125,True,16,8,7,6
+D08 Single Island X Repeat guarded,13,22,True,9,0,0,0
+D09 Deform sliced mesh,77,137,True,43,27,16,11
+D09 Reference section table,112,179,True,45,18,37,21
+D10 Planar cuts one original island,35,55,True,15,1,1,1
+D10 Planar support plane records,65,105,True,25,12,20,16
+D10 Support reference stations,77,121,True,26,7,13,8
+D11 Actual graph root witness,19,28,True,8,6,0,0
+D11 Actual mapped reflection witness,93,172,True,58,35,14,8
+D11 Actual n-gon BEAUTY compatibility witness,144,241,True,61,39,90,57
+D11 Actual n-gon CLIP compatibility witness,144,241,True,61,39,90,57
+D11 Actual quotient graph witness,86,121,True,27,14,13,9
+D11 Alternate component parity witness,63,100,True,23,13,20,16
+D11 Alternate reflected face plan witness,141,217,True,45,26,66,38
+D11 Certified actual n-gon topology,40,59,True,10,7,1,0
+D11 General actual polygon cycle witness,88,141,True,36,18,8,5
+D11 General simple planar polygon witness,133,219,True,56,33,56,24
+D11 General strictly convex polygon witness,54,84,True,23,11,9,5
+D11 Longitudinal connectivity witness,86,167,True,33,12,176,151
+D11 Native common polygon interval feasibility,111,198,True,59,35,35,27
+D11 Native triangulation emitter,42,65,True,15,1,19,16
+D11 Planar quad diagonal witness,101,166,True,17,4,69,50
+D11 Quad cycle witness,217,411,True,81,48,469,336
+D11 Quad symmetric plan witness,221,418,True,86,65,245,205
+D11 Regular source strip edge witness,303,536,True,78,61,713,648
+D11 Requested native topology,52,99,True,29,5,0,0
+D12 Restore and join,23,38,True,10,3,0,0
+D13 Bounds setup,59,92,True,19,7,14,6
+D13 Internal Preview selector,58,102,True,30,7,9,1
+Final triangulation,14,36,True,18,8,0,0
+Independent distances,5,5,False,0,0,0,0
+Linked distances,7,9,False,0,0,0,0
+Map length,22,85,True,3,0,0,0
+Origin Anchor,62,99,True,26,9,0,0
+Positive root,57,85,True,11,4,3,3
+ROOT,66,175,True,66,35,4,2
+Result and messages,66,99,True,21,8,18,7
+Support guides,10,26,True,4,2,1,1

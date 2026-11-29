@@ -1,0 +1,649 @@
+{
+  "build": "02f0899d78e3",
+  "version": [
+    5,
+    3,
+    0
+  ],
+  "generator_sha256": "0d598edd5216683a42827f4e5df83dca641f7f44433c53b0b1fb4c72abc61692",
+  "build_seconds": 14.78286458200003,
+  "threads": 2,
+  "cases": [
+    {
+      "asset": "wall_3m",
+      "profile": 0.5,
+      "setback": [
+        0.5,
+        0.5
+      ],
+      "edits": [
+        {
+          "angle": 70,
+          "seconds": 0.032223514999998315,
+          "vertices": 31,
+          "faces": 20
+        },
+        {
+          "angle": 85,
+          "seconds": 0.031219831000043996,
+          "vertices": 31,
+          "faces": 20
+        },
+        {
+          "angle": 100,
+          "seconds": 0.02535046999997803,
+          "vertices": 31,
+          "faces": 20
+        },
+        {
+          "angle": 115,
+          "seconds": 0.024287684999990233,
+          "vertices": 31,
+          "faces": 20
+        },
+        {
+          "angle": 100,
+          "seconds": 0.02613479400002916,
+          "vertices": 31,
+          "faces": 20
+        },
+        {
+          "angle": 85,
+          "seconds": 0.02469720999999936,
+          "vertices": 31,
+          "faces": 20
+        },
+        {
+          "angle": 70,
+          "seconds": 0.026360313999987284,
+          "vertices": 31,
+          "faces": 20
+        }
+      ],
+      "median_seconds": 0.02613479400002916
+    },
+    {
+      "asset": "wall_3m",
+      "profile": 0.35,
+      "setback": [
+        0.4,
+        0.55
+      ],
+      "edits": [
+        {
+          "angle": 70,
+          "seconds": 0.07675745799997458,
+          "vertices": 31,
+          "faces": 20
+        },
+        {
+          "angle": 85,
+          "seconds": 0.06401664400004847,
+          "vertices": 31,
+          "faces": 20
+        },
+        {
+          "angle": 100,
+          "seconds": 0.07048720899996397,
+          "vertices": 31,
+          "faces": 20
+        },
+        {
+          "angle": 115,
+          "seconds": 0.06380955899999208,
+          "vertices": 31,
+          "faces": 20
+        },
+        {
+          "angle": 100,
+          "seconds": 0.0636541910000119,
+          "vertices": 31,
+          "faces": 20
+        },
+        {
+          "angle": 85,
+          "seconds": 0.06424213700000792,
+          "vertices": 31,
+          "faces": 20
+        },
+        {
+          "angle": 70,
+          "seconds": 0.06460211899997148,
+          "vertices": 31,
+          "faces": 20
+        }
+      ],
+      "median_seconds": 0.06424213700000792
+    },
+    {
+      "asset": "wall_opening",
+      "profile": 0.5,
+      "setback": [
+        0.5,
+        0.5
+      ],
+      "edits": [
+        {
+          "angle": 70,
+          "seconds": 0.14984349999997448,
+          "vertices": 1057,
+          "faces": 764
+        },
+        {
+          "angle": 85,
+          "seconds": 0.1387087969999925,
+          "vertices": 1062,
+          "faces": 768
+        },
+        {
+          "angle": 100,
+          "seconds": 0.14265944400000308,
+          "vertices": 1084,
+          "faces": 768
+        },
+        {
+          "angle": 115,
+          "seconds": 0.13702852900001972,
+          "vertices": 1072,
+          "faces": 764
+        },
+        {
+          "angle": 100,
+          "seconds": 0.13943862999997236,
+          "vertices": 1084,
+          "faces": 768
+        },
+        {
+          "angle": 85,
+          "seconds": 0.13711322800003245,
+          "vertices": 1062,
+          "faces": 768
+        },
+        {
+          "angle": 70,
+          "seconds": 0.13619442199996,
+          "vertices": 1057,
+          "faces": 764
+        }
+      ],
+      "median_seconds": 0.1387087969999925
+    },
+    {
+      "asset": "wall_opening",
+      "profile": 0.35,
+      "setback": [
+        0.4,
+        0.55
+      ],
+      "edits": [
+        {
+          "angle": 70,
+          "seconds": 0.17754415799998924,
+          "vertices": 1072,
+          "faces": 768
+        },
+        {
+          "angle": 85,
+          "seconds": 0.17595784600001707,
+          "vertices": 1070,
+          "faces": 764
+        },
+        {
+          "angle": 100,
+          "seconds": 0.1867470640000306,
+          "vertices": 1057,
+          "faces": 768
+        },
+        {
+          "angle": 115,
+          "seconds": 0.1771461470000304,
+          "vertices": 1052,
+          "faces": 768
+        },
+        {
+          "angle": 100,
+          "seconds": 0.17442714700001716,
+          "vertices": 1057,
+          "faces": 768
+        },
+        {
+          "angle": 85,
+          "seconds": 0.17964088499996933,
+          "vertices": 1070,
+          "faces": 764
+        },
+        {
+          "angle": 70,
+          "seconds": 0.1770402299999887,
+          "vertices": 1072,
+          "faces": 768
+        }
+      ],
+      "median_seconds": 0.1771461470000304
+    },
+    {
+      "asset": "wall_thick",
+      "profile": 0.5,
+      "setback": [
+        0.5,
+        0.5
+      ],
+      "edits": [
+        {
+          "angle": 70,
+          "seconds": 0.04249621799999659,
+          "vertices": 132,
+          "faces": 84
+        },
+        {
+          "angle": 85,
+          "seconds": 0.041541135000045415,
+          "vertices": 132,
+          "faces": 84
+        },
+        {
+          "angle": 100,
+          "seconds": 0.04296130599999515,
+          "vertices": 132,
+          "faces": 84
+        },
+        {
+          "angle": 115,
+          "seconds": 0.04316965999998956,
+          "vertices": 132,
+          "faces": 84
+        },
+        {
+          "angle": 100,
+          "seconds": 0.041014898000014455,
+          "vertices": 132,
+          "faces": 84
+        },
+        {
+          "angle": 85,
+          "seconds": 0.040891337000005024,
+          "vertices": 132,
+          "faces": 84
+        },
+        {
+          "angle": 70,
+          "seconds": 0.04080251099998122,
+          "vertices": 132,
+          "faces": 84
+        }
+      ],
+      "median_seconds": 0.041541135000045415
+    },
+    {
+      "asset": "wall_thick",
+      "profile": 0.35,
+      "setback": [
+        0.4,
+        0.55
+      ],
+      "edits": [
+        {
+          "angle": 70,
+          "seconds": 0.07984962299997278,
+          "vertices": 132,
+          "faces": 84
+        },
+        {
+          "angle": 85,
+          "seconds": 0.07779676999996354,
+          "vertices": 132,
+          "faces": 84
+        },
+        {
+          "angle": 100,
+          "seconds": 0.0784011590000091,
+          "vertices": 132,
+          "faces": 84
+        },
+        {
+          "angle": 115,
+          "seconds": 0.08828339199999391,
+          "vertices": 132,
+          "faces": 84
+        },
+        {
+          "angle": 100,
+          "seconds": 0.07771906799996486,
+          "vertices": 132,
+          "faces": 84
+        },
+        {
+          "angle": 85,
+          "seconds": 0.08080962499997213,
+          "vertices": 132,
+          "faces": 84
+        },
+        {
+          "angle": 70,
+          "seconds": 0.07813837899999498,
+          "vertices": 132,
+          "faces": 84
+        }
+      ],
+      "median_seconds": 0.0784011590000091
+    },
+    {
+      "asset": "window_frame",
+      "profile": 0.5,
+      "setback": [
+        0.5,
+        0.5
+      ],
+      "edits": [
+        {
+          "angle": 70,
+          "seconds": 0.0629279220000285,
+          "vertices": 301,
+          "faces": 196
+        },
+        {
+          "angle": 85,
+          "seconds": 0.06324106599998913,
+          "vertices": 302,
+          "faces": 196
+        },
+        {
+          "angle": 100,
+          "seconds": 0.06450019800001883,
+          "vertices": 310,
+          "faces": 196
+        },
+        {
+          "angle": 115,
+          "seconds": 0.06407271899996658,
+          "vertices": 312,
+          "faces": 196
+        },
+        {
+          "angle": 100,
+          "seconds": 0.06336272300001156,
+          "vertices": 310,
+          "faces": 196
+        },
+        {
+          "angle": 85,
+          "seconds": 0.06320965799994838,
+          "vertices": 302,
+          "faces": 196
+        },
+        {
+          "angle": 70,
+          "seconds": 0.06400956200002383,
+          "vertices": 301,
+          "faces": 196
+        }
+      ],
+      "median_seconds": 0.06336272300001156
+    },
+    {
+      "asset": "window_frame",
+      "profile": 0.35,
+      "setback": [
+        0.4,
+        0.55
+      ],
+      "edits": [
+        {
+          "angle": 70,
+          "seconds": 0.10249933599999395,
+          "vertices": 311,
+          "faces": 196
+        },
+        {
+          "angle": 85,
+          "seconds": 0.1026921540000103,
+          "vertices": 303,
+          "faces": 196
+        },
+        {
+          "angle": 100,
+          "seconds": 0.10543107600000212,
+          "vertices": 310,
+          "faces": 196
+        },
+        {
+          "angle": 115,
+          "seconds": 0.1021314170000096,
+          "vertices": 306,
+          "faces": 196
+        },
+        {
+          "angle": 100,
+          "seconds": 0.10165301300003193,
+          "vertices": 310,
+          "faces": 196
+        },
+        {
+          "angle": 85,
+          "seconds": 0.10266495299998724,
+          "vertices": 303,
+          "faces": 196
+        },
+        {
+          "angle": 70,
+          "seconds": 0.10152277899999262,
+          "vertices": 311,
+          "faces": 196
+        }
+      ],
+      "median_seconds": 0.10249933599999395
+    },
+    {
+      "asset": "awning",
+      "profile": 0.5,
+      "setback": [
+        0.5,
+        0.5
+      ],
+      "edits": [
+        {
+          "angle": 70,
+          "seconds": 0.06573547499999677,
+          "vertices": 268,
+          "faces": 172
+        },
+        {
+          "angle": 85,
+          "seconds": 0.06602696900000637,
+          "vertices": 268,
+          "faces": 172
+        },
+        {
+          "angle": 100,
+          "seconds": 0.0643449579999924,
+          "vertices": 268,
+          "faces": 172
+        },
+        {
+          "angle": 115,
+          "seconds": 0.06619623500000671,
+          "vertices": 268,
+          "faces": 172
+        },
+        {
+          "angle": 100,
+          "seconds": 0.07415314800005035,
+          "vertices": 268,
+          "faces": 172
+        },
+        {
+          "angle": 85,
+          "seconds": 0.06609760100002404,
+          "vertices": 268,
+          "faces": 172
+        },
+        {
+          "angle": 70,
+          "seconds": 0.06713334599999143,
+          "vertices": 268,
+          "faces": 172
+        }
+      ],
+      "median_seconds": 0.06609760100002404
+    },
+    {
+      "asset": "awning",
+      "profile": 0.35,
+      "setback": [
+        0.4,
+        0.55
+      ],
+      "edits": [
+        {
+          "angle": 70,
+          "seconds": 0.10420870600000853,
+          "vertices": 268,
+          "faces": 172
+        },
+        {
+          "angle": 85,
+          "seconds": 0.10377002699999593,
+          "vertices": 268,
+          "faces": 172
+        },
+        {
+          "angle": 100,
+          "seconds": 0.10956915700000991,
+          "vertices": 268,
+          "faces": 172
+        },
+        {
+          "angle": 115,
+          "seconds": 0.10628083599999627,
+          "vertices": 268,
+          "faces": 172
+        },
+        {
+          "angle": 100,
+          "seconds": 0.103468643000042,
+          "vertices": 268,
+          "faces": 172
+        },
+        {
+          "angle": 85,
+          "seconds": 0.10258505299998433,
+          "vertices": 268,
+          "faces": 172
+        },
+        {
+          "angle": 70,
+          "seconds": 0.10358861999998226,
+          "vertices": 268,
+          "faces": 172
+        }
+      ],
+      "median_seconds": 0.10377002699999593
+    },
+    {
+      "asset": "cornice",
+      "profile": 0.5,
+      "setback": [
+        0.5,
+        0.5
+      ],
+      "edits": [
+        {
+          "angle": 70,
+          "seconds": 0.04475519400000394,
+          "vertices": 156,
+          "faces": 100
+        },
+        {
+          "angle": 85,
+          "seconds": 0.04615768200000048,
+          "vertices": 156,
+          "faces": 100
+        },
+        {
+          "angle": 100,
+          "seconds": 0.04338670700002467,
+          "vertices": 156,
+          "faces": 100
+        },
+        {
+          "angle": 115,
+          "seconds": 0.0448655389999999,
+          "vertices": 156,
+          "faces": 100
+        },
+        {
+          "angle": 100,
+          "seconds": 0.046278167000025405,
+          "vertices": 156,
+          "faces": 100
+        },
+        {
+          "angle": 85,
+          "seconds": 0.0455437950000146,
+          "vertices": 156,
+          "faces": 100
+        },
+        {
+          "angle": 70,
+          "seconds": 0.04567450999996936,
+          "vertices": 156,
+          "faces": 100
+        }
+      ],
+      "median_seconds": 0.0455437950000146
+    },
+    {
+      "asset": "cornice",
+      "profile": 0.35,
+      "setback": [
+        0.4,
+        0.55
+      ],
+      "edits": [
+        {
+          "angle": 70,
+          "seconds": 0.08228180200001134,
+          "vertices": 156,
+          "faces": 100
+        },
+        {
+          "angle": 85,
+          "seconds": 0.08258402299998124,
+          "vertices": 156,
+          "faces": 100
+        },
+        {
+          "angle": 100,
+          "seconds": 0.08162702699996771,
+          "vertices": 156,
+          "faces": 100
+        },
+        {
+          "angle": 115,
+          "seconds": 0.08433956300001455,
+          "vertices": 156,
+          "faces": 100
+        },
+        {
+          "angle": 100,
+          "seconds": 0.08192146899995123,
+          "vertices": 156,
+          "faces": 100
+        },
+        {
+          "angle": 85,
+          "seconds": 0.08162394900000436,
+          "vertices": 156,
+          "faces": 100
+        },
+        {
+          "angle": 70,
+          "seconds": 0.08208610399998406,
+          "vertices": 156,
+          "faces": 100
+        }
+      ],
+      "median_seconds": 0.08208610399998406
+    }
+  ]
+}

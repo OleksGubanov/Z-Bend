@@ -1,0 +1,753 @@
+{
+  "build": "02f0899d78e3",
+  "version": [
+    5,
+    3,
+    0
+  ],
+  "baseline_sha256": "7af53bb3502258bddcbff4eb1a0ad50b5b3c72e45e18c295e9a4cdd6b93c9bcd",
+  "generator_sha256": "0d598edd5216683a42827f4e5df83dca641f7f44433c53b0b1fb4c72abc61692",
+  "groups": {
+    "ROOT": {
+      "nodes": 66,
+      "links": 175,
+      "sha256": "079e0ab0b2da4ebce88ee94c8d64e5b7e3d4eff357ad6928490a0bc27a9269fb"
+    },
+    "D11 Actual graph root witness": {
+      "nodes": 19,
+      "links": 28,
+      "sha256": "7cb93f48738001c0eac0dd9e4879656ac2a5a55e9177324854a02cc6439809be"
+    },
+    "D11 Actual mapped reflection witness": {
+      "nodes": 93,
+      "links": 172,
+      "sha256": "703a8c5f40f06919603e027403fb314f177cb2ecc1dc42ec67c752c841be00d2"
+    },
+    "D11 Actual n-gon BEAUTY compatibility witness": {
+      "nodes": 144,
+      "links": 241,
+      "sha256": "217aade02b5f887491bbf9663bc795c72a92f5a1ec8eb306c03cf09ad389df3c"
+    },
+    "D11 Actual n-gon CLIP compatibility witness": {
+      "nodes": 144,
+      "links": 241,
+      "sha256": "fef44dde9f4622910234e4450d4c58a4fa6db2a6e6b75afb622a4fbc65d6b3e3"
+    },
+    "D11 Actual quotient graph witness": {
+      "nodes": 86,
+      "links": 121,
+      "sha256": "e217af930606b1fd1e2d8cbbbcd6b75e17dfce7c39305cfc3932e3e92332054a"
+    },
+    "D11 Alternate component parity witness": {
+      "nodes": 63,
+      "links": 100,
+      "sha256": "7ff91c89b5d896847b1e3a0346dc4c73fb5ed14d22b62ab4f1d96cc69ff4e25c"
+    },
+    "D11 Alternate reflected face plan witness": {
+      "nodes": 141,
+      "links": 217,
+      "sha256": "6f52d98ba2be28231414f7a125ce07c6e3868ddb9421202b80fb349d0ffc1c6f"
+    },
+    "D06 Automatic mapping candidate": {
+      "nodes": 217,
+      "links": 368,
+      "sha256": "e3d1b4b7399bd0548a111defb150bee1654e3224e2b276c73f39e0af622ea82a"
+    },
+    "D06 Before Margins pair rank": {
+      "nodes": 159,
+      "links": 279,
+      "sha256": "aeabf5139193211955ff55727ff0c26298477a2f3036e73bd80a66a0a5a73709"
+    },
+    "D13 Bounds setup": {
+      "nodes": 59,
+      "links": 92,
+      "sha256": "d5f02301ccd88e0f5f32ba5792eb1d48222e19fdbc6ce5df260b6e956f9df1ce"
+    },
+    "D11 Certified actual n-gon topology": {
+      "nodes": 40,
+      "links": 59,
+      "sha256": "be7868126f45c274b3d23f54fa8f5e5adfa61cbbc08ce29abfbe002328cf9a42"
+    },
+    "Check chord spacing": {
+      "nodes": 39,
+      "links": 83,
+      "sha256": "d4a5bffb5b28313876746af88af0eb253a4783c32c0ecde24ec827f8ebc1c259"
+    },
+    "Check interval": {
+      "nodes": 27,
+      "links": 50,
+      "sha256": "d461ab702dfc94bbf54e5ae3c4382499e75f07efb132b007fcc7907ea830d294"
+    },
+    "Compare points": {
+      "nodes": 22,
+      "links": 40,
+      "sha256": "4dc386c7471be13bc31731e98bd79a32460b11ddb16c4408dc4a9d7848870c46"
+    },
+    "D09 Deform sliced mesh": {
+      "nodes": 77,
+      "links": 137,
+      "sha256": "622717c096b92a01a26cf350ecbdd87d855d9cc409ed7fed3e82fee3d12211dc"
+    },
+    "D01 Effective Setbacks": {
+      "nodes": 50,
+      "links": 95,
+      "sha256": "d68e0bf3f8bd9ecf9f6bb6ce2003c99ca2b99af15e2102e2263e25a49ce1e84f"
+    },
+    "D04 Equal chord candidate": {
+      "nodes": 83,
+      "links": 153,
+      "sha256": "1350710d584ca7d0781cf0842f9173ce3e77ff072df671c8b081f6110adaaee2"
+    },
+    "D04 Exact profile cases": {
+      "nodes": 173,
+      "links": 291,
+      "sha256": "60a36f8e389c7862a6f21b762e46663fec833d20f7c63828f2b7e07591fba2ad"
+    },
+    "D07 Filter finalized rows for original island": {
+      "nodes": 11,
+      "links": 17,
+      "sha256": "8ce33d344db34f0f8208cb27fe8058e99d949e08d4889b4962feff5b34ffb30b"
+    },
+    "Final triangulation": {
+      "nodes": 14,
+      "links": 36,
+      "sha256": "e0a3fe302f01fe57a35378541996d1fb781eca99529080cb8ca9100b1ce506f2"
+    },
+    "D06 Fit Freeze pair rank": {
+      "nodes": 159,
+      "links": 279,
+      "sha256": "9442e031f1fc71b8811da6b492673c50ecf6030d496cd1d0049961275d67c6da"
+    },
+    "D06 Fit Guide joint Snap Freeze Manual candidate": {
+      "nodes": 63,
+      "links": 132,
+      "sha256": "178131a84e6e4c83866e34576733034e0e418db69cbf224492d6a34e9a6e1ad8"
+    },
+    "D04 Five Point Seed": {
+      "nodes": 30,
+      "links": 46,
+      "sha256": "7476698b35a4237a1004347e61da26d6e728e948c29b445d00d0bee46783ddd8"
+    },
+    "D06 Fixed exterior Freeze pair rank": {
+      "nodes": 160,
+      "links": 282,
+      "sha256": "3ce23611c44bf6e026f7dbafd97eef76350e1f8a53d0523929a26ccdb81291d7"
+    },
+    "D06 Fixed placement joint Snap extended": {
+      "nodes": 137,
+      "links": 277,
+      "sha256": "03128c2c354907aa63ad16076661819f51ded71e16713ba49f3b6f098f85cfb6"
+    },
+    "D06 Fixed placement Manual allocation": {
+      "nodes": 162,
+      "links": 291,
+      "sha256": "31cb52fcc961748e28a6dd22de8eaf35ad8e485cf098ee32e22eb5880d678f25"
+    },
+    "D07 Follow Profile cut union": {
+      "nodes": 45,
+      "links": 62,
+      "sha256": "8bd00b5fe306ac12eb6c652041083b6a354105f14b84451dcf1c5332702be5ed"
+    },
+    "D07 Full-domain finalized Flat Guide candidate": {
+      "nodes": 38,
+      "links": 64,
+      "sha256": "04db818e4f1ce44eafbff8968c3cbfa02847e555e5b18a71e8fabf90648f831a"
+    },
+    "D11 General actual polygon cycle witness": {
+      "nodes": 88,
+      "links": 141,
+      "sha256": "174ef0b36ba4380d8b48c9a2f4ae9ee7d7564770893863fc2835e41589124c37"
+    },
+    "D04 General profile candidate": {
+      "nodes": 82,
+      "links": 141,
+      "sha256": "9b05d00cca0c4d21826532197035b4561febd48b7584c39d2dce2a6e076d5aeb"
+    },
+    "D11 General simple planar polygon witness": {
+      "nodes": 133,
+      "links": 219,
+      "sha256": "a945f9989c213d7047b85b97bb51edc4489cadeaab89936e4bd2ae13f613d549"
+    },
+    "D11 General strictly convex polygon witness": {
+      "nodes": 54,
+      "links": 84,
+      "sha256": "5302e68e737a86b31ab290f409e40b09bac520947672723227a1b634292ead73"
+    },
+    "Independent distances": {
+      "nodes": 5,
+      "links": 5,
+      "sha256": "813ffe00c93cda177bac145e0fea4c373214e78ab55ae65c6de475ce7ba92410"
+    },
+    "D13 Internal Preview selector": {
+      "nodes": 58,
+      "links": 102,
+      "sha256": "90005d2e68be7632e9ffd1e10ee9d73b63c064703a1df078ff5c35595cccce57"
+    },
+    "Linked distances": {
+      "nodes": 7,
+      "links": 9,
+      "sha256": "890e66515c605cd4f21a73703faaca813c75fff0e03d93944a3e0d869b838301"
+    },
+    "D11 Longitudinal connectivity witness": {
+      "nodes": 86,
+      "links": 167,
+      "sha256": "b342d99464add782961c5d78c36448461f48650a0b1784578287589ed134930d"
+    },
+    "Map length": {
+      "nodes": 22,
+      "links": 85,
+      "sha256": "01dff127032de96d61dc43f587f3e1a0f71cc59dd0ac11e26d176c6b4082f568"
+    },
+    "D04 Native Bent Guide Candidate": {
+      "nodes": 195,
+      "links": 306,
+      "sha256": "365133a2d68ebd846af83bf28d14fd823716f36a7fc3a7a4f0a37b17cf5a406f"
+    },
+    "D11 Native common polygon interval feasibility": {
+      "nodes": 111,
+      "links": 198,
+      "sha256": "59bd32e222774ae3090bad069e55067355d1458275d00bda894df242441c42a5"
+    },
+    "D11 Native triangulation emitter": {
+      "nodes": 42,
+      "links": 65,
+      "sha256": "e011f2d2c0509b52f8dea3e605fa5156e1a39b324e53d965cb16334bc10c7dc1"
+    },
+    "D07 Ordered Follow Profile plan": {
+      "nodes": 4,
+      "links": 15,
+      "sha256": "088cdb01e682e5a29b6178f1182ecc9e4c3667fa8281ff28e7032b8f15bc450e"
+    },
+    "D05 Ordered semantic guide pair": {
+      "nodes": 66,
+      "links": 103,
+      "sha256": "9b47c846c04eda1b50d9c6a9a06d92283e5ee767b2869408071c3385796dbf2a"
+    },
+    "D07 Ordered source cut plan": {
+      "nodes": 126,
+      "links": 212,
+      "sha256": "060fc3c38109f579299e50241d094e876a6d81df1ad46233b5ff8111c0f65fec"
+    },
+    "Origin Anchor": {
+      "nodes": 62,
+      "links": 99,
+      "sha256": "3f50b3951ea938693c530855afb0f0ebc589941c78a8bfece97b65b3fd173860"
+    },
+    "D08 D10 Original island pipeline": {
+      "nodes": 40,
+      "links": 82,
+      "sha256": "0ec39c26f0a3878ada83846c0e65c7c9b6239d3c9845bc302701310fa497881b"
+    },
+    "D06 Paired knot field": {
+      "nodes": 48,
+      "links": 92,
+      "sha256": "40c8b83acd2cc8e05b84fbbb5f0bfe148e17b088da51f13fbd7d08646ea2b3aa"
+    },
+    "D04 PCR tridiagonal": {
+      "nodes": 76,
+      "links": 117,
+      "sha256": "f4b2ed7e3b94711091787c01cf78e3f06c31ae7f897d4d087cdfdfcfb4df07f8"
+    },
+    "D06 Piecewise affine field": {
+      "nodes": 37,
+      "links": 75,
+      "sha256": "84d7a5e461a83c61b2440470ed6ec08e07fc88fce50a9a0b8205aee4a35a7ff3"
+    },
+    "D10 Planar cuts one original island": {
+      "nodes": 35,
+      "links": 55,
+      "sha256": "05743a80bb333292d46a2b046307f14fc07d1281bc3e292198daa0dd865c131a"
+    },
+    "D11 Planar quad diagonal witness": {
+      "nodes": 101,
+      "links": 166,
+      "sha256": "0e148afbbe506a4760f7dbb03c5496e7dde52c7daaaa8ecc69d34bf087744d56"
+    },
+    "D10 Planar support plane records": {
+      "nodes": 65,
+      "links": 105,
+      "sha256": "f5963a62efc30c82e6bc314054dc09cbe76b19d941dc571be4ebbc3d6f36948a"
+    },
+    "Positive root": {
+      "nodes": 57,
+      "links": 85,
+      "sha256": "1a6b324622baf957f786bc906b18623b6f4dba7f04f36ce1f54ac67312e47ca2"
+    },
+    "D03 Prepare": {
+      "nodes": 55,
+      "links": 106,
+      "sha256": "ca39b212c60d3fcc37125b26b949e33f293adb46833e20b4d8b5d3d32519071f"
+    },
+    "D04 Profile chord field": {
+      "nodes": 74,
+      "links": 117,
+      "sha256": "58f2b711915e85ed9181611bc55d2313017afe98479a9f63a4b74d74783e5928"
+    },
+    "D04 Profile field": {
+      "nodes": 83,
+      "links": 133,
+      "sha256": "42a1ef6e713f4fbe59a9b616888c42ec70bc6f260b922dca0b11e36941d039eb"
+    },
+    "D11 Quad cycle witness": {
+      "nodes": 217,
+      "links": 411,
+      "sha256": "523517c87b9b6a5dd71a8f09e5e0e8cdd43b35f9c0fc848470eb3c8883c0ed9e"
+    },
+    "D11 Quad symmetric plan witness": {
+      "nodes": 221,
+      "links": 418,
+      "sha256": "4afea9ec642b6b9987ffc50376626d6f05f2089a6e290095b30dded882051ee3"
+    },
+    "D09 Reference section table": {
+      "nodes": 112,
+      "links": 179,
+      "sha256": "05c1cdfd0de508abfc30547191bee38a4d45185c998829ee4fa034d264f34fe1"
+    },
+    "D11 Regular source strip edge witness": {
+      "nodes": 303,
+      "links": 536,
+      "sha256": "cdb9404a3dbdd87d7ae3a74cd0395c9f4aeb3a7929a048a29baa44009c939032"
+    },
+    "D11 Requested native topology": {
+      "nodes": 52,
+      "links": 99,
+      "sha256": "0ed75378d67bceaa4cb7c1365b3f9f38d99e2a6f0f756d4a082302b776052969"
+    },
+    "D12 Restore and join": {
+      "nodes": 23,
+      "links": 38,
+      "sha256": "609288f0ab8dce186397100e120254a47a1e13a8de32d099ce7e7a9ae94c0add"
+    },
+    "Result and messages": {
+      "nodes": 66,
+      "links": 99,
+      "sha256": "377e2f4ce2ba0347785da2b117ebdd161f795df50a46a237940e936763f737e6"
+    },
+    "D02 Selective": {
+      "nodes": 27,
+      "links": 45,
+      "sha256": "2a7c4123a86efbf4516fb519512df099c5147128ae69e40ad90eafc9e962933a"
+    },
+    "D08 Single Island Planar Cut": {
+      "nodes": 95,
+      "links": 131,
+      "sha256": "3a62696a0c1048e224188a261211fd20ee3ee965f756ef817a4af2b141150f69"
+    },
+    "D08 Single Island X Cut": {
+      "nodes": 93,
+      "links": 125,
+      "sha256": "08bd2995487256377f699b8bc8ed47e86b38f1c87069b632f621ac3a622b06fa"
+    },
+    "D08 Single Island X Repeat guarded": {
+      "nodes": 13,
+      "links": 22,
+      "sha256": "de380788b6be9b6e668eb02f276fcb9bf317595d8b801edc70fd90d57644b2b8"
+    },
+    "D06 Straight Margins candidate": {
+      "nodes": 263,
+      "links": 497,
+      "sha256": "bf53fa58c841de159decda4dddeae2db6010cf5d4ac1221b04eaad4d6648dc75"
+    },
+    "D06 D10 Support candidate": {
+      "nodes": 10,
+      "links": 44,
+      "sha256": "f034aad2054481366c4eae20e540ecc82338c6db7c7da218611306ccfb4a76be"
+    },
+    "Support guides": {
+      "nodes": 10,
+      "links": 26,
+      "sha256": "23e2fa98c724e0444e14cf5f85d67f480b7c899449ec907c56f335f5b6306ebe"
+    },
+    "D10 Support reference stations": {
+      "nodes": 77,
+      "links": 121,
+      "sha256": "8294623fa0baf3e331ec2f478fed9075a45cf2e073acb3f0f8685e65e1504e66"
+    },
+    "D04 D05 Unified guide candidate": {
+      "nodes": 17,
+      "links": 50,
+      "sha256": "9cab3dc2fcd6dc93c6e91a5cc5ca0118c5d231d92f9b47f79f841ce180dada97"
+    },
+    "D06 Unsnapped preserved Manual placement": {
+      "nodes": 254,
+      "links": 526,
+      "sha256": "c9e4ac4d871ac33ff280478c781e1d481622a67945478050c22bcb4a5772a0b5"
+    }
+  },
+  "public_socket_ids": {
+    "alignment": "Socket_28",
+    "anchor_offset": "Socket_55",
+    "angle": "Socket_10",
+    "axis": "Socket_3",
+    "bend_mode": "Socket_9",
+    "bias": "Socket_32",
+    "bounds_max": "Socket_23",
+    "bounds_min": "Socket_22",
+    "bounds_mode": "Socket_21",
+    "curve_depth": "Socket_19",
+    "custom_length": "Socket_27",
+    "freeze": "Socket_34",
+    "invert": "Socket_4",
+    "length": "Socket_11",
+    "length_mode": "Socket_26",
+    "manual": "Socket_30",
+    "margins": "Socket_37",
+    "mirror_x": "Socket_5",
+    "mirror_y": "Socket_6",
+    "mirror_z": "Socket_7",
+    "optimize": "Socket_18",
+    "origin_anchor": "Socket_53",
+    "placement": "Socket_29",
+    "point_size": "Socket_50",
+    "preview": "Socket_49",
+    "profile": "Socket_16",
+    "radius": "Socket_14",
+    "realize": "Socket_51",
+    "segments": "Socket_17",
+    "selective": "Socket_1",
+    "setback": "Socket_13",
+    "show_bounds": "Socket_24",
+    "size_mode": "Socket_12",
+    "snap_freeze": "Socket_35",
+    "snap_margins": "Socket_38",
+    "snap_rule": "Socket_48",
+    "straight_length": "Socket_15",
+    "support_end": "Socket_41",
+    "support_gap": "Socket_42",
+    "support_placement": "Socket_43",
+    "support_start": "Socket_40",
+    "tri_method": "Socket_46",
+    "triangulate": "Socket_45",
+    "width": "Socket_31"
+  },
+  "panels": [
+    "Final Position",
+    "Orientation",
+    "Shape",
+    "Bounds",
+    "Mapping",
+    "Freeze",
+    "Straight Margins",
+    "Supports",
+    "Topology",
+    "Advanced"
+  ],
+  "geometry": [
+    {
+      "case": "wall_3m/Bend",
+      "vertices": 31,
+      "faces": 20,
+      "face_sizes": {
+        "3": 2,
+        "4": 18
+      },
+      "coordinate_error": 0.0
+    },
+    {
+      "case": "wall_3m/Planar Y",
+      "vertices": 80,
+      "faces": 94,
+      "face_sizes": {
+        "3": 46,
+        "4": 48
+      },
+      "coordinate_error": 0.0
+    },
+    {
+      "case": "wall_3m/Symmetric",
+      "vertices": 31,
+      "faces": 38,
+      "face_sizes": {
+        "3": 38
+      },
+      "coordinate_error": 0.0
+    },
+    {
+      "case": "wall_3m/Symmetric Alternate",
+      "vertices": 31,
+      "faces": 38,
+      "face_sizes": {
+        "3": 38
+      },
+      "coordinate_error": 0.0
+    },
+    {
+      "case": "wall_opening/Bend",
+      "vertices": 1059,
+      "faces": 764,
+      "face_sizes": {
+        "3": 310,
+        "4": 427,
+        "5": 13,
+        "6": 11,
+        "7": 3
+      },
+      "coordinate_error": 0.0
+    },
+    {
+      "case": "wall_opening/Planar Y",
+      "vertices": 1167,
+      "faces": 938,
+      "face_sizes": {
+        "4": 514,
+        "3": 410,
+        "5": 12,
+        "6": 2
+      },
+      "coordinate_error": 0.0
+    },
+    {
+      "case": "wall_opening/Symmetric",
+      "vertices": 1059,
+      "faces": 1262,
+      "face_sizes": {
+        "3": 1262
+      },
+      "coordinate_error": 0.0
+    },
+    {
+      "case": "wall_opening/Symmetric Alternate",
+      "vertices": 1059,
+      "faces": 1262,
+      "face_sizes": {
+        "3": 1262
+      },
+      "coordinate_error": 0.0
+    },
+    {
+      "case": "wall_thick/Bend",
+      "vertices": 132,
+      "faces": 84,
+      "face_sizes": {
+        "4": 72,
+        "3": 12
+      },
+      "coordinate_error": 0.0
+    },
+    {
+      "case": "wall_thick/Planar Y",
+      "vertices": 241,
+      "faces": 240,
+      "face_sizes": {
+        "3": 104,
+        "4": 136
+      },
+      "coordinate_error": 0.0
+    },
+    {
+      "case": "wall_thick/Symmetric",
+      "vertices": 132,
+      "faces": 156,
+      "face_sizes": {
+        "3": 156
+      },
+      "coordinate_error": 0.0
+    },
+    {
+      "case": "wall_thick/Symmetric Alternate",
+      "vertices": 132,
+      "faces": 156,
+      "face_sizes": {
+        "3": 156
+      },
+      "coordinate_error": 0.0
+    },
+    {
+      "case": "window_frame/Bend",
+      "vertices": 302,
+      "faces": 196,
+      "face_sizes": {
+        "4": 152,
+        "3": 34,
+        "5": 6,
+        "6": 4
+      },
+      "coordinate_error": 0.0
+    },
+    {
+      "case": "window_frame/Planar Y",
+      "vertices": 371,
+      "faces": 270,
+      "face_sizes": {
+        "3": 71,
+        "4": 196,
+        "5": 1,
+        "6": 2
+      },
+      "coordinate_error": 0.0
+    },
+    {
+      "case": "window_frame/Symmetric",
+      "vertices": 302,
+      "faces": 372,
+      "face_sizes": {
+        "3": 372
+      },
+      "coordinate_error": 0.0
+    },
+    {
+      "case": "window_frame/Symmetric Alternate",
+      "vertices": 302,
+      "faces": 372,
+      "face_sizes": {
+        "3": 372
+      },
+      "coordinate_error": 0.0
+    },
+    {
+      "case": "awning/Bend",
+      "vertices": 268,
+      "faces": 172,
+      "face_sizes": {
+        "3": 28,
+        "4": 144
+      },
+      "coordinate_error": 0.0
+    },
+    {
+      "case": "awning/Planar Y",
+      "vertices": 336,
+      "faces": 238,
+      "face_sizes": {
+        "3": 61,
+        "4": 173,
+        "5": 3,
+        "6": 1
+      },
+      "coordinate_error": 0.0
+    },
+    {
+      "case": "awning/Symmetric",
+      "vertices": 268,
+      "faces": 316,
+      "face_sizes": {
+        "3": 316
+      },
+      "coordinate_error": 0.0
+    },
+    {
+      "case": "awning/Symmetric Alternate",
+      "vertices": 268,
+      "faces": 316,
+      "face_sizes": {
+        "3": 316
+      },
+      "coordinate_error": 0.0
+    },
+    {
+      "case": "cornice/Bend",
+      "vertices": 156,
+      "faces": 100,
+      "face_sizes": {
+        "4": 72,
+        "3": 28
+      },
+      "coordinate_error": 0.0
+    },
+    {
+      "case": "cornice/Planar Y",
+      "vertices": 188,
+      "faces": 132,
+      "face_sizes": {
+        "3": 44,
+        "4": 88
+      },
+      "coordinate_error": 0.0
+    },
+    {
+      "case": "cornice/Symmetric",
+      "vertices": 156,
+      "faces": 172,
+      "face_sizes": {
+        "3": 172
+      },
+      "coordinate_error": 0.0
+    },
+    {
+      "case": "cornice/Symmetric Alternate",
+      "vertices": 156,
+      "faces": 172,
+      "face_sizes": {
+        "3": 172
+      },
+      "coordinate_error": 0.0
+    }
+  ],
+  "changed_layout_groups": [
+    "Check chord spacing",
+    "Check interval",
+    "Compare points",
+    "D01 Effective Setbacks",
+    "D02 Selective",
+    "D03 Prepare",
+    "D04 D05 Unified guide candidate",
+    "D04 Equal chord candidate",
+    "D04 Exact profile cases",
+    "D04 Five Point Seed",
+    "D04 General profile candidate",
+    "D04 Native Bent Guide Candidate",
+    "D04 PCR tridiagonal",
+    "D04 Profile chord field",
+    "D04 Profile field",
+    "D05 Ordered semantic guide pair",
+    "D06 Automatic mapping candidate",
+    "D06 Before Margins pair rank",
+    "D06 D10 Support candidate",
+    "D06 Fit Freeze pair rank",
+    "D06 Fit Guide joint Snap Freeze Manual candidate",
+    "D06 Fixed exterior Freeze pair rank",
+    "D06 Fixed placement Manual allocation",
+    "D06 Fixed placement joint Snap extended",
+    "D06 Paired knot field",
+    "D06 Piecewise affine field",
+    "D06 Straight Margins candidate",
+    "D06 Unsnapped preserved Manual placement",
+    "D07 Filter finalized rows for original island",
+    "D07 Follow Profile cut union",
+    "D07 Full-domain finalized Flat Guide candidate",
+    "D07 Ordered Follow Profile plan",
+    "D07 Ordered source cut plan",
+    "D08 D10 Original island pipeline",
+    "D08 Single Island Planar Cut",
+    "D08 Single Island X Cut",
+    "D08 Single Island X Repeat guarded",
+    "D09 Deform sliced mesh",
+    "D09 Reference section table",
+    "D10 Planar cuts one original island",
+    "D10 Planar support plane records",
+    "D10 Support reference stations",
+    "D11 Actual graph root witness",
+    "D11 Actual mapped reflection witness",
+    "D11 Actual n-gon BEAUTY compatibility witness",
+    "D11 Actual n-gon CLIP compatibility witness",
+    "D11 Actual quotient graph witness",
+    "D11 Alternate component parity witness",
+    "D11 Alternate reflected face plan witness",
+    "D11 Certified actual n-gon topology",
+    "D11 General actual polygon cycle witness",
+    "D11 General simple planar polygon witness",
+    "D11 General strictly convex polygon witness",
+    "D11 Longitudinal connectivity witness",
+    "D11 Native common polygon interval feasibility",
+    "D11 Native triangulation emitter",
+    "D11 Planar quad diagonal witness",
+    "D11 Quad cycle witness",
+    "D11 Quad symmetric plan witness",
+    "D11 Regular source strip edge witness",
+    "D11 Requested native topology",
+    "D12 Restore and join",
+    "D13 Bounds setup",
+    "D13 Internal Preview selector",
+    "Final triangulation",
+    "Map length",
+    "Origin Anchor",
+    "Positive root",
+    "ROOT",
+    "Result and messages",
+    "Support guides"
+  ],
+  "same_layout_groups": [
+    "Independent distances",
+    "Linked distances"
+  ]
+}
