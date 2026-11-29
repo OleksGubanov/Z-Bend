@@ -1,6 +1,6 @@
 # Z-Bend
 
-**Z-Bend для Blender 5.3.0.** В сборке 0.1.0-pre.2 панель Final Position расположена сразу под Selective, перед Orientation. Генератор упорядочивает ноды во всех вложенных группах. Проверенный автором TEST 11 доступен отдельно как 0.1.0-pre.1. [Скачать z_bend.py 0.1.0-pre.2](https://github.com/OleksGubanov/Z-Bend/releases/download/v0.1.0-pre.2/z_bend.py) · [Скачать TEST 11](https://github.com/OleksGubanov/Z-Bend/releases/download/v0.1.0-pre.1/z_bend.py) · [Результаты проверок](docs/NIGHTLY_STABILIZATION.md)
+**Z-Bend 0.1.0-pre.3 для Blender 5.3.0.** При выключенной Triangulate опоры Planar сохраняют полигоны между линиями разреза. Если запрошенную операцию выполнить не удалось, откройте Errors внизу модификатора. В сообщении указано, какой результат остался видимым. [Скачать z_bend.py](https://github.com/OleksGubanov/Z-Bend/releases/download/v0.1.0-pre.3/z_bend.py) · [Предыдущий предрелиз](https://github.com/OleksGubanov/Z-Bend/releases/tag/v0.1.0-pre.2) · [TEST 11](https://github.com/OleksGubanov/Z-Bend/releases/tag/v0.1.0-pre.1) · [Журнал проверок](docs/NIGHTLY_STABILIZATION.md)
 
 Скачайте приложенный к нужной версии `z_bend.py`, выберите меш в Object Mode, откройте скрипт в Text Editor и нажмите **Run Script**. Каждый запуск создаёт отдельный модификатор. Для сравнения двух версий включайте по одному Z-Bend на одном и том же меше.
 

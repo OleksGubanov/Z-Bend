@@ -120,6 +120,16 @@ jobs:
         if: matrix.suite == 'editing'
         run: |
           "$RUNNER_TEMP/z-bend-blender/blender-5.3.0-linux-x64/blender" --background --factory-startup --disable-autoexec --threads 2 --python-exit-code 17 --python tests/blender_53_editing.py -- native-evidence/editing.json
+      - name: Verify support polygons and the modifier Errors panel
+        if: matrix.suite == 'editing'
+        env:
+          LIBGL_ALWAYS_SOFTWARE: 1
+        run: |
+          blender="$RUNNER_TEMP/z-bend-blender/blender-5.3.0-linux-x64/blender"
+          "$blender" --background --factory-startup --disable-autoexec --threads 2 --python-exit-code 17 --python tests/blender_53_support_errors.py -- native-evidence/support-errors.json
+          unset WAYLAND_DISPLAY
+          xvfb-run -a -s "-screen 0 1600x1000x24" "$blender" --window-geometry 10 10 1500 950 --factory-startup --disable-autoexec --gpu-backend opengl --threads 2 --python-exit-code 17 --python tests/blender_53_support_errors.py -- native-evidence/errors-panel.png --ui
+          test -s native-evidence/errors-panel.png
       - name: Check public anchor geometry at the angle limits
         if: matrix.suite == 'anchors'
         run: |

@@ -1,4 +1,4 @@
-"""Z-Bend 0.1.0-pre.2 (G3-61), Blender 5.3.x ONLY.
+"""Z-Bend 0.1.0-pre.3 (G3-62), Blender 5.3.x ONLY.
 
 Run Script on an active mesh in Object Mode. Builds a NEW independent GN
 modifier; enables it only after graph assembly and link checks succeed.
@@ -18,8 +18,8 @@ import json
 import time
 import traceback
 
-CHECKPOINT = "G3-61"
-TEST_BUILD = "0.1.0-pre.2"
+CHECKPOINT = "G3-62"
+TEST_BUILD = "0.1.0-pre.3"
 EPS_MERGE = 1e-6
 EPS_GUIDE = 1e-5
 # Private correspondence only; no weld or geometric drift.
@@ -110,7 +110,7 @@ TYPES = dict(BOOL="NodeSocketBool", MENU="NodeSocketMenu", ANGLE="NodeSocketFloa
              PERCENT="NodeSocketFloatPercentage", GEO="NodeSocketGeometry", BUNDLE="NodeSocketBundle")
 # Blender 5.3 interface.new_socket accepts only base socket types. The
 # effective subtype/dimensions must be set on the new interface item.
-BASE_TYPES = {**TYPES, "ANGLE":"NodeSocketFloat","DIST":"NodeSocketFloat",
+BASE_TYPES = {**TYPES, "STRING":"NodeSocketString", "ANGLE":"NodeSocketFloat","DIST":"NodeSocketFloat",
               "PERCENT":"NodeSocketFloat","PAIR":"NodeSocketVector","VECTOR":"NodeSocketVector"}
 SUBTYPES = {"ANGLE":"ANGLE","DIST":"DISTANCE","PERCENT":"PERCENTAGE","PAIR":"TRANSLATION","VECTOR":"TRANSLATION"}
 BY_KEY = {p.key:p for p in PARAMS}
@@ -3433,9 +3433,8 @@ def build_planar_support_rows(bpy):
 def build_planar_support_repeat(bpy,cut):
     """Exactly the existing D08 partition/merge routine in Planar mode.
     Caller preserves original island identity before pre-cutting/deformation.
-    Crossing faces are triangulated before FLOAT. A deformed source polygon
-    can be self-crossing even when the authored face was valid, while FLOAT
-    partitions its triangle children reliably and retains their corner data.
+    Cut the polygons themselves so a support adds only the plane intersection.
+    A failed partition is reported by the public output.
     No-op only if the physical plane does not strictly cross a single face.
     """
     g,i,o=stage(bpy,"D10 Planar cuts one original island",
@@ -3467,11 +3466,25 @@ def build_planar_support_repeat(bpy,cut):
     stat=g.node("Any crossed face corners","GeometryNodeAttributeStatistic",data_type="FLOAT",domain="CORNER")
     g.wire(stat,Geometry=previous,Attribute=g.switch("Face crosses as float","FLOAT",crosses,0.,1.))
     needed=g.compare("Actual crossing exists","GREATER_THAN",g.output(stat,"Max"),0.)
-    triangles=g.node("Triangulate only faces crossing this plane","GeometryNodeTriangulate")
-    g.wire(triangles,Mesh=previous,Selection=crosses)
-    out=g.call("Shared FLOAT triangle partition",cut,geo=g.output(triangles,"Mesh"),p=p,n=n)
-    nxt=g.switch("Only cut an actual crossing","GEOMETRY",needed,previous,out["cut"])
-    step_ok=g.boolean("No actual crossing or valid partition","OR",g.boolean("No crossing","NOT",needed),out["valid"])
+    direct=g.call("Cut polygons on support plane",cut,geo=previous,p=p,n=n)
+    # The support plane is vertical in working space. Lifting a folded ribbon
+    # along Z by its pre-bend longitudinal coordinate leaves all signed distances
+    # and edge intersection fractions unchanged. Restore D09's original height
+    # from the corner reference after the same FLOAT cut.
+    reference=g.node("Pre-bend corner positions","GeometryNodeInputNamedAttribute",data_type="FLOAT_VECTOR")
+    g.wire(reference,Name=TRI_SOURCE)
+    source_x,_,source_z=g.xyz("Reference coordinates",g.output(reference,"Attribute"))
+    lift=g.node("Unfold for support cut","GeometryNodeSetPosition")
+    g.wire(lift,Geometry=previous,Offset=g.combine("Vertical lift",0.,0.,source_x))
+    unfolded=g.call("Cut unfolded polygons",cut,geo=g.output(lift),p=p,n=n)
+    xx,yy,_=g.xyz("Support cut coordinates",pos)
+    restored=g.set_position("Restore physical height",unfolded["cut"],g.combine("Physical position",xx,yy,source_z))
+    has_ref=point_stat(g,"Has reference on this island",previous,g.output(reference,"Exists"),output="Min")
+    chart_ok=and_all(g,"Valid unfolded partition",g.compare("Has pre-bend positions","GREATER_THAN",has_ref,.5),unfolded["valid"])
+    mesh=g.switch("Keep valid physical partition","GEOMETRY",direct["valid"],restored,direct["cut"])
+    cut_ok=g.switch("Polygon partition valid","BOOLEAN",direct["valid"],chart_ok,True)
+    nxt=g.switch("Only cut an actual crossing","GEOMETRY",needed,previous,mesh)
+    step_ok=g.switch("No crossing or complete cut","BOOLEAN",needed,True,cut_ok)
     passed=and_all(g,"Keep earlier Planar failure sticky",g.output(ri,"AllCutsValid"),step_ok)
     g.wire(ro,Geometry=empty_when(g,"No geometry after failed Planar partition",passed,nxt),AllCutsValid=passed)
     passed=g.output(ro,"AllCutsValid")
@@ -6018,57 +6031,65 @@ def initialize_modifier_inputs(mod,ids):
 
 
 def build_public_output(bpy):
-    """Choose the visible geometry and report the first failed stage."""
+    """Return the live diagnostics for the output the user is actually viewing."""
     flags=(("setup_active","Show bounds"),("is_result","Show result"),("selected","Has faces"),
            ("guide","Guide"),("margins","Margins"),("tri_enabled","Use triangles"),("tri_valid","Triangles"),
            ("preview","Preview"),("bounds","Bounds"))
     fields=(("normal","Result or preview","GEO"),("setup","Bounds display","GEO"),("angle","Angle","ANGLE"),
             ("checks","Cut checks","BUNDLE"),("map","Mapping","BUNDLE"))
     fields+=tuple((key,label,"BOOL") for key,label in flags)
-    g,i,o=stage(bpy,"Result and messages",fields,(("result","Geometry","GEO"),))
+    g,i,o=stage(bpy,"Result and messages",fields,(
+        ("result","Geometry","GEO"),("failed","Output unavailable","BOOL"),("reason","Reason","STRING"),
+        ("planar_failed","Planar skipped","BOOL"),("tri_failed","Triangulation skipped","BOOL"),
+        ("large_angle","Large angle","BOOL")))
     i.update(g.unpack("Cut checks",CUT_CHECKS,i["checks"]))
     i["mapping"]=g.unpack("Mapping",MAP_ITEMS,i["map"])["valid"]
     output=g.switch("Bounds setup or normal output","GEOMETRY",i["setup_active"],i["normal"],i["setup"])
     g.put(g.ins(o,"result"),output)
-    not_setup=g.boolean("Not Bounds setup","NOT",i["setup_active"])
-    # Give the first failed dependency a specific message, not a
-    # permanent INCOMPLETE warning. Unrelated preview stages stay usable.
-    prior=and_all(g,"Result diagnostics active",not_setup,i["is_result"],i["selected"])
-    for label,valid,message in (
-        ("D04 D05",i["guide"],"Guide construction undefined for these settings."),
-        ("D06 margins",i["margins"],"Straight Margins request undefined for these settings."),
-        ("D06 mapping",i["mapping"],"Requested Mapping/Freeze/Snap solution undefined for these settings."),
-        ("D06 sections",i["sections"],"Mapping or bend section table invalid."),
-        ("D10 support stations",i["stations"],"Requested support stations invalid."),
-        ("D07 flat guide",i["flat"],"Finalized Flat Guide or cut plan invalid."),
-        ("D08 slicing",i["slicing"],"Island slicing invalid; possible FLOAT cut precision failure."),
-        ("D09 deformation",i["bend"],"Could not calculate a complete bend."),
-    ):
-        failed=and_all(g,label+" first failure",prior,g.boolean(label+" invalid","NOT",valid))
-        warning=g.node(label+" warning","GeometryNodeWarning")
-        g.wire(warning,Show=failed,Message="Z-Bend "+label+": "+message+" Original geometry shown; adjust settings or disable Z-Bend.")
-        prior=and_all(g,label+" passed",prior,valid)
-    warning=g.node("Planar support cuts incomplete warning","GeometryNodeWarning")
-    g.wire(warning,Show=and_all(g,"Valid bend but optional Planar cuts failed",not_setup,i["is_result"],
-        i["selected"],i["bend"],g.boolean("Planar cut transaction failed","NOT",i["planar"])),
-        Message="Z-Bend: Planar supports could not be cut. Showing bend without Planar supports. Check the inner bend for folded faces or try Follow Profile.")
-    warning=g.node("Optional topology incomplete warning","GeometryNodeWarning")
-    g.wire(warning,Show=and_all(g,"Requested topology not completed",not_setup,i["is_result"],
-        i["selected"],i["bend"],i["tri_enabled"],
-        g.boolean("Topology plan failed","NOT",i["tri_valid"])),
-        Message="Z-Bend D11: requested triangulation incomplete. Showing untriangulated bend; choose Beauty or disable Triangulate.")
-    warning=g.node("Requested preview invalid warning","GeometryNodeWarning")
-    g.wire(warning,Show=and_all(g,"Unavailable non-Result preview",
-        not_setup,g.boolean("Standalone preview","NOT",i["is_result"]),g.boolean("Preview stage invalid","NOT",i["preview"])),
-        Message="Z-Bend: requested Preview unavailable. Original geometry shown; choose an earlier valid stage.")
-    warning=g.node("Bounds setup undefined","GeometryNodeWarning")
-    g.wire(warning,Show=and_all(g,"Requested bounds unavailable",i["setup_active"],g.boolean("Bounds invalid","NOT",i["bounds"])),
-        Message="Z-Bend: no defined active bounds. Original mesh shown for setup only.")
-    warning=g.node("Large angle advisory","GeometryNodeWarning")
-    g.wire(warning,Show=and_all(g,"Selected large angle",not_setup,i["selected"],
-        g.compare("Angle exceeds recommended range","GREATER_THAN",g.math("Absolute bend angle","ABSOLUTE",i["angle"]),2*pi/3)),
-        Message="Z-Bend: |Angle| > 120 degrees is not recommended.")
+    normal=g.boolean("Normal display","NOT",i["setup_active"])
+    result=and_all(g,"Selected result",normal,i["is_result"],i["selected"])
+    stages=(("guide","Bend guide"),("margins","Straight Margins"),("mapping","Mapping / Freeze / Snap"),
+            ("sections","Bend sections"),("stations","Support stations"),("flat","Flat Guide or cut plan"),
+            ("slicing","Island slicing"),("bend","Deformation"))
+    # Choose the earliest failed dependency; skip stages unused by this preview.
+    message=""
+    valid=True
+    for key,label in reversed(stages):
+        message=g.switch(label+" message","STRING",i[key],
+                         label+" could not be calculated. Showing the original mesh.",message)
+        valid=g.boolean(label+" valid","AND",i[key],valid)
+    result_error=and_all(g,"Required stage failed",result,g.boolean("Invalid bend stages","NOT",valid))
+    preview_error=and_all(g,"Preview failed",normal,g.boolean("Preview selected","NOT",i["is_result"]),
+                          g.boolean("Preview unavailable","NOT",i["preview"]))
+    bounds_error=and_all(g,"Bounds failed",i["setup_active"],g.boolean("Bounds unavailable","NOT",i["bounds"]))
+    message=g.switch("Requested preview message","STRING",preview_error,message,
+                     "Requested preview unavailable. Showing the original mesh.")
+    message=g.switch("Bounds message","STRING",bounds_error,message,
+                     "Active bounds are undefined. Showing the original mesh.")
+    g.put(g.ins(o,"reason"),message)
+    g.put(g.ins(o,"failed"),g.boolean("Output failed","OR",result_error,
+                                      g.boolean("Preview or bounds failed","OR",preview_error,bounds_error)))
+    recovered=and_all(g,"Complete bend available",result,i["bend"])
+    g.put(g.ins(o,"planar_failed"),and_all(g,"Skipped Planar",recovered,g.boolean("Invalid Planar","NOT",i["planar"])))
+    g.put(g.ins(o,"tri_failed"),and_all(g,"Skipped triangulation",recovered,i["tri_enabled"],
+                                        g.boolean("Invalid triangles","NOT",i["tri_valid"])))
+    g.put(g.ins(o,"large_angle"),and_all(g,"Large bend angle",normal,i["selected"],
+        g.compare("Over 120 degrees","GREATER_THAN",g.math("Absolute angle","ABSOLUTE",i["angle"]),2*pi/3)))
     return g
+
+
+def modifier_messages(root, status):
+    """Root warnings feed Blender's per-modifier Errors panel, including saved .blend files."""
+    for key,label,severity,message in (
+        ("failed","Output","ERROR",status["reason"]),
+        ("planar_failed","Planar supports","ERROR",
+         "Planar supports skipped. Showing the complete bend without these cuts. Check folded faces or use Follow Profile."),
+        ("tri_failed","Triangulation","ERROR",
+         "Requested triangulation skipped. Showing the polygons before triangulation. Try Beauty or inspect the bent faces."),
+        ("large_angle","Angle","WARNING","Bend angles beyond 120 degrees can produce folded faces."),
+    ):
+        warning=root.node(label+" message","GeometryNodeWarning",warning_type=severity)
+        root.wire(warning,Show=status[key],Message=message)
 
 
 def generate(obj=None):
@@ -6264,11 +6285,13 @@ def generate(obj=None):
         viewport=root.output(root.node("Is viewport setup","GeometryNodeIsViewport"),"Is Viewport")
         setup_active=and_all(root,"Show Bounds in viewport only",values["show_bounds"],viewport)
         display=build_public_output(bpy);groups.append(display)
-        output=root.call("Bounds setup or normal output",display,normal=normal_output,setup=bound_preview["setup"],
+        status=root.call("Bounds setup or normal output",display,normal=normal_output,setup=bound_preview["setup"],
             setup_active=setup_active,is_result=is_result,selected=split["has_faces"],angle=values["angle"],
             guide=unified_out["valid"],margins=after["valid"],map=mapping,
             checks=candidate["checks"],
-            tri_enabled=values["triangulate"],tri_valid=triangulated["complete"],preview=preview_out["valid"],bounds=bound_preview["valid"])["result"]
+            tri_enabled=values["triangulate"],tri_valid=triangulated["complete"],preview=preview_out["valid"],bounds=bound_preview["valid"])
+        modifier_messages(root,status)
+        output=status["result"]
         root.put(root.ins(o,"result"),output)
         missing=[p.key for p in PARAMS if not raw[p.key].links]
         if missing:raise BuildError(f"Unconnected public controls: {missing}")
@@ -6279,7 +6302,10 @@ def generate(obj=None):
         ids=finalize_public_interface(root)
         root.tree["Z_Bend_public_socket_ids"]=json.dumps(ids,sort_keys=True)
         # The modifier gets its runtime RNA properties from the FINISHED tree.
+        root.tree.show_modifier_manage_panel=False
         mod.node_group=root.tree
+        mod.show_manage_panel=False
+        mod.open_warnings_panel=True
         report["modifier_inputs"]=initialize_modifier_inputs(mod,ids)
         report["modifier_inputs_verified"]=len(report["modifier_inputs"])
         obj.update_tag()

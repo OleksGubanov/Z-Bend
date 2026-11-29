@@ -3001,7 +3001,11 @@ def planar_triangle_cut():
                 assert out["verts"]==old and out["faces"]==[tuple(f.vertices) for f in m.polygons],out
                 noops+=1
             else:
-                assert len(out["faces"])>len(F),(F,out["faces"])
+                # Each plane cuts opposite edges of this rectangle. An internal
+                # support diagonal would introduce extra vertices or triangles.
+                assert len(out["verts"]) == len(V) + 2*len(positions), row
+                assert len(out["faces"]) == len(F) + len(positions), row
+                assert all(len(face) == 4 for face in out["faces"]), row
                 for t in positions:
                     ps=point(t,0.)
                     signed=lambda p:nx*(p[0]-ps[0])+ny*(p[1]-ps[1])
