@@ -1,0 +1,1382 @@
+{
+  "run_id": 46314556210,
+  "source_commit": "c7416a11a5c2a9abe38b2c560d07b42ccea9aac6",
+  "source_sha256": "540d2c263458748ec82ae1b24e72bb951d9b6d8cfff173f957d2a855c5b3279b",
+  "blender_build": "02f0899d78e3",
+  "source": "decoded GitHub Actions output rows (not original artifact JSON)",
+  "suites": {
+    "batch": {
+      "cases": 6,
+      "passed": 6,
+      "rows": [
+        {
+          "case": "two independent fragments",
+          "status": "PASS",
+          "first_removed": 2,
+          "total_removed": 2,
+          "retained_vertices": 12,
+          "canonical_equal": true
+        },
+        {
+          "case": "eight independent fragments",
+          "status": "PASS",
+          "first_removed": 8,
+          "total_removed": 8,
+          "retained_vertices": 48,
+          "canonical_equal": true
+        },
+        {
+          "case": "connected independent candidates",
+          "status": "PASS",
+          "first_removed": 3,
+          "total_removed": 3,
+          "retained_vertices": 18,
+          "canonical_equal": true
+        },
+        {
+          "case": "unsafe UV protected",
+          "status": "PASS",
+          "first_removed": 2,
+          "total_removed": 2,
+          "retained_vertices": 19,
+          "canonical_equal": true
+        },
+        {
+          "case": "same face serial",
+          "status": "PASS",
+          "first_removed": 1,
+          "total_removed": 2,
+          "retained_vertices": 8,
+          "canonical_equal": true
+        },
+        {
+          "case": "adjacent points serial",
+          "status": "PASS",
+          "first_removed": 1,
+          "total_removed": 2,
+          "retained_vertices": 6,
+          "canonical_equal": true
+        }
+      ]
+    },
+    "island-isolation": {
+      "cases": 8,
+      "passed": 8,
+      "rows": [
+        {
+          "case": "exactly coincident, disconnected",
+          "status": "PASS",
+          "components": [
+            [
+              14,
+              [
+                22
+              ]
+            ],
+            [
+              14,
+              [
+                11
+              ]
+            ]
+          ],
+          "cuts": 10,
+          "vertices": 28,
+          "faces": 12,
+          "bypass_loose_edge": false
+        },
+        {
+          "case": "separation below R26 EPS",
+          "status": "PASS",
+          "components": [
+            [
+              14,
+              [
+                22
+              ]
+            ],
+            [
+              14,
+              [
+                11
+              ]
+            ]
+          ],
+          "cuts": 10,
+          "vertices": 28,
+          "faces": 12,
+          "bypass_loose_edge": false
+        },
+        {
+          "case": "coplanar overlapping",
+          "status": "PASS",
+          "components": [
+            [
+              14,
+              [
+                22
+              ]
+            ],
+            [
+              14,
+              [
+                11
+              ]
+            ]
+          ],
+          "cuts": 10,
+          "vertices": 28,
+          "faces": 12,
+          "bypass_loose_edge": false
+        },
+        {
+          "case": "crossing surfaces",
+          "status": "PASS",
+          "components": [
+            [
+              14,
+              [
+                22
+              ]
+            ],
+            [
+              14,
+              [
+                11
+              ]
+            ]
+          ],
+          "cuts": 10,
+          "vertices": 28,
+          "faces": 12,
+          "bypass_loose_edge": false
+        },
+        {
+          "case": "touching edge with separate indices",
+          "status": "PASS",
+          "components": [
+            [
+              14,
+              [
+                22
+              ]
+            ],
+            [
+              14,
+              [
+                11
+              ]
+            ]
+          ],
+          "cuts": 10,
+          "vertices": 28,
+          "faces": 12,
+          "bypass_loose_edge": false
+        },
+        {
+          "case": "partial X overlap",
+          "status": "PASS",
+          "components": [
+            [
+              8,
+              [
+                22
+              ]
+            ],
+            [
+              14,
+              [
+                11
+              ]
+            ]
+          ],
+          "cuts": 7,
+          "vertices": 22,
+          "faces": 9,
+          "bypass_loose_edge": false
+        },
+        {
+          "case": "loose bridge is excluded from cutting",
+          "status": "PASS",
+          "components": [
+            [
+              14,
+              [
+                22
+              ]
+            ],
+            [
+              14,
+              [
+                11
+              ]
+            ]
+          ],
+          "cuts": 10,
+          "vertices": 28,
+          "faces": 12,
+          "bypass_loose_edge": true
+        },
+        {
+          "case": "shared topological point",
+          "status": "PASS",
+          "components": [
+            [
+              15,
+              [
+                33
+              ]
+            ]
+          ],
+          "cuts": 5
+        }
+      ]
+    },
+    "cleanup-contract": {
+      "cases": 24,
+      "passed": 24,
+      "rows": [
+        {
+          "case": "linear internal two faces",
+          "status": "PASS"
+        },
+        {
+          "case": "original point protected",
+          "status": "PASS"
+        },
+        {
+          "case": "authored edge intersection protected",
+          "status": "PASS"
+        },
+        {
+          "case": "uncertain point protected",
+          "status": "PASS"
+        },
+        {
+          "case": "same positive cut ID required",
+          "status": "PASS"
+        },
+        {
+          "case": "one inherited original edge",
+          "status": "PASS"
+        },
+        {
+          "case": "two inherited original edges",
+          "status": "PASS"
+        },
+        {
+          "case": "unknown edge origin",
+          "status": "PASS"
+        },
+        {
+          "case": "point from different cut",
+          "status": "PASS"
+        },
+        {
+          "case": "original point even with two newly created edges",
+          "status": "PASS"
+        },
+        {
+          "case": "unknown point with two newly created edges",
+          "status": "PASS"
+        },
+        {
+          "case": "secondary UV nonlinearity protected",
+          "status": "PASS"
+        },
+        {
+          "case": "UV seam protected",
+          "status": "PASS"
+        },
+        {
+          "case": "sharp edge protected",
+          "status": "PASS"
+        },
+        {
+          "case": "noncollinear point protected",
+          "status": "PASS"
+        },
+        {
+          "case": "very small existing edge protected",
+          "status": "PASS"
+        },
+        {
+          "case": "branch junction protected",
+          "status": "PASS"
+        },
+        {
+          "case": "nonplanar incident face protected",
+          "status": "PASS"
+        },
+        {
+          "case": "triangular incidence protected",
+          "status": "PASS"
+        },
+        {
+          "case": "Source X provenance classification",
+          "status": "PASS"
+        },
+        {
+          "case": "Planar support provenance classification",
+          "status": "PASS"
+        },
+        {
+          "case": "Old cut edge split by different cut retains original ID",
+          "status": "PASS"
+        },
+        {
+          "case": "Original edges on cut plane remain original",
+          "status": "PASS"
+        },
+        {
+          "case": "Public root Auto Custom preview result supports and Apply",
+          "status": "PASS"
+        }
+      ]
+    },
+    "peel-ab": {
+      "cases": 32,
+      "passed": 32,
+      "rows": [
+        {
+          "status": "PASS"
+        },
+        {
+          "status": "PASS"
+        },
+        {
+          "status": "PASS"
+        },
+        {
+          "status": "PASS"
+        },
+        {
+          "status": "PASS"
+        },
+        {
+          "status": "PASS"
+        },
+        {
+          "status": "PASS"
+        },
+        {
+          "status": "PASS"
+        },
+        {
+          "status": "PASS"
+        },
+        {
+          "status": "PASS"
+        },
+        {
+          "status": "PASS"
+        },
+        {
+          "status": "PASS"
+        },
+        {
+          "status": "PASS"
+        },
+        {
+          "status": "PASS"
+        },
+        {
+          "status": "PASS"
+        },
+        {
+          "status": "PASS"
+        },
+        {
+          "status": "PASS"
+        },
+        {
+          "status": "PASS"
+        },
+        {
+          "status": "PASS"
+        },
+        {
+          "status": "PASS"
+        },
+        {
+          "status": "PASS"
+        },
+        {
+          "status": "PASS"
+        },
+        {
+          "status": "PASS"
+        },
+        {
+          "status": "PASS"
+        },
+        {
+          "status": "PASS"
+        },
+        {
+          "status": "PASS"
+        },
+        {
+          "status": "PASS"
+        },
+        {
+          "status": "PASS"
+        },
+        {
+          "status": "PASS"
+        },
+        {
+          "status": "PASS"
+        },
+        {
+          "status": "PASS"
+        },
+        {
+          "status": "PASS"
+        }
+      ]
+    },
+    "peel-contract": {
+      "cases": 5,
+      "passed": 5,
+      "rows": [
+        {
+          "case": "compatible_both",
+          "status": "PASS"
+        },
+        {
+          "case": "nonlinear_UV_rollback_both",
+          "status": "PASS"
+        },
+        {
+          "case": "asymmetric_raw_but_compatible_clean",
+          "status": "PASS"
+        },
+        {
+          "case": "incompatible_raw_and_clean",
+          "status": "PASS"
+        },
+        {
+          "case": "already_clean",
+          "status": "PASS"
+        }
+      ]
+    },
+    "slicing-cutters": {
+      "cases": 10,
+      "passed": 10,
+      "rows": [
+        {
+          "case": "axis=2 custom=False optimize=True follow=False mirror=False",
+          "status": "PASS"
+        },
+        {
+          "case": "axis=2 custom=True optimize=True follow=False mirror=False",
+          "status": "PASS"
+        },
+        {
+          "case": "axis=2 custom=True optimize=False follow=False mirror=False",
+          "status": "PASS"
+        },
+        {
+          "case": "axis=2 custom=True optimize=True follow=True mirror=False",
+          "status": "PASS"
+        },
+        {
+          "case": "axis=0 custom=True optimize=True follow=False mirror=False",
+          "status": "PASS"
+        },
+        {
+          "case": "axis=1 custom=True optimize=True follow=False mirror=False",
+          "status": "PASS"
+        },
+        {
+          "case": "axis=2 custom=True optimize=True follow=False mirror=True",
+          "status": "PASS"
+        },
+        {
+          "case": "convex_ngon",
+          "status": "PASS"
+        },
+        {
+          "case": "concave_ngon",
+          "status": "PASS"
+        },
+        {
+          "case": "convex_quad",
+          "status": "PASS"
+        }
+      ]
+    },
+    "architecture": {
+      "cases": 38,
+      "passed": 38,
+      "rows": [
+        {
+          "case": "wall_3m/bend",
+          "status": "PASS"
+        },
+        {
+          "case": "wall_3m/supports_y",
+          "status": "PASS"
+        },
+        {
+          "case": "wall_3m/supports_y_wide",
+          "status": "PASS"
+        },
+        {
+          "case": "wall_3m/beauty",
+          "status": "PASS"
+        },
+        {
+          "case": "wall_3m/symmetric",
+          "status": "PASS"
+        },
+        {
+          "case": "wall_3m/alternate",
+          "status": "PASS"
+        },
+        {
+          "case": "wall_3m/supports_y_symmetric",
+          "status": "PASS"
+        },
+        {
+          "case": "wall_3m/supports_y_alternate",
+          "status": "PASS"
+        },
+        {
+          "case": "wall_opening/bend",
+          "status": "PASS"
+        },
+        {
+          "case": "wall_opening/supports_y",
+          "status": "PASS"
+        },
+        {
+          "case": "wall_opening/supports_y_wide",
+          "status": "PASS"
+        },
+        {
+          "case": "wall_opening/beauty",
+          "status": "PASS"
+        },
+        {
+          "case": "wall_opening/symmetric",
+          "status": "PASS"
+        },
+        {
+          "case": "wall_opening/alternate",
+          "status": "PASS"
+        },
+        {
+          "case": "wall_thick/bend",
+          "status": "PASS"
+        },
+        {
+          "case": "wall_thick/supports_y",
+          "status": "PASS"
+        },
+        {
+          "case": "wall_thick/supports_y_wide",
+          "status": "PASS"
+        },
+        {
+          "case": "wall_thick/beauty",
+          "status": "PASS"
+        },
+        {
+          "case": "wall_thick/symmetric",
+          "status": "PASS"
+        },
+        {
+          "case": "wall_thick/alternate",
+          "status": "PASS"
+        },
+        {
+          "case": "window_frame/bend",
+          "status": "PASS"
+        },
+        {
+          "case": "window_frame/supports_y",
+          "status": "PASS"
+        },
+        {
+          "case": "window_frame/supports_y_wide",
+          "status": "PASS"
+        },
+        {
+          "case": "window_frame/beauty",
+          "status": "PASS"
+        },
+        {
+          "case": "window_frame/symmetric",
+          "status": "PASS"
+        },
+        {
+          "case": "window_frame/alternate",
+          "status": "PASS"
+        },
+        {
+          "case": "awning/bend",
+          "status": "PASS"
+        },
+        {
+          "case": "awning/supports_y",
+          "status": "PASS"
+        },
+        {
+          "case": "awning/supports_y_wide",
+          "status": "PASS"
+        },
+        {
+          "case": "awning/beauty",
+          "status": "PASS"
+        },
+        {
+          "case": "awning/symmetric",
+          "status": "PASS"
+        },
+        {
+          "case": "awning/alternate",
+          "status": "PASS"
+        },
+        {
+          "case": "cornice/bend",
+          "status": "PASS"
+        },
+        {
+          "case": "cornice/supports_y",
+          "status": "PASS"
+        },
+        {
+          "case": "cornice/supports_y_wide",
+          "status": "PASS"
+        },
+        {
+          "case": "cornice/beauty",
+          "status": "PASS"
+        },
+        {
+          "case": "cornice/symmetric",
+          "status": "PASS"
+        },
+        {
+          "case": "cornice/alternate",
+          "status": "PASS"
+        }
+      ]
+    },
+    "editing": {
+      "cases": 115,
+      "passed": 115,
+      "rows": [
+        {
+          "case": "wall_3m/margins/-90/under_both",
+          "status": "PASS"
+        },
+        {
+          "case": "wall_3m/margins/-90/start",
+          "status": "PASS"
+        },
+        {
+          "case": "wall_3m/margins/-90/end",
+          "status": "PASS"
+        },
+        {
+          "case": "wall_3m/margins/-90/reserve",
+          "status": "PASS"
+        },
+        {
+          "case": "wall_3m/margins/-90/previous",
+          "status": "PASS"
+        },
+        {
+          "case": "wall_3m/margins/-90/nearest",
+          "status": "PASS"
+        },
+        {
+          "case": "wall_3m/margins/-90/next",
+          "status": "PASS"
+        },
+        {
+          "case": "wall_3m/margins/90/under_both",
+          "status": "PASS"
+        },
+        {
+          "case": "wall_3m/margins/90/start",
+          "status": "PASS"
+        },
+        {
+          "case": "wall_3m/margins/90/end",
+          "status": "PASS"
+        },
+        {
+          "case": "wall_3m/margins/90/reserve",
+          "status": "PASS"
+        },
+        {
+          "case": "wall_3m/margins/90/previous",
+          "status": "PASS"
+        },
+        {
+          "case": "wall_3m/margins/90/nearest",
+          "status": "PASS"
+        },
+        {
+          "case": "wall_3m/margins/90/next",
+          "status": "PASS"
+        },
+        {
+          "case": "wall_3m/width/-25.0",
+          "status": "PASS"
+        },
+        {
+          "case": "wall_3m/width/25.0",
+          "status": "PASS"
+        },
+        {
+          "case": "wall_3m/width/40.0",
+          "status": "PASS"
+        },
+        {
+          "case": "wall_opening/margins/-90/under_both",
+          "status": "PASS"
+        },
+        {
+          "case": "wall_opening/margins/-90/start",
+          "status": "PASS"
+        },
+        {
+          "case": "wall_opening/margins/-90/end",
+          "status": "PASS"
+        },
+        {
+          "case": "wall_opening/margins/-90/reserve",
+          "status": "PASS"
+        },
+        {
+          "case": "wall_opening/margins/-90/previous",
+          "status": "PASS"
+        },
+        {
+          "case": "wall_opening/margins/-90/nearest",
+          "status": "PASS"
+        },
+        {
+          "case": "wall_opening/margins/-90/next",
+          "status": "PASS"
+        },
+        {
+          "case": "wall_opening/margins/90/under_both",
+          "status": "PASS"
+        },
+        {
+          "case": "wall_opening/margins/90/start",
+          "status": "PASS"
+        },
+        {
+          "case": "wall_opening/margins/90/end",
+          "status": "PASS"
+        },
+        {
+          "case": "wall_opening/margins/90/reserve",
+          "status": "PASS"
+        },
+        {
+          "case": "wall_opening/margins/90/previous",
+          "status": "PASS"
+        },
+        {
+          "case": "wall_opening/margins/90/nearest",
+          "status": "PASS"
+        },
+        {
+          "case": "wall_opening/margins/90/next",
+          "status": "PASS"
+        },
+        {
+          "case": "wall_opening/width/-25.0",
+          "status": "PASS"
+        },
+        {
+          "case": "wall_opening/width/25.0",
+          "status": "PASS"
+        },
+        {
+          "case": "wall_opening/width/40.0",
+          "status": "PASS"
+        },
+        {
+          "case": "wall_thick/margins/-90/under_both",
+          "status": "PASS"
+        },
+        {
+          "case": "wall_thick/margins/-90/start",
+          "status": "PASS"
+        },
+        {
+          "case": "wall_thick/margins/-90/end",
+          "status": "PASS"
+        },
+        {
+          "case": "wall_thick/margins/-90/reserve",
+          "status": "PASS"
+        },
+        {
+          "case": "wall_thick/margins/-90/previous",
+          "status": "PASS"
+        },
+        {
+          "case": "wall_thick/margins/-90/nearest",
+          "status": "PASS"
+        },
+        {
+          "case": "wall_thick/margins/-90/next",
+          "status": "PASS"
+        },
+        {
+          "case": "wall_thick/margins/90/under_both",
+          "status": "PASS"
+        },
+        {
+          "case": "wall_thick/margins/90/start",
+          "status": "PASS"
+        },
+        {
+          "case": "wall_thick/margins/90/end",
+          "status": "PASS"
+        },
+        {
+          "case": "wall_thick/margins/90/reserve",
+          "status": "PASS"
+        },
+        {
+          "case": "wall_thick/margins/90/previous",
+          "status": "PASS"
+        },
+        {
+          "case": "wall_thick/margins/90/nearest",
+          "status": "PASS"
+        },
+        {
+          "case": "wall_thick/margins/90/next",
+          "status": "PASS"
+        },
+        {
+          "case": "wall_thick/width/-25.0",
+          "status": "PASS"
+        },
+        {
+          "case": "wall_thick/width/25.0",
+          "status": "PASS"
+        },
+        {
+          "case": "wall_thick/width/40.0",
+          "status": "PASS"
+        },
+        {
+          "case": "window_frame/margins/-90/under_both",
+          "status": "PASS"
+        },
+        {
+          "case": "window_frame/margins/-90/start",
+          "status": "PASS"
+        },
+        {
+          "case": "window_frame/margins/-90/end",
+          "status": "PASS"
+        },
+        {
+          "case": "window_frame/margins/-90/reserve",
+          "status": "PASS"
+        },
+        {
+          "case": "window_frame/margins/-90/previous",
+          "status": "PASS"
+        },
+        {
+          "case": "window_frame/margins/-90/nearest",
+          "status": "PASS"
+        },
+        {
+          "case": "window_frame/margins/-90/next",
+          "status": "PASS"
+        },
+        {
+          "case": "window_frame/margins/90/under_both",
+          "status": "PASS"
+        },
+        {
+          "case": "window_frame/margins/90/start",
+          "status": "PASS"
+        },
+        {
+          "case": "window_frame/margins/90/end",
+          "status": "PASS"
+        },
+        {
+          "case": "window_frame/margins/90/reserve",
+          "status": "PASS"
+        },
+        {
+          "case": "window_frame/margins/90/previous",
+          "status": "PASS"
+        },
+        {
+          "case": "window_frame/margins/90/nearest",
+          "status": "PASS"
+        },
+        {
+          "case": "window_frame/margins/90/next",
+          "status": "PASS"
+        },
+        {
+          "case": "window_frame/width/-25.0",
+          "status": "PASS"
+        },
+        {
+          "case": "window_frame/width/25.0",
+          "status": "PASS"
+        },
+        {
+          "case": "window_frame/width/40.0",
+          "status": "PASS"
+        },
+        {
+          "case": "awning/margins/-90/under_both",
+          "status": "PASS"
+        },
+        {
+          "case": "awning/margins/-90/start",
+          "status": "PASS"
+        },
+        {
+          "case": "awning/margins/-90/end",
+          "status": "PASS"
+        },
+        {
+          "case": "awning/margins/-90/reserve",
+          "status": "PASS"
+        },
+        {
+          "case": "awning/margins/-90/previous",
+          "status": "PASS"
+        },
+        {
+          "case": "awning/margins/-90/nearest",
+          "status": "PASS"
+        },
+        {
+          "case": "awning/margins/-90/next",
+          "status": "PASS"
+        },
+        {
+          "case": "awning/margins/90/under_both",
+          "status": "PASS"
+        },
+        {
+          "case": "awning/margins/90/start",
+          "status": "PASS"
+        },
+        {
+          "case": "awning/margins/90/end",
+          "status": "PASS"
+        },
+        {
+          "case": "awning/margins/90/reserve",
+          "status": "PASS"
+        },
+        {
+          "case": "awning/margins/90/previous",
+          "status": "PASS"
+        },
+        {
+          "case": "awning/margins/90/nearest",
+          "status": "PASS"
+        },
+        {
+          "case": "awning/margins/90/next",
+          "status": "PASS"
+        },
+        {
+          "case": "awning/width/-25.0",
+          "status": "PASS"
+        },
+        {
+          "case": "awning/width/25.0",
+          "status": "PASS"
+        },
+        {
+          "case": "awning/width/40.0",
+          "status": "PASS"
+        },
+        {
+          "case": "cornice/margins/-90/under_both",
+          "status": "PASS"
+        },
+        {
+          "case": "cornice/margins/-90/start",
+          "status": "PASS"
+        },
+        {
+          "case": "cornice/margins/-90/end",
+          "status": "PASS"
+        },
+        {
+          "case": "cornice/margins/-90/reserve",
+          "status": "PASS"
+        },
+        {
+          "case": "cornice/margins/-90/previous",
+          "status": "PASS"
+        },
+        {
+          "case": "cornice/margins/-90/nearest",
+          "status": "PASS"
+        },
+        {
+          "case": "cornice/margins/-90/next",
+          "status": "PASS"
+        },
+        {
+          "case": "cornice/margins/90/under_both",
+          "status": "PASS"
+        },
+        {
+          "case": "cornice/margins/90/start",
+          "status": "PASS"
+        },
+        {
+          "case": "cornice/margins/90/end",
+          "status": "PASS"
+        },
+        {
+          "case": "cornice/margins/90/reserve",
+          "status": "PASS"
+        },
+        {
+          "case": "cornice/margins/90/previous",
+          "status": "PASS"
+        },
+        {
+          "case": "cornice/margins/90/nearest",
+          "status": "PASS"
+        },
+        {
+          "case": "cornice/margins/90/next",
+          "status": "PASS"
+        },
+        {
+          "case": "cornice/width/-25.0",
+          "status": "PASS"
+        },
+        {
+          "case": "cornice/width/25.0",
+          "status": "PASS"
+        },
+        {
+          "case": "cornice/width/40.0",
+          "status": "PASS"
+        },
+        {
+          "case": "preview/X/Flat Guide",
+          "status": "PASS"
+        },
+        {
+          "case": "preview/X/Prepared Mesh",
+          "status": "PASS"
+        },
+        {
+          "case": "preview/X/Sliced Mesh",
+          "status": "PASS"
+        },
+        {
+          "case": "preview/X/Bounds",
+          "status": "PASS"
+        },
+        {
+          "case": "preview/Y/Flat Guide",
+          "status": "PASS"
+        },
+        {
+          "case": "preview/Y/Prepared Mesh",
+          "status": "PASS"
+        },
+        {
+          "case": "preview/Y/Sliced Mesh",
+          "status": "PASS"
+        },
+        {
+          "case": "preview/Y/Bounds",
+          "status": "PASS"
+        },
+        {
+          "case": "preview/Z/Flat Guide",
+          "status": "PASS"
+        },
+        {
+          "case": "preview/Z/Prepared Mesh",
+          "status": "PASS"
+        },
+        {
+          "case": "preview/Z/Sliced Mesh",
+          "status": "PASS"
+        },
+        {
+          "case": "preview/Z/Bounds",
+          "status": "PASS"
+        },
+        {
+          "case": "save_reopen_two_modifiers",
+          "status": "PASS"
+        }
+      ]
+    },
+    "generator1": {
+      "cases": 28,
+      "passed": 28,
+      "rows": [
+        {
+          "case": "G01_public_build",
+          "status": "PASS"
+        },
+        {
+          "case": "G02_selective",
+          "status": "PASS"
+        },
+        {
+          "case": "G03_axis_mirror",
+          "status": "PASS"
+        },
+        {
+          "case": "G04_five_point_seed",
+          "status": "PASS"
+        },
+        {
+          "case": "G01_size_modes",
+          "status": "PASS"
+        },
+        {
+          "case": "G04_G05_guide_pair",
+          "status": "PASS"
+        },
+        {
+          "case": "G04_scope_guard",
+          "status": "PASS"
+        },
+        {
+          "case": "G08_single_plane_cut",
+          "status": "PASS"
+        },
+        {
+          "case": "G04_profile_field",
+          "status": "PASS"
+        },
+        {
+          "case": "G04_chord_field",
+          "status": "PASS"
+        },
+        {
+          "case": "G04_PCR",
+          "status": "PASS"
+        },
+        {
+          "case": "G04_general_guide",
+          "status": "PASS"
+        },
+        {
+          "case": "G04_G05_unified_guide",
+          "status": "PASS"
+        },
+        {
+          "case": "G06_automatic_mapping",
+          "status": "PASS"
+        },
+        {
+          "case": "G06_straight_margins",
+          "status": "PASS"
+        },
+        {
+          "case": "G08_axis_repeat",
+          "status": "PASS"
+        },
+        {
+          "case": "G08_axis_frame_experiment",
+          "status": "PASS"
+        },
+        {
+          "case": "G08_axis_repeat_postcondition",
+          "status": "PASS"
+        },
+        {
+          "case": "G09_deformed_meshes",
+          "status": "PASS"
+        },
+        {
+          "case": "G07_cut_plan_contract",
+          "status": "PASS"
+        },
+        {
+          "case": "G07_finalized_flat_candidate",
+          "status": "PASS"
+        },
+        {
+          "case": "G07_G08_G09_pipeline",
+          "status": "PASS"
+        },
+        {
+          "case": "G08_G12_island_pipeline",
+          "status": "PASS"
+        },
+        {
+          "case": "G06_manual_fixed",
+          "status": "PASS"
+        },
+        {
+          "case": "G06_G09_manual_pipeline",
+          "status": "PASS"
+        },
+        {
+          "case": "G06_snap_straights",
+          "status": "PASS"
+        },
+        {
+          "case": "G06_fit_snap_manual",
+          "status": "PASS"
+        },
+        {
+          "case": "G06_G09_fit_snap_pipeline",
+          "status": "PASS"
+        }
+      ]
+    },
+    "generator2": {
+      "cases": 14,
+      "passed": 14,
+      "rows": [
+        {
+          "case": "G06_G09_exterior_snap",
+          "status": "PASS"
+        },
+        {
+          "case": "G06_G09_fixed_snap_extended",
+          "status": "PASS"
+        },
+        {
+          "case": "G06_G09_exact_request_witness",
+          "status": "PASS"
+        },
+        {
+          "case": "G07_follow_cut_union",
+          "status": "PASS"
+        },
+        {
+          "case": "G07_G09_follow_profile",
+          "status": "PASS"
+        },
+        {
+          "case": "G08_planar_triangle",
+          "status": "PASS"
+        },
+        {
+          "case": "G10_planar_support",
+          "status": "PASS"
+        },
+        {
+          "case": "G11_native_emitter",
+          "status": "PASS"
+        },
+        {
+          "case": "G11_source_lineage",
+          "status": "PASS"
+        },
+        {
+          "case": "G11_quad_cycle_witness",
+          "status": "PASS"
+        },
+        {
+          "case": "G11_quad_diagonal_witness",
+          "status": "PASS"
+        },
+        {
+          "case": "G11_forced_quad_symmetry",
+          "status": "PASS"
+        },
+        {
+          "case": "G11_native_beauty_witness",
+          "status": "PASS"
+        },
+        {
+          "case": "G11_actual_mapped_reflection",
+          "status": "PASS"
+        }
+      ]
+    },
+    "generator3": {
+      "cases": 15,
+      "passed": 15,
+      "rows": [
+        {
+          "case": "G11_native_quad_plan",
+          "status": "PASS"
+        },
+        {
+          "case": "G11_alternate_parity",
+          "status": "PASS"
+        },
+        {
+          "case": "G11_regular_strip",
+          "status": "PASS"
+        },
+        {
+          "case": "G11_strip_components",
+          "status": "PASS"
+        },
+        {
+          "case": "G11_strip_graph",
+          "status": "PASS"
+        },
+        {
+          "case": "G11_alternate_emission",
+          "status": "PASS"
+        },
+        {
+          "case": "G11_ngon_api_inventory",
+          "status": "PASS"
+        },
+        {
+          "case": "G11_general_polygon_cycles",
+          "status": "PASS"
+        },
+        {
+          "case": "G11_ngon_convex_native",
+          "status": "PASS"
+        },
+        {
+          "case": "G11_ngon_common_feasibility",
+          "status": "PASS"
+        },
+        {
+          "case": "G11_ngon_proxy_emission",
+          "status": "PASS"
+        },
+        {
+          "case": "G01_long_node_ids",
+          "status": "PASS"
+        },
+        {
+          "case": "G11_proxy_atlas_lookup",
+          "status": "PASS"
+        },
+        {
+          "case": "G13_preview_selector",
+          "status": "PASS"
+        },
+        {
+          "case": "G13_automatic_root_candidate",
+          "status": "PASS"
+        }
+      ]
+    }
+  }
+}
