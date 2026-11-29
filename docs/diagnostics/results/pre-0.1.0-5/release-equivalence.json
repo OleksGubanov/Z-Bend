@@ -1,0 +1,16 @@
+{
+  "release": "0.1.0-pre.5",
+  "checkpoint": "G3-68",
+  "tested_test16_sha256": "4d7bcfc384ef2ac87014756238a798f5917453cf9c4f073295b28f8c589206fd",
+  "release_sha256": "677f7baa44b0d35d3c94f504e3748c01c130a5d87ce3fd0e280b52dc334f4c2c",
+  "ast_equivalent_except": [
+    "module docstring",
+    "TEST_BUILD"
+  ],
+  "generator_test16_passed": 57,
+  "host_unit_passed": 23,
+  "release_native_cleanup_contract": 24,
+  "release_native_slicing_cutters": 10,
+  "manual_acceptance": "Author verified Segments 6,7,8 and complex Planar supports; no parasites reported",
+  "stable_full_gate": false
+}

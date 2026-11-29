@@ -1,9 +1,9 @@
-"""Z-Bend TEST 14 (G3-66; experimental provenance cleanup), Blender 5.3.x ONLY.
+"""Z-Bend 0.1.0-pre.5 (G3-68), Blender 5.3.x ONLY.
 
 Run Script on an active mesh in Object Mode. Builds a NEW independent GN
 modifier; enables it only after graph assembly and link checks succeed.
 Python constructs nodes; all geometry computation is in Geometry Nodes.
-Experimental draft. Native results and open cases are in docs/CUT_VERTEX_CLEANUP.md.
+Pre-release. Native results and open cases are in docs/LOCAL_PEEL_SLICING.md.
 Preview replaces the output for viewport, Render and Apply.
 """
 from __future__ import annotations
@@ -19,7 +19,7 @@ import time
 import traceback
 
 CHECKPOINT = "G3-68"
-TEST_BUILD = "TEST 16"
+TEST_BUILD = "0.1.0-pre.5"
 EPS_MERGE = 1e-6
 EPS_GUIDE = 1e-5
 # Private correspondence only; no weld or geometric drift.
