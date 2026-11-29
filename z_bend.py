@@ -12,6 +12,7 @@ from collections import deque
 from dataclasses import dataclass
 from math import pi, isclose
 from hashlib import sha256
+from itertools import product
 import json
 import time
 import traceback
@@ -245,6 +246,37 @@ def layout_centers(columns, depth, heights, edges):
     return centers
 
 
+def order_frame_lanes(lanes, depth, edges):
+    """Reduce crossed links by swapping adjacent nodes inside a frame and column."""
+    rank = {name: (lane, row) for lane, bands in enumerate(lanes.values())
+            for band in bands for row, name in enumerate(band)}
+    peers = {name: {} for name in rank}
+    for source, target in edges:
+        peers[source].setdefault(("to", depth[target]), []).append(target)
+        peers[target].setdefault(("from", depth[source]), []).append(source)
+
+    def crossings_removed(upper, lower):
+        gain = 0
+        for layer, first in peers[upper].items():
+            for a, b in product(first, peers[lower].get(layer, ())):
+                gain += (rank[a] > rank[b]) - (rank[a] < rank[b])
+        return gain
+
+    for sweep in range(6):
+        moved = False
+        for bands in lanes.values():
+            for band in bands:
+                pairs = range(len(band) - 1)
+                for j in (reversed(pairs) if sweep % 2 else pairs):
+                    upper, lower = band[j:j+2]
+                    if crossings_removed(upper, lower) > 0:
+                        band[j], band[j+1] = lower, upper
+                        rank[upper], rank[lower] = rank[lower], rank[upper]
+                        moved = True
+        if not moved:
+            break
+
+
 class Graph:
     """Strict node builder with stable logical endpoints and editor-only layout."""
     def __init__(self, bpy, name, stage):
@@ -435,12 +467,13 @@ class Graph:
                 owner[source]=next(iter(titles))
         # Size the lane for its densest column. Parent and independent nodes
         # are positioned in the same units before Blender fits its frames.
+        lanes={title:[sorted((name for name in col if owner.get(name)==title),key=centers.__getitem__)
+                      for col in columns] for title in (None,*self.frame_members)}
+        order_frame_lanes(lanes,self.depth,edges)
         top=0.
-        for title in (None,*self.frame_members):
-            bands=[[n for n in column if owner.get(n)==title] for column in columns]
+        for title,bands in lanes.items():
             if not any(bands):
                 continue
-            bands=[sorted(band,key=centers.__getitem__) for band in bands]
             heights=[sum(sizes[n]+64 for n in band) for band in bands]
             middle=top-max(heights)/2
             frame=None

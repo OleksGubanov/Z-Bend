@@ -9,6 +9,8 @@ on:
       - 'docs/diagnostics/z_bend_native_probes.py'
       - 'docs/diagnostics/nightly_production_cuts.py'
       - 'docs/diagnostics/nightly_anchor_limits.py'
+      - 'docs/diagnostics/nightly_planar_faces.py'
+      - 'docs/diagnostics/nightly_authored_diagonals.py'
       - 'docs/diagnostics/nightly_guide_timing.py'
       - 'tools/run_blender_checks.py'
       - 'tests/**'
@@ -23,6 +25,8 @@ on:
       - 'docs/diagnostics/z_bend_native_probes.py'
       - 'docs/diagnostics/nightly_production_cuts.py'
       - 'docs/diagnostics/nightly_anchor_limits.py'
+      - 'docs/diagnostics/nightly_planar_faces.py'
+      - 'docs/diagnostics/nightly_authored_diagonals.py'
       - 'docs/diagnostics/nightly_guide_timing.py'
       - 'tools/**'
       - 'tests/**'
@@ -78,6 +82,14 @@ jobs:
         if: always() && steps.provision.outcome == 'success' && (matrix.suite == 'architecture' || matrix.suite == 'anchors')
         run: |
           "$RUNNER_TEMP/z-bend-blender/blender-5.3.0-linux-x64/blender" --background --factory-startup --disable-autoexec --threads 2 --python-exit-code 17 --python tests/blender_53_architecture.py -- --suite "${{ matrix.suite }}" --out native-evidence
+      - name: Trace the failed physical Planar cuts to individual bent faces
+        if: always() && steps.provision.outcome == 'success' && matrix.suite == 'architecture'
+        run: |
+          "$RUNNER_TEMP/z-bend-blender/blender-5.3.0-linux-x64/blender" --background --factory-startup --disable-autoexec --threads 2 --python-exit-code 17 --python docs/diagnostics/nightly_planar_faces.py -- native-evidence/planar_faces.json
+      - name: Verify actual mirrored diagonals and alternating strip phase
+        if: always() && steps.provision.outcome == 'success' && matrix.suite == 'architecture'
+        run: |
+          "$RUNNER_TEMP/z-bend-blender/blender-5.3.0-linux-x64/blender" --background --factory-startup --disable-autoexec --threads 2 --python-exit-code 17 --python docs/diagnostics/nightly_authored_diagonals.py -- native-evidence/authored_diagonals.json
       - name: Draw and measure the node editor
         if: matrix.suite == 'layout'
         env:

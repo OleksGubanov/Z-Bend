@@ -1,0 +1,673 @@
+{
+  "generator_sha256": "28fc2b1e93b8bf637d1212269b40c7a8fe5e3e3e3d23475e4082c9b1ebf7f737",
+  "asset": "building-kit/floor.glb",
+  "asset_sha256": "fbe8e907e502381db5d9f87676ef9e34522e35fc95a401a754d3e4984819338b",
+  "version": [
+    5,
+    3,
+    0
+  ],
+  "build": "02f0899d78e3",
+  "cases": [
+    {
+      "axis": "X",
+      "invert": false,
+      "degrees": -180,
+      "warnings": [
+        "Z-Bend D06 sections: Mapping or bend section table invalid. Original geometry shown; adjust settings or disable Z-Bend.",
+        "Z-Bend: |Angle| > 120 degrees is not recommended."
+      ],
+      "result_faces": 2,
+      "guide_points": 3,
+      "outcome": "visible_source",
+      "status": "PASS"
+    },
+    {
+      "axis": "X",
+      "invert": false,
+      "degrees": -179.9,
+      "warnings": [
+        "Z-Bend: |Angle| > 120 degrees is not recommended."
+      ],
+      "result_faces": 14,
+      "guide_points": 8,
+      "max_station_error": 1.8128440317283125e-07,
+      "world_chord_range": [
+        0.0002694787884386585,
+        0.0002696183233959012
+      ],
+      "max_anchor_error": 2.0891539592757751e-07,
+      "outcome": "evaluated_bend",
+      "status": "PASS"
+    },
+    {
+      "axis": "X",
+      "invert": false,
+      "degrees": -179,
+      "warnings": [
+        "Z-Bend: |Angle| > 120 degrees is not recommended."
+      ],
+      "result_faces": 14,
+      "guide_points": 8,
+      "max_station_error": 1.4103191726539539e-07,
+      "world_chord_range": [
+        0.0026822242583208174,
+        0.00268229716454968
+      ],
+      "max_anchor_error": 1.3662219659158773e-07,
+      "outcome": "evaluated_bend",
+      "status": "PASS"
+    },
+    {
+      "axis": "X",
+      "invert": false,
+      "degrees": 0,
+      "warnings": [],
+      "result_faces": 4,
+      "guide_points": 3,
+      "max_station_error": 0.0,
+      "max_anchor_error": 0.0,
+      "outcome": "evaluated_bend",
+      "status": "PASS"
+    },
+    {
+      "axis": "X",
+      "invert": false,
+      "degrees": 179,
+      "warnings": [
+        "Z-Bend: |Angle| > 120 degrees is not recommended."
+      ],
+      "result_faces": 14,
+      "guide_points": 8,
+      "max_station_error": 1.4103191726539539e-07,
+      "world_chord_range": [
+        0.0026822242583208174,
+        0.00268229716454968
+      ],
+      "max_anchor_error": 1.299587156065733e-07,
+      "outcome": "evaluated_bend",
+      "status": "PASS"
+    },
+    {
+      "axis": "X",
+      "invert": false,
+      "degrees": 179.9,
+      "warnings": [
+        "Z-Bend: |Angle| > 120 degrees is not recommended."
+      ],
+      "result_faces": 14,
+      "guide_points": 8,
+      "max_station_error": 1.8128440317283125e-07,
+      "world_chord_range": [
+        0.0002694787884386585,
+        0.0002696183233959012
+      ],
+      "max_anchor_error": 2.0891539592757751e-07,
+      "outcome": "evaluated_bend",
+      "status": "PASS"
+    },
+    {
+      "axis": "X",
+      "invert": false,
+      "degrees": 180,
+      "warnings": [
+        "Z-Bend D06 sections: Mapping or bend section table invalid. Original geometry shown; adjust settings or disable Z-Bend.",
+        "Z-Bend: |Angle| > 120 degrees is not recommended."
+      ],
+      "result_faces": 2,
+      "guide_points": 3,
+      "outcome": "visible_source",
+      "status": "PASS"
+    },
+    {
+      "axis": "X",
+      "invert": true,
+      "degrees": -180,
+      "warnings": [
+        "Z-Bend D06 sections: Mapping or bend section table invalid. Original geometry shown; adjust settings or disable Z-Bend.",
+        "Z-Bend: |Angle| > 120 degrees is not recommended."
+      ],
+      "result_faces": 2,
+      "guide_points": 3,
+      "outcome": "visible_source",
+      "status": "PASS"
+    },
+    {
+      "axis": "X",
+      "invert": true,
+      "degrees": -179.9,
+      "warnings": [
+        "Z-Bend: |Angle| > 120 degrees is not recommended."
+      ],
+      "result_faces": 14,
+      "guide_points": 8,
+      "max_station_error": 1.8128440317283125e-07,
+      "world_chord_range": [
+        0.0002694787884386585,
+        0.0002696183233959012
+      ],
+      "max_anchor_error": 2.0891539592757751e-07,
+      "outcome": "evaluated_bend",
+      "status": "PASS"
+    },
+    {
+      "axis": "X",
+      "invert": true,
+      "degrees": -179,
+      "warnings": [
+        "Z-Bend: |Angle| > 120 degrees is not recommended."
+      ],
+      "result_faces": 14,
+      "guide_points": 8,
+      "max_station_error": 1.4103191726539539e-07,
+      "world_chord_range": [
+        0.0026822242583208174,
+        0.00268229716454968
+      ],
+      "max_anchor_error": 1.3662219659158773e-07,
+      "outcome": "evaluated_bend",
+      "status": "PASS"
+    },
+    {
+      "axis": "X",
+      "invert": true,
+      "degrees": 0,
+      "warnings": [],
+      "result_faces": 4,
+      "guide_points": 3,
+      "max_station_error": 0.0,
+      "max_anchor_error": 0.0,
+      "outcome": "evaluated_bend",
+      "status": "PASS"
+    },
+    {
+      "axis": "X",
+      "invert": true,
+      "degrees": 179,
+      "warnings": [
+        "Z-Bend: |Angle| > 120 degrees is not recommended."
+      ],
+      "result_faces": 14,
+      "guide_points": 8,
+      "max_station_error": 1.4103191726539539e-07,
+      "world_chord_range": [
+        0.0026822242583208174,
+        0.00268229716454968
+      ],
+      "max_anchor_error": 1.299587156065733e-07,
+      "outcome": "evaluated_bend",
+      "status": "PASS"
+    },
+    {
+      "axis": "X",
+      "invert": true,
+      "degrees": 179.9,
+      "warnings": [
+        "Z-Bend: |Angle| > 120 degrees is not recommended."
+      ],
+      "result_faces": 14,
+      "guide_points": 8,
+      "max_station_error": 1.8128440317283125e-07,
+      "world_chord_range": [
+        0.0002694787884386585,
+        0.0002696183233959012
+      ],
+      "max_anchor_error": 2.0891539592757751e-07,
+      "outcome": "evaluated_bend",
+      "status": "PASS"
+    },
+    {
+      "axis": "X",
+      "invert": true,
+      "degrees": 180,
+      "warnings": [
+        "Z-Bend D06 sections: Mapping or bend section table invalid. Original geometry shown; adjust settings or disable Z-Bend.",
+        "Z-Bend: |Angle| > 120 degrees is not recommended."
+      ],
+      "result_faces": 2,
+      "guide_points": 3,
+      "outcome": "visible_source",
+      "status": "PASS"
+    },
+    {
+      "axis": "Y",
+      "invert": false,
+      "degrees": -180,
+      "warnings": [
+        "Z-Bend D06 sections: Mapping or bend section table invalid. Original geometry shown; adjust settings or disable Z-Bend.",
+        "Z-Bend: |Angle| > 120 degrees is not recommended."
+      ],
+      "result_faces": 2,
+      "guide_points": 3,
+      "outcome": "visible_source",
+      "status": "PASS"
+    },
+    {
+      "axis": "Y",
+      "invert": false,
+      "degrees": -179.9,
+      "warnings": [
+        "Z-Bend: |Angle| > 120 degrees is not recommended."
+      ],
+      "result_faces": 14,
+      "guide_points": 8,
+      "max_station_error": 1.8128440317283125e-07,
+      "world_chord_range": [
+        0.0002694787884386585,
+        0.0002696183233959012
+      ],
+      "max_anchor_error": 3.223829289722433e-07,
+      "outcome": "evaluated_bend",
+      "status": "PASS"
+    },
+    {
+      "axis": "Y",
+      "invert": false,
+      "degrees": -179,
+      "warnings": [
+        "Z-Bend: |Angle| > 120 degrees is not recommended."
+      ],
+      "result_faces": 14,
+      "guide_points": 8,
+      "max_station_error": 1.4103191726539539e-07,
+      "world_chord_range": [
+        0.0026822242583208174,
+        0.00268229716454968
+      ],
+      "max_anchor_error": 2.128637526506432e-07,
+      "outcome": "evaluated_bend",
+      "status": "PASS"
+    },
+    {
+      "axis": "Y",
+      "invert": false,
+      "degrees": 0,
+      "warnings": [],
+      "result_faces": 4,
+      "guide_points": 3,
+      "max_station_error": 0.0,
+      "max_anchor_error": 0.0,
+      "outcome": "evaluated_bend",
+      "status": "PASS"
+    },
+    {
+      "axis": "Y",
+      "invert": false,
+      "degrees": 179,
+      "warnings": [
+        "Z-Bend: |Angle| > 120 degrees is not recommended."
+      ],
+      "result_faces": 14,
+      "guide_points": 8,
+      "max_station_error": 1.4103191726539539e-07,
+      "world_chord_range": [
+        0.0026822242583208174,
+        0.00268229716454968
+      ],
+      "max_anchor_error": 1.4336318824361158e-07,
+      "outcome": "evaluated_bend",
+      "status": "PASS"
+    },
+    {
+      "axis": "Y",
+      "invert": false,
+      "degrees": 179.9,
+      "warnings": [
+        "Z-Bend: |Angle| > 120 degrees is not recommended."
+      ],
+      "result_faces": 14,
+      "guide_points": 8,
+      "max_station_error": 1.8128440317283125e-07,
+      "world_chord_range": [
+        0.0002694787884386585,
+        0.0002696183233959012
+      ],
+      "max_anchor_error": 3.223829289722433e-07,
+      "outcome": "evaluated_bend",
+      "status": "PASS"
+    },
+    {
+      "axis": "Y",
+      "invert": false,
+      "degrees": 180,
+      "warnings": [
+        "Z-Bend D06 sections: Mapping or bend section table invalid. Original geometry shown; adjust settings or disable Z-Bend.",
+        "Z-Bend: |Angle| > 120 degrees is not recommended."
+      ],
+      "result_faces": 2,
+      "guide_points": 3,
+      "outcome": "visible_source",
+      "status": "PASS"
+    },
+    {
+      "axis": "Y",
+      "invert": true,
+      "degrees": -180,
+      "warnings": [
+        "Z-Bend D06 sections: Mapping or bend section table invalid. Original geometry shown; adjust settings or disable Z-Bend.",
+        "Z-Bend: |Angle| > 120 degrees is not recommended."
+      ],
+      "result_faces": 2,
+      "guide_points": 3,
+      "outcome": "visible_source",
+      "status": "PASS"
+    },
+    {
+      "axis": "Y",
+      "invert": true,
+      "degrees": -179.9,
+      "warnings": [
+        "Z-Bend: |Angle| > 120 degrees is not recommended."
+      ],
+      "result_faces": 14,
+      "guide_points": 8,
+      "max_station_error": 1.8128440317283125e-07,
+      "world_chord_range": [
+        0.0002694787884386585,
+        0.0002696183233959012
+      ],
+      "max_anchor_error": 3.223829289722433e-07,
+      "outcome": "evaluated_bend",
+      "status": "PASS"
+    },
+    {
+      "axis": "Y",
+      "invert": true,
+      "degrees": -179,
+      "warnings": [
+        "Z-Bend: |Angle| > 120 degrees is not recommended."
+      ],
+      "result_faces": 14,
+      "guide_points": 8,
+      "max_station_error": 1.4103191726539539e-07,
+      "world_chord_range": [
+        0.0026822242583208174,
+        0.00268229716454968
+      ],
+      "max_anchor_error": 2.128637526506432e-07,
+      "outcome": "evaluated_bend",
+      "status": "PASS"
+    },
+    {
+      "axis": "Y",
+      "invert": true,
+      "degrees": 0,
+      "warnings": [],
+      "result_faces": 4,
+      "guide_points": 3,
+      "max_station_error": 0.0,
+      "max_anchor_error": 0.0,
+      "outcome": "evaluated_bend",
+      "status": "PASS"
+    },
+    {
+      "axis": "Y",
+      "invert": true,
+      "degrees": 179,
+      "warnings": [
+        "Z-Bend: |Angle| > 120 degrees is not recommended."
+      ],
+      "result_faces": 14,
+      "guide_points": 8,
+      "max_station_error": 1.4103191726539539e-07,
+      "world_chord_range": [
+        0.0026822242583208174,
+        0.00268229716454968
+      ],
+      "max_anchor_error": 1.4336318824361158e-07,
+      "outcome": "evaluated_bend",
+      "status": "PASS"
+    },
+    {
+      "axis": "Y",
+      "invert": true,
+      "degrees": 179.9,
+      "warnings": [
+        "Z-Bend: |Angle| > 120 degrees is not recommended."
+      ],
+      "result_faces": 14,
+      "guide_points": 8,
+      "max_station_error": 1.8128440317283125e-07,
+      "world_chord_range": [
+        0.0002694787884386585,
+        0.0002696183233959012
+      ],
+      "max_anchor_error": 3.223829289722433e-07,
+      "outcome": "evaluated_bend",
+      "status": "PASS"
+    },
+    {
+      "axis": "Y",
+      "invert": true,
+      "degrees": 180,
+      "warnings": [
+        "Z-Bend D06 sections: Mapping or bend section table invalid. Original geometry shown; adjust settings or disable Z-Bend.",
+        "Z-Bend: |Angle| > 120 degrees is not recommended."
+      ],
+      "result_faces": 2,
+      "guide_points": 3,
+      "outcome": "visible_source",
+      "status": "PASS"
+    },
+    {
+      "axis": "Z",
+      "invert": false,
+      "degrees": -180,
+      "warnings": [
+        "Z-Bend D06 sections: Mapping or bend section table invalid. Original geometry shown; adjust settings or disable Z-Bend.",
+        "Z-Bend: |Angle| > 120 degrees is not recommended."
+      ],
+      "result_faces": 2,
+      "guide_points": 3,
+      "outcome": "visible_source",
+      "status": "PASS"
+    },
+    {
+      "axis": "Z",
+      "invert": false,
+      "degrees": -179.9,
+      "warnings": [
+        "Z-Bend: |Angle| > 120 degrees is not recommended."
+      ],
+      "result_faces": 14,
+      "guide_points": 8,
+      "max_station_error": 1.8128440317283125e-07,
+      "world_chord_range": [
+        0.0002694787884386585,
+        0.0002696183233959012
+      ],
+      "max_anchor_error": 2.617530103115912e-07,
+      "outcome": "evaluated_bend",
+      "status": "PASS"
+    },
+    {
+      "axis": "Z",
+      "invert": false,
+      "degrees": -179,
+      "warnings": [
+        "Z-Bend: |Angle| > 120 degrees is not recommended."
+      ],
+      "result_faces": 14,
+      "guide_points": 8,
+      "max_station_error": 1.4103191726539539e-07,
+      "world_chord_range": [
+        0.0026822242583208174,
+        0.00268229716454968
+      ],
+      "max_anchor_error": 1.6597412086982625e-07,
+      "outcome": "evaluated_bend",
+      "status": "PASS"
+    },
+    {
+      "axis": "Z",
+      "invert": false,
+      "degrees": 0,
+      "warnings": [],
+      "result_faces": 4,
+      "guide_points": 3,
+      "max_station_error": 0.0,
+      "max_anchor_error": 0.0,
+      "outcome": "evaluated_bend",
+      "status": "PASS"
+    },
+    {
+      "axis": "Z",
+      "invert": false,
+      "degrees": 179,
+      "warnings": [
+        "Z-Bend: |Angle| > 120 degrees is not recommended."
+      ],
+      "result_faces": 14,
+      "guide_points": 8,
+      "max_station_error": 1.4103191726539539e-07,
+      "world_chord_range": [
+        0.0026822242583208174,
+        0.00268229716454968
+      ],
+      "max_anchor_error": 1.299587156065733e-07,
+      "outcome": "evaluated_bend",
+      "status": "PASS"
+    },
+    {
+      "axis": "Z",
+      "invert": false,
+      "degrees": 179.9,
+      "warnings": [
+        "Z-Bend: |Angle| > 120 degrees is not recommended."
+      ],
+      "result_faces": 14,
+      "guide_points": 8,
+      "max_station_error": 1.8128440317283125e-07,
+      "world_chord_range": [
+        0.0002694787884386585,
+        0.0002696183233959012
+      ],
+      "max_anchor_error": 2.0891539592757751e-07,
+      "outcome": "evaluated_bend",
+      "status": "PASS"
+    },
+    {
+      "axis": "Z",
+      "invert": false,
+      "degrees": 180,
+      "warnings": [
+        "Z-Bend D06 sections: Mapping or bend section table invalid. Original geometry shown; adjust settings or disable Z-Bend.",
+        "Z-Bend: |Angle| > 120 degrees is not recommended."
+      ],
+      "result_faces": 2,
+      "guide_points": 3,
+      "outcome": "visible_source",
+      "status": "PASS"
+    },
+    {
+      "axis": "Z",
+      "invert": true,
+      "degrees": -180,
+      "warnings": [
+        "Z-Bend D06 sections: Mapping or bend section table invalid. Original geometry shown; adjust settings or disable Z-Bend.",
+        "Z-Bend: |Angle| > 120 degrees is not recommended."
+      ],
+      "result_faces": 2,
+      "guide_points": 3,
+      "outcome": "visible_source",
+      "status": "PASS"
+    },
+    {
+      "axis": "Z",
+      "invert": true,
+      "degrees": -179.9,
+      "warnings": [
+        "Z-Bend: |Angle| > 120 degrees is not recommended."
+      ],
+      "result_faces": 14,
+      "guide_points": 8,
+      "max_station_error": 1.8128440317283125e-07,
+      "world_chord_range": [
+        0.0002694787884386585,
+        0.0002696183233959012
+      ],
+      "max_anchor_error": 2.617530103115912e-07,
+      "outcome": "evaluated_bend",
+      "status": "PASS"
+    },
+    {
+      "axis": "Z",
+      "invert": true,
+      "degrees": -179,
+      "warnings": [
+        "Z-Bend: |Angle| > 120 degrees is not recommended."
+      ],
+      "result_faces": 14,
+      "guide_points": 8,
+      "max_station_error": 1.4103191726539539e-07,
+      "world_chord_range": [
+        0.0026822242583208174,
+        0.00268229716454968
+      ],
+      "max_anchor_error": 1.6597412086982625e-07,
+      "outcome": "evaluated_bend",
+      "status": "PASS"
+    },
+    {
+      "axis": "Z",
+      "invert": true,
+      "degrees": 0,
+      "warnings": [],
+      "result_faces": 4,
+      "guide_points": 3,
+      "max_station_error": 0.0,
+      "max_anchor_error": 0.0,
+      "outcome": "evaluated_bend",
+      "status": "PASS"
+    },
+    {
+      "axis": "Z",
+      "invert": true,
+      "degrees": 179,
+      "warnings": [
+        "Z-Bend: |Angle| > 120 degrees is not recommended."
+      ],
+      "result_faces": 14,
+      "guide_points": 8,
+      "max_station_error": 1.4103191726539539e-07,
+      "world_chord_range": [
+        0.0026822242583208174,
+        0.00268229716454968
+      ],
+      "max_anchor_error": 1.299587156065733e-07,
+      "outcome": "evaluated_bend",
+      "status": "PASS"
+    },
+    {
+      "axis": "Z",
+      "invert": true,
+      "degrees": 179.9,
+      "warnings": [
+        "Z-Bend: |Angle| > 120 degrees is not recommended."
+      ],
+      "result_faces": 14,
+      "guide_points": 8,
+      "max_station_error": 1.8128440317283125e-07,
+      "world_chord_range": [
+        0.0002694787884386585,
+        0.0002696183233959012
+      ],
+      "max_anchor_error": 2.0891539592757751e-07,
+      "outcome": "evaluated_bend",
+      "status": "PASS"
+    },
+    {
+      "axis": "Z",
+      "invert": true,
+      "degrees": 180,
+      "warnings": [
+        "Z-Bend D06 sections: Mapping or bend section table invalid. Original geometry shown; adjust settings or disable Z-Bend.",
+        "Z-Bend: |Angle| > 120 degrees is not recommended."
+      ],
+      "result_faces": 2,
+      "guide_points": 3,
+      "outcome": "visible_source",
+      "status": "PASS"
+    }
+  ]
+}

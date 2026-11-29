@@ -60,6 +60,15 @@ class GeneratorContract(unittest.TestCase):
         with self.assertRaises(z.BuildError):
             z.layout_columns(names,edges+[("out","source")])
 
+    def test_frame_lane_order_reduces_forced_crossings(self):
+        lanes={"Top":[["a","b"],[],["c","d"]]}
+        depth={"a":0,"b":0,"c":2,"d":2}
+        edges=[("a","d"),("b","c")]
+        z.order_frame_lanes(lanes,depth,edges)
+        self.assertEqual(lanes["Top"][0],["b","a"])
+        self.assertEqual(lanes["Top"][2],["c","d"])
+        self.assertEqual(sorted(name for band in lanes["Top"] for name in band),["a","b","c","d"])
+
     def test_version_guard(self):
         for v in ((5,3,0),(5,3,12)):
             z.require_target(SimpleNamespace(app=SimpleNamespace(version=v)))
