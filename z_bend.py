@@ -5717,8 +5717,14 @@ def build_symmetric_topology(bpy,ordinary,strip,membership,graph,roots,solve,tra
         ("match_tol","Diagnostic match distance","FLOAT"),("plane_tol","Diagnostic plane distance","FLOAT"))
     g,i,o=stage(bpy,"D11 Requested native topology",fields,
         (("mesh","Triangulated candidate","GEO"),("valid","Triangulation valid","BOOL"),("plan","Requested FACE plan","GEO")))
+    count=g.output(g.node("Actual face corner count","GeometryNodeInputMeshFaceNeighbors"),"Vertex Count")
+    mark=g.node("Identify faces to triangulate","GeometryNodeCaptureAttribute",domain="FACE")
+    mark.capture_items.clear()
+    mark.capture_items.new("BOOLEAN","From polygon")
+    g.wire(mark,Geometry=i["geo"],From_polygon=g.compare("Has more than three corners","GREATER_THAN",count,3,"INT"))
+    marked_input=g.output(mark)
     ctx=and_all(g,"Upstream and exact reflection context",i["valid_in"],i["context"])
-    source=i["geo"]
+    source=marked_input
     if ngons:
         N=g.call("Resolve actual n-gons before quad planning",ngons,geo=source,valid_in=ctx,
             **{k:i[k] for k in ("source_sum","origin","normal","match_tol","plane_tol")})
@@ -5736,19 +5742,18 @@ def build_symmetric_topology(bpy,ordinary,strip,membership,graph,roots,solve,tra
     alt=g.compare("Alternate explicitly requested","EQUAL",i["method"],2,"INT")
     plan=g.switch("Choose only requested symmetric plan","GEOMETRY",alt,P["mesh"],B["mesh"])
     valid=g.switch("Requested symmetric plan validity","BOOLEAN",alt,P["valid"],B["valid"])
-    plan=g.switch("No correspondence work outside certified context","GEOMETRY",ctx,i["geo"],plan)
+    plan=g.switch("No correspondence work outside certified context","GEOMETRY",ctx,marked_input,plan)
     valid=g.switch("No certified plan outside context","BOOLEAN",ctx,False,valid)
     beauty=g.compare("Beauty explicitly requested","EQUAL",i["method"],0,"INT")
     bypass=g.boolean("Beauty or triangulate disabled","OR",beauty,g.boolean("Triangulate disabled","NOT",i["enabled"]))
-    geo=g.switch("No diagnostic planning on Beauty or disabled","GEOMETRY",bypass,plan,i["geo"])
+    geo=g.switch("No diagnostic planning on Beauty or disabled","GEOMETRY",bypass,plan,marked_input)
     # Existing triangles already satisfy every mode without reflection or
     # topology edits. This is not a fallback for failed nontriangle plans.
-    count=g.output(g.node("Actual face corner count","GeometryNodeInputMeshFaceNeighbors"),"Vertex Count")
     stat=g.node("Any nontriangle face","GeometryNodeAttributeStatistic",domain="FACE",data_type="FLOAT")
     g.wire(stat,Geometry=i["geo"],Attribute=g.switch("Nontriangle indicator","FLOAT",
         g.compare("Already triangle","EQUAL",count,3,"INT"),1.,0.))
     all_triangles=g.compare("All faces already triangles","EQUAL",g.output(stat,"Max"),0.)
-    identity=store_face(g,"Existing triangle plan",i["geo"],TRI_PLAN,0)
+    identity=store_face(g,"Existing triangle plan",marked_input,TRI_PLAN,0)
     needs_identity=and_all(g,"Triangular input needs identity only for requested symmetric mode",all_triangles,g.boolean("Symmetric requested","NOT",bypass))
     geo=g.switch("Already triangular needs no correspondence","GEOMETRY",needs_identity,geo,identity)
     valid=g.switch("Already triangles need no computed plan","BOOLEAN",all_triangles,valid,True)
@@ -5758,8 +5763,14 @@ def build_symmetric_topology(bpy,ordinary,strip,membership,graph,roots,solve,tra
     # triangles. Verify the complete native topology, including n-gon children.
     final_count=g.node("Verify emitted face corner count","GeometryNodeInputMeshFaceNeighbors")
     final_bad=g.node("Check every emitted face is triangular","GeometryNodeAttributeStatistic",domain="FACE",data_type="FLOAT")
-    g.wire(final_bad,Geometry=E["mesh"],Attribute=g.switch("Emitted nontriangle flag","FLOAT",
-        g.compare("Emitted exactly three corners","EQUAL",g.output(final_count,"Vertex Count"),3,"INT"),1.,0.))
+    triangle=g.compare("Emitted exactly three corners","EQUAL",g.output(final_count,"Vertex Count"),3,"INT")
+    area=g.output(g.node("Emitted face area","GeometryNodeInputMeshFaceArea"),"Area")
+    # Do not reject authored triangles, including degenerate ones. A newly
+    # emitted zero-area triangle cannot cover any of its parent polygon.
+    usable=g.boolean("Keep authored or positive area","OR",g.boolean("Authored triangle","NOT",g.output(mark,"From polygon")),
+                     g.compare("Positive triangle area","GREATER_THAN",area,0.))
+    g.wire(final_bad,Geometry=E["mesh"],Attribute=g.switch("Invalid emitted face","FLOAT",
+        g.boolean("Valid triangle","AND",triangle,usable),1.,0.))
     expected=g.node("Expected actual n minus two triangles","GeometryNodeAttributeStatistic",domain="FACE",data_type="FLOAT")
     g.wire(expected,Geometry=i["geo"],Attribute=g.math("Triangles per input polygon","SUBTRACT",count,2.))
     before=g.node("Before triangulation domain size","GeometryNodeAttributeDomainSize",component="MESH");g.wire(before,Geometry=i["geo"])
@@ -6085,7 +6096,7 @@ def modifier_messages(root, status):
         ("planar_failed","Planar supports","ERROR",
          "Planar supports skipped. Showing the complete bend without these cuts. Check folded faces or use Follow Profile."),
         ("tri_failed","Triangulation","ERROR",
-         "Requested triangulation skipped. Showing the polygons before triangulation. Try Beauty or inspect the bent faces."),
+         "Requested triangulation skipped. Showing the polygons before triangulation. Check for collapsed faces or change Method."),
         ("large_angle","Angle","WARNING","Bend angles beyond 120 degrees can produce folded faces."),
     ):
         warning=root.node(label+" message","GeometryNodeWarning",warning_type=severity)
