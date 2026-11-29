@@ -18,8 +18,8 @@ import json
 import time
 import traceback
 
-CHECKPOINT = "G3-67"
-TEST_BUILD = "TEST 15"
+CHECKPOINT = "G3-68"
+TEST_BUILD = "TEST 16"
 EPS_MERGE = 1e-6
 EPS_GUIDE = 1e-5
 # Private correspondence only; no weld or geometric drift.
@@ -3059,6 +3059,7 @@ EDGE_BIRTH="Z_Bend_EdgeBirth"
 CLEAN_CLASS="Z_Bend_CleanupClass"
 CLEAN_BIRTH="Z_Bend_CleanupBirth"
 CLEAN_UV="Z_Bend_CleanupUVSafe"
+CLEAN_CANDIDATE="Z_Bend_CleanupCandidate"
 COLLAPSE_IDS={d:"Z_Bend_Collapse"+d+"ID" for d in ("POINT","EDGE","FACE","CORNER")}
 
 
@@ -3242,7 +3243,9 @@ def build_cleanup_uv_witness(bpy):
     check1=cleanup_at(g,"Second corner UV safe","CORNER","BOOLEAN",ok,c1)
     second=g.switch("Only one or two incident corners","BOOLEAN",g.compare("Two corners","EQUAL",ct,2,"INT"),True,check1)
     safe=and_all(g,"All checked corner layers",read_point(g,"Earlier UV safe",CLEAN_UV,"BOOLEAN"),check0,second)
-    marked=store_point(g,"Store per-point UV validity",previous,CLEAN_UV,"BOOLEAN",safe)
+    mark=g.node("Store UV validity only on topology candidates","GeometryNodeStoreNamedAttribute",domain="POINT",data_type="BOOLEAN")
+    g.wire(mark,Geometry=previous,Name=CLEAN_UV,Selection=read_point(g,"Localized UV candidate mask",CLEAN_CANDIDATE,"BOOLEAN"),Value=safe)
+    marked=g.output(mark)
     g.wire(ro,Geometry=marked)
     g.put(g.ins(o,"mesh"),g.output(ro))
     return g
@@ -3320,8 +3323,10 @@ def build_cleanup_one(bpy,uv_check):
         *same_planes)
     # Skip UV evaluation on geometry without any topological candidates.
     possible=g.compare("Any topological candidate","GREATER_THAN",point_stat(g,"Candidate count",src,eligible,output="Sum"),0.)
-    checked=g.call("Check dynamic UV layers",uv_check,geo=src)["mesh"]
-    uv_safe=and_all(g,"UV and topology eligible",eligible,read_point(g,"Read UV safe",CLEAN_UV,"BOOLEAN"))
+    marked=store_point(g,"Capture topology candidate selection",src,CLEAN_CANDIDATE,"BOOLEAN",eligible)
+    uv_checked=g.call("Check dynamic UV layers",uv_check,geo=marked)["mesh"]
+    checked=g.switch("Skip UV checks without any candidates","GEOMETRY",possible,src,uv_checked)
+    uv_safe=and_all(g,"UV and topology eligible",read_point(g,"Captured candidate selection",CLEAN_CANDIDATE,"BOOLEAN"),read_point(g,"Read UV safe",CLEAN_UV,"BOOLEAN"))
     have=g.compare("Any safe candidate","GREATER_THAN",point_stat(g,"Safe candidate count",checked,uv_safe,output="Sum"),0.)
     size=g.node("Before counts","GeometryNodeAttributeDomainSize",component="MESH");g.wire(size,Geometry=src)
     bounded=g.compare("Index fits precise statistic","LESS_EQUAL",g.output(size,"Point Count"),16777216,"INT")
@@ -3443,7 +3448,103 @@ def build_cleanup_slice_vertices(bpy,one, *, planar=False):
     return g
 
 
-def build_axis_repeat(bpy,cut, *, guard=False, birth=None, cleanup=None):
+def build_cut_boundary_agreement(bpy):
+    """Compare the actual new boundary edge sets of the unwelded halves.
+    A unit match needs both segment endpoints, not just point proximity.
+    Ignore pre-existing edges lying on the cut plane (not cut-born).
+    """
+    g,i,o=stage(bpy,"D08 Current cut boundary agreement",
+        (("left","Negative half","GEO"),("right","Positive half","GEO"),("step","Actual cut ID","INT")),
+        (("agree","Both new boundary edge sets coincide","BOOL"),))
+    born=read_point(g,"Read new edge ID",EDGE_BIRTH,"INT")
+    current=g.compare("Only current cut edges","EQUAL",born,i["step"],"INT")
+    e=g.node("Boundary face incidence","GeometryNodeInputMeshEdgeNeighbors")
+    boundary=and_all(g,"Only newly formed open cut edges",current,g.compare("One face at seam","EQUAL",g.output(e,"Face Count"),1,"INT"))
+    def subset(key,geo):
+        n=g.node(key+" actual cut edges","GeometryNodeSeparateGeometry",domain="EDGE")
+        g.wire(n,Geometry=geo,Selection=boundary)
+        out=g.output(n,"Selection")
+        sz=g.node(key+" seam size","GeometryNodeAttributeDomainSize",component="MESH")
+        g.wire(sz,Geometry=out)
+        return out,g.output(sz,"Edge Count")
+    left,lc=subset("Negative",i["left"]);right,rc=subset("Positive",i["right"])
+    ev=g.node("Actual seam edge endpoints","GeometryNodeInputMeshEdgeVertices")
+    a,b=g.output(ev,"Position 1"),g.output(ev,"Position 2")
+    mid=vscale(g,"Current seam midpoint",g.vector_math("Sum seam endpoints","ADD",a,b),.5)
+    def matches(key,src,dst):
+        n=g.node(key+" corresponding edge","GeometryNodeSampleNearest",domain="EDGE")
+        g.wire(n,Geometry=dst,Sample_Position=mid)
+        k=g.output(n,"Index")
+        p=cleanup_sample(g,key+" corresponding endpoint A",dst,"EDGE","FLOAT_VECTOR",a,k)
+        q=cleanup_sample(g,key+" corresponding endpoint B",dst,"EDGE","FLOAT_VECTOR",b,k)
+        def close(name,x,y):
+            return g.compare(key+name,"LESS_EQUAL",cleanup_distance(g,key+name+" distance",x,y),EPS_MERGE)
+        okay=g.boolean(key+" both endpoints coincide","OR",
+            and_all(g,key+" direct correspondence",close(" A to A",a,p),close(" B to B",b,q)),
+            and_all(g,key+" reversed correspondence",close(" A to B",a,q),close(" B to A",b,p)))
+        stat=g.node(key+" seam mismatch","GeometryNodeAttributeStatistic",domain="EDGE",data_type="FLOAT")
+        g.wire(stat,Geometry=src,Attribute=g.switch(key+" mismatch indicator","FLOAT",okay,1.,0.))
+        return g.compare(key+" all edges match","EQUAL",g.output(stat,"Max"),0.)
+    equal=g.compare("Same number of new boundary edges","EQUAL",lc,rc,"INT")
+    good=and_all(g,"Unwelded seam agreement",equal,matches("Left to right",left,right),matches("Right to left",right,left))
+    g.put(g.ins(o,"agree"),good)
+    return g
+
+
+def build_peel_pair(bpy,cleanup,agreement):
+    """The current Boolean's two unwelded parts are cleaned independently.
+    Commit both only when the resulting new boundary edges agree exactly.
+    Reject unsafe cleanup (not an alternate slicing solver). If even the
+    unmodified pair is incompatible, report an invalid cut, not a hole.
+    """
+    g,i,o=stage(bpy,"D08 Clean and certify both halves",
+        (("geo","Unwelded marked cut pair","GEO"),("reference","Before this cut","GEO"),("plan","Full immutable plan","GEO"),
+         ("x","Current station","FLOAT"),("step","Actual cut ID","INT")),
+        (("left","Finalized clean negative half","GEO"),("right","Clean remaining positive half","GEO"),
+         ("valid","Compatible new boundary","BOOL"),("removed","Removed point copies","INT")))
+    pos=g.output(g.node("Actual output position","GeometryNodeInputPosition"),"Position")
+    px=g.xyz("Working X",pos)[0]
+    fi=g.output(g.node("Actual output face index","GeometryNodeInputIndex"),"Index")
+    c=g.node("Rightmost face corner","GeometryNodeCornersOfFace")
+    g.wire(c,Face_Index=fi,Weights=g.math("Descending X","MULTIPLY",px,-1.),Sort_Index=0)
+    maxx=cleanup_at(g,"Actual rightmost X","CORNER","FLOAT",px,g.output(c,"Corner Index"))
+    choose=g.compare("Faces on positive side","GREATER_THAN",maxx,g.math("Right-hand plane tolerance","ADD",i["x"],EPS_MERGE))
+    split=g.node("Partition actual unwelded faces by side","GeometryNodeSeparateGeometry",domain="FACE")
+    g.wire(split,Geometry=i["geo"],Selection=choose)
+    raw_r=g.output(split,"Selection");raw_l=g.output(split,"Inverted")
+    clean_l=g.call("Local negative half dissolve",cleanup,geo=raw_l,reference=i["reference"],plan=i["plan"])["mesh"]
+    clean_r=g.call("Local positive half dissolve",cleanup,geo=raw_r,reference=i["reference"],plan=i["plan"])["mesh"]
+    clean_ok=g.call("Agree on cleaned seam",agreement,left=clean_l,right=clean_r,step=i["step"])["agree"]
+    raw_ok=g.call("Validate untouched seam when cleanup is not accepted",agreement,left=raw_l,right=raw_r,step=i["step"])["agree"]
+    out_l=g.switch("Accept negative cleanup only jointly","GEOMETRY",clean_ok,raw_l,clean_l)
+    out_r=g.switch("Accept positive cleanup only jointly","GEOMETRY",clean_ok,raw_r,clean_r)
+    g.put(g.ins(o,"left"),out_l);g.put(g.ins(o,"right"),out_r)
+    g.put(g.ins(o,"valid"),g.switch("Only a compatible seam may continue","BOOLEAN",clean_ok,raw_ok,True))
+    def count(key,mesh):
+        n=g.node(key,"GeometryNodeAttributeDomainSize",component="MESH");g.wire(n,Geometry=mesh)
+        return g.output(n,"Point Count")
+    removed=g.math("Number of point copies removed","SUBTRACT",
+        g.math("Raw both half point count","ADD",count("Raw left count",raw_l),count("Raw right count",raw_r)),
+        g.math("Clean both half point count","ADD",count("Clean left count",out_l),count("Clean right count",out_r)))
+    g.put(g.ins(o,"removed"),removed)
+    return g
+
+
+def build_repeat_choice(bpy,legacy,peel):
+    """Explicit switch, not an automatic failure fallback. OFF is pre.4."""
+    g,i,o=stage(bpy,"D08 Local peel or pre.4 comparison",
+        (("geo","Original island","GEO"),("plan","Validated ordered cut plan","GEO"),
+         ("plan_valid","Cut plan valid","BOOL"),("collect","Collect actual cutters","BOOL"),("cleanup","Experimental cleanup","BOOL")),
+        (("cut","Sliced island","GEO"),("valid","All partition checks pass","BOOL"),("cutters","Applied X cutters","GEO")))
+    args={k:i[k] for k in ("geo","plan","plan_valid","collect")}
+    old=g.call("OFF pre.4 center-out repeat",legacy,**args)
+    new=g.call("ON ascending local peel",peel,cleanup=True,**args)
+    for key,kind in (("cut","GEOMETRY"),("valid","BOOLEAN"),("cutters","GEOMETRY")):
+        g.put(g.ins(o,key),g.switch("Explicit selected slicing path "+key,kind,i["cleanup"],old[key],new[key]))
+    return g
+
+
+def build_axis_repeat(bpy,cut, *, guard=False, birth=None, cleanup=None, pair=None):
     """D08 candidate: one original island, validated ordered X cut-plan mesh.
     Plan point X is the cut coordinate; no independent cuts or sorting here.
     X production repeats use previous cleaned, projected but unwelded partitions;
@@ -3454,10 +3555,12 @@ def build_axis_repeat(bpy,cut, *, guard=False, birth=None, cleanup=None):
     selected result when a necessary native partition check fails.
     """
     experimental=birth is not None and cleanup is not None
+    peeling=pair is not None
+    if peeling and (not experimental or "defer_weld" not in cut.io):raise ValueError("Peel requires guarded X cut and provenance")
     fields=(("geo","Original island","GEO"),("plan","Validated ordered cut plan","GEO"),
          ("plan_valid","Cut plan valid","BOOL"),("collect","Collect actual cutters","BOOL"))
     if experimental:fields+=(("cleanup","Experimental cleanup","BOOL"),)
-    g,i,o=stage(bpy,"D08 Single Island X Repeat"+(" guarded" if guard else ""),fields,
+    g,i,o=stage(bpy,("D08 Local ascending peel" if peeling else "D08 Single Island X Repeat")+(" guarded" if guard else ""),fields,
         (("cut","Sliced island","GEO"),("valid","All partition checks pass","BOOL"),("cutters","Applied X cutters","GEO")))
     size=g.node("Count cut plan points","GeometryNodeAttributeDomainSize",component="MESH")
     g.wire(size,Geometry=i["plan"])
@@ -3471,6 +3574,8 @@ def build_axis_repeat(bpy,cut, *, guard=False, birth=None, cleanup=None):
     ri,ro,previous=repeat_geo(g,"Apply each cut in order",count,initial)
     ro.repeat_items.new("BOOLEAN","AllCutsValid")
     ro.repeat_items.new("GEOMETRY","Cutters")
+    if peeling:
+        ro.repeat_items.new("GEOMETRY","Completed")
     g.wire(ri,AllCutsValid=i["plan_valid"])
     pos=g.output(g.node("Cut plan position","GeometryNodeInputPosition"),"Position")
     # Traverse the immutable plan center-out. No cut coordinates change.
@@ -3479,7 +3584,7 @@ def build_axis_repeat(bpy,cut, *, guard=False, birth=None, cleanup=None):
     it=g.output(ri,"Iteration")
     batch_x="defer_weld" in cut.io
     index=it
-    if batch_x:
+    if batch_x and not peeling:
         half=g.math("Center index","FLOOR",g.math("Half plan","MULTIPLY",count,.5))
         radius=g.math("Radius around center","CEIL",g.math("Iteration half","MULTIPLY",it,.5))
         even=g.compare("Even steps","EQUAL",g.math("Index parity","MODULO",it,2.),0.)
@@ -3499,6 +3604,13 @@ def build_axis_repeat(bpy,cut, *, guard=False, birth=None, cleanup=None):
         born=g.call("Record actual point and edge creation after this Boolean",birth,mesh=cut_mesh,prior=previous,
             step=g.math("One-based slice step","ADD",it,1.),station=x)["mesh_out"]
         cut_mesh=g.switch("Mark birth only with cleanup enabled","GEOMETRY",i["cleanup"],cut_mesh,born)
+    if peeling:
+        pair_result=g.call("Clean both halves of current cut only",pair,geo=cut_mesh,reference=previous,plan=i["plan"],x=x,
+            step=g.math("Current actual cut ID","ADD",it,1.))
+        valid=and_all(g,"Only compatible paired seams",valid,pair_result["valid"])
+        completed=g.join("Accumulate finalized left pieces without welding",g.output(ri,"Completed"),pair_result["left"])
+        g.wire(ro,Completed=empty_when(g,"Discard completed pieces after failed cut",valid,completed))
+        cut_mesh=pair_result["right"]
     next_geo=empty_when(g,"No geometry after partition failure",valid,cut_mesh) if guard else cut_mesh
     # Collect only on explicit request; do not join meshes for normal output.
     # Production X cutters are calculated from the immutable original island envelope.
@@ -3507,6 +3619,8 @@ def build_axis_repeat(bpy,cut, *, guard=False, birth=None, cleanup=None):
     g.wire(ro,Geometry=next_geo,AllCutsValid=valid,Cutters=cutters)
     passed=g.output(ro,"AllCutsValid")
     out=g.output(ro,"Geometry")
+    if peeling:
+        out=g.join("Join finished pieces and final right part only once",g.output(ro,"Completed"),out)
     if batch_x:
         # Only vertices on actual plan planes are eligible; no global mesh weld.
         # Work on this original island only, once after every Boolean operation.
@@ -3524,7 +3638,7 @@ def build_axis_repeat(bpy,cut, *, guard=False, birth=None, cleanup=None):
         set_menu(weld,"Mode","ALL","All")
         post=strip_boolean_remnants(g,"After island end weld",g.output(weld))
         has_cuts=g.compare("Actual plan is nonempty","GREATER_THAN",count,0,"INT")
-        if experimental:
+        if experimental and not peeling:
             cleaned=g.call("Selective dissolve after complete island weld",cleanup,
                 geo=post,reference=i["geo"],plan=i["plan"])["mesh"]
             post=g.switch("Cleanup cuts when requested","GEOMETRY",i["cleanup"],post,cleaned)
@@ -3555,6 +3669,13 @@ def build_axis_repeat(bpy,cut, *, guard=False, birth=None, cleanup=None):
             g.compare("Input island already empty","EQUAL",g.output(start_size,"Face Count"),0,"INT"),
             g.compare("Output has final faces","GREATER_THAN",g.output(end_size,"Face Count"),0,"INT"))
         end_valid=and_all(g,"Island end-weld necessary postconditions",no_cross,nonempty)
+        if peeling:
+            born=g.compare("Only proved cut-born edges","GREATER_THAN",read_point(g,"Birth of final edge",EDGE_BIRTH,"INT"),0,"INT")
+            neighbors=g.node("Final seam incident faces","GeometryNodeInputMeshEdgeNeighbors")
+            open_edge=g.compare("Cut-born edge has fewer than two incident faces","LESS_THAN",g.output(neighbors,"Face Count"),2,"INT")
+            seam_stat=g.node("Check all earlier seam welds","GeometryNodeAttributeStatistic",domain="EDGE",data_type="FLOAT")
+            g.wire(seam_stat,Geometry=post,Selection=born,Attribute=g.switch("Open final seam indicator","FLOAT",open_edge,0.,1.))
+            end_valid=and_all(g,"All final cut-born boundaries closed",end_valid,g.compare("No open generated seam edges","EQUAL",g.output(seam_stat,"Max"),0.))
         passed=and_all(g,"All cuts and final weld valid",passed,g.switch("No-cut plan needs no end validation","BOOLEAN",has_cuts,True,end_valid))
         out=g.switch("No cuts preserves authored island","GEOMETRY",has_cuts,i["geo"],post)
     g.put(g.ins(o,"cut"),empty_when(g,"Only valid guarded result" if guard else "Only valid raw plan",passed if guard else i["plan_valid"],out))
@@ -6842,7 +6963,11 @@ def generate(obj=None):
         support_birth=build_cut_birth(bpy,planar=True);groups.append(support_birth)
         support_cleanup=build_cleanup_slice_vertices(bpy,dissolve_one,planar=True);groups.append(support_cleanup)
         cut=build_axis_cut(bpy);groups.append(cut)
-        repeat=build_axis_repeat(bpy,cut,guard=True,birth=slice_birth,cleanup=slice_cleanup);groups.append(repeat)
+        boundary_agreement=build_cut_boundary_agreement(bpy);groups.append(boundary_agreement)
+        paired_cleanup=build_peel_pair(bpy,slice_cleanup,boundary_agreement);groups.append(paired_cleanup)
+        legacy_repeat=build_axis_repeat(bpy,cut,guard=True);groups.append(legacy_repeat)
+        peel_repeat=build_axis_repeat(bpy,cut,guard=True,birth=slice_birth,cleanup=slice_cleanup,pair=paired_cleanup);groups.append(peel_repeat)
+        repeat=build_repeat_choice(bpy,legacy_repeat,peel_repeat);groups.append(repeat)
         sections=build_section_table(bpy);groups.append(sections)
         deform=build_deform_sections(bpy);groups.append(deform)
         plan=build_cut_plan(bpy);groups.append(plan)
