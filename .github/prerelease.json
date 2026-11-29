@@ -1,56 +1,7 @@
 {
-  "tag": "v0.1.0-pre.4",
-  "commit": "b72b6f9e7a2ba325c9d50e73ecd7f6a9b5af9968",
-  "sha256": "f3bbc1acf250a3eea08542d578836390ffa48d3ab0fb7c3ababb7f17d5759e65",
-  "notes": "Принятый TEST 13 (G3-65), Blender 5.3.0. Алгоритм ручной принятой сборки сохранён без изменений; обновлена только версия.\n\n- Продольные резы выполняются от центра к краям по неизменному плану, с неизменными габаритами исходного острова и единственной финальной сваркой на настоящих плоскостях реза.\n- Advanced → Preview → Slicing Cutters показывает Prepared Mesh и фактические треугольные резаки.\n- Проверки точного TEST 13: генератор 57/57, производственные резы 42/42, изоляция 8/8, Architecture 38/38, Editing 115/115. Релизный файл: 23/23 host, 10/10 native Slicing Cutters.\n- Известное ограничение: Planar Decimate после Z Edge Prepare может создать N-gons и вызвать дополнительные вершины при нарезке. На чистом входе автор подтвердил отличный результат. Не растворять Support Edges перед Z-Bend, если возникает дефект. [Диагностика](https://github.com/OleksGubanov/Z-Bend/blob/main/docs/SLICING_CUTTERS_TEST12.md#support-edge-dissolve).\n\nЭто предрелиз, не полная сертификация stable. Некоторые стрессовые планы и сложные N-gons/FLOAT ещё открыты.\n\nУстановка: скачать z_bend.py, открыть в Blender 5.3.0 Text Editor, выбрать меш в Object Mode и нажать Run Script. Каждый запуск создаёт отдельный модификатор. Перед применением выбрать Result.",
-  "cleanup_drafts": [
-    {
-      "id": 462523799,
-      "tag": "z-bend-test-13"
-    },
-    {
-      "id": 462483356,
-      "tag": "z-bend-test-12"
-    },
-    {
-      "id": 462329994,
-      "tag": "z-bend-test-11"
-    },
-    {
-      "id": 462262022,
-      "tag": "z-bend-test-10"
-    },
-    {
-      "id": 461778851,
-      "tag": "z-bend-test-09"
-    },
-    {
-      "id": 461762727,
-      "tag": "z-bend-test-08"
-    },
-    {
-      "id": 461755367,
-      "tag": "z-bend-test-07"
-    },
-    {
-      "id": 461740329,
-      "tag": "z-bend-test-06"
-    },
-    {
-      "id": 461725433,
-      "tag": "z-bend-test-05"
-    },
-    {
-      "id": 461670595,
-      "tag": "z-bend-test-04"
-    },
-    {
-      "id": 461548494,
-      "tag": "z-bend-test-03"
-    },
-    {
-      "id": 461536914,
-      "tag": "z-bend-test-02"
-    }
-  ]
+  "tag": "v0.1.0-pre.5",
+  "commit": "5c6661c41a329f75ebb74792336b7038ef912fd4",
+  "sha256": "677f7baa44b0d35d3c94f504e3748c01c130a5d87ce3fd0e280b52dc334f4c2c",
+  "notes": "Принятый TEST 16 (G3-68), Blender 5.3.0. Автор подтвердил на своей текстурированной оконной раме Segments 6/7/8, включая сложную форму с Planar Supports Start/End и Beauty: проблемных паразитных вершин не обнаружено. Pre.5 фиксирует эту принятую реализацию как эталон качества для дальнейшей оптимизации; изменены только docstring и TEST_BUILD.\n\n- Cleanup Cut Vertices ON по умолчанию: локальная последовательная нарезка активной правой части, очистка обеих половин по POINT/EDGE birth ID и UV/атрибутам, совпадение парных границ и одна финальная сварка на исходный остров. OFF сохраняет pre.4.\n- TEST 16: 32/32 A/B, 192 лишние точки → 0; 5/5 парных границ; 24/24 защиты, 10/10 резаков, 8/8 изоляции, 38/38 архитектуры, 115/115 editing, 57/57 полный native generator gate. Pre.5: AST эквивалентен; повторены 24/24, 10/10 и 23/23 host.\n- Производительность на типичных 1–24 резах ниже TEST 15; качество принято, оптимизация будет в отдельных экспериментальных версиях без изменения эталонного результата. Полная формальная stable V01–V16 сертификация остаётся открытой.\n\n[Контракт и отчёты](https://github.com/OleksGubanov/Z-Bend/blob/5c6661c41a329f75ebb74792336b7038ef912fd4/docs/LOCAL_PEEL_SLICING.md) · [Релизные проверки](https://github.com/OleksGubanov/Z-Bend/tree/5c6661c41a329f75ebb74792336b7038ef912fd4/docs/diagnostics/results/pre-0.1.0-5) · [План оптимизации](https://github.com/OleksGubanov/Z-Bend/blob/5c6661c41a329f75ebb74792336b7038ef912fd4/docs/OPTIMIZATION_ROADMAP.md)\n\nУстановка: скачать z_bend.py, открыть в Blender 5.3.0 Text Editor, выбрать меш в Object Mode и Run Script. Каждый запуск создаёт отдельный модификатор. Перед Apply выбрать Result.",
+  "cleanup_drafts": []
 }
