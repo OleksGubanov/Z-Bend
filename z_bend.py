@@ -3319,7 +3319,8 @@ def build_planar_support_repeat(bpy,cut):
     face=g.output(f,"Face Index")
     def count_side(key,op):
         n=g.node(key,"GeometryNodeAccumulateField",data_type="INT",domain="CORNER")
-        g.wire(n,Value=g.compare(key+" signed side",op,signed,0.),Group_ID=face)
+        threshold=-EPS_MERGE if op=="LESS_THAN" else EPS_MERGE
+        g.wire(n,Value=g.compare(key+" signed side",op,signed,threshold),Group_ID=face)
         return g.compare(key+" has corners","GREATER_THAN",g.output(n,"Total"),0,"INT")
     crosses=and_all(g,"Face contains both sides",count_side("Before plane","LESS_THAN"),count_side("After plane","GREATER_THAN"))
     stat=g.node("Any crossed face corners","GeometryNodeAttributeStatistic",data_type="FLOAT",domain="CORNER")

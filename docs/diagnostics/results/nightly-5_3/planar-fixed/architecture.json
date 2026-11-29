@@ -5,7 +5,7 @@
     0
   ],
   "build": "02f0899d78e3",
-  "generator_sha256": "c5bd05a3336e22144eb154779ff68d18a71ea14e9b1861712ad3e92fa70c7a76",
+  "generator_sha256": "a1204327a8f8a5557cc6047a5037a08190f70aab8a2602b95d612e84e920a640",
   "cases": [
     {
       "case": "wall_3m/bend",
@@ -44,13 +44,13 @@
       },
       "warnings": [],
       "update_seconds": [
-        0.04178716199999144,
-        0.03882461199998488,
-        0.04434348500001306
+        0.04578766200006612,
+        0.039983438000035676,
+        0.04069526299986137
       ],
-      "median_update_seconds": 0.04178716199999144,
+      "median_update_seconds": 0.04069526299986137,
       "status": "PASS",
-      "seconds": 0.44800161199998456
+      "seconds": 0.44283440000003793
     },
     {
       "case": "wall_3m/supports_y",
@@ -77,10 +77,10 @@
       },
       "result": {
         "points": 80,
-        "faces": 95,
+        "faces": 94,
         "sides": {
-          "3": 48,
-          "4": 47
+          "3": 46,
+          "4": 48
         },
         "raw": false,
         "marked_edges": 39,
@@ -88,7 +88,7 @@
           "UVMap"
         ],
         "materials": {
-          "colormap": 95
+          "colormap": 94
         }
       },
       "warnings": [],
@@ -143,7 +143,7 @@
         0
       ],
       "status": "PASS",
-      "seconds": 0.1369418049999922
+      "seconds": 0.13805861000014374
     },
     {
       "case": "wall_3m/supports_y_wide",
@@ -244,7 +244,7 @@
         0
       ],
       "status": "PASS",
-      "seconds": 0.13115466700003253
+      "seconds": 0.13292335200003436
     },
     {
       "case": "wall_3m/beauty",
@@ -285,7 +285,7 @@
       },
       "warnings": [],
       "status": "PASS",
-      "seconds": 0.11837609200006227
+      "seconds": 0.12428021100004116
     },
     {
       "case": "wall_3m/symmetric",
@@ -326,7 +326,7 @@
       },
       "warnings": [],
       "status": "PASS",
-      "seconds": 0.11816353699998672
+      "seconds": 0.1186997520001114
     },
     {
       "case": "wall_3m/alternate",
@@ -367,7 +367,7 @@
       },
       "warnings": [],
       "status": "PASS",
-      "seconds": 0.11383103000002848
+      "seconds": 0.11756182300018736
     },
     {
       "case": "wall_3m/supports_y_symmetric",
@@ -460,7 +460,7 @@
         0
       ],
       "status": "PASS",
-      "seconds": 0.5952581689999761
+      "seconds": 0.6175831589998779
     },
     {
       "case": "wall_3m/supports_y_alternate",
@@ -553,7 +553,7 @@
         0
       ],
       "status": "PASS",
-      "seconds": 0.5705167200000005
+      "seconds": 0.6138692489998903
     },
     {
       "case": "wall_opening/bend",
@@ -595,13 +595,13 @@
       },
       "warnings": [],
       "update_seconds": [
-        0.2635692129999825,
-        0.2584097709999469,
-        0.2608309649999683
+        0.2908404510001219,
+        0.26516319899997143,
+        0.27502427199988233
       ],
-      "median_update_seconds": 0.2608309649999683,
+      "median_update_seconds": 0.27502427199988233,
       "status": "PASS",
-      "seconds": 1.0543723069999942
+      "seconds": 1.1072782229998666
     },
     {
       "case": "wall_opening/supports_y",
@@ -628,10 +628,10 @@
       },
       "result": {
         "points": 1167,
-        "faces": 940,
+        "faces": 938,
         "sides": {
-          "4": 512,
-          "3": 414,
+          "4": 514,
+          "3": 410,
           "5": 12,
           "6": 2
         },
@@ -641,7 +641,7 @@
           "UVMap"
         ],
         "materials": {
-          "colormap.001": 940
+          "colormap.001": 938
         }
       },
       "warnings": [],
@@ -698,7 +698,7 @@
         0
       ],
       "status": "PASS",
-      "seconds": 0.9137043729999732
+      "seconds": 0.9050013400001262
     },
     {
       "case": "wall_opening/supports_y_wide",
@@ -802,7 +802,7 @@
         0
       ],
       "status": "PASS",
-      "seconds": 0.9090013989999761
+      "seconds": 0.9483296849998624
     },
     {
       "case": "wall_opening/beauty",
@@ -843,7 +843,7 @@
       },
       "warnings": [],
       "status": "PASS",
-      "seconds": 10.746669644999997
+      "seconds": 11.650824192000073
     },
     {
       "case": "wall_opening/symmetric",
@@ -884,7 +884,7 @@
       },
       "warnings": [],
       "status": "PASS",
-      "seconds": 10.356746130000033
+      "seconds": 10.97752302999993
     },
     {
       "case": "wall_opening/alternate",
@@ -925,7 +925,7 @@
       },
       "warnings": [],
       "status": "PASS",
-      "seconds": 9.795780383999954
+      "seconds": 12.002121164000073
     },
     {
       "case": "wall_thick/bend",
@@ -964,13 +964,13 @@
       },
       "warnings": [],
       "update_seconds": [
-        0.06033165399992413,
-        0.06131059000006189,
-        0.05575578099990253
+        0.07756126499998572,
+        0.07598028899997189,
+        0.07859667100001388
       ],
-      "median_update_seconds": 0.06033165399992413,
+      "median_update_seconds": 0.07756126499998572,
       "status": "PASS",
-      "seconds": 0.25904529599995385
+      "seconds": 0.3665555170000516
     },
     {
       "case": "wall_thick/supports_y",
@@ -997,10 +997,10 @@
       },
       "result": {
         "points": 241,
-        "faces": 241,
+        "faces": 240,
         "sides": {
-          "3": 106,
-          "4": 135
+          "3": 104,
+          "4": 136
         },
         "raw": false,
         "marked_edges": 164,
@@ -1008,7 +1008,7 @@
           "UVMap"
         ],
         "materials": {
-          "colormap.002": 241
+          "colormap.002": 240
         }
       },
       "warnings": [],
@@ -1063,7 +1063,7 @@
         0
       ],
       "status": "PASS",
-      "seconds": 0.19582076699998652
+      "seconds": 0.25594645399996807
     },
     {
       "case": "wall_thick/supports_y_wide",
@@ -1164,7 +1164,7 @@
         0
       ],
       "status": "PASS",
-      "seconds": 0.20295051100004002
+      "seconds": 0.25292642600015824
     },
     {
       "case": "wall_thick/beauty",
@@ -1205,7 +1205,7 @@
       },
       "warnings": [],
       "status": "PASS",
-      "seconds": 0.33051141999999345
+      "seconds": 0.36542826499999137
     },
     {
       "case": "wall_thick/symmetric",
@@ -1246,7 +1246,7 @@
       },
       "warnings": [],
       "status": "PASS",
-      "seconds": 0.34149865099993804
+      "seconds": 0.35665958300000966
     },
     {
       "case": "wall_thick/alternate",
@@ -1287,7 +1287,7 @@
       },
       "warnings": [],
       "status": "PASS",
-      "seconds": 0.3640798569999788
+      "seconds": 0.36920040500012874
     },
     {
       "case": "window_frame/bend",
@@ -1328,13 +1328,13 @@
       },
       "warnings": [],
       "update_seconds": [
-        0.09378095499994288,
-        0.09256269400009387,
-        0.08828510099999676
+        0.11966332300016802,
+        0.12686620199997378,
+        0.12906143399982284
       ],
-      "median_update_seconds": 0.09256269400009387,
+      "median_update_seconds": 0.12686620199997378,
       "status": "PASS",
-      "seconds": 0.3735718640000414
+      "seconds": 0.5086099049999575
     },
     {
       "case": "window_frame/supports_y",
@@ -1431,7 +1431,7 @@
         0
       ],
       "status": "PASS",
-      "seconds": 0.2945969600000353
+      "seconds": 0.40954089699994256
     },
     {
       "case": "window_frame/supports_y_wide",
@@ -1536,7 +1536,7 @@
         0
       ],
       "status": "PASS",
-      "seconds": 0.3035248160000492
+      "seconds": 0.4092647009999837
     },
     {
       "case": "window_frame/beauty",
@@ -1577,7 +1577,7 @@
       },
       "warnings": [],
       "status": "PASS",
-      "seconds": 1.6250737540000273
+      "seconds": 1.7200216679998448
     },
     {
       "case": "window_frame/symmetric",
@@ -1618,7 +1618,7 @@
       },
       "warnings": [],
       "status": "PASS",
-      "seconds": 1.5644647860000305
+      "seconds": 1.700080656000182
     },
     {
       "case": "window_frame/alternate",
@@ -1659,7 +1659,7 @@
       },
       "warnings": [],
       "status": "PASS",
-      "seconds": 1.5707221250000885
+      "seconds": 1.679168792000155
     },
     {
       "case": "awning/bend",
@@ -1698,13 +1698,13 @@
       },
       "warnings": [],
       "update_seconds": [
-        0.09410508500002379,
-        0.10104653700000199,
-        0.09176954200006548
+        0.12902377099999285,
+        0.13085413099997822,
+        0.129674285999954
       ],
-      "median_update_seconds": 0.09410508500002379,
+      "median_update_seconds": 0.129674285999954,
       "status": "PASS",
-      "seconds": 0.39712767200001053
+      "seconds": 0.580511554000168
     },
     {
       "case": "awning/supports_y",
@@ -1801,7 +1801,7 @@
         0
       ],
       "status": "PASS",
-      "seconds": 0.3259348360001013
+      "seconds": 0.42537831699996786
     },
     {
       "case": "awning/supports_y_wide",
@@ -1909,7 +1909,7 @@
         0
       ],
       "status": "PASS",
-      "seconds": 0.309849526999983
+      "seconds": 0.4197102430000541
     },
     {
       "case": "awning/beauty",
@@ -1950,7 +1950,7 @@
       },
       "warnings": [],
       "status": "PASS",
-      "seconds": 0.6404311960000086
+      "seconds": 0.731756002000111
     },
     {
       "case": "awning/symmetric",
@@ -1991,7 +1991,7 @@
       },
       "warnings": [],
       "status": "PASS",
-      "seconds": 0.6422442010000395
+      "seconds": 0.7177657139998246
     },
     {
       "case": "awning/alternate",
@@ -2032,7 +2032,7 @@
       },
       "warnings": [],
       "status": "PASS",
-      "seconds": 0.7122132929999907
+      "seconds": 0.7473173640000823
     },
     {
       "case": "cornice/bend",
@@ -2071,13 +2071,13 @@
       },
       "warnings": [],
       "update_seconds": [
-        0.09653595400004633,
-        0.06729948700001387,
-        0.08285118900005273
+        0.08217370700003812,
+        0.08420978599997397,
+        0.08622694200016667
       ],
-      "median_update_seconds": 0.08285118900005273,
+      "median_update_seconds": 0.08420978599997397,
       "status": "PASS",
-      "seconds": 0.32786218699993697
+      "seconds": 0.36749823700006345
     },
     {
       "case": "cornice/supports_y",
@@ -2170,7 +2170,7 @@
         0
       ],
       "status": "PASS",
-      "seconds": 0.2712146670000948
+      "seconds": 0.28730982199999744
     },
     {
       "case": "cornice/supports_y_wide",
@@ -2271,7 +2271,7 @@
         0
       ],
       "status": "PASS",
-      "seconds": 0.21536460600009377
+      "seconds": 0.28312286200002745
     },
     {
       "case": "cornice/beauty",
@@ -2312,7 +2312,7 @@
       },
       "warnings": [],
       "status": "PASS",
-      "seconds": 0.39631169599999794
+      "seconds": 0.41335843599995314
     },
     {
       "case": "cornice/symmetric",
@@ -2353,7 +2353,7 @@
       },
       "warnings": [],
       "status": "PASS",
-      "seconds": 0.4117935529999386
+      "seconds": 0.40805934500008334
     },
     {
       "case": "cornice/alternate",
@@ -2394,7 +2394,7 @@
       },
       "warnings": [],
       "status": "PASS",
-      "seconds": 0.397830569000007
+      "seconds": 0.4251541360001738
     }
   ],
   "inputs": {
@@ -2405,7 +2405,7 @@
     "awning": "9fd940215f252ea982ad3df9301b46e4f1d1a8802779830df2e9780d658b9858",
     "cornice": "4360bb7e57ca38b405e51c7016941ec145b83d471a3b60435b6e8ce293dc3fae"
   },
-  "build_seconds": 14.875866920000021,
+  "build_seconds": 16.570369029999938,
   "groups": 70,
   "nodes": 6158,
   "links": 10826
