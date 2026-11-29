@@ -53,9 +53,24 @@ def signature(m):
         face_data.append((min(loop_data[i:]+loop_data[:i] for i in range(len(loop_data))),p.material_index,p.use_smooth))
     for e in m.edges:edges.append((tuple(sorted(ps[j] for j in e.vertices)),e.use_edge_sharp,e.use_seam))
     return sorted(ps),sorted(edges),sorted(face_data)
+def copies(src,n):
+    # All copies retain full authored data, no weld, translated instance
+    # sources are applied only for construction of this test mesh.
+    objects=[]
+    for j in range(n):
+        ob=bpy.data.objects.new("Benchmark source "+str(j),src.copy())
+        bpy.context.scene.collection.objects.link(ob);ob.location.y=j*.75
+        objects.append(ob)
+    bpy.ops.object.select_all(action="DESELECT")
+    for ob in objects:ob.select_set(True)
+    bpy.context.view_layer.objects.active=objects[0]
+    bpy.ops.object.join()
+    result=objects[0].data.copy()
+    bpy.data.objects.remove(objects[0],do_unlink=True)
+    return result
 rows=[]
-for label,src in (("original",window),("support_dissolve",mesh)):
-  for n in (1,4,8,12,24):
+for label,src in (("original",window),("support_dissolve",mesh),("8_islands",copies(window,8)),("16_islands",copies(mesh,16))):
+  for n in ((1,4,8,12,24) if "islands" not in label else (1,8,24)):
     xs=[-.16+.32*(j+1)/(n+1) for j in range(n)]
     obs=setup(label,src,xs);samples=[[],[]];same=[]
     for t in range(7):

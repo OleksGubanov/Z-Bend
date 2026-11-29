@@ -1,4 +1,4 @@
-"""Z-Bend TEST 17 (G3-69; performance candidate), Blender 5.3.x ONLY.
+"""Z-Bend TEST 18 (G3-70; batched optimization candidate), Blender 5.3.x ONLY.
 
 Run Script on an active mesh in Object Mode. Builds a NEW independent GN
 modifier; enables it only after graph assembly and link checks succeed.
@@ -18,8 +18,12 @@ import json
 import time
 import traceback
 
-CHECKPOINT = "G3-69"
-TEST_BUILD = "TEST 17"
+CHECKPOINT = "G3-70"
+TEST_BUILD = "TEST 18"
+# Internal independent experiment selectors, not modifier inputs.
+OPT_BATCH = True
+OPT_ISLANDS = True
+OPT_MASK_ORIGIN = True
 EPS_MERGE = 1e-6
 EPS_GUIDE = 1e-5
 # Private correspondence only; no weld or geometric drift.
@@ -3188,7 +3192,18 @@ def cleanup_classify(g,geo,reference,birth_attr,on):
     clazz=g.switch("New noncandidate or uncertain point","INT",known,3,1)
     clazz=g.switch("Mark only two-edge same-cut candidates","INT",candidate,clazz,2)
     clazz=g.switch("Protect original point","INT",original,clazz,0)
-    marked=store_point(g,"Record origin class for diagnostics",geo,CLEAN_CLASS,"INT",clazz)
+    if OPT_MASK_ORIGIN:
+        # Zero birth proves class 0 regardless of any proximity result.
+        # Evaluate the existing distance/plan/topology fields only where
+        # they can actually affect the classification.  Do not infer a
+        # positive or unknown point from interpolated birth.
+        initial=store_point(g,"Initialize protected source classes",geo,CLEAN_CLASS,"INT",0)
+        classify=g.node("Evaluate full original proof only on nonzero birth","GeometryNodeStoreNamedAttribute",domain="POINT",data_type="INT")
+        nonzero=g.compare("Birth not zero","NOT_EQUAL",birth,0,"INT")
+        g.wire(classify,Geometry=initial,Name=CLEAN_CLASS,Selection=nonzero,Value=clazz)
+        marked=g.output(classify)
+    else:
+        marked=store_point(g,"Record origin class for diagnostics",geo,CLEAN_CLASS,"INT",clazz)
     return store_point(g,"Record actual candidate birth",marked,CLEAN_BIRTH,"INT",birth)
 
 
@@ -3251,16 +3266,16 @@ def build_cleanup_uv_witness(bpy):
     return g
 
 
-def build_cleanup_one(bpy,uv_check):
-    """Exactly one isolated degree-two vertex collapse with directed IDs.
+def build_cleanup_one(bpy,uv_check, *, batch=OPT_BATCH, serial=None):
+    """Certified single or mutually independent degree-two collapses with directed IDs.
     Native connected merge averages CORNER/POINT data; prepare an exact
     surviving point/corner correspondence then Transfer Attributes from the
     unchanged pre-collapse mesh. The native transfer expects a LIST of names;
     exclude the empty list to restore all transferable named attributes.
     """
-    g,i,o=stage(bpy,"D08 D10 Dissolve one internal point",
+    g,i,o=stage(bpy,"D08 D10 Dissolve independent internal points" if batch else "D08 D10 Dissolve one internal point",
         (("geo","Before collapse","GEO"),("normal","Cut plane normal","VECTOR")),
-        (("mesh","Complete cleaned mesh","GEO"),("more","One point safely removed","BOOL")))
+        (("mesh","Complete cleaned mesh","GEO"),("more","At least one point safely removed","BOOL")))
     src=i["geo"]
     idx=g.output(g.node("Actual domain index","GeometryNodeInputIndex"),"Index")
     pos=g.output(g.node("Current point position","GeometryNodeInputPosition"),"Position")
@@ -3327,18 +3342,68 @@ def build_cleanup_one(bpy,uv_check):
     uv_checked=g.call("Check dynamic UV layers",uv_check,geo=marked)["mesh"]
     checked=g.switch("Skip UV checks without any candidates","GEOMETRY",possible,src,uv_checked)
     uv_safe=and_all(g,"UV and topology eligible",read_point(g,"Captured candidate selection",CLEAN_CANDIDATE,"BOOLEAN"),read_point(g,"Read UV safe",CLEAN_UV,"BOOLEAN"))
-    have=g.switch("No safe candidate if no topology candidate","BOOLEAN",possible,False,g.compare("Any safe candidate","GREATER_THAN",point_stat(g,"Safe candidate count",checked,uv_safe,output="Sum"),0.))
+    safe_count=point_stat(g,"Safe candidate count",checked,uv_safe,output="Sum")
+    have=g.switch("No safe candidate if no topology candidate","BOOLEAN",possible,False,g.compare("Any safe candidate","GREATER_THAN",safe_count,0.))
     size=g.node("Before counts","GeometryNodeAttributeDomainSize",component="MESH");g.wire(size,Geometry=src)
     bounded=g.compare("Index fits precise statistic","LESS_EQUAL",g.output(size,"Point Count"),16777216,"INT")
     selected=and_all(g,"Ready to dissolve",possible,have,bounded)
     winner=point_stat(g,"Lowest eligible point index",checked,idx,uv_safe,"Min")
-    is_candidate=g.compare("Only this redundant point","EQUAL",idx,winner,"INT")
-    # Collapse onto deterministic lower-index neighbour. Exactly two selected
-    # points, connected merge, no global weld, no coordinate drift.
+    single=g.compare("Only lowest redundant point","EQUAL",idx,winner,"INT")
+    # Collapse onto deterministic lower-index neighbour exactly as in pre.5.
     dest_field=g.switch("Deterministic endpoint","INT",g.compare("Lower index first","LESS_THAN",ai,bi,"INT"),bi,ai)
-    dest=sample_point(g,"Read chosen endpoint",src,dest_field,winner,"INT")
+    single_dest=sample_point(g,"Read chosen endpoint",src,dest_field,winner,"INT")
+    single_dest_mask=g.compare("Only chosen neighbour","EQUAL",idx,single_dest,"INT")
+    use_batch=False
+    is_candidate=single;dest=single_dest;is_dest=single_dest_mask;removed_count=1.
+    if batch:
+        # Only batch when EVERY potential point is independent.  This includes
+        # UV-unsafe and currently ineligible class-2 points, not just winners.
+        # An interacting candidate must be considered after the earlier serial
+        # collapse, since eligibility and integer indices can change.
+        potential=g.compare("All class-2 potential points","EQUAL",read_point(g,"Potential origin class",CLEAN_CLASS,"INT"),2,"INT")
+        vcorner=g.node("Point of actual corner","GeometryNodeVertexOfCorner");g.wire(vcorner,Corner_Index=idx)
+        corner_v=g.output(vcorner,"Vertex Index")
+        corner_p=cleanup_at(g,"Potential point of corner","POINT","BOOLEAN",potential,corner_v)
+        ca=g.node("Potential points per affected polygon","GeometryNodeAccumulateField",data_type="INT",domain="CORNER")
+        g.wire(ca,Value=corner_p,Group_ID=face)
+        cf=g.node("Largest candidate incidence of any face","GeometryNodeAttributeStatistic",data_type="FLOAT",domain="CORNER")
+        g.wire(cf,Geometry=src,Attribute=g.output(ca,"Total"))
+        face_disjoint=g.compare("No polygon touches two potential points","LESS_EQUAL",g.output(cf,"Max"),1.)
+        def point_rows(key,mesh,mask,address):
+            # Float32 represents every integer index exactly up to 2^24.
+            # Address cloud is temporary and never part of user geometry.
+            n=g.node(key,"GeometryNodeMeshToPoints",mode="VERTICES")
+            g.wire(n,Mesh=mesh,Selection=mask,Position=g.combine(key+" exact index",address,0.,0.))
+            return g.output(n,"Points")
+        rings=g.join("Closed one-ring addresses of every potential point",
+            point_rows("Potential own point",src,potential,idx),
+            point_rows("Potential first neighbour",src,potential,ai),
+            point_rows("Potential second neighbour",src,potential,bi))
+        addr=g.xyz("Address of closed one-ring row",pos)[0]
+        r=g.node("Multiplicity of each exact vertex address","GeometryNodeAccumulateField",data_type="INT",domain="POINT")
+        g.wire(r,Value=1,Group_ID=addr)
+        rings_disjoint=g.compare("No overlapping closed one-rings","LESS_EQUAL",point_stat(g,"Largest exact address multiplicity",rings,g.output(r,"Total")),1.)
+        selected_batch=cleanup_sample(g,"Safe candidate from UV checked mesh",checked,"POINT","BOOLEAN",uv_safe,idx)
+        dest_rows=point_rows("Safe destination addresses",checked,uv_safe,dest_field)
+        near=g.node("Find exact selected destination address","GeometryNodeSampleNearest",domain="POINT")
+        g.wire(near,Geometry=dest_rows,Sample_Position=g.combine("Current exact point address",idx,0.,0.))
+        address=cleanup_sample(g,"Read nearest destination address",dest_rows,"POINT","FLOAT_VECTOR",pos,g.output(near,"Index"))
+        dest_mask=g.compare("This point is an exact selected destination","EQUAL",g.xyz("Nearest exact destination index",address)[0],idx)
+        # Ban even a direct edge between two different collapse destinations:
+        # Connected Merge must not have a path between separate selected pairs.
+        second_a=cleanup_at(g,"First edge endpoint is destination","POINT","BOOLEAN",dest_mask,g.output(ev,"Vertex Index 1"))
+        second_b=cleanup_at(g,"Second edge endpoint is destination","POINT","BOOLEAN",dest_mask,g.output(ev,"Vertex Index 2"))
+        adj=g.node("No edge between batch destinations","GeometryNodeAttributeStatistic",data_type="FLOAT",domain="EDGE")
+        g.wire(adj,Geometry=src,Attribute=g.boolean("Both endpoints are destinations","AND",second_a,second_b))
+        independent=and_all(g,"Independent potential collapse neighbourhoods",face_disjoint,rings_disjoint,
+            g.compare("No connecting destination edge","EQUAL",g.output(adj,"Max"),0.))
+        enough=and_all(g,"Multiple UV-safe candidates within exact index range",selected,g.compare("Two or more safe candidates","GREATER_THAN",safe_count,1.))
+        use_batch=g.switch("Batch only after independence certificate","BOOLEAN",enough,False,independent)
+        is_candidate=g.switch("Choose independent set or exact serial winner","BOOLEAN",use_batch,single,selected_batch)
+        dest=g.switch("Per-candidate or single surviving endpoint","INT",use_batch,single_dest,dest_field)
+        is_dest=g.switch("Choose batch or serial destination mask","BOOLEAN",use_batch,single_dest_mask,dest_mask)
+        removed_count=g.switch("Expected number of removed points","FLOAT",use_batch,1.,safe_count)
     dest_pos=sample_point(g,"Exact surviving position",src,pos,dest,"FLOAT_VECTOR")
-    is_dest=g.compare("Only chosen neighbour","EQUAL",idx,dest,"INT")
     geo=cleanup_store(g,"Map surviving point indices",src,"POINT","INT",COLLAPSE_IDS["POINT"],g.switch("Candidate inherits destination ID","INT",is_candidate,idx,dest))
     # For every removed point corner, use the adjacent surviving corner in that
     # SAME polygon. Setting both IDs equal prevents merge's ID averaging.
@@ -3350,8 +3415,10 @@ def build_cleanup_one(bpy,uv_check):
         return g.output(q,"Corner Index")
     prev=corner_offset("Corner before candidate",-1);nxt=corner_offset("Corner after candidate",1)
     prev_v=cleanup_at(g,"Previous corner vertex","CORNER","INT",cv,prev)
-    corner_dest=g.switch("Choose neighbour corner on same face","INT",g.compare("Destination is previous corner","EQUAL",prev_v,dest,"INT"),nxt,prev)
-    corner_id=g.switch("Map removed corners to surviving corner","INT",g.compare("Corner belongs to candidate","EQUAL",cv,winner,"INT"),idx,corner_dest)
+    corner_point_dest=cleanup_at(g,"Destination of corner point","POINT","INT",dest,cv) if batch else dest
+    corner_candidate=cleanup_at(g,"Corner point selected for collapse","POINT","BOOLEAN",is_candidate,cv) if batch else g.compare("Corner belongs to candidate","EQUAL",cv,winner,"INT")
+    corner_dest=g.switch("Choose neighbour corner on same face","INT",g.compare("Destination is previous corner","EQUAL",prev_v,corner_point_dest,"INT"),nxt,prev)
+    corner_id=g.switch("Map removed corners to surviving corner","INT",corner_candidate,idx,corner_dest)
     geo=cleanup_store(g,"Map surviving corner indices",geo,"CORNER","INT",COLLAPSE_IDS["CORNER"],corner_id)
     geo=cleanup_store(g,"Map surviving edges",geo,"EDGE","INT",COLLAPSE_IDS["EDGE"],idx)
     geo=cleanup_store(g,"Map surviving faces",geo,"FACE","INT",COLLAPSE_IDS["FACE"],idx)
@@ -3363,9 +3430,9 @@ def build_cleanup_one(bpy,uv_check):
     merged=g.output(merge)
     ids={d:read_point(g,"Read collapse "+d,COLLAPSE_IDS[d],"INT") for d in COLLAPSE_IDS}
     out_size=g.node("After counts","GeometryNodeAttributeDomainSize",component="MESH");g.wire(out_size,Geometry=merged)
-    counts=and_all(g,"Exactly one redundant point and edge gone; faces intact",
-        g.compare("Point reduction one","EQUAL",g.output(out_size,"Point Count"),g.math("Expected point count","SUBTRACT",g.output(size,"Point Count"),1.)),
-        g.compare("Edge reduction one","EQUAL",g.output(out_size,"Edge Count"),g.math("Expected edge count","SUBTRACT",g.output(size,"Edge Count"),1.)),
+    counts=and_all(g,"Exactly expected redundant points and edges gone; faces intact",
+        g.compare("Expected point reduction","EQUAL",g.output(out_size,"Point Count"),g.math("Expected point count","SUBTRACT",g.output(size,"Point Count"),removed_count)),
+        g.compare("Expected edge reduction","EQUAL",g.output(out_size,"Edge Count"),g.math("Expected edge count","SUBTRACT",g.output(size,"Edge Count"),removed_count)),
         g.compare("Face count unchanged","EQUAL",g.output(out_size,"Face Count"),g.output(size,"Face Count"),"INT"))
     # Exact correspondence certificate at every retained point and corner.
     expected=cleanup_sample(g,"Expected surviving position",src,"POINT","FLOAT_VECTOR",pos,ids["POINT"])
@@ -3385,8 +3452,9 @@ def build_cleanup_one(bpy,uv_check):
     def edge_endpoint(k):
         field=g.output(ev,"Vertex Index "+str(k))
         old=cleanup_sample(g,"Original edge endpoint "+str(k),src,"EDGE","INT",field,ids["EDGE"])
-        old=g.switch("Substitute removed endpoint "+str(k),"INT",
-            g.compare("Edge endpoint was candidate "+str(k),"EQUAL",old,winner,"INT"),old,dest)
+        old_candidate=cleanup_sample(g,"Original endpoint selected "+str(k),src,"POINT","BOOLEAN",is_candidate,old) if batch else g.compare("Edge endpoint was candidate "+str(k),"EQUAL",old,winner,"INT")
+        old_dest=cleanup_sample(g,"Original endpoint destination "+str(k),src,"POINT","INT",dest,old) if batch else dest
+        old=g.switch("Substitute removed endpoint "+str(k),"INT",old_candidate,old,old_dest)
         actual=cleanup_at(g,"Actual retained endpoint "+str(k),"POINT","INT",ids["POINT"],field)
         return old,actual
     old_a,real_a=edge_endpoint(1);old_b,real_b=edge_endpoint(2)
@@ -3408,8 +3476,18 @@ def build_cleanup_one(bpy,uv_check):
     clean=g.node("Remove transient collapse IDs","GeometryNodeRemoveAttribute")
     set_menu(clean,"Pattern Mode","WILDCARD","Wildcard")
     g.wire(clean,Geometry=g.output(transfer,"Target"),Name="Z_Bend_Collapse*")
-    success=g.switch("Evaluate collapse certificate only when selected","BOOLEAN",selected,False,and_all(g,"Verified single point dissolution",counts,coords,correspondence,edges_ok))
-    g.put(g.ins(o,"mesh"),g.switch("Reject unsafe collapse without affecting mesh","GEOMETRY",success,src,g.output(clean)))
+    success=g.switch("Evaluate collapse certificate only when selected","BOOLEAN",selected,False,and_all(g,"Verified directed point dissolution",counts,coords,correspondence,edges_ok))
+    mesh=g.switch("Reject unsafe collapse without affecting mesh","GEOMETRY",success,src,g.output(clean))
+    if batch:
+        # Retry ONLY a rejected attempted batch with the unchanged serial
+        # operation. This is not a fallback cutter or unverified collapse.
+        if serial is None:
+            serial=build_cleanup_one(bpy,uv_check,batch=False);serial.finish()
+        retry=g.boolean("Rejected independent batch","AND",use_batch,g.boolean("Batch certificate failed","NOT",success))
+        single_result=g.call("Exact serial cleanup if batch rejected",serial,geo=src,normal=i["normal"])
+        mesh=g.switch("Accept batch or retry unchanged serial operation","GEOMETRY",retry,mesh,single_result["mesh"])
+        success=g.switch("Report progress on accepted path","BOOLEAN",retry,success,single_result["more"])
+    g.put(g.ins(o,"mesh"),mesh)
     g.put(g.ins(o,"more"),success)
     return g
 
@@ -3441,7 +3519,7 @@ def build_cleanup_slice_vertices(bpy,one, *, planar=False):
     ri,ro,previous=repeat_geo(g,"Dissolve certified subset of new points",cnt,marked)
     ro.repeat_items.new("BOOLEAN","Continue")
     g.wire(ri,Continue=True)
-    step=g.call("One safe point at a time",one,geo=previous,normal=normal)
+    step=g.call("One independent set or safe single point",one,geo=previous,normal=normal)
     nxt=g.switch("Skip steps after no safe collapse","GEOMETRY",g.output(ri,"Continue"),previous,step["mesh"])
     g.wire(ro,Geometry=nxt,Continue=g.switch("Do not check a stopped collapse repeat","BOOLEAN",g.output(ri,"Continue"),False,step["more"]))
     g.put(g.ins(o,"mesh"),g.output(ro))
@@ -4338,6 +4416,37 @@ def build_island_slicing(bpy,plan,repeat, *, follow=False, post=None, canonical=
     sep=g.node("Extract one original island","GeometryNodeSeparateGeometry",domain="POINT")
     g.wire(sep,Geometry=src,Selection=select)
     component=g.output(sep,"Selection")
+    if OPT_ISLANDS and canonical:
+        # Split original island groups ONCE, not one full source separation
+        # for each repeat. Preserve the original island index, no cross-weld.
+        multi=g.compare("More than one original island","GREATER_THAN",count,1,"INT")
+        tag="Z_Bend_DispatchIsland"
+        stamped=cleanup_store(g,"Capture original island identity",src,"POINT","INT",tag,g.output(island,"Island Index"))
+        partition=g.node("Partition original islands once","GeometryNodeSplitToInstances",domain="POINT")
+        g.wire(partition,Geometry=stamped,Group_ID=g.output(island,"Island Index"))
+        parts=g.output(partition,"Instances")
+        # A scalar geometry switch keeps single-island source out of the
+        # expensive split. Count and exact labels verify retrieval.
+        parts=g.switch("No split for single original island","GEOMETRY",multi,None,parts)
+        size=g.node("Original instance count","GeometryNodeAttributeDomainSize",component="INSTANCES")
+        g.wire(size,Geometry=parts)
+        right_count=g.compare("One instance per original island","EQUAL",g.output(size,"Instance Count"),count,"INT")
+        ii=g.output(g.node("Original island instance index","GeometryNodeInputIndex"),"Index")
+        wanted=g.output(ri,"Iteration")
+        take=g.node("Retrieve current island instance","GeometryNodeSeparateGeometry",domain="INSTANCE")
+        g.wire(take,Geometry=parts,Selection=g.compare("Only requested instance index","EQUAL",ii,wanted,"INT"))
+        realize=g.node("Realize only active original island","GeometryNodeRealizeInstances")
+        g.wire(realize,Geometry=g.output(take,"Selection"))
+        candidate=g.output(realize)
+        label=read_point(g,"Read immutable island label",tag,"INT")
+        ok=and_all(g,"Retrieved this exact original island",right_count,
+            g.compare("All retrieved points have correct island label","EQUAL",point_stat(g,"Wrong island ID indicator",candidate,g.compare("Label differs","NOT_EQUAL",label,wanted,"INT")),0.),
+            g.compare("Retrieved original island has points","GREATER_THAN",g.output(g.wire(g.node("Retrieved component size","GeometryNodeAttributeDomainSize",component="MESH"),Geometry=candidate),"Point Count"),0,"INT"))
+        clean=g.node("Remove transient retrieval label","GeometryNodeRemoveAttribute")
+        g.wire(clean,Geometry=candidate,Name=tag)
+        # Preserve exact extraction on any unexpected ordering or count.
+        # This is only a source dispatch path, not an alternate cut solver.
+        component=g.switch("Use indexed partition only when certified","GEOMETRY",g.switch("Skip lookup on single island","BOOLEAN",multi,False,ok),component,g.output(clean))
     bounds=g.node("This island actual bounds","GeometryNodeBoundBox");g.wire(bounds,Geometry=component)
     lo,_,_=g.xyz("This island minimum X",g.output(bounds,"Min"))
     hi,_,_=g.xyz("This island maximum X",g.output(bounds,"Max"))
@@ -4353,8 +4462,18 @@ def build_island_slicing(bpy,plan,repeat, *, follow=False, post=None, canonical=
     island_valid=and_all(g,"Actual plan and partition checks",p["valid"],sliced["valid"])
     result=empty_when(g,"Discard invalid island output",island_valid,sliced["cut"])
     valid=g.boolean("Accumulate every island validity","AND",g.output(ri,"AllValid"),island_valid)
-    joined=g.join("Accumulate without cross-island welding",g.output(ri),result)
-    collected=g.join("Accumulate per-island actual cutters",g.output(ri,"Cutters"),sliced["cutters"])
+    def accumulate(key,previous,piece):
+        if OPT_ISLANDS and canonical:
+            inst=g.node(key+" instance","GeometryNodeGeometryToInstance");g.wire(inst,Geometry=piece)
+            piece=g.switch(key+" only accumulate instances if multiple islands","GEOMETRY",multi,piece,g.output(inst,"Instances"))
+        return g.join(key,previous,piece)
+    def realize_accumulator(key,geo):
+        if OPT_ISLANDS and canonical:
+            node=g.node(key+" realize final references","GeometryNodeRealizeInstances");g.wire(node,Geometry=geo)
+            return g.switch(key+" skip realize for single island","GEOMETRY",multi,geo,g.output(node))
+        return geo
+    joined=accumulate("Accumulate without cross-island welding",g.output(ri),result)
+    collected=accumulate("Accumulate per-island actual cutters",g.output(ri,"Cutters"),sliced["cutters"])
     g.wire(ro,Geometry=joined,AllValid=valid,Cutters=collected)
     if post:
         paired,deform,planar_repeat=post
@@ -4370,23 +4489,23 @@ def build_island_slicing(bpy,plan,repeat, *, follow=False, post=None, canonical=
         d_ok=and_all(g,"Defined nonempty deformed island",D["deform_valid"],
             g.compare("Bent island retains faces","GREATER_THAN",g.output(bent_size,"Face Count"),0,"INT"))
         bent_all=g.boolean("Accumulate all island deformation validity","AND",g.output(ri,"AllDeformValid"),d_ok)
-        bent_join=g.join("Keep complete bend before Planar supports",g.output(ri,"BentMesh"),D["mesh"])
+        bent_join=accumulate("Keep complete bend before Planar supports",g.output(ri,"BentMesh"),D["mesh"])
         g.wire(ro,BentMesh=bent_join,AllDeformValid=bent_all)
         post_ok=and_all(g,"All upstream island stages valid",d_ok,i["planes_valid"])
         F=g.call("Post-deform cut original island",planar_repeat,geo=D["mesh"],planes=i["planes"],valid_in=post_ok,**(cleanup_args if "cleanup" in planar_repeat.io else {}))
         final_valid=g.boolean("Accumulate original island final validity","AND",g.output(ri,"AllFinalValid"),F["valid"])
-        final_join=g.join("No weld between original islands",g.output(ri,"FinalMesh"),F["mesh"])
+        final_join=accumulate("No weld between original islands",g.output(ri,"FinalMesh"),F["mesh"])
         g.wire(ro,FinalMesh=final_join,AllFinalValid=final_valid)
         passed=and_all(g,"No partial final result",g.output(ro,"AllValid"),g.output(ro,"AllFinalValid"))
-        g.put(g.ins(o,"mesh"),empty_when(g,"Only valid original islands",passed,g.output(ro,"FinalMesh")))
+        g.put(g.ins(o,"mesh"),empty_when(g,"Only valid original islands",passed,realize_accumulator("Final islands",g.output(ro,"FinalMesh"))))
         g.put(g.ins(o,"final_valid"),passed)
         bend_passed=and_all(g,"All original islands deformed",g.output(ro,"AllValid"),g.output(ro,"AllDeformValid"))
-        g.put(g.ins(o,"bent"),empty_when(g,"Only complete checkpoint bend",bend_passed,g.output(ro,"BentMesh")))
+        g.put(g.ins(o,"bent"),empty_when(g,"Only complete checkpoint bend",bend_passed,realize_accumulator("Pre-support islands",g.output(ro,"BentMesh"))))
         g.put(g.ins(o,"deform_valid"),bend_passed)
     valid=g.output(ro,"AllValid")
-    g.put(g.ins(o,"cut"),empty_when(g,"Refuse partial selected result",valid,g.output(ro)))
+    g.put(g.ins(o,"cut"),empty_when(g,"Refuse partial selected result",valid,realize_accumulator("Sliced islands",g.output(ro))))
     g.put(g.ins(o,"valid"),valid)
-    g.put(g.ins(o,"cutters"),empty_when(g,"Complete per-island cutters only",valid,g.output(ro,"Cutters")))
+    g.put(g.ins(o,"cutters"),empty_when(g,"Complete per-island cutters only",valid,realize_accumulator("Actual cutters",g.output(ro,"Cutters"))))
     return g
 
 
@@ -6979,7 +7098,9 @@ def generate(obj=None):
             manual=values["manual"],width=values["width"],bias=values["bias"])["map"]
 
         uv_check=build_cleanup_uv_witness(bpy);groups.append(uv_check)
-        dissolve_one=build_cleanup_one(bpy,uv_check);groups.append(dissolve_one)
+        serial_dissolve=build_cleanup_one(bpy,uv_check,batch=False);groups.append(serial_dissolve)
+        dissolve_one=build_cleanup_one(bpy,uv_check,serial=serial_dissolve) if OPT_BATCH else serial_dissolve
+        if OPT_BATCH:groups.append(dissolve_one)
         slice_birth=build_cut_birth(bpy);groups.append(slice_birth)
         slice_cleanup=build_cleanup_slice_vertices(bpy,dissolve_one);groups.append(slice_cleanup)
         support_birth=build_cut_birth(bpy,planar=True);groups.append(support_birth)
