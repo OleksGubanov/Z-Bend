@@ -43,7 +43,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [generator, architecture, anchors, layout, editing]
+        suite: [generator, architecture, anchors, layout, editing, stable]
     steps:
       - uses: actions/checkout@v4
       - name: Host-only gate tests (no Blender)
@@ -165,6 +165,18 @@ jobs:
         if: always() && steps.provision.outcome == 'success' && matrix.suite == 'generator'
         run: |
           python3 tools/run_blender_checks.py --blender "$RUNNER_TEMP/z-bend-blender/blender-5.3.0-linux-x64/blender" --out native-evidence
+      - name: Stable-release public Mapping, Apply and failed build acceptance
+        if: matrix.suite == 'stable'
+        run: |
+          "$RUNNER_TEMP/z-bend-blender/blender-5.3.0-linux-x64/blender" --background --factory-startup --disable-autoexec --threads 2 --python-exit-code 17 --python tests/blender_53_release_acceptance.py -- native-evidence/release-acceptance.json
+      - name: Isolate public joint Mapping scope
+        if: always() && steps.provision.outcome == 'success' && matrix.suite == 'stable'
+        run: |
+          "$RUNNER_TEMP/z-bend-blender/blender-5.3.0-linux-x64/blender" --background --factory-startup --disable-autoexec --threads 2 --python-exit-code 17 --python tests/blender_53_mapping_scope.py -- native-evidence/mapping-scope.json
+      - name: Stable-release actual symmetric n-gon emission
+        if: always() && steps.provision.outcome == 'success' && matrix.suite == 'stable'
+        run: |
+          "$RUNNER_TEMP/z-bend-blender/blender-5.3.0-linux-x64/blender" --background --factory-startup --disable-autoexec --threads 2 --python-exit-code 17 --python tests/blender_53_ngon_release.py -- native-evidence/ngon-release.json
       - name: Retain evidence even when the gate fails
         if: always()
         uses: actions/upload-artifact@v4
