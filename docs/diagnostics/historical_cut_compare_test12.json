@@ -1,0 +1,1345 @@
+{
+  "version": [
+    5,
+    3,
+    0
+  ],
+  "build_hash": "02f0899d78e3",
+  "source_sha256": "5cb5706998042529ca40864148b70966fa588cb4a2617911fb4ca19a83878b60",
+  "historical_sha256": {
+    "ZBend_3.9.0_Triangle_Cutter.py": "00448caae6112d76e9f6f0771d89db281e4d8809e145faf18df0ef4be14fd488",
+    "ZBend_4_0_9_rev2.py": "a17a3e6c490be9b1de84b5c497470b4c70b59d23280a7ab7f69fbcfda9abed1d",
+    "ZBend_5_1_REUPLOAD_Generator.py": "d2dafe7d2a449caabdd243c04cc2142c636cb534c748472e4652800377eaa5a0"
+  },
+  "expected_unique": 62,
+  "stations": [
+    -0.04400695860385895,
+    -0.03300522267818451,
+    -0.02200348675251007,
+    -0.011001735925674438,
+    0.0,
+    0.011001735925674438,
+    0.02200348675251007,
+    0.033005207777023315,
+    0.04400697350502014
+  ],
+  "results": [
+    {
+      "case": "Current cut weld each cut",
+      "status": "EVALUATED",
+      "expected_unique": 62,
+      "stations": [
+        -0.04400695860385895,
+        -0.03300522267818451,
+        -0.02200348675251007,
+        -0.011001735925674438,
+        0.0,
+        0.011001735925674438,
+        0.02200348675251007,
+        0.033005207777023315,
+        0.04400697350502014
+      ],
+      "vertices": 69,
+      "faces": 44,
+      "surface_vertices": 69,
+      "unique_surface_vertices": 69,
+      "extra_unique": 7,
+      "extra_on_cut": 7,
+      "missing_unique": 0,
+      "loose_points": 0,
+      "loose_edges": 0,
+      "duplicate_surface_vertices": 0,
+      "crossed_faces": 0,
+      "area_ratio": 0.9999999959156218,
+      "extra_degree": {
+        "2": 7
+      },
+      "extra_samples": [
+        [
+          -0.02200348675251007,
+          -0.05000000447034836,
+          0.3448146879673004
+        ],
+        [
+          -0.011001735925674438,
+          -0.05000000447034836,
+          0.34375622868537903
+        ],
+        [
+          0.0,
+          -0.05000000447034836,
+          0.34269776940345764
+        ],
+        [
+          0.0,
+          -0.05000000819563866,
+          0.004394955933094025
+        ],
+        [
+          0.011001735925674438,
+          -0.05000000447034836,
+          0.34163931012153625
+        ],
+        [
+          0.011001735925674438,
+          -0.05000000819563866,
+          0.00878991186618805
+        ],
+        [
+          0.04400697350502014,
+          -0.05000000447034836,
+          0.0069565740413963795
+        ]
+      ]
+    },
+    {
+      "case": "Current no_projection weld each cut",
+      "status": "EVALUATED",
+      "expected_unique": 62,
+      "stations": [
+        -0.04400695860385895,
+        -0.03300522267818451,
+        -0.02200348675251007,
+        -0.011001735925674438,
+        0.0,
+        0.011001735925674438,
+        0.02200348675251007,
+        0.033005207777023315,
+        0.04400697350502014
+      ],
+      "vertices": 65,
+      "faces": 44,
+      "surface_vertices": 65,
+      "unique_surface_vertices": 65,
+      "extra_unique": 3,
+      "extra_on_cut": 3,
+      "missing_unique": 0,
+      "loose_points": 0,
+      "loose_edges": 0,
+      "duplicate_surface_vertices": 0,
+      "crossed_faces": 0,
+      "area_ratio": 0.9999999818755716,
+      "extra_degree": {
+        "2": 3
+      },
+      "extra_samples": [
+        [
+          0.0,
+          -0.05000000447034836,
+          0.004394956398755312
+        ],
+        [
+          0.011001735925674438,
+          -0.05000000447034836,
+          0.008789912797510624
+        ],
+        [
+          0.04400697350502014,
+          -0.05000000074505806,
+          0.0069565740413963795
+        ]
+      ]
+    },
+    {
+      "case": "Current raw weld only end 1e-6",
+      "status": "EVALUATED",
+      "expected_unique": 62,
+      "stations": [
+        -0.04400695860385895,
+        -0.03300522267818451,
+        -0.02200348675251007,
+        -0.011001735925674438,
+        0.0,
+        0.011001735925674438,
+        0.02200348675251007,
+        0.033005207777023315,
+        0.04400697350502014
+      ],
+      "vertices": 62,
+      "faces": 44,
+      "surface_vertices": 62,
+      "unique_surface_vertices": 62,
+      "extra_unique": 0,
+      "extra_on_cut": 0,
+      "missing_unique": 0,
+      "loose_points": 0,
+      "loose_edges": 0,
+      "duplicate_surface_vertices": 0,
+      "crossed_faces": 0,
+      "area_ratio": 1.0000000145505974,
+      "extra_degree": {},
+      "extra_samples": []
+    },
+    {
+      "case": "Current filtered weld only end 1e-6",
+      "status": "EVALUATED",
+      "expected_unique": 62,
+      "stations": [
+        -0.04400695860385895,
+        -0.03300522267818451,
+        -0.02200348675251007,
+        -0.011001735925674438,
+        0.0,
+        0.011001735925674438,
+        0.02200348675251007,
+        0.033005207777023315,
+        0.04400697350502014
+      ],
+      "vertices": 62,
+      "faces": 44,
+      "surface_vertices": 62,
+      "unique_surface_vertices": 62,
+      "extra_unique": 0,
+      "extra_on_cut": 0,
+      "missing_unique": 0,
+      "loose_points": 0,
+      "loose_edges": 0,
+      "duplicate_surface_vertices": 0,
+      "crossed_faces": 0,
+      "area_ratio": 1.0000000145505974,
+      "extra_degree": {},
+      "extra_samples": []
+    },
+    {
+      "case": "Current cleaned weld only end 1e-6",
+      "status": "EVALUATED",
+      "expected_unique": 62,
+      "stations": [
+        -0.04400695860385895,
+        -0.03300522267818451,
+        -0.02200348675251007,
+        -0.011001735925674438,
+        0.0,
+        0.011001735925674438,
+        0.02200348675251007,
+        0.033005207777023315,
+        0.04400697350502014
+      ],
+      "vertices": 62,
+      "faces": 44,
+      "surface_vertices": 62,
+      "unique_surface_vertices": 62,
+      "extra_unique": 0,
+      "extra_on_cut": 0,
+      "missing_unique": 0,
+      "loose_points": 0,
+      "loose_edges": 0,
+      "duplicate_surface_vertices": 0,
+      "crossed_faces": 0,
+      "area_ratio": 1.0000000145505974,
+      "extra_degree": {},
+      "extra_samples": []
+    },
+    {
+      "case": "Current projected weld only end 1e-6",
+      "status": "EVALUATED",
+      "expected_unique": 62,
+      "stations": [
+        -0.04400695860385895,
+        -0.03300522267818451,
+        -0.02200348675251007,
+        -0.011001735925674438,
+        0.0,
+        0.011001735925674438,
+        0.02200348675251007,
+        0.033005207777023315,
+        0.04400697350502014
+      ],
+      "vertices": 62,
+      "faces": 44,
+      "surface_vertices": 62,
+      "unique_surface_vertices": 62,
+      "extra_unique": 0,
+      "extra_on_cut": 0,
+      "missing_unique": 0,
+      "loose_points": 0,
+      "loose_edges": 0,
+      "duplicate_surface_vertices": 0,
+      "crossed_faces": 0,
+      "area_ratio": 0.9999999931076118,
+      "extra_degree": {},
+      "extra_samples": []
+    },
+    {
+      "case": "Actual legacy 3.9.0 END_WELD default",
+      "status": "EVALUATED",
+      "expected_unique": 62,
+      "stations": [
+        -0.04400695860385895,
+        -0.03300522267818451,
+        -0.02200348675251007,
+        -0.011001735925674438,
+        0.0,
+        0.011001735925674438,
+        0.02200348675251007,
+        0.033005207777023315,
+        0.04400697350502014
+      ],
+      "vertices": 62,
+      "faces": 44,
+      "surface_vertices": 62,
+      "unique_surface_vertices": 62,
+      "extra_unique": 0,
+      "extra_on_cut": 0,
+      "missing_unique": 0,
+      "loose_points": 0,
+      "loose_edges": 0,
+      "duplicate_surface_vertices": 0,
+      "crossed_faces": 0,
+      "area_ratio": 1.000000000765821,
+      "extra_degree": {},
+      "extra_samples": []
+    },
+    {
+      "case": "Actual legacy 4.0.9 rev2 collapse",
+      "status": "EVALUATED",
+      "expected_unique": 62,
+      "stations": [
+        -0.04400695860385895,
+        -0.03300522267818451,
+        -0.02200348675251007,
+        -0.011001735925674438,
+        0.0,
+        0.011001735925674438,
+        0.02200348675251007,
+        0.033005207777023315,
+        0.04400697350502014
+      ],
+      "vertices": 62,
+      "faces": 44,
+      "surface_vertices": 62,
+      "unique_surface_vertices": 62,
+      "extra_unique": 0,
+      "extra_on_cut": 0,
+      "missing_unique": 0,
+      "loose_points": 0,
+      "loose_edges": 0,
+      "duplicate_surface_vertices": 0,
+      "crossed_faces": 0,
+      "area_ratio": 1.000000000765821,
+      "extra_degree": {},
+      "extra_samples": []
+    },
+    {
+      "case": "Actual legacy 5.1 unmodified raw result",
+      "status": "EVALUATED",
+      "expected_unique": 62,
+      "stations": [
+        -0.04400695860385895,
+        -0.03300522267818451,
+        -0.02200348675251007,
+        -0.011001735925674438,
+        0.0,
+        0.011001735925674438,
+        0.02200348675251007,
+        0.033005207777023315,
+        0.04400697350502014
+      ],
+      "vertices": 116,
+      "faces": 44,
+      "surface_vertices": 116,
+      "unique_surface_vertices": 62,
+      "extra_unique": 0,
+      "extra_on_cut": 0,
+      "missing_unique": 0,
+      "loose_points": 0,
+      "loose_edges": 0,
+      "duplicate_surface_vertices": 54,
+      "crossed_faces": 0,
+      "area_ratio": 1.0000000145505974,
+      "extra_degree": {},
+      "extra_samples": []
+    },
+    {
+      "case": "Scale 0.1, offset 0.0, cut",
+      "status": "EVALUATED",
+      "expected_unique": 62,
+      "stations": [
+        -0.00440069567412138,
+        -0.003300522221252322,
+        -0.0022003487683832645,
+        -0.0011001735692843795,
+        0.0,
+        0.0011001735692843795,
+        0.0022003487683832645,
+        0.0033005208242684603,
+        0.004400697536766529
+      ],
+      "vertices": 69,
+      "faces": 44,
+      "surface_vertices": 69,
+      "unique_surface_vertices": 69,
+      "extra_unique": 7,
+      "extra_on_cut": 7,
+      "missing_unique": 0,
+      "loose_points": 0,
+      "loose_edges": 0,
+      "duplicate_surface_vertices": 0,
+      "crossed_faces": 0,
+      "area_ratio": 1.0000000698013831,
+      "extra_degree": {
+        "2": 7
+      },
+      "extra_samples": [
+        [
+          0.0,
+          -0.005000000819563866,
+          0.000439495692262426
+        ],
+        [
+          0.0011001735692843795,
+          -0.005000000353902578,
+          0.03498408943414688
+        ],
+        [
+          0.0022003487683832645,
+          -0.005000000353902578,
+          0.03513770550489426
+        ],
+        [
+          0.0033005208242684603,
+          -0.005000000819563866,
+          0.03527994081377983
+        ],
+        [
+          0.0033005208242684603,
+          -0.004999999888241291,
+          0.03489455208182335
+        ],
+        [
+          0.004400697536766529,
+          -0.005000000819563866,
+          0.03498063236474991
+        ],
+        [
+          0.004400697536766529,
+          -0.004999999888241291,
+          0.03465139865875244
+        ]
+      ]
+    },
+    {
+      "case": "Scale 0.1, offset 0.0, cleaned",
+      "status": "EVALUATED",
+      "expected_unique": 62,
+      "stations": [
+        -0.00440069567412138,
+        -0.003300522221252322,
+        -0.0022003487683832645,
+        -0.0011001735692843795,
+        0.0,
+        0.0011001735692843795,
+        0.0022003487683832645,
+        0.0033005208242684603,
+        0.004400697536766529
+      ],
+      "vertices": 65,
+      "faces": 44,
+      "surface_vertices": 65,
+      "unique_surface_vertices": 65,
+      "extra_unique": 3,
+      "extra_on_cut": 3,
+      "missing_unique": 0,
+      "loose_points": 0,
+      "loose_edges": 0,
+      "duplicate_surface_vertices": 0,
+      "crossed_faces": 0,
+      "area_ratio": 1.000000025527363,
+      "extra_degree": {
+        "2": 3
+      },
+      "extra_samples": [
+        [
+          0.0033005212899297476,
+          -0.005000000353902578,
+          0.0006071815732866526
+        ],
+        [
+          0.004400697071105242,
+          -0.005000000353902578,
+          0.0012143644271418452
+        ],
+        [
+          0.004400697536766529,
+          -0.004999999888241291,
+          0.0006956575089134276
+        ]
+      ]
+    },
+    {
+      "case": "Scale 0.1, offset 0.0, projected",
+      "status": "EVALUATED",
+      "expected_unique": 62,
+      "stations": [
+        -0.00440069567412138,
+        -0.003300522221252322,
+        -0.0022003487683832645,
+        -0.0011001735692843795,
+        0.0,
+        0.0011001735692843795,
+        0.0022003487683832645,
+        0.0033005208242684603,
+        0.004400697536766529
+      ],
+      "vertices": 65,
+      "faces": 44,
+      "surface_vertices": 65,
+      "unique_surface_vertices": 65,
+      "extra_unique": 3,
+      "extra_on_cut": 3,
+      "missing_unique": 0,
+      "loose_points": 0,
+      "loose_edges": 0,
+      "duplicate_surface_vertices": 0,
+      "crossed_faces": 0,
+      "area_ratio": 1.0000000201426849,
+      "extra_degree": {
+        "2": 3
+      },
+      "extra_samples": [
+        [
+          0.0033005208242684603,
+          -0.005000000353902578,
+          0.0006071804091334343
+        ],
+        [
+          0.004400697536766529,
+          -0.005000000353902578,
+          0.001214363961480558
+        ],
+        [
+          0.004400697536766529,
+          -0.004999999888241291,
+          0.0006956575089134276
+        ]
+      ]
+    },
+    {
+      "case": "Scale 0.1, offset 0.0, actual legacy 3.9.0",
+      "status": "EVALUATED",
+      "expected_unique": 62,
+      "stations": [
+        -0.00440069567412138,
+        -0.003300522221252322,
+        -0.0022003487683832645,
+        -0.0011001735692843795,
+        0.0,
+        0.0011001735692843795,
+        0.0022003487683832645,
+        0.0033005208242684603,
+        0.004400697536766529
+      ],
+      "vertices": 71,
+      "faces": 44,
+      "surface_vertices": 71,
+      "unique_surface_vertices": 71,
+      "extra_unique": 9,
+      "extra_on_cut": 9,
+      "missing_unique": 0,
+      "loose_points": 0,
+      "loose_edges": 0,
+      "duplicate_surface_vertices": 0,
+      "crossed_faces": 0,
+      "area_ratio": 1.0000000157551694,
+      "extra_degree": {
+        "2": 9
+      },
+      "extra_samples": [
+        [
+          3.4924596548080444e-10,
+          -0.005000000353902578,
+          0.03482222557067871
+        ],
+        [
+          0.001100171823054552,
+          -0.005000000819563866,
+          0.034984081983566284
+        ],
+        [
+          0.001100173220038414,
+          -0.005000000353902578,
+          0.03466036543250084
+        ],
+        [
+          0.002200349699705839,
+          -0.005000000819563866,
+          0.03478569537401199
+        ],
+        [
+          0.002200349699705839,
+          -0.005000000353902578,
+          0.03449850529432297
+        ],
+        [
+          0.0033005201257765293,
+          -0.005000000819563866,
+          0.034587312489748
+        ],
+        [
+          0.0033005201257765293,
+          -0.005000000353902578,
+          0.034336645156145096
+        ],
+        [
+          0.004400697536766529,
+          -0.005000000819563866,
+          0.03438892588019371
+        ],
+        [
+          0.004400697536766529,
+          -0.005000000353902578,
+          0.034174785017967224
+        ]
+      ]
+    },
+    {
+      "case": "Scale 10.0, offset 0.0, cut",
+      "status": "EVALUATED",
+      "expected_unique": 62,
+      "stations": [
+        -0.4400695860385895,
+        -0.3300522267818451,
+        -0.2200348675251007,
+        -0.11001735925674438,
+        0.0,
+        0.11001735925674438,
+        0.2200348675251007,
+        0.33005207777023315,
+        0.4400697350502014
+      ],
+      "vertices": 62,
+      "faces": 44,
+      "surface_vertices": 62,
+      "unique_surface_vertices": 62,
+      "extra_unique": 0,
+      "extra_on_cut": 0,
+      "missing_unique": 0,
+      "loose_points": 0,
+      "loose_edges": 0,
+      "duplicate_surface_vertices": 0,
+      "crossed_faces": 0,
+      "area_ratio": 0.9999999111239242,
+      "extra_degree": {},
+      "extra_samples": []
+    },
+    {
+      "case": "Scale 10.0, offset 0.0, cleaned",
+      "status": "EVALUATED",
+      "expected_unique": 62,
+      "stations": [
+        -0.4400695860385895,
+        -0.3300522267818451,
+        -0.2200348675251007,
+        -0.11001735925674438,
+        0.0,
+        0.11001735925674438,
+        0.2200348675251007,
+        0.33005207777023315,
+        0.4400697350502014
+      ],
+      "vertices": 62,
+      "faces": 44,
+      "surface_vertices": 62,
+      "unique_surface_vertices": 62,
+      "extra_unique": 0,
+      "extra_on_cut": 0,
+      "missing_unique": 0,
+      "loose_points": 0,
+      "loose_edges": 0,
+      "duplicate_surface_vertices": 0,
+      "crossed_faces": 0,
+      "area_ratio": 1.0000000003267502,
+      "extra_degree": {},
+      "extra_samples": []
+    },
+    {
+      "case": "Scale 10.0, offset 0.0, projected",
+      "status": "EVALUATED",
+      "expected_unique": 62,
+      "stations": [
+        -0.4400695860385895,
+        -0.3300522267818451,
+        -0.2200348675251007,
+        -0.11001735925674438,
+        0.0,
+        0.11001735925674438,
+        0.2200348675251007,
+        0.33005207777023315,
+        0.4400697350502014
+      ],
+      "vertices": 62,
+      "faces": 44,
+      "surface_vertices": 62,
+      "unique_surface_vertices": 62,
+      "extra_unique": 0,
+      "extra_on_cut": 0,
+      "missing_unique": 0,
+      "loose_points": 0,
+      "loose_edges": 0,
+      "duplicate_surface_vertices": 0,
+      "crossed_faces": 0,
+      "area_ratio": 1.0000000029407525,
+      "extra_degree": {},
+      "extra_samples": []
+    },
+    {
+      "case": "Scale 10.0, offset 0.0, actual legacy 3.9.0",
+      "status": "EVALUATED",
+      "expected_unique": 62,
+      "stations": [
+        -0.4400695860385895,
+        -0.3300522267818451,
+        -0.2200348675251007,
+        -0.11001735925674438,
+        0.0,
+        0.11001735925674438,
+        0.2200348675251007,
+        0.33005207777023315,
+        0.4400697350502014
+      ],
+      "vertices": 62,
+      "faces": 44,
+      "surface_vertices": 62,
+      "unique_surface_vertices": 62,
+      "extra_unique": 0,
+      "extra_on_cut": 0,
+      "missing_unique": 0,
+      "loose_points": 0,
+      "loose_edges": 0,
+      "duplicate_surface_vertices": 0,
+      "crossed_faces": 0,
+      "area_ratio": 1.0000000003267502,
+      "extra_degree": {},
+      "extra_samples": []
+    },
+    {
+      "case": "Scale 100.0, offset 0.0, cut",
+      "status": "EVALUATED",
+      "expected_unique": 62,
+      "stations": [
+        -4.40069580078125,
+        -3.3005223274230957,
+        -2.2003486156463623,
+        -1.1001735925674438,
+        0.0,
+        1.1001735925674438,
+        2.2003486156463623,
+        3.300520896911621,
+        4.400697231292725
+      ],
+      "vertices": 72,
+      "faces": 44,
+      "surface_vertices": 72,
+      "unique_surface_vertices": 72,
+      "extra_unique": 10,
+      "extra_on_cut": 10,
+      "missing_unique": 0,
+      "loose_points": 0,
+      "loose_edges": 0,
+      "duplicate_surface_vertices": 0,
+      "crossed_faces": 0,
+      "area_ratio": 0.9999999926807948,
+      "extra_degree": {
+        "2": 10
+      },
+      "extra_samples": [
+        [
+          -3.3005223274230957,
+          -4.999999523162842,
+          34.305030822753906
+        ],
+        [
+          -2.2003486156463623,
+          -5.0,
+          34.481468200683594
+        ],
+        [
+          -2.2003486156463623,
+          -4.999999523162842,
+          34.22113037109375
+        ],
+        [
+          -1.1001735925674438,
+          -5.0,
+          34.3756217956543
+        ],
+        [
+          -1.1001735925674438,
+          -4.999999523162842,
+          34.137229919433594
+        ],
+        [
+          2.2003486156463623,
+          -4.999999523162842,
+          35.13770294189453
+        ],
+        [
+          3.300520896911621,
+          -5.0,
+          35.279930114746094
+        ],
+        [
+          3.300520896911621,
+          -5.0,
+          0.6071810722351074
+        ],
+        [
+          4.400697231292725,
+          -5.0,
+          34.980621337890625
+        ],
+        [
+          4.400697231292725,
+          -5.0,
+          1.2143642902374268
+        ]
+      ]
+    },
+    {
+      "case": "Scale 100.0, offset 0.0, cleaned",
+      "status": "EVALUATED",
+      "expected_unique": 62,
+      "stations": [
+        -4.40069580078125,
+        -3.3005223274230957,
+        -2.2003486156463623,
+        -1.1001735925674438,
+        0.0,
+        1.1001735925674438,
+        2.2003486156463623,
+        3.300520896911621,
+        4.400697231292725
+      ],
+      "vertices": 76,
+      "faces": 44,
+      "surface_vertices": 76,
+      "unique_surface_vertices": 62,
+      "extra_unique": 0,
+      "extra_on_cut": 0,
+      "missing_unique": 0,
+      "loose_points": 0,
+      "loose_edges": 0,
+      "duplicate_surface_vertices": 14,
+      "crossed_faces": 15,
+      "area_ratio": 0.9999999939355156,
+      "extra_degree": {},
+      "extra_samples": []
+    },
+    {
+      "case": "Scale 100.0, offset 0.0, projected",
+      "status": "EVALUATED",
+      "expected_unique": 62,
+      "stations": [
+        -4.40069580078125,
+        -3.3005223274230957,
+        -2.2003486156463623,
+        -1.1001735925674438,
+        0.0,
+        1.1001735925674438,
+        2.2003486156463623,
+        3.300520896911621,
+        4.400697231292725
+      ],
+      "vertices": 62,
+      "faces": 44,
+      "surface_vertices": 62,
+      "unique_surface_vertices": 62,
+      "extra_unique": 0,
+      "extra_on_cut": 0,
+      "missing_unique": 0,
+      "loose_points": 0,
+      "loose_edges": 0,
+      "duplicate_surface_vertices": 0,
+      "crossed_faces": 0,
+      "area_ratio": 0.999999990380473,
+      "extra_degree": {},
+      "extra_samples": []
+    },
+    {
+      "case": "Scale 100.0, offset 0.0, actual legacy 3.9.0",
+      "status": "EVALUATED",
+      "expected_unique": 62,
+      "stations": [
+        -4.40069580078125,
+        -3.3005223274230957,
+        -2.2003486156463623,
+        -1.1001735925674438,
+        0.0,
+        1.1001735925674438,
+        2.2003486156463623,
+        3.300520896911621,
+        4.400697231292725
+      ],
+      "vertices": 62,
+      "faces": 44,
+      "surface_vertices": 62,
+      "unique_surface_vertices": 62,
+      "extra_unique": 0,
+      "extra_on_cut": 0,
+      "missing_unique": 0,
+      "loose_points": 0,
+      "loose_edges": 0,
+      "duplicate_surface_vertices": 0,
+      "crossed_faces": 15,
+      "area_ratio": 0.9999999939355156,
+      "extra_degree": {},
+      "extra_samples": []
+    },
+    {
+      "case": "Scale 1.0, offset 10.0, cut",
+      "status": "EVALUATED",
+      "expected_unique": 62,
+      "stations": [
+        9.955992698669434,
+        9.966995239257812,
+        9.977996826171875,
+        9.988998413085938,
+        10.0,
+        10.011001586914062,
+        10.022003173828125,
+        10.033004760742188,
+        10.044007301330566
+      ],
+      "vertices": 70,
+      "faces": 44,
+      "surface_vertices": 70,
+      "unique_surface_vertices": 70,
+      "extra_unique": 8,
+      "extra_on_cut": 8,
+      "missing_unique": 0,
+      "loose_points": 0,
+      "loose_edges": 0,
+      "duplicate_surface_vertices": 0,
+      "crossed_faces": 0,
+      "area_ratio": 1.0000074544727307,
+      "extra_degree": {
+        "2": 8
+      },
+      "extra_samples": [
+        [
+          9.966995239257812,
+          9.950000762939453,
+          10.00344467163086
+        ],
+        [
+          9.977996826171875,
+          9.950000762939453,
+          10.006889343261719
+        ],
+        [
+          9.988998413085938,
+          9.950000762939453,
+          10.010333061218262
+        ],
+        [
+          10.0,
+          9.950000762939453,
+          10.013776779174805
+        ],
+        [
+          10.011001586914062,
+          9.950000762939453,
+          10.349842071533203
+        ],
+        [
+          10.022003173828125,
+          9.949999809265137,
+          10.351378440856934
+        ],
+        [
+          10.033004760742188,
+          9.949999809265137,
+          10.348947525024414
+        ],
+        [
+          10.044007301330566,
+          9.949999809265137,
+          10.346515655517578
+        ]
+      ]
+    },
+    {
+      "case": "Scale 1.0, offset 10.0, cleaned",
+      "status": "EVALUATED",
+      "expected_unique": 62,
+      "stations": [
+        9.955992698669434,
+        9.966995239257812,
+        9.977996826171875,
+        9.988998413085938,
+        10.0,
+        10.011001586914062,
+        10.022003173828125,
+        10.033004760742188,
+        10.044007301330566
+      ],
+      "vertices": 71,
+      "faces": 44,
+      "surface_vertices": 71,
+      "unique_surface_vertices": 71,
+      "extra_unique": 9,
+      "extra_on_cut": 9,
+      "missing_unique": 0,
+      "loose_points": 0,
+      "loose_edges": 0,
+      "duplicate_surface_vertices": 0,
+      "crossed_faces": 0,
+      "area_ratio": 1.0000030351921363,
+      "extra_degree": {
+        "2": 9
+      },
+      "extra_samples": [
+        [
+          9.966995239257812,
+          9.950000762939453,
+          10.00344467163086
+        ],
+        [
+          9.977996826171875,
+          9.950000762939453,
+          10.006888389587402
+        ],
+        [
+          9.988998413085938,
+          9.950000762939453,
+          10.010332107543945
+        ],
+        [
+          10.0,
+          9.950000762939453,
+          10.013775825500488
+        ],
+        [
+          10.011001586914062,
+          9.950000762939453,
+          10.017219543457031
+        ],
+        [
+          10.022003173828125,
+          9.950000762939453,
+          10.351377487182617
+        ],
+        [
+          10.033004760742188,
+          9.949999809265137,
+          10.006072044372559
+        ],
+        [
+          10.044007301330566,
+          9.949999809265137,
+          10.012144088745117
+        ],
+        [
+          10.044007301330566,
+          9.950000762939453,
+          10.006957054138184
+        ]
+      ]
+    },
+    {
+      "case": "Scale 1.0, offset 10.0, projected",
+      "status": "EVALUATED",
+      "expected_unique": 62,
+      "stations": [
+        9.955992698669434,
+        9.966995239257812,
+        9.977996826171875,
+        9.988998413085938,
+        10.0,
+        10.011001586914062,
+        10.022003173828125,
+        10.033004760742188,
+        10.044007301330566
+      ],
+      "vertices": 71,
+      "faces": 44,
+      "surface_vertices": 71,
+      "unique_surface_vertices": 71,
+      "extra_unique": 9,
+      "extra_on_cut": 9,
+      "missing_unique": 0,
+      "loose_points": 0,
+      "loose_edges": 0,
+      "duplicate_surface_vertices": 0,
+      "crossed_faces": 0,
+      "area_ratio": 1.0000030351921363,
+      "extra_degree": {
+        "2": 9
+      },
+      "extra_samples": [
+        [
+          9.966995239257812,
+          9.950000762939453,
+          10.00344467163086
+        ],
+        [
+          9.977996826171875,
+          9.950000762939453,
+          10.006888389587402
+        ],
+        [
+          9.988998413085938,
+          9.950000762939453,
+          10.010332107543945
+        ],
+        [
+          10.0,
+          9.950000762939453,
+          10.013775825500488
+        ],
+        [
+          10.011001586914062,
+          9.950000762939453,
+          10.017219543457031
+        ],
+        [
+          10.022003173828125,
+          9.950000762939453,
+          10.351377487182617
+        ],
+        [
+          10.033004760742188,
+          9.949999809265137,
+          10.006072044372559
+        ],
+        [
+          10.044007301330566,
+          9.949999809265137,
+          10.012144088745117
+        ],
+        [
+          10.044007301330566,
+          9.950000762939453,
+          10.006957054138184
+        ]
+      ]
+    },
+    {
+      "case": "Scale 1.0, offset 10.0, actual legacy 3.9.0",
+      "status": "EVALUATED",
+      "expected_unique": 62,
+      "stations": [
+        9.955992698669434,
+        9.966995239257812,
+        9.977996826171875,
+        9.988998413085938,
+        10.0,
+        10.011001586914062,
+        10.022003173828125,
+        10.033004760742188,
+        10.044007301330566
+      ],
+      "vertices": 66,
+      "faces": 44,
+      "surface_vertices": 66,
+      "unique_surface_vertices": 66,
+      "extra_unique": 4,
+      "extra_on_cut": 4,
+      "missing_unique": 0,
+      "loose_points": 0,
+      "loose_edges": 0,
+      "duplicate_surface_vertices": 0,
+      "crossed_faces": 0,
+      "area_ratio": 1.0000051524237241,
+      "extra_degree": {
+        "2": 4
+      },
+      "extra_samples": [
+        [
+          10.0,
+          9.950000762939453,
+          10.348222732543945
+        ],
+        [
+          10.011001586914062,
+          9.950000762939453,
+          10.349842071533203
+        ],
+        [
+          10.022003173828125,
+          9.949999809265137,
+          10.351377487182617
+        ],
+        [
+          10.044007301330566,
+          9.950000762939453,
+          10.006957054138184
+        ]
+      ]
+    },
+    {
+      "case": "Scale 1.0, offset 100.0, cut",
+      "status": "EVALUATED",
+      "expected_unique": 62,
+      "stations": [
+        99.95599365234375,
+        99.96699523925781,
+        99.97799682617188,
+        99.98899841308594,
+        100.0,
+        100.01100158691406,
+        100.02200317382812,
+        100.03300476074219,
+        100.04400634765625
+      ],
+      "vertices": 62,
+      "faces": 44,
+      "surface_vertices": 62,
+      "unique_surface_vertices": 62,
+      "extra_unique": 10,
+      "extra_on_cut": 10,
+      "missing_unique": 10,
+      "loose_points": 0,
+      "loose_edges": 0,
+      "duplicate_surface_vertices": 0,
+      "crossed_faces": 0,
+      "area_ratio": 0.9999848176525017,
+      "extra_degree": {
+        "4": 6,
+        "3": 4
+      },
+      "extra_samples": [
+        [
+          99.96699523925781,
+          99.94999694824219,
+          100.34586334228516
+        ],
+        [
+          99.96699523925781,
+          99.94999694824219,
+          100.3799819946289
+        ],
+        [
+          99.97799682617188,
+          99.94999694824219,
+          100.34784698486328
+        ],
+        [
+          99.97799682617188,
+          99.94999694824219,
+          100.3799819946289
+        ],
+        [
+          99.98899841308594,
+          99.94999694824219,
+          100.3498306274414
+        ],
+        [
+          99.98899841308594,
+          99.94999694824219,
+          100.3799819946289
+        ],
+        [
+          100.0,
+          99.94999694824219,
+          100.35181427001953
+        ],
+        [
+          100.0,
+          99.94999694824219,
+          100.3799819946289
+        ],
+        [
+          100.01100158691406,
+          99.94999694824219,
+          100.35379791259766
+        ],
+        [
+          100.04400634765625,
+          99.94999694824219,
+          100.03610229492188
+        ]
+      ]
+    },
+    {
+      "case": "Scale 1.0, offset 100.0, cleaned",
+      "status": "EVALUATED",
+      "expected_unique": 62,
+      "stations": [
+        99.95599365234375,
+        99.96699523925781,
+        99.97799682617188,
+        99.98899841308594,
+        100.0,
+        100.01100158691406,
+        100.02200317382812,
+        100.03300476074219,
+        100.04400634765625
+      ],
+      "vertices": 62,
+      "faces": 44,
+      "surface_vertices": 62,
+      "unique_surface_vertices": 62,
+      "extra_unique": 0,
+      "extra_on_cut": 0,
+      "missing_unique": 0,
+      "loose_points": 0,
+      "loose_edges": 0,
+      "duplicate_surface_vertices": 0,
+      "crossed_faces": 0,
+      "area_ratio": 1.0000047418670914,
+      "extra_degree": {},
+      "extra_samples": []
+    },
+    {
+      "case": "Scale 1.0, offset 100.0, projected",
+      "status": "EVALUATED",
+      "expected_unique": 62,
+      "stations": [
+        99.95599365234375,
+        99.96699523925781,
+        99.97799682617188,
+        99.98899841308594,
+        100.0,
+        100.01100158691406,
+        100.02200317382812,
+        100.03300476074219,
+        100.04400634765625
+      ],
+      "vertices": 62,
+      "faces": 44,
+      "surface_vertices": 62,
+      "unique_surface_vertices": 62,
+      "extra_unique": 0,
+      "extra_on_cut": 0,
+      "missing_unique": 0,
+      "loose_points": 0,
+      "loose_edges": 0,
+      "duplicate_surface_vertices": 0,
+      "crossed_faces": 0,
+      "area_ratio": 1.0000047418670914,
+      "extra_degree": {},
+      "extra_samples": []
+    },
+    {
+      "case": "Scale 1.0, offset 100.0, actual legacy 3.9.0",
+      "status": "EVALUATED",
+      "expected_unique": 62,
+      "stations": [
+        99.95599365234375,
+        99.96699523925781,
+        99.97799682617188,
+        99.98899841308594,
+        100.0,
+        100.01100158691406,
+        100.02200317382812,
+        100.03300476074219,
+        100.04400634765625
+      ],
+      "vertices": 62,
+      "faces": 44,
+      "surface_vertices": 62,
+      "unique_surface_vertices": 62,
+      "extra_unique": 0,
+      "extra_on_cut": 0,
+      "missing_unique": 0,
+      "loose_points": 0,
+      "loose_edges": 0,
+      "duplicate_surface_vertices": 0,
+      "crossed_faces": 0,
+      "area_ratio": 1.0000047418670914,
+      "extra_degree": {},
+      "extra_samples": []
+    }
+  ]
+}
