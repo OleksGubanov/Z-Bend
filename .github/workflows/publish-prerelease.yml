@@ -94,3 +94,52 @@ jobs:
           jq -e '.draft == false' release.json
           test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$TAG" --jq .sha)" = "$SOURCE"
           jq -r .html_url release.json >> "$GITHUB_STEP_SUMMARY"
+      - name: Remove only author-approved obsolete draft releases after verification
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json
+          import os
+          import re
+          import subprocess
+          from pathlib import Path
+
+          req = json.loads(Path(".github/prerelease.json").read_text())
+          planned = req.get("cleanup_drafts", [])
+          if not planned:
+              raise SystemExit(0)
+          repo = os.environ["GITHUB_REPOSITORY"]
+          def api(endpoint, *args):
+              return subprocess.check_output(["gh", "api", *args, f"repos/{repo}/{endpoint}"], text=True)
+          def listing():
+              return [r for page in json.loads(api("releases?per_page=100", "--paginate", "--slurp")) for r in page]
+          def key(r):
+              return (r["id"], r["tag_name"])
+          approved = {(r["id"], r["tag"]) for r in planned}
+          assert len(approved) == len(planned)
+          assert all(isinstance(i, int) and i > 0 and re.fullmatch(r"z-bend-test-\d+", t) for i, t in approved)
+          verified = json.loads(Path("release.json").read_text())
+          assert verified["tag_name"] == req["tag"] and verified["draft"] is False
+          prior = listing()
+          public_before = {key(r) for r in prior if not r["draft"]}
+          assert key(verified) in public_before
+          assert not ({i for i, t in approved} & {i for i, t in public_before}), "A requested draft has become public; stop"
+          drafts = {key(r) for r in prior if r["draft"]}
+          assert drafts <= approved, "Unexpected draft present; stop without removing anything"
+          for i, t in sorted(drafts):
+              r = json.loads(api(f"releases/{i}"))
+              assert r["draft"] is True and key(r) == (i, t), "Draft changed; stop"
+          for i, t in sorted(drafts):
+              r = json.loads(api(f"releases/{i}"))
+              assert r["draft"] is True and key(r) == (i, t), "Draft changed; stop"
+              api(f"releases/{i}", "--method", "DELETE")
+              print(f"Deleted draft {t} (release {i})")
+          after = listing()
+          assert not any(r["draft"] for r in after), "Some drafts remain"
+          assert {key(r) for r in after if not r["draft"]} == public_before, "Published releases changed"
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as f:
+              f.write(f"\nRemoved {len(drafts)} obsolete drafts; published releases preserved.\n")
+          PY
