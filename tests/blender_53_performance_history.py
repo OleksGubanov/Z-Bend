@@ -12,7 +12,7 @@ ROOT=Path(__file__).resolve().parents[1]
 sys.path[:0]=[str(ROOT),str(ROOT/"tests")]
 import z_bend as z
 import blender_53_architecture as qa
-refs,mode,fixture,out=sys.argv[sys.argv.index("--")+1:]
+refs,mode,fixture_name,out=sys.argv[sys.argv.index("--")+1:]
 refs=Path(refs);out=Path(out)
 z.require_target(bpy)
 assert bpy.app.build_hash.decode()=="02f0899d78e3"
@@ -67,8 +67,8 @@ for f in window.polygons:
     for li in f.loop_indices:adj[window.loops[li].edge_index].append(f.index)
 eligible=[e.index for e in window.edges if len(adj[e.index])==2 and window.polygons[adj[e.index][0]].normal.angle(window.polygons[adj[e.index][1]].normal,math.pi)<=math.radians(.1)]
 mesh=dissolve(window,{i for i in eligible if i%3==1})
-src={"original":window,"support_dissolve":mesh}.get(fixture)
-if src is None:src=copies(window if fixture=="8_islands" else mesh,8 if fixture=="8_islands" else 16)
+src={"original":window,"support_dissolve":mesh}.get(fixture_name)
+if src is None:src=copies(window if fixture_name=="8_islands" else mesh,8 if fixture_name=="8_islands" else 16)
 def setup(xs):
     objects=[]
     for j,(name,group) in enumerate(zip(names,groups)):
@@ -85,12 +85,12 @@ def setup(xs):
         ob.modifiers.new("Actual D08","NODES").node_group=h.tree
         objects.append((ob,po))
     return objects
-counts=(1,4,8,12,24) if mode=="history" and "islands" not in fixture else ((1,8,24) if mode=="history" else (8,))
+counts=(1,4,8,12,24) if mode=="history" and "islands" not in fixture_name else ((1,8,24) if mode=="history" else (8,))
 rows=[]
 for n in counts:
     xs=[-.16+.32*(j+1)/(n+1) for j in range(n)]
     obs=setup(xs);samples=[[] for _ in names];same=[True]*len(names);nonempty=[True]*len(names)
-    rep=7 if "islands" not in fixture else 5
+    rep=7 if "islands" not in fixture_name else 5
     sizes=None
     for t in range(rep):
         vals=[x*(1. if t%2==0 else .8) for x in xs]
@@ -107,11 +107,11 @@ for n in counts:
             if t:samples[j].append(elapsed*1000)
         ref=sig[names.index("pre5")]
         same=[a and b==ref for a,b in zip(same,sig)]
-    row=dict(fixture=fixture,cuts=n,versions=names,ms=[statistics.median(v) for v in samples],samples=samples,counts=sizes,same_pre5=same,nonempty=nonempty)
+    row=dict(fixture=fixture_name,cuts=n,versions=names,ms=[statistics.median(v) for v in samples],samples=samples,counts=sizes,same_pre5=same,nonempty=nonempty)
     print("HISTORY_PERF",json.dumps(row),flush=True);rows.append(row)
     for ob,po in obs:
         for o in (ob,po):bpy.data.objects.remove(o,do_unlink=True)
     out.write_text(json.dumps(dict(mode=mode,version=list(bpy.app.version),build_hash=bpy.app.build_hash.decode(),source_sha256=digests,cases=rows),indent=2)+"\n")
     for j,name in enumerate(names):
         if name not in {"pre4","test14","test15"}:
-            assert nonempty[j] and same[j],(fixture,n,name,"changed output vs pre.5")
+            assert nonempty[j] and same[j],(fixture_name,n,name,"changed output vs pre.5")
