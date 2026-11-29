@@ -1,0 +1,330 @@
+{
+  "schema": 1,
+  "suite": "ZB_GENERATOR_CHECKPOINT_51_SHARD",
+  "version": [
+    5,
+    3,
+    0
+  ],
+  "build_hash": "02f0899d78e3",
+  "source_sha256": "4d7bcfc384ef2ac87014756238a798f5917453cf9c4f073295b28f8c589206fd",
+  "fixtures_sha256": "8ec1a1131da12303fb421e7f62aa8b523da961a2cfd8e8e02a9e04f85af0f479",
+  "range": [
+    43,
+    57
+  ],
+  "all_case_ids": [
+    "G01_public_build",
+    "G02_selective",
+    "G03_axis_mirror",
+    "G04_five_point_seed",
+    "G01_size_modes",
+    "G04_G05_guide_pair",
+    "G04_scope_guard",
+    "G08_single_plane_cut",
+    "G04_profile_field",
+    "G04_chord_field",
+    "G04_PCR",
+    "G04_general_guide",
+    "G04_G05_unified_guide",
+    "G06_automatic_mapping",
+    "G06_straight_margins",
+    "G08_axis_repeat",
+    "G08_axis_frame_experiment",
+    "G08_axis_repeat_postcondition",
+    "G09_deformed_meshes",
+    "G07_cut_plan_contract",
+    "G07_finalized_flat_candidate",
+    "G07_G08_G09_pipeline",
+    "G08_G12_island_pipeline",
+    "G06_manual_fixed",
+    "G06_G09_manual_pipeline",
+    "G06_snap_straights",
+    "G06_fit_snap_manual",
+    "G06_G09_fit_snap_pipeline",
+    "G06_G09_exterior_snap",
+    "G06_G09_fixed_snap_extended",
+    "G06_G09_exact_request_witness",
+    "G07_follow_cut_union",
+    "G07_G09_follow_profile",
+    "G08_planar_triangle",
+    "G10_planar_support",
+    "G11_native_emitter",
+    "G11_source_lineage",
+    "G11_quad_cycle_witness",
+    "G11_quad_diagonal_witness",
+    "G11_forced_quad_symmetry",
+    "G11_native_beauty_witness",
+    "G11_actual_mapped_reflection",
+    "G11_native_quad_plan",
+    "G11_alternate_parity",
+    "G11_regular_strip",
+    "G11_strip_components",
+    "G11_strip_graph",
+    "G11_alternate_emission",
+    "G11_ngon_api_inventory",
+    "G11_general_polygon_cycles",
+    "G11_ngon_convex_native",
+    "G11_ngon_common_feasibility",
+    "G11_ngon_proxy_emission",
+    "G01_long_node_ids",
+    "G11_proxy_atlas_lookup",
+    "G13_preview_selector",
+    "G13_automatic_root_candidate"
+  ],
+  "cases": [
+    {
+      "case": "G11_native_quad_plan",
+      "status": "PASS",
+      "details": {
+        "native_cases": 20,
+        "diagnostic_classes": {
+          "1": 4,
+          "2": 13,
+          "-1": 11,
+          "3": 4,
+          "0": 1,
+          "4": 2
+        },
+        "actual_emitted_meshes": 12,
+        "quality_tie_policy_final": false
+      }
+    },
+    {
+      "case": "G11_alternate_parity",
+      "status": "PASS",
+      "details": {
+        "native_cases": 3,
+        "components": 102,
+        "component_types": {
+          "0": 21,
+          "1": 37,
+          "2": 30,
+          "-2": 14
+        },
+        "actual_strip_extraction": false
+      }
+    },
+    {
+      "case": "G11_regular_strip",
+      "status": "PASS",
+      "details": {
+        "native_cases": 3,
+        "actual_edge_types": {
+          "0": 92,
+          "1": 4,
+          "2": 5,
+          "-1": 1,
+          "-2": 1
+        },
+        "full_strip_grouping": false
+      }
+    },
+    {
+      "case": "G11_strip_components",
+      "status": "PASS",
+      "details": {
+        "native_cases": 4,
+        "strip_components": 12,
+        "component_counts": [
+          7,
+          2,
+          0,
+          3
+        ],
+        "private_face_labels": true
+      }
+    },
+    {
+      "case": "G11_strip_graph",
+      "status": "PASS",
+      "details": {
+        "native_cases": 7,
+        "strip_vertices": 19,
+        "graph_edges": 9,
+        "component_reasons": {
+          "1": 1,
+          "0": 8,
+          "-2": 1,
+          "2": 1
+        },
+        "actual_quotient_graph": true,
+        "emission": false
+      }
+    },
+    {
+      "case": "G11_alternate_emission",
+      "status": "PASS",
+      "details": {
+        "native_cases": 6,
+        "actual_emissions": 3,
+        "face_status": {
+          "0": 18,
+          "1": 18,
+          "2": 4,
+          "-2": 14
+        },
+        "general_scope": false
+      }
+    },
+    {
+      "case": "G11_ngon_api_inventory",
+      "status": "PASS",
+      "details": {
+        "actual_node_types": 56,
+        "arbitrary_diagonal_emission_proven": false,
+        "float_intersecting_edges_enabled": false
+      }
+    },
+    {
+      "case": "G11_general_polygon_cycles",
+      "status": "PASS",
+      "details": {
+        "native_cases": 6,
+        "polygon_sizes": [
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12
+        ],
+        "face_results": {
+          "reciprocal": 26,
+          "unmatched": 13,
+          "ambiguous": 1,
+          "uncertified": 12
+        },
+        "triangulation_emitted": false
+      }
+    },
+    {
+      "case": "G11_ngon_convex_native",
+      "status": "PASS",
+      "details": {
+        "native_cases": 4,
+        "polygon_sizes": [
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12
+        ],
+        "mode_class_counts": {
+          "beauty": {
+            "-1": 12,
+            "0": 14,
+            "1": 23
+          },
+          "clip": {
+            "-1": 12,
+            "0": 32,
+            "1": 5
+          }
+        },
+        "arbitrary_emission": false,
+        "integrated_native_cases": 2
+      }
+    },
+    {
+      "case": "G11_ngon_common_feasibility",
+      "status": "PASS",
+      "details": {
+        "native_cases": 4,
+        "face_class_counts": {
+          "1": 14,
+          "0": 4,
+          "-1": 10
+        },
+        "boundary_sizes": [
+          3,
+          5,
+          6,
+          8
+        ],
+        "central_invariant": false,
+        "arbitrary_emission": false
+      }
+    },
+    {
+      "case": "G11_ngon_proxy_emission",
+      "status": "PASS",
+      "details": {
+        "native_cases": 9,
+        "mode_trials": {
+          "BEAUTY": 9,
+          "CLIP": 9
+        },
+        "distinct_plan_proxies": 9,
+        "runtime_proxy_construction": false,
+        "arbitrary_emission_proven": false
+      }
+    },
+    {
+      "case": "G01_long_node_ids",
+      "status": "PASS",
+      "details": {
+        "logical_ids": 2,
+        "distinct_physical_ids": 2,
+        "valid_native_links": 5
+      }
+    },
+    {
+      "case": "G11_proxy_atlas_lookup",
+      "status": "PASS",
+      "details": {
+        "native_cases": 4,
+        "labeled_plans": 193,
+        "native_lookup_counts": [
+          5,
+          14,
+          42,
+          132
+        ],
+        "guard_cases": 4,
+        "arbitrary_size": false
+      }
+    },
+    {
+      "case": "G13_preview_selector",
+      "status": "PASS",
+      "details": {
+        "native_cases": 27,
+        "defined": 18,
+        "expected_guards": 9,
+        "scope": "native selector of six supplied stage payloads; no Flat Guide generation claim"
+      }
+    },
+    {
+      "case": "G13_automatic_root_candidate",
+      "status": "PASS",
+      "details": {
+        "native_cases": 12,
+        "output_vertices": 22,
+        "output_faces": 10,
+        "max_position_error": 2.0740504649889423e-07,
+        "exact_bypass": true,
+        "blocked_modes": [],
+        "bounds_routed": true,
+        "canonical_flat": true,
+        "manual_dispatch": true,
+        "invalid_manual_source_visible": true,
+        "beauty_routed": true,
+        "curved_symmetry_routed": true,
+        "public_result_routed": true,
+        "public_axis_cases": 3,
+        "public_RNA_inputs": true
+      }
+    }
+  ],
+  "manual_qa_ready": false
+}

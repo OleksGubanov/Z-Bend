@@ -271,3 +271,5 @@ Author requested the next test release after identifying the intermediate weld r
 
 ## TEST 16 / G3-68 — local ascending peel (experimental)
 Автор утвердил вариант 3. D08 ON обрабатывает только активную правую часть, проверяет парную локальную очистку, накапливает готовые левые части и один раз сваривает исходный остров. OFF pre.4. Сохраняются TEST 15 критерии происхождения, с UV mask на topology candidates. [Контракт, отчёты и сравнение скорости](LOCAL_PEEL_SLICING.md): 32/32, 192→0; 5/5 paired seam; на малом числе резов медленнее, на 129 примерно на 22% меньше времени. Не promotion.
+
+Full native generator gate TEST 16 verified 57/57 in one process within 600 s (exit 0), plus independent partition coverage. [Standalone generator gate](diagnostics/results/test-16/generator-gate.json). [TEST 16 unpublished draft](https://github.com/OleksGubanov/Z-Bend/releases/tag/untagged-9b5d925bbaa96578dee3), attached SHA-256 verified; stable remains unchanged.
