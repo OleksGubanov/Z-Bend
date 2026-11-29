@@ -10,6 +10,7 @@ class GeneratorContract(unittest.TestCase):
         self.assertEqual(len(z.PARAMS),44)
         self.assertEqual(len(z.BY_KEY),44)
         self.assertEqual(z.PARAMS[0].key,"selective")
+        self.assertEqual([name for name,_ in z.PANELS[:2]],["Final Position","Orientation"])
         self.assertEqual([p.key for p in z.PARAMS if p.panel=="Final Position"],["origin_anchor","anchor_offset"])
         self.assertEqual(z.BY_KEY["anchor_offset"].default,(0.,0.,0.))
         self.assertEqual(z.BY_KEY["placement"].panel,"Mapping")
@@ -70,6 +71,16 @@ class GeneratorContract(unittest.TestCase):
         self.assertEqual(lanes["Top"][0],["b","a"])
         self.assertEqual(lanes["Top"][2],["c","d"])
         self.assertEqual(sorted(name for band in lanes["Top"] for name in band),["a","b","c","d"])
+
+    def test_long_wire_clears_middle_node_without_altering_endpoints(self):
+        columns=[["source","lower"],["middle"],["target"]]
+        depth={name:i for i,column in enumerate(columns) for name in column}
+        sizes=dict.fromkeys(depth,100.)
+        widths=dict.fromkeys(depth,200.)
+        tops={"source":0.,"lower":420.,"middle":0.,"target":0.}
+        result,before,after=z.clear_wire_lanes(columns,depth,sizes,widths,{},[("source","target")],tops)
+        self.assertEqual((before,after),(1,0))
+        self.assertEqual([result[n] for n in ("source","target")],[0.,0.])
 
     def test_version_guard(self):
         for v in ((5,3,0),(5,3,12)):

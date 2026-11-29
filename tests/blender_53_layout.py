@@ -16,6 +16,7 @@ import z_bend
 OUT = Path(sys.argv[sys.argv.index("--")+1])
 OUT.mkdir(parents=True, exist_ok=True)
 REPORT = {"version": list(bpy.app.version), "build": bpy.app.build_hash.decode(),
+          "generator_version":z_bend.TEST_BUILD,
           "generator_sha256": sha256((ROOT/"z_bend.py").read_bytes()).hexdigest(), "groups": []}
 state = {}
 
@@ -144,10 +145,13 @@ def tick():
             space.pin=True
             region=next(r for r in area.regions if r.type=="WINDOW")
             groups=[mod.node_group]+[g for g in bpy.data.node_groups if g!=mod.node_group and "Z_Bend_stage" in g]
-            if "--focused" in sys.argv:
-                priority={"ROOT","Origin Anchor","Map length","Support guides","D06 D10 Support candidate","Final triangulation","Positive root","D06 Unsnapped preserved Manual placement",
-                          "D06 Straight Margins candidate","D04 Equal chord candidate","Check chord spacing"}
-                groups=[g for g in groups if g["Z_Bend_stage"] in priority]
+            REPORT["expected_stages"]=sorted(s["stage"] for s in report["stages"])
+            # Both editor sizes draw the entire modifier. Keep the narrow evidence
+            # smaller by saving images of representative groups there.
+            narrow_images={"ROOT","D01 Effective Setbacks","Map length","D06 D10 Support candidate",
+                           "D06 Unsnapped preserved Manual placement","D06 Straight Margins candidate",
+                           "D11 Regular source strip edge witness"}
+            state["images"]=narrow_images if "--narrow" in sys.argv else set(REPORT["expected_stages"])
             REPORT["editor_region_pixels"]=[region.width,region.height]
             state.update(area=area,space=space,region=region,groups=groups,index=0,phase="select",retries=0)
             state["draw_handle"]=bpy.types.SpaceNodeEditor.draw_handler_add(capture_frame,(),"WINDOW","POST_PIXEL")
@@ -167,7 +171,7 @@ def tick():
                 area.tag_redraw();state["phase"]="fit"
             elif state["phase"]=="fit":
                 bpy.ops.node.view_all()
-                if tree["Z_Bend_stage"] in {"ROOT","Origin Anchor","Map length","Support guides","D06 D10 Support candidate","Final triangulation","Positive root","D06 Unsnapped preserved Manual placement","Check chord spacing"}:
+                if tree["Z_Bend_stage"] in state["images"]:
                     state["capture"]=(OUT/(tree["Z_Bend_stage"].replace(" ","-")+".png")).resolve()
                     state["capture_error"]=None
                 area.tag_redraw();state["phase"]="inspect"

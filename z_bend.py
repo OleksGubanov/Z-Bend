@@ -1,4 +1,4 @@
-"""Z-Bend — TEST 11 (G3-60), Blender 5.3.x ONLY.
+"""Z-Bend 0.1.0-pre.2 (G3-61), Blender 5.3.x ONLY.
 
 Run Script on an active mesh in Object Mode. Builds a NEW independent GN
 modifier; enables it only after graph assembly and link checks succeed.
@@ -8,7 +8,8 @@ Preview replaces the output for viewport, Render and Apply.
 """
 from __future__ import annotations
 
-from collections import deque
+from bisect import bisect_left, bisect_right
+from collections import defaultdict, deque
 from dataclasses import dataclass
 from math import pi, isclose
 from hashlib import sha256
@@ -17,8 +18,8 @@ import json
 import time
 import traceback
 
-CHECKPOINT = "G3-60"
-TEST_BUILD = "TEST 11"
+CHECKPOINT = "G3-61"
+TEST_BUILD = "0.1.0-pre.2"
 EPS_MERGE = 1e-6
 EPS_GUIDE = 1e-5
 # Private correspondence only; no weld or geometric drift.
@@ -48,13 +49,17 @@ def P(key, panel, label, kind, default, limits=(None,None), entries=(), descript
 
 
 PANELS = (
-    ("Orientation",False), ("Shape",False), ("Bounds",False),
+    ("Final Position",False), ("Orientation",False), ("Shape",False), ("Bounds",False),
     ("Mapping",False), ("Freeze",True), ("Straight Margins",True),
-    ("Supports",True), ("Topology",False), ("Advanced",True), ("Final Position",False),
+    ("Supports",True), ("Topology",False), ("Advanced",True),
 )
 # Stable IDs, not labels (the two Distance sockets deliberately share a label).
 PARAMS = (
     P("selective","","Selective","BOOL",True,description="FACE field: only selected faces are processed."),
+    P("origin_anchor","Final Position","Origin Anchor","MENU","Start",entries=("Start","Middle","End","Corner"),
+      description="Reference on the original bend guide, before Straight Margins. Middle is halfway along its bend. Corner is the virtual meeting point of the original arms."),
+    P("anchor_offset","Final Position","Anchor Offset","VECTOR",(0.,0.,0.),
+      description="Final translation along the object's local X, Y and Z. Places the reference anchor at these coordinates."),
     P("axis","Orientation","Bend Axis","MENU","Z",entries=("X","Y","Z"),description="Rotation axis in object-local coordinates. Z bends the X/Y plane."),
     P("invert","Orientation","Invert Bend","BOOL",False,description="Independent reflection along incoming working Length."),
     P("mirror_x","Orientation","Mirror X","BOOL",False),
@@ -96,10 +101,6 @@ PARAMS = (
     P("preview","Advanced","Preview","MENU","Result",entries=("Result","Bent Guide","Flat Guide","Prepared Mesh","Sliced Mesh"),description="Preview replaces Result, including Render/Apply."),
     P("point_size","Advanced","Point Size","DIST",.025,(0.,None)),
     P("realize","Advanced","Realize Instances","BOOL",False),
-    P("origin_anchor","Final Position","Origin Anchor","MENU","Start",entries=("Start","Middle","End","Corner"),
-      description="Reference on the original bend guide, before Straight Margins. Middle is halfway along its bend. Corner is the virtual meeting point of the original arms."),
-    P("anchor_offset","Final Position","Anchor Offset","VECTOR",(0.,0.,0.),
-      description="Final translation along the object's local X, Y and Z. Places the reference anchor at these coordinates."),
 )
 INHERITED = frozenset(("length","setback","radius","straight_length","support_gap"))
 INDEPENDENT = frozenset(("freeze","margins"))
@@ -284,6 +285,104 @@ def order_frame_lanes(lanes, depth, edges):
                         moved = True
         if not moved:
             break
+
+
+def fit_wire_column(names, wires, initial, sizes, bodies, limits):
+    """Fit an ordered column around passing wires, keeping room for every node."""
+    # Try small shifts on both sides of the original position. Dynamic programming
+    # lets adjacent nodes slide together without moving them through one another.
+    history = []
+    previous = []
+    for index, name in enumerate(names):
+        original = initial[name]
+        low, high = limits
+        options = [original + step * 48 for step in range(-5, 6)
+                   if low - .01 <= original + step * 48 <= high - sizes[name] + .01]
+        row = []
+        cursor = 0
+        best = None
+        for top in options:
+            if index:
+                while cursor < len(previous) and previous[cursor][0] + sizes[names[index-1]] + 48 <= top + .01:
+                    if best is None or previous[cursor][1] < previous[best][1]:
+                        best = cursor
+                    cursor += 1
+                if best is None:
+                    continue
+            hits = bisect_right(wires, top + bodies[name] + 10) - bisect_left(wires, top - 10)
+            cost = hits + abs(top - original) / 640
+            row.append((top, cost + (previous[best][1] if index else 0), best))
+        history.append(row)
+        previous = row
+    choice = min(range(len(previous)), key=lambda j: previous[j][1])
+    fitted = {}
+    for name, row in zip(reversed(names), reversed(history)):
+        fitted[name], _, choice = row[choice]
+    return fitted
+
+
+def clear_wire_lanes(columns, depth, sizes, widths, parents, edges, initial):
+    """Slide bodies around long Blender links. All coordinates here run top to bottom."""
+    # Final drawn dimensions depend on Blender's UI. Full socket estimates reserve
+    # space; the smaller rectangles approximate the visible bodies for wire routing.
+    bodies = {name: size * .68 for name, size in sizes.items()}
+    lanes = []
+    extents = {}
+    for column in columns:
+        bands = defaultdict(list)
+        for name in sorted(column, key=initial.__getitem__):
+            owner = parents.get(name)
+            bands[owner].append(name)
+            top, bottom = initial[name], initial[name] + sizes[name]
+            lo, hi = extents.get(owner, (top, bottom))
+            extents[owner] = min(lo, top), max(hi, bottom)
+        lanes.append(bands)
+    if len(extents) == 1 and None in extents:
+        lo, hi = extents[None]
+        extra = min(144., (hi-lo)*.05)
+        extents[None] = lo-extra, hi+extra
+
+    passing = [[] for _ in columns]
+    for number, (source, target) in enumerate(edges):
+        left = 345*depth[source] + widths[source]
+        right = 345*depth[target]
+        for col in range(depth[source]+1, depth[target]):
+            x = 345*col
+            t = (min(x+80, (x+right)/2)-left)/(right-left)
+            passing[col].append((number, source, target, t*t*(3-2*t)))
+
+    def intersections(col, tops):
+        for number, source, target, factor in passing[col]:
+            a = tops[source] + bodies[source]/2
+            b = tops[target] + bodies[target]/2
+            yield number, a + (b-a)*factor
+
+    def blocked(tops):
+        hits = set()
+        for col, column in enumerate(columns):
+            ordered = sorted(column, key=tops.__getitem__)
+            starts = [tops[n] for n in ordered]
+            ends = [tops[n]+bodies[n] for n in ordered]
+            for number, y in intersections(col, tops):
+                i = bisect_left(starts, y)-1
+                if i >= 0 and y < ends[i]:
+                    hits.add(number)
+        return len(hits)
+
+    best = initial
+    before = score = blocked(initial)
+    if before:
+        current = dict(initial)
+        for sweep in range(4):
+            for col in (reversed(range(len(columns))) if sweep % 2 else range(len(columns))):
+                if passing[col]:
+                    wires = sorted(y for _, y in intersections(col, current))
+                    for owner, names in lanes[col].items():
+                        current.update(fit_wire_column(names, wires, initial, sizes, bodies, extents[owner]))
+            trial = blocked(current)
+            if trial < score:
+                best, score = dict(current), trial
+    return best, before, score
 
 
 class Graph:
@@ -496,6 +595,7 @@ class Graph:
                       for col in columns] for title in (None,*self.frame_members)}
         order_frame_lanes(lanes,self.depth,edges)
         top=0.
+        tops={}
         for title,bands in lanes.items():
             if not any(bands):
                 continue
@@ -511,14 +611,15 @@ class Graph:
                     frame.shrink=True
                     frame.select=False
                 frame.location=(0.,0.)
-            for depth,(band,height) in enumerate(zip(bands,heights)):
+            for band,height in zip(bands,heights):
                 y=middle+height/2
                 for name in band:
                     node=by_name[name]
                     node.parent=frame
-                    node.location=(345*depth,y)
+                    tops[name]=-y
                     y-=sizes[name]+64
             top-=max(heights)+200
+        return tops,owner
 
     def finish(self):
         by_name={node.name:node for node in self.nodes.values()}
@@ -531,6 +632,7 @@ class Graph:
             edges=[(source,target) for source,_,target,_ in self.routes]+zones
             columns,self.depth=layout_columns(list(by_name),edges)
         sizes={}
+        widths={}
         for node in by_name.values():
             if node.bl_idname in {"NodeGroupInput","GeometryNodeGroup","NodeSeparateBundle"}:
                 for out in node.outputs:
@@ -541,18 +643,28 @@ class Graph:
             controls=sum(1 for s in inputs if s.type in {"VECTOR","ROTATION"} and not s.is_linked and not s.hide_value)
             # RNA dimensions are filled by drawing. Reserve space before the first draw.
             sizes[node.name]=116+25*(len(inputs)+len(outputs))+66*controls
-            node.width=245 if node.bl_idname in {"GeometryNodeGroup","NodeGroupInput"} else 200
+            widths[node.name]=245 if node.bl_idname in {"GeometryNodeGroup","NodeGroupInput"} else 200
+            node.width=widths[node.name]
+        if not self.frame_members:
+            order_frame_lanes({None:columns},self.depth,edges)
         centers=layout_centers(columns,self.depth,sizes,edges)
-        for name,node in by_name.items():
-            node.location=(self.depth[name]*345,sizes[name]/2-centers[name])
-            node.select=False
         if self.frame_members:
-            self.place_frames(columns,sizes,centers,edges)
+            tops,parents=self.place_frames(columns,sizes,centers,edges)
+        else:
+            tops={name:centers[name]-size/2 for name,size in sizes.items()}
+            parents={}
+        wire_edges=[(source,target) for source,_,target,_ in self.routes]
+        placed,before,after=clear_wire_lanes(columns,self.depth,sizes,widths,parents,wire_edges,tops)
+        for name,top in placed.items():
+            node=by_name[name]
+            node.location=(345*self.depth[name],-top)
+            node.select=False
         invalid=[(l.from_node.name,l.to_node.name) for l in self.tree.links if not l.is_valid]
         if invalid:raise BuildError(f"{self.tree.name}: invalid logical links {invalid}")
         if len(self.routes)!=len(self.tree.links):raise BuildError(f"{self.tree.name}: logical/physical mismatch")
         return dict(stage=self.tree["Z_Bend_stage"],nodes=len(self.nodes),
-                    links=len(self.routes),frames=len(self.frames),columns=len(columns),layout="dependency layers; socket-height estimate")
+                    links=len(self.routes),frames=len(self.frames),columns=len(columns),layout="ordered columns and wire clearance",
+                    estimated_blocked_before=before,estimated_blocked_after=after)
 
 
 def stage(bpy,name,inputs,outputs):
@@ -5998,9 +6110,11 @@ def generate(obj=None):
         offset_param=BY_KEY["anchor_offset"]
         root.interface(offset_param.key,offset_param.label,offset_param.kind,default=offset_param.default,
                        panel=final_panel,description=offset_param.description)
+        # Move the existing panel after allocating every stable socket ID.
+        root.tree.interface.move(final_panel,panels["Orientation"].position)
         i=root.inputs();o=root.outputs()
         # Keep a panel's inputs near their consumers.
-        local_inputs={name:root.node(name+" inputs","NodeGroupInput") for name,_ in PANELS}
+        local_inputs={name:root.node(name+" inputs","NodeGroupInput") for name in panels}
         raw={p.key:root.outs(local_inputs[p.panel] if p.panel else i,p.key) for p in PARAMS}
         values={k:(root.select_menu(k,v,BY_KEY[k]) if BY_KEY[k].kind=="MENU" else v) for k,v in raw.items()}
         linked_pair=build_distance_pair(bpy,True)

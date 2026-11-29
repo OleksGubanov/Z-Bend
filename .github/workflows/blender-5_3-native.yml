@@ -97,14 +97,24 @@ jobs:
         run: |
           unset WAYLAND_DISPLAY
           xvfb-run -a -s "-screen 0 1920x1080x24" "$RUNNER_TEMP/z-bend-blender/blender-5.3.0-linux-x64/blender" --window-geometry 20 20 1780 980 --factory-startup --disable-autoexec --gpu-backend opengl --threads 2 --python-exit-code 17 --python tests/blender_53_layout.py -- native-evidence/layout
-          xvfb-run -a -s "-screen 0 1200x900x24" "$RUNNER_TEMP/z-bend-blender/blender-5.3.0-linux-x64/blender" --window-geometry 20 20 1060 780 --factory-startup --disable-autoexec --gpu-backend opengl --threads 2 --python-exit-code 17 --python tests/blender_53_layout.py -- native-evidence/narrow --focused
+          xvfb-run -a -s "-screen 0 1200x900x24" "$RUNNER_TEMP/z-bend-blender/blender-5.3.0-linux-x64/blender" --window-geometry 20 20 1060 780 --factory-startup --disable-autoexec --gpu-backend opengl --threads 2 --python-exit-code 17 --python tests/blender_53_layout.py -- native-evidence/narrow --narrow
           python3 - <<'PYTHON'
           import json, pathlib
+          old=json.loads(pathlib.Path('docs/diagnostics/results/test-11/layout.json').read_text())['groups']
+          sizes=lambda groups: {g['stage']:(g['nodes'],g['links']) for g in groups}
           for name in ('layout','narrow'):
               report=json.loads((pathlib.Path('native-evidence')/name/'layout.json').read_text())
               assert report.get('complete') and report['groups'], report.get('error')
               assert not report.get('capture_errors'), report['capture_errors']
+              assert sorted(g['stage'] for g in report['groups'])==report['expected_stages']
               assert not any(g['overlaps'] or g['backwards'] or g['frame_collisions'] for g in report['groups']), name
+              if name=='layout':
+                  assert len(list(pathlib.Path('native-evidence/layout').glob('*.png')))==len(report['groups'])
+              if report['generator_version']=='0.1.0-pre.2':
+                  assert sizes(report['groups'])==sizes(old)
+                  if name=='layout':
+                      for metric in ('estimated_obstructed_links','opposite_order_link_pairs'):
+                          assert sum(g[metric] for g in report['groups']) < sum(g[metric] for g in old), metric
           PYTHON
       - name: Public editing controls and saved scenes
         if: matrix.suite == 'editing'
@@ -115,12 +125,15 @@ jobs:
         run: |
           "$RUNNER_TEMP/z-bend-blender/blender-5.3.0-linux-x64/blender" --background --factory-startup --disable-autoexec --threads 2 --python-exit-code 17 --python docs/diagnostics/nightly_anchor_limits.py -- native-evidence/angle_limits.json
           "$RUNNER_TEMP/z-bend-blender/blender-5.3.0-linux-x64/blender" --background --factory-startup --disable-autoexec --threads 2 --python-exit-code 17 --python tests/blender_53_final_position.py -- native-evidence/final_position.json
-      - name: Compare TEST 10 with the current generator on the same six scenes
+      - name: Compare the approved TEST 11 graph and the current generator on the same six scenes
         if: matrix.suite == 'editing'
         run: |
-          git fetch --depth=1 origin ddd96400ff8de42ccda85dac6eff446dcc03a7ae
-          git show ddd96400ff8de42ccda85dac6eff446dcc03a7ae:z_bend.py > "$RUNNER_TEMP/before-guide.py"
+          git fetch --depth=1 origin f3281caf062154cd5b100618568efa2c2a1156e2
+          git show f3281caf062154cd5b100618568efa2c2a1156e2:z_bend.py > "$RUNNER_TEMP/before-guide.py"
           blender="$RUNNER_TEMP/z-bend-blender/blender-5.3.0-linux-x64/blender"
+          if python3 -c 'import z_bend; raise SystemExit(z_bend.TEST_BUILD != "0.1.0-pre.2")'; then
+            "$blender" --background --factory-startup --disable-autoexec --threads 2 --python-exit-code 17 --python tests/blender_53_layout_equivalence.py -- "$RUNNER_TEMP/before-guide.py" native-evidence/equivalence.json
+          fi
           "$blender" --background --factory-startup --disable-autoexec --threads 2 --python-exit-code 17 --python docs/diagnostics/nightly_guide_timing.py -- --source "$RUNNER_TEMP/before-guide.py" --out native-evidence/before_guide_timing.json
           "$blender" --background --factory-startup --disable-autoexec --threads 2 --python-exit-code 17 --python docs/diagnostics/nightly_guide_timing.py -- --out native-evidence/guide_timing.json
       - name: Generator checkpoint native tests

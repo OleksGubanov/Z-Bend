@@ -68,6 +68,8 @@ def public_build():
     sockets=[s for s in tree.interface.items_tree if s.item_type=="SOCKET" and s.in_out=="INPUT"]
     assert len(sockets)==45,[(s.name,s.identifier) for s in sockets]
     assert ids["origin_anchor"]=="Socket_53" and ids["placement"]=="Socket_29",ids
+    panel_order=[s.name for s in tree.interface.items_tree if s.item_type=="PANEL"]
+    assert panel_order[:2]==["Final Position","Orientation"],panel_order
     position_panel=[s for s in sockets if s.parent and s.parent.name=="Final Position"]
     assert [s.name for s in position_panel]==["Origin Anchor","Anchor Offset"]
     assert [s.identifier for s in sockets[1:]]==[ids[p.key] for p in z.PARAMS]
