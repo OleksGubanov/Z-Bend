@@ -1,0 +1,56 @@
+name: Z-Bend native algorithm research
+on:
+  pull_request:
+    branches: ['impl/test19-local-topology']
+    paths: ['research/**', '.github/workflows/native-algorithm-research.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native-alternatives:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        id: runtime
+        with:
+          path: ~/.cache/z-bend/blender-5.3.0-linux-x64
+          key: z-bend-blender-5.3.0-02f0899d78e3-linux-x64
+      - name: Official pinned native runtime
+        if: steps.runtime.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.cache/z-bend
+          cd ~/.cache/z-bend
+          archive=blender-5.3.0-linux-x64.tar.xz
+          verified=false
+          for base in https://download.blender.org/release/Blender5.3 https://mirror.blender.org/release/Blender5.3; do
+            if curl --fail --silent --show-error --location --retry 2 --max-time 120 "$base/blender-5.3.0.sha256" -o official.sha256 &&
+               awk -v archive="$archive" '$2 == archive || $2 == "*" archive {print $1 "  " archive}' official.sha256 > archive.sha256 &&
+               test "$(wc -l < archive.sha256)" -eq 1 &&
+               curl --fail --silent --show-error --location --retry 2 --max-time 300 "$base/$archive" -o "$archive" && sha256sum -c archive.sha256; then
+              verified=true
+              break
+            fi
+          done
+          test "$verified" = true
+          tar -xJf "$archive"
+          rm "$archive"
+      - name: Native equivalence and warmed paired timings
+        shell: bash
+        run: |
+          set -euo pipefail
+          b=~/.cache/z-bend/blender-5.3.0-linux-x64/blender
+          "$b" --version | tee runtime.txt
+          grep -F 'Blender 5.3.0' runtime.txt
+          grep -F '02f0899d78e3' runtime.txt
+          mkdir -p evidence
+          "$b" -b --factory-startup --disable-autoexec --threads 2 --python-exit-code 17 --python research/native_alternatives.py -- evidence/native-alternatives.json 2>&1 | tee evidence/native-alternatives.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-alternative-research
+          path: evidence/
+          retention-days: 14
