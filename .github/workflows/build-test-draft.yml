@@ -72,9 +72,12 @@ jobs:
                   for target in node.targets:
                       if isinstance(target, ast.Name):
                           values[target.id] = node.value.value
-          assert values["TEST_BUILD"] == "TEST " + os.environ["TEST"]
-          assert values["CHECKPOINT"] == os.environ["CHECKPOINT"]
           p = json.loads(Path(".github/test-release.json").read_text())
+          test = os.environ["TEST"]
+          expected_build = p.get("build_label", f"TEST {test}")
+          assert expected_build in (f"TEST {test}", f"Nightly {test}"), expected_build
+          assert values["TEST_BUILD"] == expected_build, (values["TEST_BUILD"], expected_build)
+          assert values["CHECKPOINT"] == os.environ["CHECKPOINT"]
           digest = hashlib.sha256(script.read_bytes()).hexdigest()
           Path("dist/RELEASE_NOTES.md").write_text(
               "## Internal manual test only\n\n"
