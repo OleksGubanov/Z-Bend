@@ -268,3 +268,6 @@ Author requested the next test release after identifying the intermediate weld r
 
 ## TEST 15 / G3-67 — positive same-cut edge provenance
 Автор утвердил прямое определение удаляемой вершины: положительный POINT birth, ровно два EDGE с тем же ID. EDGE birth восстанавливается после каждой Boolean операции; split старого ребра наследует его ID. [Контракт](CUT_EDGE_PROVENANCE.md), 32 A/B метрики ON и OFF совпали с TEST 14, 192 extras → 0, исходные точки/грани сохранены. Отдельная экспериментальная ветка/draft; pre.4 остаётся неизменным.
+
+## TEST 16 / G3-68 — local ascending peel (experimental)
+Автор утвердил вариант 3. D08 ON обрабатывает только активную правую часть, проверяет парную локальную очистку, накапливает готовые левые части и один раз сваривает исходный остров. OFF pre.4. Сохраняются TEST 15 критерии происхождения, с UV mask на topology candidates. [Контракт, отчёты и сравнение скорости](LOCAL_PEEL_SLICING.md): 32/32, 192→0; 5/5 paired seam; на малом числе резов медленнее, на 129 примерно на 22% меньше времени. Не promotion.
