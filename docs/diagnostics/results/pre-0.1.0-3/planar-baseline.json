@@ -1,0 +1,71 @@
+{
+  "release": "0.1.0-pre.2",
+  "source_commit": "02d26d641402e28b93af816c7424f8ea7369b6a9",
+  "blender": "5.3.0",
+  "build": "02f0899d78e3",
+  "runner": "local, background, factory startup, 2 threads",
+  "fixture": {
+    "origin": "synthetic single quad in object-local XY",
+    "vertices": [
+      [
+        -1,
+        -1,
+        0
+      ],
+      [
+        1,
+        -1,
+        0
+      ],
+      [
+        1,
+        1,
+        0
+      ],
+      [
+        -1,
+        1,
+        0
+      ]
+    ],
+    "faces": [
+      [
+        0,
+        1,
+        2,
+        3
+      ]
+    ]
+  },
+  "reproduction": {
+    "stage": "D10 Planar cuts one original island",
+    "input_valid": true,
+    "plane_count": 1,
+    "plane_origin": [
+      0,
+      0,
+      0
+    ],
+    "plane_normal": [
+      1,
+      0,
+      0
+    ],
+    "final_triangulation": false
+  },
+  "expected": {
+    "vertices": 6,
+    "faces_by_sides": {
+      "4": 2
+    }
+  },
+  "observed": {
+    "vertices": 7,
+    "faces_by_sides": {
+      "3": 2,
+      "4": 2
+    }
+  },
+  "cause": "The production Planar repeat explicitly triangulates every crossing face before the FLOAT partition. On a single rectangular quad this creates a diagonal and an extra intersection vertex.",
+  "reported_separately": "On the author's facade, requested Symmetric triangulation can leave visible polygons without a visible error notification. Only screenshots were supplied; the exact scene has not been evaluated here."
+}
