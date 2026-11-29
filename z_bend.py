@@ -1,4 +1,4 @@
-"""Z-Bend TEST 12 (G3-64; pre.4 candidate), Blender 5.3.x ONLY.
+"""Z-Bend TEST 13 (G3-65; slicing regression candidate), Blender 5.3.x ONLY.
 
 Run Script on an active mesh in Object Mode. Builds a NEW independent GN
 modifier; enables it only after graph assembly and link checks succeed.
@@ -18,8 +18,8 @@ import json
 import time
 import traceback
 
-CHECKPOINT = "G3-64"
-TEST_BUILD = "TEST 12"
+CHECKPOINT = "G3-65"
+TEST_BUILD = "TEST 13"
 EPS_MERGE = 1e-6
 EPS_GUIDE = 1e-5
 # Private correspondence only; no weld or geometric drift.
@@ -2844,6 +2844,10 @@ def build_axis_cut(bpy, *, diagnostic_local_x=False, diagnostic_right_triangle=F
     if planar and (diagnostic_local_x or diagnostic_right_triangle or diagnostic_dyadic_triangle or diagnostic_circle):raise ValueError("Diagnostic X variants only")
     if diagnostic_dyadic_triangle and (diagnostic_local_x or diagnostic_right_triangle or diagnostic_circle):raise ValueError("Separate dyadic experiment")
     fields=(("geo","Island","GEO"),)+((("p","Plane origin","VECTOR"),("n","Unit plane normal","VECTOR")) if planar else (("x","Cut X","DIST"),))
+    batch_x=not (planar or diagnostic_local_x or diagnostic_right_triangle or diagnostic_dyadic_triangle or diagnostic_circle)
+    if batch_x:
+        fields+=(("defer_weld","Defer X weld to island end","BOOL"),
+                 ("bound_min","Original island min","VECTOR"),("bound_max","Original island max","VECTOR"))
     g,i,o=stage(bpy,"D08 Single Island Planar Cut" if planar else "D08 Single Island X Cut",fields,(("cut","Cut mesh","GEO"),("valid","Necessary partition checks pass","BOOL"),("cutter","Actual Boolean cutter","GEO")))
     mark="Z_Bend_CutterOrigin"
     working=i["geo"]
@@ -2878,7 +2882,11 @@ def build_axis_cut(bpy, *, diagnostic_local_x=False, diagnostic_right_triangle=F
         z0=point_stat(g,"Projected min Z",source,zz,output="Min");z1=point_stat(g,"Projected max Z",source,zz)
     else:
         b=g.node("Island bounds","GeometryNodeBoundBox");g.wire(b,Geometry=source)
-        _,y0,z0=g.xyz("Lower bound",g.output(b,"Min"));_,y1,z1=g.xyz("Upper bound",g.output(b,"Max"))
+        lo,hi=g.output(b,"Min"),g.output(b,"Max")
+        if batch_x:
+            lo=g.switch("Fixed original island minimum","VECTOR",i["defer_weld"],lo,i["bound_min"])
+            hi=g.switch("Fixed original island maximum","VECTOR",i["defer_weld"],hi,i["bound_max"])
+        _,y0,z0=g.xyz("Lower bound",lo);_,y1,z1=g.xyz("Upper bound",hi)
     sy=g.math("Y span","SUBTRACT",y1,y0);sz=g.math("Z span","SUBTRACT",z1,z0)
     cy=g.math("Y center","ADD",y0,g.math("Y halfspan","MULTIPLY",sy,.5))
     pad=g.math("Padding min 0.01","MAXIMUM",.01,g.math("Padding 2 percent","MULTIPLY",.02,g.math("Max span","MAXIMUM",sy,sz)))
@@ -2995,6 +3003,10 @@ def build_axis_cut(bpy, *, diagnostic_local_x=False, diagnostic_right_triangle=F
     g.wire(merge,Geometry=j,Selection=on,Distance=EPS_MERGE)
     set_menu(merge,"Mode","ALL","All")
     out=strip_boolean_remnants(g,"After local merge",g.output(merge))
+    if batch_x:
+        # Deliberately keep the two partitions unwelded for subsequent cuts.
+        # The ordinary standalone primitive continues to weld immediately.
+        out=g.switch("Leave partitions unwelded until island end","GEOMETRY",i["defer_weld"],out,j)
     # Necessary (not sufficient) partition witness. Read the actual output
     # positions in CORNER context at the same plane and EPS as R26. A retained
     # face whose corners straddle the plane outside EPS proves a missed or
@@ -3038,7 +3050,8 @@ def build_axis_cut(bpy, *, diagnostic_local_x=False, diagnostic_right_triangle=F
 def build_axis_repeat(bpy,cut, *, guard=False):
     """D08 candidate: one original island, validated ordered X cut-plan mesh.
     Plan point X is the cut coordinate; no independent cuts or sorting here.
-    Each repeat uses the *previous* cleaned and welded result as its only source.
+    X production repeats use previous cleaned, projected but unwelded partitions;
+    ordinary diagnostic variants retain the original immediate-weld schedule.
     Upstream D07 and per-island isolation are still required.
     Raw diagnostic mode preserves historical failing geometry for evidence.
     The guarded candidate carries sticky validity and never emits a partial
@@ -3056,18 +3069,82 @@ def build_axis_repeat(bpy,cut, *, guard=False):
     ro.repeat_items.new("GEOMETRY","Cutters")
     g.wire(ri,AllCutsValid=i["plan_valid"])
     pos=g.output(g.node("Cut plan position","GeometryNodeInputPosition"),"Position")
-    station=sample_point(g,"Read immutable cut plan point",i["plan"],pos,g.output(ri,"Iteration"),"FLOAT_VECTOR")
+    # Traverse the immutable plan center-out. No cut coordinates change.
+    # For N=odd: mid, mid-1, mid+1, ...; for N=even: upper mid, lower mid,
+    # next right, next left, ... . Every original index is read exactly once.
+    it=g.output(ri,"Iteration")
+    batch_x="defer_weld" in cut.io
+    index=it
+    if batch_x:
+        half=g.math("Center index","FLOOR",g.math("Half plan","MULTIPLY",count,.5))
+        radius=g.math("Radius around center","CEIL",g.math("Iteration half","MULTIPLY",it,.5))
+        even=g.compare("Even steps","EQUAL",g.math("Index parity","MODULO",it,2.),0.)
+        side=g.switch("Side of center","FLOAT",even,-1.,1.)
+        index=g.math("Center-out station","ADD",half,g.math("Signed index offset","MULTIPLY",radius,side))
+    station=sample_point(g,"Read immutable cut plan point",i["plan"],pos,index,"FLOAT_VECTOR")
     x,_,_=g.xyz("Current cut X",station)
-    result=g.call("Cut previous iteration mesh",cut,geo=previous,x=x)
+    options={}
+    if batch_x:
+        b=g.node("Immutable original island envelope","GeometryNodeBoundBox")
+        g.wire(b,Geometry=i["geo"])
+        options=dict(defer_weld=True,bound_min=g.output(b,"Min"),bound_max=g.output(b,"Max"))
+    result=g.call("Cut previous iteration mesh",cut,geo=previous,x=x,**options)
     valid=and_all(g,"Keep earlier failure sticky",g.output(ri,"AllCutsValid"),result["valid"])
     next_geo=empty_when(g,"No geometry after partition failure",valid,result["cut"]) if guard else result["cut"]
     # Collect only on explicit request; do not join meshes for normal output.
-    # Each triangle comes from the actual previous-iteration bounds.
+    # Production X cutters are calculated from the immutable original island envelope.
     collect_cut=empty_when(g,"Collect cutter only in diagnostic mode",i["collect"],result["cutter"])
     cutters=g.join("Accumulate actual cut triangles",g.output(ri,"Cutters"),collect_cut)
     g.wire(ro,Geometry=next_geo,AllCutsValid=valid,Cutters=cutters)
     passed=g.output(ro,"AllCutsValid")
-    g.put(g.ins(o,"cut"),empty_when(g,"Only valid guarded result" if guard else "Only valid raw plan",passed if guard else i["plan_valid"],g.output(ro,"Geometry")))
+    out=g.output(ro,"Geometry")
+    if batch_x:
+        # Only vertices on actual plan planes are eligible; no global mesh weld.
+        # Work on this original island only, once after every Boolean operation.
+        px,_,_=g.xyz("Final seam coordinate X",pos)
+        def closest_station(key,x):
+            nearest=g.node(key+" nearest station","GeometryNodeSampleNearest",domain="POINT")
+            g.wire(nearest,Geometry=i["plan"],Sample_Position=g.combine(key+" axial coordinate",x,0.,0.))
+            q=sample_point(g,key+" sample exact station",i["plan"],pos,g.output(nearest,"Index"),"FLOAT_VECTOR")
+            return g.xyz(key+" station X",q)[0]
+        near=closest_station("Weld",px)
+        eligible=g.compare("Only vertices at actual plan planes","LESS_EQUAL",
+            g.math("Nearest plan plane distance","ABSOLUTE",g.math("Signed distance to nearest plan plane","SUBTRACT",px,near)),EPS_MERGE)
+        weld=g.node("One end weld per original island","GeometryNodeMergeByDistance")
+        g.wire(weld,Geometry=out,Distance=EPS_MERGE,Selection=eligible)
+        set_menu(weld,"Mode","ALL","All")
+        post=strip_boolean_remnants(g,"After island end weld",g.output(weld))
+        has_cuts=g.compare("Actual plan is nonempty","GREATER_THAN",count,0,"INT")
+        # Validate all cut planes on final topology. The closest station to
+        # the midpoint of a face interval is inside the interval iff any
+        # station is inside it (with symmetric EPS inset).
+        fi=g.output(g.node("Actual final face index","GeometryNodeInputIndex"),"Index")
+        def extreme(key,weight):
+            corners=g.node(key+" corner","GeometryNodeCornersOfFace")
+            g.wire(corners,Face_Index=fi,Weights=weight,Sort_Index=0)
+            sample=g.node(key+" X","GeometryNodeFieldAtIndex",data_type="FLOAT",domain="CORNER")
+            g.wire(sample,Index=g.output(corners,"Corner Index"),Value=px)
+            return g.output(sample,"Value")
+        low=extreme("Minimum face X",px)
+        high=extreme("Maximum face X",g.math("Sort descending X","MULTIPLY",px,-1.))
+        mid=g.math("Face interval center","ADD",low,g.math("Face interval half width","MULTIPLY",g.math("Face interval width","SUBTRACT",high,low),.5))
+        station=closest_station("Validate final face",mid)
+        cross=and_all(g,"Final face has points on both sides of a real cut",
+            g.compare("Low corner outside plane tolerance","LESS_THAN",g.math("Low signed distance","SUBTRACT",low,station),-EPS_MERGE),
+            g.compare("High corner outside plane tolerance","GREATER_THAN",g.math("High signed distance","SUBTRACT",high,station),EPS_MERGE))
+        stats=g.node("Any face crosses final plan","GeometryNodeAttributeStatistic",data_type="FLOAT",domain="FACE")
+        g.wire(stats,Geometry=post,Attribute=g.switch("Crossed final face indicator","FLOAT",cross,0.,1.))
+        no_cross=g.compare("Final faces all partitioned","EQUAL",g.output(stats,"Max"),0.)
+        end_size=g.node("Count final faces","GeometryNodeAttributeDomainSize",component="MESH")
+        start_size=g.node("Count input island faces","GeometryNodeAttributeDomainSize",component="MESH")
+        g.wire(end_size,Geometry=post);g.wire(start_size,Geometry=i["geo"])
+        nonempty=g.boolean("Empty source or retained final faces","OR",
+            g.compare("Input island already empty","EQUAL",g.output(start_size,"Face Count"),0,"INT"),
+            g.compare("Output has final faces","GREATER_THAN",g.output(end_size,"Face Count"),0,"INT"))
+        end_valid=and_all(g,"Island end-weld necessary postconditions",no_cross,nonempty)
+        passed=and_all(g,"All cuts and final weld valid",passed,g.switch("No-cut plan needs no end validation","BOOLEAN",has_cuts,True,end_valid))
+        out=g.switch("No cuts preserves authored island","GEOMETRY",has_cuts,out,post)
+    g.put(g.ins(o,"cut"),empty_when(g,"Only valid guarded result" if guard else "Only valid raw plan",passed if guard else i["plan_valid"],out))
     g.put(g.ins(o,"valid"),passed)
     g.put(g.ins(o,"cutters"),empty_when(g,"Complete valid cut triangles only",passed,g.output(ro,"Cutters")))
     return g

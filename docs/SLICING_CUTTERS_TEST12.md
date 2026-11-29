@@ -73,3 +73,22 @@ Blender 5.3.0, build hash 02f0899d78e3, SHA256 точного standalone script 
 Вывод: перенос weld за Repeat с сохранением коррекции X — лучший первый кандидат для изолированной следующей пробы, но не универсальное решение: дефект ещё проявляется при 0.1 и +10. Старая схема 3.9.0 также имеет extra/straddling при изменённых координатах. R26 прямо требует промежуточный Merge, поэтому не изменён; изменение контракта требует согласования. Отдельно исследовать численную стабильность FLOAT и влияние текущих vs неизменных bounds / рабочего локального frame на оставшиеся extra; сохранять per-original-island, точные станции, порог 1e-6 и native UV/material. Не переносить глобальный weld, не добавлять dissolve/увеличенный EPS, не скрывать симптомы. Для авторской геометрии нужен Prepared Mesh до нарезки (можно один problematic island) + точный Cut Plan/settings. Никакого изменения релизной ветки, генератора или допуска к ручной проверке.
 
 Повтор: `blender -b -t 4 --python-exit-code 1 --python tests/blender_53_historical_cut_compare.py -- <legacy_dir> docs/diagnostics/cutter_step_trace_test12.json <result.json> --sweep`. Исторические исходники (см. sha256 в JSON) предоставляются отдельно; не внесены в repo. Evidence: [historical_cut_compare_test12.json](diagnostics/historical_cut_compare_test12.json). 
+
+## TEST 13 / G3-65: center-out end weld
+
+Автор разрешил попробовать новую схему и подготовить новый TEST release. Реализация D08 X: immutable envelope исходного острова, тот же треугольник, те же FLOAT Difference/Intersect, удаление cutter faces + face-less remnants и projection X, partitions без промежуточной сварки. Единственный end weld по настоящим cut planes отдельно на каждом исходном island (EPS неизменен); после него независимая проверка каждой конечной грани против ближайшей к середине её X-interval плановой станции. Если станция лежит внутри интервала с EPS inset, выход невалиден. No-cut не изменяет вход. D10 Planar не изменён.
+
+Первый кандидат (ascending) дал Auto 1 extra, Custom 9 extra; оставлять его как решение было нельзя. Сравнение 15 вариантов envelope и 30 вариантов order/shape/pad/forward archive: [envelope](diagnostics/results/test-13/envelope-comparison.json), [order](diagnostics/results/test-13/order-comparison.json). На обоих настоящих планах из корневого Flat Guide все девять center-out комбинаций (исходный, right, dyadic triangle × min padding .01/.02/.05) дали 0 extra, 0 missing; совпала площадь. Выбран центр→края с исходным triangle и padding .01 (не подгонять размер резака под модель). Две сравниваемые схемы используют один Cut Plan, а не новый оптимизатор. Ни одного fallback, solver switch, растворения или расширения EPS.
+
+Публичный root Sliced Mesh Blender 5.3.0 (02f0899d78e3):
+| Fixture | TEST 12 points / extra | TEST 13 points / extra |
+|---|---:|---:|
+| Window Auto | 302 / 7 | 295 / 0 |
+| Window Custom | 337 / 6 | 331 / 0 |
+| Wall Auto | 31 / 0 | 31 / 0 |
+| Wall Custom | 37 / 0 | 37 / 0 |
+
+Отдельный native A/B tests/blender_53_end_weld_regression.py на 23 одинаковых fixture/plan для каждой версии: 12/23 без наблюдаемых дефектов у TEST 13 против 6/23 TEST 12; total extra 95 vs 230, missing 45 vs 78 (coordinate oracle 1e-5 или scale*3e-7 диагностически; actual weld 1e-6). Два точных window plans — PASS с marked UV per-corner, FACE parent/material, source EDGE markers/Seam/Sharp, area, no missing/crossing/loose. Пользовательская сцена не предоставлена. Остальные 11/23 — открытые наблюдения, не удалось сертифицировать (например 8/12 равномерно расположенных cuts и +100 BU). У отдельных settings с 6/8/10/12 cuts количество extra выросло, так что это экспериментальный targeted improvement, не универсальное исправление. Не скрывать этот факт. [Нативный A/B](diagnostics/results/test-13/end-weld-ab.json) · [Публичные планы](diagnostics/results/test-13/slicing-assets.json) · [Production one-cut 42/42](diagnostics/results/test-13/production-cuts.json) · [Original-island isolation 8/8](diagnostics/results/test-13/island-isolation.json). 
+
+Повтор A/B с точным baseline из commit 47b37ce1034192206d6c3f2cb101171bdd79c293:
+    blender -b --python-exit-code 1 --python tests/blender_53_end_weld_regression.py -- result.json /path/to/test12-z_bend.py
