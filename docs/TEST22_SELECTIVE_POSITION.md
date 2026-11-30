@@ -144,3 +144,32 @@ to TEST22, so it includes all intervening optimizations, not just R40.
 Four-island benchmark still running at this checkpoint. No GUI layout test
 was run (environment lacks a working display). No manual QA authorization,
 no published TEST22, no Actions.
+
+## Final headless status and author's exact screenshot scenario
+
+**All 26/26 headless pipeline steps PASS** on Blender 5.3.0 build
+02f0899d78e3; all referenced native report hashes verified. Both required
+baseline comparisons completed at 132/132; all 36 timed paired cases match.
+See [final native summary](qa/test22-native-progress.json) and
+[full four-island timing](qa/test22-performance-four-islands.json).
+This supersedes the earlier in-progress status. `headless_native_pass=true`;
+`manual_qa_ready=false`; both GUI layout suites were not run.
+
+Author reiterated the TEST20 screenshots: approved Cleanup Cut Vertices
+tooltip still marked Experimental; two modifiers sharing a node tree,
+FACE Boolean masks Bend_1/Bend_2, Origin Anchor Start and Anchor Offset
+(0,0,0). The entire modifier must read and affect only its selected region;
+outside selection passes through, including on the second modifier.
+The exact default-anchor scenario has now been tested on the adjacent
+fixture with both stack orders, separate angles, segments and masks,
+all-False and invalid-second cases: **10/10 PASS**.
+[Additional script](qa/blender_53_selective_stack_default_anchor.py) ·
+[report](qa/test22-default-anchor-stack.json). These supplemental tests
+do not claim coverage of the owner's private SS_Window scene itself.
+
+No source changes were necessary in this continuation: the exact TEST22
+candidate already contained the correction and the accepted tooltip.
+Added reproducible native regressions and evidence only. The user must
+still manually validate the real asset after release authorization.
+No GitHub Actions, no automatic publication, no modification to main or
+published TEST20.
