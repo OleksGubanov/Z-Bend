@@ -43,3 +43,6 @@ on the window fixture (12 paired scenarios; same geometry/attributes/warnings).
 The exact final revision needs its own full headless and graphical gate,
 including clean timing. See [local pipeline](LOCAL_PIPELINE.md).
 No Actions, no publication or merge, no manual QA admission yet.
+
+## Published manual pre-release 30.11.2026
+Author explicitly requested publication of exact TEST20 for manual trial while checks continue. [v0.1.0-test.20](https://github.com/OleksGubanov/Z-Bend/releases/tag/v0.1.0-test.20), source commit `515a517aa9024e6762baf1db1af95086a24c64d1`, exact script SHA256 `b2b187700cd044cfed8bee4abb6b38256c077be2e0217c31ef773c22c2d42c91`. This is not stable promotion. Main/pre.5 unchanged. No Actions. Full local Blender 5.3.0 native gates and all 36 timed A/B cases completed; GUI and production asset author check remain open. See [pipeline](evidence/test20-final/pipeline.json), [window](evidence/test20-final/performance_window.json), [dissolved support edges](evidence/test20-final/performance_support_dissolve.json), [four original islands](evidence/test20-final/performance_window_4_islands.json). Target 16–32ms not reached; continue on separate experimental branch.
