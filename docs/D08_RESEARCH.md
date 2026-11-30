@@ -98,3 +98,35 @@ This is a Python graph-kernel microbenchmark, not Blender Geometry Nodes or full
 - Evidence: `evidence/d08_seam_uniqueness.json`, `evidence/d08_seam_uniqueness.log`, `evidence/d08_layout_host.json`, `evidence/d08_layout_host.log`.
 
 The 40-case Blender matrix remains `PLANNED_NOT_EXECUTED`. No native FLOAT, provenance, cleanup, seam, island, A/B or performance gate is closed by these host-only results.
+
+
+## Host-only midpoint spatial index candidate (30.11.2026)
+
+This isolated candidate reduces candidate-pair construction for the **strict research unique-seam bijection oracle**. The linear A/B reference is the host seam_adjacency_linear predicate plus the same has_unique_perfect_matching implementation. It is **not** the frozen product seam algorithm and is not a Geometry Nodes implementation.
+
+The candidate uses the fact that if both endpoints of two edges match within EPS (direct or reversed), their midpoints must also be within EPS. It uses a 2*EPS cell width and a 27-cell neighborhood only as a necessary-condition prefilter; every candidate still passes the exact direct/reversed endpoint predicate. Non-finite or numerically unsafe inputs fall back to the linear reference. Each original island is certified independently; edges are never pooled across islands.
+
+Evidence files:
+- research/d08_seam_spatial_index.py
+- tests/test_d08_seam_spatial_index.py
+- research/bench_d08_seam_spatial_index.py
+- research/d08_seam_spatial_index_manifest.json
+- evidence/d08_seam_spatial_index.json
+- evidence/d08_seam_spatial_index.log
+
+Results on CPython 3.13.5:
+- 9/9 unittest cases PASS; compile PASS.
+- Exact adjacency-list equality against the linear reference for 2,000 deterministic random sets plus 1,000 broad-scale random sets.
+- 20 island/cut matrix cases: 1/4/8/16 islands × 1/4/8/12/24 cuts. Additional checks cover EPS and negative-cell boundaries, midpoint collisions rejected by endpoint witnesses, non-finite/unsafe fallback, empty/mismatched inputs, duplicate ambiguity, independent islands and sticky failure.
+- 20 paired host benchmarks; 2 warmup pairs and 6 interleaved measured pairs per case. Median of per-case paired speedups: **3.630199x**; range **0.939479x–11.535252x**; 16 cases faster, 4 slower. The smallest 8-edge-per-island cases are slightly slower (about 0.94–0.99x); the largest 96-edge-per-island cases are about 10.5–11.5x faster.
+- Timing covers only Python adjacency construction plus the same unique-matching kernel. It does not measure Blender, FLOAT Difference/Intersect, cleanup, attribute propagation, depsgraph, modifier evaluation or GUI.
+
+Artifact SHA-256:
+- Fixture manifest: e6636a2f67b1acbecabfffa98ea0131a7f9671b9b995be039250637af199be15
+- Candidate module: 99b48ee1a1ecb1c54f6ccecca6601eb2bc1ca8bcfb3e157f7194daf97c2741c9
+- Test source: c7e84ec863722bd8fb33002a95e7f4bdeb0809d7f1086b375a5fa821fbb56a33
+- Benchmark source: 0605d3080bcc67374c27ab50a55687697a7068c1d5c614d44f45289a31e25c2c
+- Evidence JSON: cb2a3a47b1d9294ad17a6cf98a8dff7fd79b6bd942b3e325d9ac38377d07ac85
+- Evidence log: bd94768f1db0c058de31bd0d3e439b1d93f285a1b2846b53b5392a83d2f45760
+
+Keep this candidate research-only. The native Blender 5.3.0 build remains unavailable; no product code, public input identifiers, geometry, UV, materials, normals, attributes, topology or warnings were changed or certified by this host pass.

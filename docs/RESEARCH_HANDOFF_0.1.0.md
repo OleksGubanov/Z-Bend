@@ -91,3 +91,26 @@ Runtime was rechecked at this pass: required `/workspace/scratch/121b05e79115/ru
 Workflow preflight: all three workflow blobs in main and target are identical. Native workflow push excludes `impl/**` and PR target is `qa/blender-5.3-modular-meshes`; nightly workflow is restricted to `qa/nightly-stabilization-5.3` plus its own file path; TEST20 workflow PR target is `impl/test17-fast-cleanup`. This commit uses `[skip ci]`; no Actions/CI was dispatched. The research branch has no open PR. Existing PRs #1–3 and other implementation branches were left untouched.
 
 Next concrete step: when exact Blender 5.3.0 build `02f0899d78e3` is present, run the unchanged 40-case D08 baseline matrix and corrected full geometry pipeline first. Then compare the adjacency-reuse layout candidate against the exact 0.1.0 graph with standard and narrow GUI profiles, retaining exact logical links/socket IDs and screenshots. Do not promote on host timing alone.
+
+
+## Host-only D08 midpoint spatial index checkpoint (30.11.2026)
+
+Expected branch parent before this checkpoint: 558c6a984e7dba6d6a31052355d491bad4991c93. Baseline remains the exact frozen main/v0.1.0 commit 367aacffa24b4267b82b87262c35d538a687687f; source blob 1b972f313b8d2697274e28d194aad6d59c8f344c, 545888 bytes, SHA-256 6d3e6e5122c33e85e7137d3737670e8dc9b7a4b4a9393431203f37d74dace5c5.
+
+Added an isolated midpoint spatial-hash candidate for the strict host unique-seam bijection oracle. Exact endpoint matching remains the final witness; unsafe numeric ranges fall back to the linear oracle; each island is certified independently. This is not the frozen product seam algorithm and is not a GN implementation.
+
+Actual host results:
+- 9/9 tests PASS, 0 failures/errors/skips; py_compile PASS.
+- 2,000 deterministic and 1,000 broad-scale randomized adjacency sets exactly match the linear reference.
+- 20/20 island/cut matrix cases pass: 1/4/8/16 islands × 1/4/8/12/24 cuts.
+- 20 paired Python benchmarks, 2 warmups + 6 interleaved measured pairs each: median of per-case paired speedups 3.630199x; range 0.939479x–11.535252x; 16 faster and 4 slower. Small 8-edge-per-island cases are slightly slower; large 96-edge-per-island cases show the largest synthetic host-kernel gains.
+- Scope is Python adjacency construction + the same strict matching checker only. No Blender Boolean output or product runtime was measured.
+
+Fixture manifest SHA-256: e6636a2f67b1acbecabfffa98ea0131a7f9671b9b995be039250637af199be15.
+Module/test/benchmark/evidence hashes and per-case measurements are recorded in evidence/d08_seam_spatial_index.json and evidence/d08_seam_spatial_index.log.
+
+The pinned official Blender 5.3.0 build 02f0899d78e3 is still absent at /workspace/scratch/121b05e79115/runtime/blender-5.3.0-linux-x64/blender; /workspace is not mounted. Native D08, geometry rerun, 1/4/8/16 actual island benchmarks and GUI gates remain NOT RUN, not PASS. No alternate Blender version was used.
+
+Before this write, main/tag and the target branch were checked against their expected refs; workflow files/triggers in main and target were identical. The branch has no open PR. Commit must use [skip ci]; do not create a PR, run Actions, merge, release or promote. Product source and historical fixtures remain untouched.
+
+Next concrete step: when the exact pinned Blender build is available, run the 40-case unchanged 0.1.0 baseline first, then feed actual D08 Boolean seam edges into this isolated certificate A/B. Compare full adjacency witnesses and validity for 1/4/8/16 islands; only then decide whether any GN implementation experiment is justified. Continue to keep this host candidate out of z_bend.py.

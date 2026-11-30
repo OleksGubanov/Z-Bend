@@ -1,0 +1,261 @@
+{
+  "status": "HOST_ONLY_RESEARCH_PASS_NATIVE_BLOCKED",
+  "artifacts": {
+    "fixture_manifest_sha256": "e6636a2f67b1acbecabfffa98ea0131a7f9671b9b995be039250637af199be15",
+    "module_sha256": "99b48ee1a1ecb1c54f6ccecca6601eb2bc1ca8bcfb3e157f7194daf97c2741c9",
+    "test_source_sha256": "c7e84ec863722bd8fb33002a95e7f4bdeb0809d7f1086b375a5fa821fbb56a33",
+    "benchmark_source_sha256": "0605d3080bcc67374c27ab50a55687697a7068c1d5c614d44f45289a31e25c2c"
+  },
+  "baseline": {
+    "commit": "367aacffa24b4267b82b87262c35d538a687687f",
+    "source_blob": "1b972f313b8d2697274e28d194aad6d59c8f344c",
+    "source_sha256": "6d3e6e5122c33e85e7137d3737670e8dc9b7a4b4a9393431203f37d74dace5c5"
+  },
+  "runtime": {
+    "python": "3.13.5",
+    "implementation": "CPython",
+    "platform": "Linux-6.18.57-x86_64-with-glibc2.41",
+    "machine": "x86_64",
+    "logical_cpus": 3
+  },
+  "protocol": {
+    "warmup_pairs": 2,
+    "measured_interleaved_pairs": 6,
+    "timer": "time.perf_counter_ns"
+  },
+  "cases": [
+    {
+      "islands": 1,
+      "cuts": 1,
+      "edges_per_island": 8,
+      "total_seam_edges": 8,
+      "baseline_median_ms": 0.08537449999999999,
+      "candidate_median_ms": 0.0890745,
+      "median_paired_speedup": 0.9515905064675222,
+      "warmup_pairs": 2,
+      "measured_interleaved_pairs": 6
+    },
+    {
+      "islands": 1,
+      "cuts": 4,
+      "edges_per_island": 16,
+      "total_seam_edges": 16,
+      "baseline_median_ms": 0.33115649999999996,
+      "candidate_median_ms": 0.2256515,
+      "median_paired_speedup": 1.4384855616244432,
+      "warmup_pairs": 2,
+      "measured_interleaved_pairs": 6
+    },
+    {
+      "islands": 1,
+      "cuts": 8,
+      "edges_per_island": 32,
+      "total_seam_edges": 32,
+      "baseline_median_ms": 1.2327020000000002,
+      "candidate_median_ms": 0.344662,
+      "median_paired_speedup": 3.5451603014060655,
+      "warmup_pairs": 2,
+      "measured_interleaved_pairs": 6
+    },
+    {
+      "islands": 1,
+      "cuts": 12,
+      "edges_per_island": 48,
+      "total_seam_edges": 48,
+      "baseline_median_ms": 3.0975715,
+      "candidate_median_ms": 0.5954269999999999,
+      "median_paired_speedup": 5.340755253650596,
+      "warmup_pairs": 2,
+      "measured_interleaved_pairs": 6
+    },
+    {
+      "islands": 1,
+      "cuts": 24,
+      "edges_per_island": 96,
+      "total_seam_edges": 96,
+      "baseline_median_ms": 11.599894500000001,
+      "candidate_median_ms": 1.014837,
+      "median_paired_speedup": 11.163922806234062,
+      "warmup_pairs": 2,
+      "measured_interleaved_pairs": 6
+    },
+    {
+      "islands": 4,
+      "cuts": 1,
+      "edges_per_island": 8,
+      "total_seam_edges": 32,
+      "baseline_median_ms": 0.3397295,
+      "candidate_median_ms": 0.355964,
+      "median_paired_speedup": 0.9394786371785255,
+      "warmup_pairs": 2,
+      "measured_interleaved_pairs": 6
+    },
+    {
+      "islands": 4,
+      "cuts": 4,
+      "edges_per_island": 16,
+      "total_seam_edges": 64,
+      "baseline_median_ms": 1.2950215,
+      "candidate_median_ms": 0.6936154999999999,
+      "median_paired_speedup": 1.8464451761607676,
+      "warmup_pairs": 2,
+      "measured_interleaved_pairs": 6
+    },
+    {
+      "islands": 4,
+      "cuts": 8,
+      "edges_per_island": 32,
+      "total_seam_edges": 128,
+      "baseline_median_ms": 5.2911345,
+      "candidate_median_ms": 1.3650224999999998,
+      "median_paired_speedup": 3.7758225695284566,
+      "warmup_pairs": 2,
+      "measured_interleaved_pairs": 6
+    },
+    {
+      "islands": 4,
+      "cuts": 12,
+      "edges_per_island": 48,
+      "total_seam_edges": 192,
+      "baseline_median_ms": 11.831665999999998,
+      "candidate_median_ms": 2.181884,
+      "median_paired_speedup": 5.386728248598752,
+      "warmup_pairs": 2,
+      "measured_interleaved_pairs": 6
+    },
+    {
+      "islands": 4,
+      "cuts": 24,
+      "edges_per_island": 96,
+      "total_seam_edges": 384,
+      "baseline_median_ms": 48.242421,
+      "candidate_median_ms": 4.312457,
+      "median_paired_speedup": 11.535251718413583,
+      "warmup_pairs": 2,
+      "measured_interleaved_pairs": 6
+    },
+    {
+      "islands": 8,
+      "cuts": 1,
+      "edges_per_island": 8,
+      "total_seam_edges": 64,
+      "baseline_median_ms": 0.756411,
+      "candidate_median_ms": 0.7092345,
+      "median_paired_speedup": 0.9805032339319033,
+      "warmup_pairs": 2,
+      "measured_interleaved_pairs": 6
+    },
+    {
+      "islands": 8,
+      "cuts": 4,
+      "edges_per_island": 16,
+      "total_seam_edges": 128,
+      "baseline_median_ms": 2.5336625,
+      "candidate_median_ms": 1.332348,
+      "median_paired_speedup": 1.9098562252170876,
+      "warmup_pairs": 2,
+      "measured_interleaved_pairs": 6
+    },
+    {
+      "islands": 8,
+      "cuts": 8,
+      "edges_per_island": 32,
+      "total_seam_edges": 256,
+      "baseline_median_ms": 9.876555,
+      "candidate_median_ms": 2.708933,
+      "median_paired_speedup": 3.6608052449550867,
+      "warmup_pairs": 2,
+      "measured_interleaved_pairs": 6
+    },
+    {
+      "islands": 8,
+      "cuts": 12,
+      "edges_per_island": 48,
+      "total_seam_edges": 384,
+      "baseline_median_ms": 21.895239500000002,
+      "candidate_median_ms": 4.1094195,
+      "median_paired_speedup": 5.38587243467574,
+      "warmup_pairs": 2,
+      "measured_interleaved_pairs": 6
+    },
+    {
+      "islands": 8,
+      "cuts": 24,
+      "edges_per_island": 96,
+      "total_seam_edges": 768,
+      "baseline_median_ms": 88.0033655,
+      "candidate_median_ms": 8.2840275,
+      "median_paired_speedup": 10.686984693318482,
+      "warmup_pairs": 2,
+      "measured_interleaved_pairs": 6
+    },
+    {
+      "islands": 16,
+      "cuts": 1,
+      "edges_per_island": 8,
+      "total_seam_edges": 128,
+      "baseline_median_ms": 1.3754235,
+      "candidate_median_ms": 1.3886935,
+      "median_paired_speedup": 0.9904457505431652,
+      "warmup_pairs": 2,
+      "measured_interleaved_pairs": 6
+    },
+    {
+      "islands": 16,
+      "cuts": 4,
+      "edges_per_island": 16,
+      "total_seam_edges": 256,
+      "baseline_median_ms": 5.2002515,
+      "candidate_median_ms": 2.928065,
+      "median_paired_speedup": 1.7645526079451528,
+      "warmup_pairs": 2,
+      "measured_interleaved_pairs": 6
+    },
+    {
+      "islands": 16,
+      "cuts": 8,
+      "edges_per_island": 32,
+      "total_seam_edges": 512,
+      "baseline_median_ms": 20.35414,
+      "candidate_median_ms": 5.876716500000001,
+      "median_paired_speedup": 3.5995925970082436,
+      "warmup_pairs": 2,
+      "measured_interleaved_pairs": 6
+    },
+    {
+      "islands": 16,
+      "cuts": 12,
+      "edges_per_island": 48,
+      "total_seam_edges": 768,
+      "baseline_median_ms": 46.29382,
+      "candidate_median_ms": 8.535934000000001,
+      "median_paired_speedup": 5.365269914794523,
+      "warmup_pairs": 2,
+      "measured_interleaved_pairs": 6
+    },
+    {
+      "islands": 16,
+      "cuts": 24,
+      "edges_per_island": 96,
+      "total_seam_edges": 1536,
+      "baseline_median_ms": 174.728041,
+      "candidate_median_ms": 16.5975115,
+      "median_paired_speedup": 10.493027453834287,
+      "warmup_pairs": 2,
+      "measured_interleaved_pairs": 6
+    }
+  ],
+  "summary": {
+    "case_count": 20,
+    "median_of_case_paired_speedups": 3.630198920981665,
+    "minimum_case_paired_speedup": 0.9394786371785255,
+    "maximum_case_paired_speedup": 11.535251718413583,
+    "faster_cases": 16,
+    "slower_cases": 4
+  },
+  "limitations": [
+    "The linear baseline is the existing strict host unique-seam oracle, not the frozen product seam algorithm.",
+    "Synthetic independent seam edges, not Blender Boolean output.",
+    "Python kernel only; no GN, depsgraph, modifier or GUI timing."
+  ]
+}

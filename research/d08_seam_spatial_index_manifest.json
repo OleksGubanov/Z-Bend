@@ -1,0 +1,57 @@
+{
+  "schema": 1,
+  "status": "HOST_ONLY_RESEARCH_PASS_NATIVE_BLOCKED",
+  "baseline": {
+    "commit": "367aacffa24b4267b82b87262c35d538a687687f",
+    "source_blob": "1b972f313b8d2697274e28d194aad6d59c8f344c",
+    "source_sha256": "6d3e6e5122c33e85e7137d3737670e8dc9b7a4b4a9393431203f37d74dace5c5",
+    "release_asset_bytes": 545888
+  },
+  "candidate": {
+    "kind": "research-only-midpoint-spatial-prefilter",
+    "reference": "existing strict host unique-seam bijection oracle",
+    "predicate": "midpoint distance <= EPS is a necessary condition when both endpoints match within EPS; every candidate is rechecked by the exact direct/reversed endpoint predicate",
+    "cell_width": "2*EPS",
+    "neighborhood": "27 adjacent cells",
+    "unsafe_numeric_fallback": "linear reference for nonfinite epsilon/coordinates, inverse-cell overflow, or scaled coordinate magnitude > 2^50",
+    "island_policy": "certify each original island independently; never pool seam edges across islands",
+    "product_source_modified": false
+  },
+  "runtime": {
+    "python": "CPython 3.13.5",
+    "platform": "Linux x86_64",
+    "blender": "NOT RUN; pinned 5.3.0 build unavailable"
+  },
+  "matrix": {
+    "islands": [1, 4, 8, 16],
+    "cuts": [1, 4, 8, 12, 24],
+    "cases": 20,
+    "edges_per_island": "max(8, cuts*4)",
+    "edge_spacing": 0.02,
+    "endpoint_jitter": "uniform [-0.2*EPS, +0.2*EPS] per coordinate",
+    "orientation": "alternating direct/reversed; deterministic shuffle",
+    "warmup_pairs": 2,
+    "measured_interleaved_pairs": 6,
+    "timer": "time.perf_counter_ns",
+    "scope": "Python seam-adjacency and unique-matching kernel only"
+  },
+  "property_tests": {
+    "random_adjacency_cases": 2000,
+    "island_matrix_cases": 20,
+    "checks": [
+      "exact adjacency-list equality against linear reference",
+      "EPS and negative-cell boundaries",
+      "midpoint collision rejected by endpoint witness",
+      "unsafe numeric fallback",
+      "nonfinite coordinate and epsilon fallback",
+      "empty, mismatch and duplicate ambiguity",
+      "independent island certification and sticky failure"
+    ]
+  },
+  "limitations": [
+    "The existing linear oracle is a stricter research certificate, not the frozen product seam algorithm.",
+    "Synthetic seams are not outputs of Blender FLOAT Difference/Intersect.",
+    "No Geometry Nodes, attribute transfer, cleanup, depsgraph, modifier or GUI evaluation was performed.",
+    "Host timing does not establish Blender or product speedup."
+  ]
+}
