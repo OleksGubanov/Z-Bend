@@ -1,0 +1,110 @@
+{
+  "baseline": {
+    "commit": "367aacffa24b4267b82b87262c35d538a687687f",
+    "source_blob": "1b972f313b8d2697274e28d194aad6d59c8f344c",
+    "source_bytes": 545888,
+    "source_sha256": "6d3e6e5122c33e85e7137d3737670e8dc9b7a4b4a9393431203f37d74dace5c5",
+    "tag": "v0.1.0"
+  },
+  "confusion": {
+    "edge": {
+      "('reconstructed', -1, -1)": 95917,
+      "('reconstructed', -1, 5)": 263,
+      "('reconstructed', 5, -1)": 7114,
+      "('reconstructed', 5, 5)": 16680,
+      "('reconstructed', 9, 9)": 26,
+      "('relative', -1, -1)": 102793,
+      "('relative', -1, 5)": 202,
+      "('relative', 5, -1)": 238,
+      "('relative', 5, 5)": 16741,
+      "('relative', 9, 9)": 26
+    },
+    "point": {
+      "(False, False)": 11425,
+      "(True, False)": 2,
+      "(True, True)": 108573
+    }
+  },
+  "examples": [
+    {
+      "exact": -1,
+      "output_a": [-251.35166931152344, -216.94175720214844, -269.8975830078125],
+      "output_b": [-294.4242248535156, -241.4707794189453, -321.0558776855469],
+      "predecessor_a": [-176.7242889404297, -174.44285583496094, -181.2608642578125],
+      "predecessor_b": [-299.56219482421875, -244.39675903320312, -327.15835571289062],
+      "reconstructed": 5,
+      "relative": -1
+    },
+    {
+      "exact": -1,
+      "output_a": [-103.68339538574219, 129.00607299804688, 148.84523010253906],
+      "output_b": [-109.90792846679688, 139.990478515625, 149.90892028808594],
+      "predecessor_a": [-89.31156921386719, 103.64417266845703, 146.38929748535156],
+      "predecessor_b": [-182.67654418945312, 268.4049072265625, 162.34400939941406],
+      "reconstructed": 5,
+      "relative": -1
+    },
+    {
+      "exact": -1,
+      "output_a": [130050808.0, -9306049.0, -129938552.0],
+      "output_b": [122638240.0, -63173984.0, -145431888.0],
+      "predecessor_a": [130148664.0, -8594908.0, -129734016.0],
+      "predecessor_b": [121712656.0, -69900312.0, -147366496.0],
+      "reconstructed": 5,
+      "relative": -1
+    },
+    {
+      "exact": -1,
+      "output_a": [-312762.875, -1343476.0, -1084688.5],
+      "output_b": [-218126.4375, -846526.75, -853073.625],
+      "predecessor_a": [-168560.6875, -586250.0, -731765.5],
+      "predecessor_b": [-445160.96875, -2038717.0, -1408721.875],
+      "reconstructed": 5,
+      "relative": -1
+    },
+    {
+      "exact": -1,
+      "output_a": [-6833.638671875, 24892.421875, 17348.73046875],
+      "output_b": [-5167.49609375, 21041.451171875, 11708.216796875],
+      "predecessor_a": [-4639.748046875, 19821.662109375, 9921.5927734375],
+      "predecessor_b": [-7881.708984375, 27314.8359375, 20896.83984375],
+      "reconstructed": 5,
+      "relative": -1
+    }
+  ],
+  "limitations": [
+    "Host-only binary32 arithmetic model, not Blender 5.3 Geometry Nodes execution.",
+    "The source node graph's exact floating-point evaluation order and Sample Nearest tie behavior are not independently confirmed.",
+    "The exact64 oracle operates on coordinates after binary32 input representation; it is not the Blender runtime oracle.",
+    "No product code, geometry, topology, UV, materials, normals, attributes, warnings or public sockets were changed or certified.",
+    "Relative-residual arithmetic is an isolated hypothesis; its remaining false positives prohibit promotion."
+  ],
+  "results": {
+    "edge_fixtures": 120000,
+    "edge_reconstructed_false_negative": 263,
+    "edge_reconstructed_false_positive": 7114,
+    "edge_reconstructed_mismatches": 7377,
+    "edge_relative_false_negative": 202,
+    "edge_relative_false_positive": 238,
+    "edge_relative_mismatches": 440,
+    "point_false_negative": 0,
+    "point_false_positive": 2,
+    "point_fixtures": 120000,
+    "point_mismatches": 2
+  },
+  "runtime": {
+    "elapsed_seconds": 31.221816,
+    "machine": "x86_64",
+    "platform": "linux",
+    "python": "3.13.5 (main, Jul 15 2026, 20:25:40) [GCC 14.2.0]"
+  },
+  "scope": {
+    "edge_fixtures": 120000,
+    "edge_seed": 20261201,
+    "eps": 1e-06,
+    "point_fixtures": 120000,
+    "point_seed": 20261202,
+    "predecessor_selection": "explicit fixed predecessor index; Sample Nearest is not modeled",
+    "scales": [0.001, 1.0, 100.0, 10000.0, 1000000.0, 10000000.0, 100000000.0]
+  }
+}
