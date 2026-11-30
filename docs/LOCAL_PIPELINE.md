@@ -84,12 +84,23 @@ release upload route is available, preserve the local bundle and state the
 blocker; never substitute a published release or use Actions. Final publication
 still requires author approval.
 
-## Current environment status
+## Current environment status (local Blender provided by author)
 
-Host pipeline: 33/33 Python unit tests passed, syntax PASS. Wrong runtime
-(Blender 4.3.2) correctly rejected before any native fixture. No compatible
-5.3.0 executable is currently available locally; native pipeline and packaging
-remain blocked. No native performance claim. We need access to the approved
-5.3.0 build locally (e.g. author's matching portable distribution/working
-environment) before running native tests. Do not change supported version or
-use cloud computation to bypass the limits.
+Author supplied `blender-5.3.0-linux-x64.tar(1).xz`, SHA-256
+`dacb8264197a3f7fda6001285a5a506fc97ee943881261c2c3bd63c882f22e05`.
+Extract into a transient local runtime directory, never commit/re-upload the
+binary. Executable verified as **Blender 5.3.0 build 02f0899d78e3**.
+Host pipeline, 11 native symmetry cases, 8 island isolation cases and
+all 57 generator cases passed on corrected TEST20 source SHA-256
+`5be482f793e89a7ff209a5607d81f8d32fe07d76d84d142a986dd7f5d88bc247`.
+Focused full-root equivalence to TEST17: 17/17. Initial full-window timed
+A/B: 12/12 exact geometry/attributes/warnings; provisional 2.93–3.82x
+ordinary Symmetric speedup, 3.05–3.61x Alternate. These timings were collected
+alongside native regression jobs and must be rerun alone for performance gate.
+Evidence: [native progress](diagnostics/test20-local-native-progress.json),
+[window timing](diagnostics/test20-local-window-timing.json).
+The full geometry regression remains in progress. Current Linux shell has no
+display and local X server cannot create the required Unix socket. Therefore
+both GUI layout checks are blocked in this environment; do not mark them PASS
+or waive them without author authorization. Full packaging and manual QA
+admission remain closed. No Actions or paid compute used.
