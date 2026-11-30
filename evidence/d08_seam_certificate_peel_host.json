@@ -1,0 +1,250 @@
+{
+  "actions_invoked": false,
+  "artifacts": {
+    "benchmark": {
+      "bytes": 3353,
+      "git_blob": "e5b8f68540e25a0a0b5e504ce58c12a20cf9e3a9",
+      "path": "research/bench_d08_seam_certificate_peel.py",
+      "sha256": "1959e36f0bf8849d97e63e838c68e5dcc7aac0a7f982f8ba32e2db54cd3afc92"
+    },
+    "candidate": {
+      "bytes": 4007,
+      "git_blob": "63b1f306da69696e1eae5591222b5e8ad1e9e28d",
+      "path": "research/d08_seam_certificate_peel.py",
+      "sha256": "205006ed2c0d555a13dd8a2a2586264922f85bce308c802f0383b5d640bab4d3"
+    },
+    "test": {
+      "bytes": 5223,
+      "git_blob": "2b96b5f841464fed879ad9a478a5611fc82a6f5c",
+      "path": "tests/test_d08_seam_certificate_peel.py",
+      "sha256": "0e9eb85e70b830e9a08fdf874f41ce830ef6377be5c0e98721d0ef1e62aa2bbf"
+    }
+  },
+  "baseline": {
+    "release_commit": "367aacffa24b4267b82b87262c35d538a687687f",
+    "release_source_blob": "1b972f313b8d2697274e28d194aad6d59c8f344c",
+    "release_source_bytes": 545888,
+    "release_source_sha256": "6d3e6e5122c33e85e7137d3737670e8dc9b7a4b4a9393431203f37d74dace5c5",
+    "release_tag": "v0.1.0"
+  },
+  "benchmark": [
+    {
+      "edges": 31,
+      "graph": "unique_chain",
+      "islands": 1,
+      "kuhn_median_ms_per_call": 0.039292,
+      "loops_per_sample": 50,
+      "paired_repetitions": 9,
+      "paired_speedup_max": 2.808,
+      "paired_speedup_median": 1.795,
+      "paired_speedup_min": 0.882,
+      "peel_median_ms_per_call": 0.020934,
+      "result": true,
+      "vertices_per_side": 16
+    },
+    {
+      "edges": 124,
+      "graph": "unique_chain",
+      "islands": 4,
+      "kuhn_median_ms_per_call": 0.153774,
+      "loops_per_sample": 50,
+      "paired_repetitions": 9,
+      "paired_speedup_max": 13.431,
+      "paired_speedup_median": 1.83,
+      "paired_speedup_min": 1.381,
+      "peel_median_ms_per_call": 0.080415,
+      "result": true,
+      "vertices_per_side": 64
+    },
+    {
+      "edges": 248,
+      "graph": "unique_chain",
+      "islands": 8,
+      "kuhn_median_ms_per_call": 0.301839,
+      "loops_per_sample": 50,
+      "paired_repetitions": 9,
+      "paired_speedup_max": 2.084,
+      "paired_speedup_median": 1.764,
+      "paired_speedup_min": 1.722,
+      "peel_median_ms_per_call": 0.16917,
+      "result": true,
+      "vertices_per_side": 128
+    },
+    {
+      "edges": 496,
+      "graph": "unique_chain",
+      "islands": 16,
+      "kuhn_median_ms_per_call": 0.621221,
+      "loops_per_sample": 50,
+      "paired_repetitions": 9,
+      "paired_speedup_max": 2.444,
+      "paired_speedup_median": 1.68,
+      "paired_speedup_min": 1.596,
+      "peel_median_ms_per_call": 0.369857,
+      "result": true,
+      "vertices_per_side": 256
+    },
+    {
+      "edges": 32,
+      "graph": "ambiguous_cycle",
+      "islands": 1,
+      "kuhn_median_ms_per_call": 0.015658,
+      "loops_per_sample": 50,
+      "paired_repetitions": 9,
+      "paired_speedup_max": 2.51,
+      "paired_speedup_median": 1.274,
+      "paired_speedup_min": 1.016,
+      "peel_median_ms_per_call": 0.011658,
+      "result": false,
+      "vertices_per_side": 16
+    },
+    {
+      "edges": 128,
+      "graph": "ambiguous_cycle",
+      "islands": 4,
+      "kuhn_median_ms_per_call": 0.063171,
+      "loops_per_sample": 50,
+      "paired_repetitions": 9,
+      "paired_speedup_max": 1.835,
+      "paired_speedup_median": 1.549,
+      "paired_speedup_min": 1.293,
+      "peel_median_ms_per_call": 0.040784,
+      "result": false,
+      "vertices_per_side": 64
+    },
+    {
+      "edges": 256,
+      "graph": "ambiguous_cycle",
+      "islands": 8,
+      "kuhn_median_ms_per_call": 0.12706,
+      "loops_per_sample": 50,
+      "paired_repetitions": 9,
+      "paired_speedup_max": 1.712,
+      "paired_speedup_median": 1.442,
+      "paired_speedup_min": 0.886,
+      "peel_median_ms_per_call": 0.087708,
+      "result": false,
+      "vertices_per_side": 128
+    },
+    {
+      "edges": 512,
+      "graph": "ambiguous_cycle",
+      "islands": 16,
+      "kuhn_median_ms_per_call": 0.261571,
+      "loops_per_sample": 50,
+      "paired_repetitions": 9,
+      "paired_speedup_max": 1.743,
+      "paired_speedup_median": 1.532,
+      "paired_speedup_min": 1.322,
+      "peel_median_ms_per_call": 0.170012,
+      "result": false,
+      "vertices_per_side": 256
+    },
+    {
+      "edges": 256,
+      "graph": "dense_ambiguous",
+      "islands": 1,
+      "kuhn_median_ms_per_call": 0.081148,
+      "loops_per_sample": 20,
+      "paired_repetitions": 9,
+      "paired_speedup_max": 3.09,
+      "paired_speedup_median": 2.598,
+      "paired_speedup_min": 2.208,
+      "peel_median_ms_per_call": 0.031951,
+      "result": false,
+      "vertices_per_side": 16
+    },
+    {
+      "edges": 1024,
+      "graph": "dense_ambiguous",
+      "islands": 4,
+      "kuhn_median_ms_per_call": 0.349345,
+      "loops_per_sample": 20,
+      "paired_repetitions": 9,
+      "paired_speedup_max": 3.477,
+      "paired_speedup_median": 2.869,
+      "paired_speedup_min": 2.317,
+      "peel_median_ms_per_call": 0.121748,
+      "result": false,
+      "vertices_per_side": 64
+    },
+    {
+      "edges": 2048,
+      "graph": "dense_ambiguous",
+      "islands": 8,
+      "kuhn_median_ms_per_call": 0.724281,
+      "loops_per_sample": 20,
+      "paired_repetitions": 9,
+      "paired_speedup_max": 3.146,
+      "paired_speedup_median": 2.949,
+      "paired_speedup_min": 1.964,
+      "peel_median_ms_per_call": 0.251111,
+      "result": false,
+      "vertices_per_side": 128
+    },
+    {
+      "edges": 4096,
+      "graph": "dense_ambiguous",
+      "islands": 16,
+      "kuhn_median_ms_per_call": 1.435793,
+      "loops_per_sample": 20,
+      "paired_repetitions": 9,
+      "paired_speedup_max": 3.281,
+      "paired_speedup_median": 2.858,
+      "paired_speedup_min": 2.407,
+      "peel_median_ms_per_call": 0.49523,
+      "result": false,
+      "vertices_per_side": 256
+    }
+  ],
+  "benchmark_summary": {
+    "cases_faster_by_paired_median": 12,
+    "cases_total": 12,
+    "interpretation": "Synthetic graph-only host result, not Blender, Geometry Nodes, Boolean, or full modifier timing.",
+    "maximum_case_paired_speedup": 2.949,
+    "median_of_case_paired_speedups": 1.7795,
+    "minimum_case_paired_speedup": 1.274
+  },
+  "branch": {
+    "base_commit": "367aacffa24b4267b82b87262c35d538a687687f",
+    "expected_head_before_write": "9a533b843115058d50e780e9294579595522c39c",
+    "name": "impl/research-0.1.0-d08-bucket-order",
+    "product_source_changed": false,
+    "workflow_files_changed": false
+  },
+  "date": "2026-11-30",
+  "gui_or_manual_qa_substituted": false,
+  "host_run": {
+    "benchmark_cases": 12,
+    "benchmark_exit_code": 0,
+    "benchmark_result_mismatches": 0,
+    "errors": 0,
+    "exhaustive_graphs_checked": 66066,
+    "failed": 0,
+    "machine": "x86_64",
+    "non_fatal_runtime_note": "The execution wrapper printed a spreadsheet-runtime warmup traceback at subprocess startup; py_compile, unittest and benchmark processes all exited 0.",
+    "passed": 6,
+    "platform": "Linux-6.18.57-x86_64-with-glibc2.41",
+    "py_compile_exit_code": 0,
+    "python": "3.13.5",
+    "random_graphs_compared": 27000,
+    "skipped": 0,
+    "stress_chain_vertices": 4096,
+    "tests": 6
+  },
+  "limitations": [
+    "No Blender Boolean output was evaluated.",
+    "No FLOAT partition, POINT/EDGE birth correspondence, GN island accumulator, cleanup graph, UV, normal, material, attribute, topology, warning, 46-socket, Selective, R42 or GUI result is claimed.",
+    "The unique-correspondence policy remains an unresolved owner decision; the candidate only accelerates the already-strict research oracle.",
+    "No product source, main, v0.1.0 tag, release asset, pre.5, TEST17 or historical TEST20/22/23/24 was changed."
+  ],
+  "native": {
+    "binary_path": "/workspace/scratch/121b05e79115/runtime/blender-5.3.0-linux-x64/blender",
+    "required": "Blender 5.3.0 build 02f0899d78e3",
+    "status": "BLOCKED_NOT_RUN",
+    "workspace_mounted": false
+  },
+  "product_changes": false,
+  "schema_version": 1,
+  "status": "HOST_ONLY_PASS_NATIVE_BLOCKED"
+}
