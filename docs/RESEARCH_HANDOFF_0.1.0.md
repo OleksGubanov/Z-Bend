@@ -114,3 +114,6 @@ The pinned official Blender 5.3.0 build 02f0899d78e3 is still absent at /workspa
 Before this write, main/tag and the target branch were checked against their expected refs; workflow files/triggers in main and target were identical. The branch has no open PR. Commit must use [skip ci]; do not create a PR, run Actions, merge, release or promote. Product source and historical fixtures remain untouched.
 
 Next concrete step: when the exact pinned Blender build is available, run the 40-case unchanged 0.1.0 baseline first, then feed actual D08 Boolean seam edges into this isolated certificate A/B. Compare full adjacency witnesses and validity for 1/4/8/16 islands; only then decide whether any GN implementation experiment is justified. Continue to keep this host candidate out of z_bend.py.
+
+
+Implementation/evidence commit for the midpoint spatial-index candidate: a1a1d70f646d5ad0c2bbf72d4615e4e0a4f7d4b0. This handoff reference is kept in a separate documentation-only checkpoint; the candidate remains unpromoted and product source remains unchanged.
