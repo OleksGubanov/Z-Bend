@@ -3,6 +3,8 @@ Fresh evidence folder per invocation; full gate fails closed.
 """
 from __future__ import annotations
 import argparse
+from concurrent.futures import ThreadPoolExecutor
+from threading import Lock
 import hashlib
 import json
 import os
@@ -136,18 +138,25 @@ def run(args):
             "manual_qa_ready":False,"steps":[]}
     def save():write_json(out/"pipeline.json",report)
     save()
+    lock=Lock()
+    order={name:j for j,name in enumerate(FULL_STEPS)}
     def step(name, fn):
-        row={"name":name,"status":"RUNNING"};report["steps"].append(row);save()
+        row={"name":name,"status":"RUNNING"}
+        with lock:
+            report["steps"].append(row)
+            report["steps"].sort(key=lambda r:order[r["name"]])
+            save()
+            print("RUN",name,flush=True)
         started=time.monotonic()
-        print("RUN",name,flush=True)
         try:
             details=fn()
-            row.update(status="PASS",details=details)
+            result={"status":"PASS","details":details}
         except Exception as exc:
-            row.update(status="FAIL",error=str(exc))
-        finally:
-            row["seconds"]=round(time.monotonic()-started,3);save()
-        print(row["status"],name,row.get("error",""),flush=True)
+            result={"status":"FAIL","error":str(exc)}
+        with lock:
+            row.update(result,seconds=round(time.monotonic()-started,3))
+            save()
+            print(row["status"],name,row.get("error",""),flush=True)
         return row["status"]=="PASS"
     def host():
         run_process([sys.executable,"-m","unittest","discover","-s","tests","-v"],out/"host.log",120)
@@ -191,17 +200,24 @@ def run(args):
         return native(name,"blender_53_"+(script or name)+".py",[*extra,target],target)
     if not simple("symmetry","symmetry_algorithms") or not simple("island_isolation"):return 1
     if args.mode=="smoke":return 0
-    ok=True
+    # Independent native suites each get their own Blender process and
+    # evidence path. Benchmarks and GUI remain sequential and only start
+    # after every geometry process has exited.
+    tasks=[]
     for i,(a,c) in enumerate(((1,28),(29,42),(43,57)),1):
         name="generator"+str(i);target=out/(name+".json")
-        ok=native(name,"blender_53_generator_shard.py",[a,c,target],target) and ok
-    for name in ("pre5","test17"):ok=simple("equivalence_"+name,"pre5_equivalence",refs[name]) and ok
+        tasks.append(lambda name=name,a=a,c=c,target=target:native(name,"blender_53_generator_shard.py",[a,c,target],target))
+    for name in ("pre5","test17"):
+        tasks.append(lambda name=name:simple("equivalence_"+name,"pre5_equivalence",refs[name]))
     for name in ("cleanup_contract","peel_ab","peel_contract","slicing_cutters","end_weld_regression","editing","support_errors"):
-        ok=simple(name) and ok
+        tasks.append(lambda name=name:simple(name))
     for name in ("architecture","anchors"):
         target=out/(name+".json")
-        ok=native(name,"blender_53_architecture.py",["--out",out,"--suite",name],target) and ok
-    ok=simple("final_position") and ok
+        tasks.append(lambda name=name,target=target:native(name,"blender_53_architecture.py",["--out",out,"--suite",name],target))
+    tasks.append(lambda:simple("final_position"))
+    with ThreadPoolExecutor(max_workers=getattr(args,"jobs",1)) as pool:
+        results=list(pool.map(lambda fn:fn(),tasks))
+    ok=all(results)
     for narrow in ((False,True) if args.mode=="full" else ()):
         name="layout_narrow" if narrow else "layout";d=out/name;d.mkdir()
         ok=native(name,"blender_53_layout.py",[d,*(["--narrow"] if narrow else [])],d/"layout.json",True,narrow) and ok
@@ -227,9 +243,10 @@ def main():
     ap.add_argument("--pre5",type=Path)
     ap.add_argument("--test17",type=Path)
     ap.add_argument("--threads",type=int,default=2)
+    ap.add_argument("--jobs",type=int,default=1,help="Independent native geometry process count; timing and GUI remain isolated")
     ap.add_argument("--timeout",type=int,default=1800,help="Per-native-case timeout seconds")
     ap.add_argument("--xvfb",action="store_true",help="Use local Xvfb for GUI trials on Linux (never install it)")
     args=ap.parse_args()
-    if args.threads<1 or args.timeout<1:ap.error("threads/timeout must be positive")
+    if min(args.threads,args.timeout,args.jobs)<1:ap.error("threads/timeout/jobs must be positive")
     raise SystemExit(run(args))
 if __name__=="__main__": main()
