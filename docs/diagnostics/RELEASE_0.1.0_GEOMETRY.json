@@ -1,0 +1,314 @@
+{
+  "schema": 1,
+  "mode": "geometry",
+  "source_sha256": "6d3e6e5122c33e85e7137d3737670e8dc9b7a4b4a9393431203f37d74dace5c5",
+  "input_sha256": {
+    "docs/diagnostics/nightly_anchor_limits.py": "5717c1a1f5b58a04c98070a98e453ccac5e73895cdcda5861f861549b6c74e35",
+    "docs/diagnostics/nightly_authored_diagonals.py": "b62eedbba7c481b1ccb62d95fe19681edf3e580c0ab700ad8e54c7d4a3c56187",
+    "docs/diagnostics/nightly_follow_supports.py": "a2687de2224133c40cf8813e27fe04667835d2579e53747cbf7c5885db8420c1",
+    "docs/diagnostics/nightly_guide_timing.py": "bfa1ea6e3ec279a4fb3cb3c8e3d011421b084099846941e814a9e741c4ef07c0",
+    "docs/diagnostics/nightly_planar_faces.py": "f741f87b396f59afc9c27668448d81853a1951982b738fcc226ed888fe2f8fbb",
+    "docs/diagnostics/nightly_production_cuts.py": "73b562bc989e226c22bf875170f0bd3169b10dcdffa7571e99703ccf877f5ae0",
+    "docs/diagnostics/z_bend_native_probes.py": "a6d5c2b7e4405eeed667ff16b209d0003399864f114a870880ff888f9a0aea04",
+    "tests/assets/README.md": "f9df0063eabf1f06e750364d6bdec21418fd4320235cac9072d4e5e12caf062e",
+    "tests/assets/building-kit/Textures/colormap.png": "01741a46a279bef667de3143ee653d0073ed7cae925d88341281391d9220092b",
+    "tests/assets/building-kit/floor.glb": "fbe8e907e502381db5d9f87676ef9e34522e35fc95a401a754d3e4984819338b",
+    "tests/assets/building-kit/wall-window-wide-round-detailed.glb": "dc6fdce83e3b28a95b8d89cfb339c416d8ad61f658880e384dd07ee3833bbcf6",
+    "tests/assets/modular-buildings/Textures/colormap.png": "66fd49be148f32e88f6c8cace67120250d1943a7856601158ad0ff24651db0b0",
+    "tests/assets/modular-buildings/roof-flat-awning-a.glb": "9fd940215f252ea982ad3df9301b46e4f1d1a8802779830df2e9780d658b9858",
+    "tests/assets/modular-buildings/roof-flat-border-straight.glb": "4360bb7e57ca38b405e51c7016941ec145b83d471a3b60435b6e8ce293dc3fae",
+    "tests/assets/modular-buildings/window-white-detailed.glb": "0669529ff365456d090dbb524947486c7c85f1a152134d4ff2f5e0eae849eac5",
+    "tests/blender_53_architecture.py": "780f258f82494c14985349f1e3bd99dce937b6698e26709685392d4e174bf21c",
+    "tests/blender_53_cleanup_ab.py": "a874e050364d7d45f1f58d1f5aacafaae9db901e5e52870ea2625b2209bddcd7",
+    "tests/blender_53_cleanup_contract.py": "df730acd980290983839f667220709bc84043e3234d3b4d897da8038cdcdec53",
+    "tests/blender_53_cutter_shape_diagnostic.py": "c3f7ec33d3d4bb6b3d5f054ec2c65212ad353730ab4234d093ef179504982346",
+    "tests/blender_53_edit_mode_input_diagnostic.py": "0e1dd98417f2a4c6eb8179b8b10d5d6fab3ae04741d00d6c189b1498cce69e69",
+    "tests/blender_53_editing.py": "2f5d7f8480a129923c3dc9cd5ca7016cd64952bcd8067d893da7dac55141e0b8",
+    "tests/blender_53_end_weld_regression.py": "9e4e532649e939b6f948332ea064b1198a7105cc9eab3e44a4d90ab31a22b4ae",
+    "tests/blender_53_final_position.py": "a2036690a6538d6deeb3540271526fbb8ba178a89d647a7cf0ca34219e80e2d6",
+    "tests/blender_53_generator.py": "7827a0b36a532733d5588e58a8db5a8d363cf3392ce99639b2d07e447fa9f6d7",
+    "tests/blender_53_generator_shard.py": "2808a54e16f9b4af766283b3154ad9f1aa0f5f607b80cae47d3808efad6d5714",
+    "tests/blender_53_historical_cut_compare.py": "97eec2f874ec48f9294984a37665794488f24deacdce308e87e5b295fa72d27c",
+    "tests/blender_53_input_reserve.py": "1b37039ba3449cff5a5d6e61c897ea22ac6a693569e562e94dcc9ba2ce8dd095",
+    "tests/blender_53_island_isolation.py": "5ec32e0ac329f90c0219e9287f9febf313208e490a46f83a2d5540f130bdf25d",
+    "tests/blender_53_layout.py": "f7ae659fe3cf3fb534131c16e11ad900b925224f11ac853155b2994f3d7e6c20",
+    "tests/blender_53_layout_equivalence.py": "b822f74bab02af2fdd5edab383626809c60bc8df821268d984feb76c29b7b993",
+    "tests/blender_53_mapping_scope.py": "9fbec8cf4d1b87e674870dc8b7f9799c0d37f1bf5e7658a3ace83c23d46bdc41",
+    "tests/blender_53_ngon_release.py": "dea6e3808bf5870ab308eddcd3f0eae450140f3bed19c6703cc959c35a1a709c",
+    "tests/blender_53_optimization_benchmark.py": "806eac184260fdd8d760495b8387a207049d6e1686d66d34fdeb759a7f86f6a1",
+    "tests/blender_53_peel_ab.py": "bdb12fb9cd9ff8bf9b56d982938e37ab1dca088e43b7ccd1aed440f2224f4b4f",
+    "tests/blender_53_peel_benchmark.py": "8e03d99f80d1ee1981908c98ea7e49350c352681516fa39a3bfd552afa1394d5",
+    "tests/blender_53_peel_contract.py": "aeb64798e4c65861836ddc06fdcaacca519e394e6dc3f1481906f44cc6025aec",
+    "tests/blender_53_pre5_equivalence.py": "eac9c5d126cbe57ad8e708987ed74b50e51f55c1d6c5eb15c3671cae770af179",
+    "tests/blender_53_preview_selective.py": "01299ee2a62e24ddc76820a96497c322ccedbed7599f208610381c80e57adbc0",
+    "tests/blender_53_release_acceptance.py": "47b1ce1b3d6b5b232c00d831374d2117966e95e0e545b588cfce9df6b74c6be5",
+    "tests/blender_53_route_probe.py": "5673044c86a07588376c5c38c89ded3a086e2d496c6667a84771adea888416fd",
+    "tests/blender_53_runtime_profile.py": "364bed18c2a16813ee13ec953cdf81720f04c136b9bce5372a98be9afd1fbf80",
+    "tests/blender_53_selective_stack.py": "929231775d5b3ce439abde3ee86a4c95737f9846a448b76b6becfafe1bdd23bd",
+    "tests/blender_53_slicing_asset_diagnostic.py": "9c4442788765ba670c22a69054c2a3e44b23302203cac6be9b21a46f51e15abc",
+    "tests/blender_53_slicing_cutters.py": "85b290cb94730746730618e32ea8de7e5bd20b253f2091e105b97c3dc14c7e7f",
+    "tests/blender_53_slicing_step_trace.py": "08cd506f6e65a0a55c422224c35a7a1f30bc099a4d250cd9a0fd318cf62192af",
+    "tests/blender_53_stage_profile.py": "14cd72f4f616745ec5dd6bf5f32fcfaf2ff9a9fbcc7e0e9253bfc60d731d58ae",
+    "tests/blender_53_support_dissolve_interaction.py": "a7ca3185d021e24003a0d621e9201161884ec12a6aeccf40ac711d595c70ad59",
+    "tests/blender_53_support_errors.py": "189c486caff025c97a457b952f81ef05a43c90154cc289760ec2d2455604d5ab",
+    "tests/blender_53_symmetry_algorithms.py": "e2174e4e70085e204302fbe47ffaa24e2613b2e59e40150abe84903baf3520a0",
+    "tests/blender_53_symmetry_performance.py": "11ce3e3fa7d9f91fab410ce2ddee5414100f4c0c78dce7cdc4a1ab170a5d3250",
+    "tests/blender_53_test21_ab.py": "dfc23bd69584d9a8dec83b9a844a82e6886d7fde11b46364ba32a6e514a17460",
+    "tests/test_blender_gate.py": "191de4db7dd2be4b002775867dd8b52da11208c874a6f853b5818914ee50f0d5",
+    "tests/test_generator_contract.py": "7bf0516cfee1fe875301b5c4c43e2bd51d533e20d1bf73502ce458207da578b0",
+    "tests/test_local_pipeline.py": "fdf490d8f86c7ee200b31cab0b90a5ad99bb25e03b56d81c5cd185fa52ff6fe7",
+    "tests/test_symmetry_index.py": "690fe3e89f04b2ec378b5706def9dae9bd5bc12450bbe768ba115f0abfd74306",
+    "tools/prepare_local_draft.py": "2f0aad95a673387630d1a11b2cbc4e33154422f429d33c2ddc106bfa1ab33dd6",
+    "tools/research_proxy_catalog.py": "bc52ccf6ed6fbd465fa57561d209fc399b4b1827e9d8579bf2e161bf736c1555",
+    "tools/research_proxy_targeted.py": "c9c2c8702d6d3c94e951f68fd753db5ad3c6e96d378340b05e0f21dd8a2ef79e",
+    "tools/run_blender_checks.py": "71a9d6526d3b9f47e8137fb918e1766b3e7c453bf5308e7559f9fe9afe91da03",
+    "tools/run_generator_checks.py": "8809ab5cf8b19fa2f69e7895e2f414f21c6580b2fc09535caecbbe0dbc7bbd88",
+    "tools/run_local_pipeline.py": "b459ac7a0ca00503a9a54104cd503dfdf88943d1b71df8fb8f8ca091f4b81931",
+    "z_bend.py": "6d3e6e5122c33e85e7137d3737670e8dc9b7a4b4a9393431203f37d74dace5c5"
+  },
+  "platform": "Linux-6.18.57-x86_64-with-glibc2.41",
+  "host_python": "3.12.14 (main, Aug 25 2026, 14:00:49) [Clang 22.1.3 ]",
+  "started_utc": "2026-11-30T04:27:11Z",
+  "manual_qa_ready": false,
+  "steps": [
+    {
+      "name": "host",
+      "status": "PASS",
+      "details": null,
+      "seconds": 0.868
+    },
+    {
+      "name": "syntax",
+      "status": "PASS",
+      "details": 54,
+      "seconds": 0.309
+    },
+    {
+      "name": "runtime",
+      "status": "PASS",
+      "details": {
+        "version": [
+          5,
+          3,
+          0
+        ],
+        "build": "02f0899d78e3"
+      },
+      "seconds": 0.666
+    },
+    {
+      "name": "reference_pre5",
+      "status": "PASS",
+      "details": "/workspace/scratch/d1e79fc32543/release-010-geometry/pre5.py",
+      "seconds": 0.002
+    },
+    {
+      "name": "reference_test17",
+      "status": "PASS",
+      "details": "/workspace/scratch/d1e79fc32543/release-010-geometry/test17.py",
+      "seconds": 0.002
+    },
+    {
+      "name": "reference_test22",
+      "status": "PASS",
+      "details": "/workspace/scratch/d1e79fc32543/release-010-geometry/test22.py",
+      "seconds": 0.002
+    },
+    {
+      "name": "symmetry",
+      "status": "PASS",
+      "details": {
+        "cases": 13,
+        "report": "symmetry.json",
+        "sha256": "f1aba109a3a3c871b9a5199899c75761f2a261b6bcc0ff76492a7c8a8fe642b7"
+      },
+      "seconds": 20.727
+    },
+    {
+      "name": "island_isolation",
+      "status": "PASS",
+      "details": {
+        "cases": 8,
+        "report": "island_isolation.json",
+        "sha256": "88dff384f8cd2bbcfd12064ffa4f7ef230026d3e2e3c52745ed88c7dad8df3ac"
+      },
+      "seconds": 1.571
+    },
+    {
+      "name": "generator1",
+      "status": "PASS",
+      "details": {
+        "cases": 28,
+        "report": "generator1.json",
+        "sha256": "79ca4832d514f10866e13e202494395b7c90468907066b58c471de833caabcda"
+      },
+      "seconds": 252.887
+    },
+    {
+      "name": "generator2",
+      "status": "PASS",
+      "details": {
+        "cases": 14,
+        "report": "generator2.json",
+        "sha256": "d811ece6c0efbf39afaf1d202ea1595a97b503cacc58639eb65b52f2e6bad510"
+      },
+      "seconds": 143.49
+    },
+    {
+      "name": "generator3",
+      "status": "PASS",
+      "details": {
+        "cases": 15,
+        "report": "generator3.json",
+        "sha256": "cba42e6da653dae7c9c6b5f2b5c321925824fce739b64ced717a9987f01f2439"
+      },
+      "seconds": 60.184
+    },
+    {
+      "name": "equivalence_pre5",
+      "status": "PASS",
+      "details": {
+        "cases": 132,
+        "report": "equivalence_pre5.json",
+        "sha256": "d81ea5a104755e73afdfd856dc8eda74599b1378881663064edde31d62b15b66"
+      },
+      "seconds": 714.512
+    },
+    {
+      "name": "equivalence_test17",
+      "status": "PASS",
+      "details": {
+        "cases": 132,
+        "report": "equivalence_test17.json",
+        "sha256": "743e32fbd53d882dd12f8215432b143cbc3f014daa40be238c0b3965be4324f2"
+      },
+      "seconds": 711.429
+    },
+    {
+      "name": "cleanup_contract",
+      "status": "PASS",
+      "details": {
+        "cases": 24,
+        "report": "cleanup_contract.json",
+        "sha256": "5de7d16d365818af475b0799eaccd15ce708940c7dea8da00914abcf6e361598"
+      },
+      "seconds": 37.956
+    },
+    {
+      "name": "peel_ab",
+      "status": "PASS",
+      "details": {
+        "cases": 32,
+        "report": "peel_ab.json",
+        "sha256": "7a55232dbb3cfd76abcf74f654a8faaa62b862f19436fdd51fdf00d970548ab4"
+      },
+      "seconds": 19.616
+    },
+    {
+      "name": "peel_contract",
+      "status": "PASS",
+      "details": {
+        "cases": 5,
+        "report": "peel_contract.json",
+        "sha256": "56c095f2939c237bc85e21902f30657fe181bc9b755ac074bb36877249048c2b"
+      },
+      "seconds": 1.37
+    },
+    {
+      "name": "slicing_cutters",
+      "status": "PASS",
+      "details": {
+        "cases": 10,
+        "report": "slicing_cutters.json",
+        "sha256": "f0c447261e0efe1be70f08489f0ef70614c6a5cada4cbcb3a049e3196e9728c1"
+      },
+      "seconds": 29.129
+    },
+    {
+      "name": "end_weld_regression",
+      "status": "PASS",
+      "details": {
+        "cases": 23,
+        "report": "end_weld_regression.json",
+        "sha256": "21b6966f083cd1197fabb094770b6ff6150eb61f8eaa7eec4f4276ae8266b241"
+      },
+      "seconds": 4.632
+    },
+    {
+      "name": "editing",
+      "status": "FAIL",
+      "error": "exit 17; see editing.log",
+      "seconds": 120.876
+    },
+    {
+      "name": "support_errors",
+      "status": "PASS",
+      "details": {
+        "cases": 19,
+        "report": "support_errors.json",
+        "sha256": "c06ce87b7fdf5eebc025db9f48d35c5571abe70f47de88e1c2db283def84edf7"
+      },
+      "seconds": 35.089
+    },
+    {
+      "name": "architecture",
+      "status": "PASS",
+      "details": {
+        "cases": 38,
+        "report": "architecture.json",
+        "sha256": "3adb01a4b95802cccda4e80900245e9792258d931b23c6fd2d5dfd663f88442b"
+      },
+      "seconds": 58.115
+    },
+    {
+      "name": "anchors",
+      "status": "PASS",
+      "details": {
+        "cases": 96,
+        "report": "anchors.json",
+        "sha256": "f898d45490367ec766da2188573c3647fcf392fca87bcf2a2b755c1cc576ea33"
+      },
+      "seconds": 46.698
+    },
+    {
+      "name": "final_position",
+      "status": "PASS",
+      "details": {
+        "cases": 57,
+        "report": "final_position.json",
+        "sha256": "c3063ebd0d7df65a99f27e64032ba54179048de836e5c8248d3e67c08f1e6ebb"
+      },
+      "seconds": 33.7
+    },
+    {
+      "name": "selective_stack",
+      "status": "PASS",
+      "details": {
+        "cases": 10,
+        "report": "selective_stack.json",
+        "sha256": "4bfa646d3eadde79675df913027618bfccb1c80af6a0130f20043ddb528b027d"
+      },
+      "seconds": 28.177
+    },
+    {
+      "name": "preview_selective",
+      "status": "PASS",
+      "details": {
+        "cases": 28,
+        "report": "preview_selective.json",
+        "sha256": "4dd457b17da45fafd4d44b2f3350e079e96b48cf113b61a5e07c83290e73d3ce"
+      },
+      "seconds": 62.546
+    },
+    {
+      "name": "input_reserve",
+      "status": "PASS",
+      "details": {
+        "cases": 30,
+        "report": "input_reserve.json",
+        "sha256": "0a4e8862525fcf5932abf87db26aa17ba9a3eff945bd4d3b1fb7fc00d6c64692"
+      },
+      "seconds": 26.776
+    }
+  ]
+}
