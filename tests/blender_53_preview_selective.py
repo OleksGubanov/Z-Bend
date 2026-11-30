@@ -135,8 +135,8 @@ for only in (False,True):
 settings(b,show_bounds=True,only_selective=True)
 data,w=evaluate(b);assert data["bypass"]==raw["bypass"]
 rec("show_bounds_raw")
-# Probe exact straight-margin limit on the same source: guide still contains
-# genuine tangent changes if the reserved span straddles a profile vertex.
+# R42: maximum one-sided input must yield an entirely straight guide.
+# Both-positive input still uses normalized endpoint distances.
 for label,margin,angle in (("one_side",(100.,0.),math.pi/2),("both_equal",(100.,100.),math.pi/2),
                            ("both_asymmetric",(100.,60.),math.pi/2),("zero_angle",(0.,0.),0.)):
     settings(b,"Bent Guide",only_selective=True,margins=margin,angle=angle)
@@ -149,5 +149,30 @@ for label,margin,angle in (("one_side",(100.,0.),math.pi/2),("both_equal",(100.,
             u=q-p;v=r-q
             if u.length>1e-7 and v.length>1e-7:turns.append(math.degrees(u.angle(v)))
         assert turns and not mod.node_warnings
+        if label in ("one_side","both_asymmetric","zero_angle"):assert max(turns)<.01,(label,turns)
         rec("margin/"+label,points=[tuple(p) for p in ps],max_turn_degrees=max(turns),turns_degrees=turns)
     finally:ev.to_mesh_clear()
+
+# R42: public modifier checks for both sides, with and without Snap, then the
+# screenshot settings on a controlled mesh (not the unavailable window asset).
+for side in (0,1):
+    for snap in (False,True):
+        vals=dict(margins=(100.,0.) if side==0 else (0.,100.),snap_margins=snap,manual=True,only_selective=True)
+        settings(b,"Bent Guide",**vals)
+        g,w=evaluate(b);assert not w and g["active"]["points"],(side,snap,w)
+        ps=[key[0] for key in g["active"]["points"]]
+        u=max((tuple(q[j]-p[j] for j in range(3)) for p in ps for q in ps),key=lambda x:sum(n*n for n in x))
+        origin=ps[0];norm=math.sqrt(sum(x*x for x in u))
+        assert norm>0
+        for point in ps:
+            d=tuple(p-q for p,q in zip(point,origin))
+            cross=(u[1]*d[2]-u[2]*d[1],u[2]*d[0]-u[0]*d[2],u[0]*d[1]-u[1]*d[0])
+            assert math.sqrt(sum(x*x for x in cross))/norm<2e-5,(side,snap,ps)
+        settings(b,"Result",**vals);data,w=evaluate(b);assert not w and data["active"]["faces"],(side,snap,w)
+        rec("margin_full_result/"+str(side)+"/"+str(snap),guide_points=len(ps),faces=sum(data["active"]["faces"].values()))
+for sm in (False,True):
+    for sf in (False,True):
+        vals=dict(margins=(1.16,0.),freeze=(1.02,0.),snap_margins=sm,snap_freeze=sf,manual=True,width=0.,bias=0.,triangulate=True,only_selective=False)
+        settings(b,"Bent Guide",**vals);guide,w=evaluate(b);assert not w and guide["active"]["edges"] and guide["bypass"]==raw["bypass"],(sm,sf,w)
+        settings(b,"Result",**vals);data,w=evaluate(b);assert not w and data["active"]["faces"] and data["bypass"]==raw["bypass"],(sm,sf,w)
+        rec("window_inputs/"+str(sm)+"/"+str(sf),guide_points=sum(guide["active"]["points"].values()),faces=sum(data["active"]["faces"].values()))
