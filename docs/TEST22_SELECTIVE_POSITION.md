@@ -122,3 +122,25 @@ Do not interpret those as exclusive node costs or as current TEST22 timings.
   Respect all pre.5 / TEST17 invariants, explicit `EPS=1e-6`, and warnings.
 
 This is an engineering work order, not an assertion of new measured speed.
+
+## Fresh verification checkpoint
+
+All required native geometry suites completed on the exact TEST22 source:
+57 generator, 115 editing, 38 architecture, 96 anchors, 57 final position,
+10 Selective stack, symmetry/isolation, cleanup/peel/cutters/support warnings,
+and 132/132 direct whole-root equivalence against **each** pinned pre.5 and
+TEST17 baseline. The 771 report records include historical non-strict
+end-weld diagnostic observations, not all individual production passes.
+Every mandatory geometry suite reports PASS. See
+[local run checkpoint](qa/test22-native-progress.json).
+
+Paired dirty Result timing (same local Blender process per fixture, two
+threads, six warmed measurements each, all measured results equivalent):
+[window 12/12](qa/test22-performance-window.json),
+[support-dissolve 12/12](qa/test22-performance-support-dissolve.json).
+At eight segments, window Symmetric 498 -> 149 ms; support-dissolved
+Symmetric 682 -> 170 ms. OFF is approximately neutral. This compares TEST17
+to TEST22, so it includes all intervening optimizations, not just R40.
+Four-island benchmark still running at this checkpoint. No GUI layout test
+was run (environment lacks a working display). No manual QA authorization,
+no published TEST22, no Actions.
