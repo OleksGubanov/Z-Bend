@@ -23,3 +23,6 @@ Added native public A/B harness `tests/blender_53_pre5_equivalence.py` (120 case
 No promotion until regression gate and manual evaluation. Continue with independent candidate batches after this test is reviewed.
 
 TEST 17 completed native regression/equivalence gate: 120/120 public A/B, 57/57 original generator partitioned, and all focused guards. Median D08 window time reduction 9.5–12.5%; partial dissolve maximal 19.6% at 24 cuts, neutral at four. [Results](TEST17_FAST_CLEANUP.md). Ready for manual evaluation; main remains pre.5.
+
+## TEST23 / working freeze boundary (30.11.2026)
+Author accepts TEST22 as working and requests final Preview/Selective correction before freezing for production. TEST23/G3-75 is output-only, no new performance claims. Maintain exact freeze candidate until owner approval; after freeze use isolated research branches, start with local D08 profiling and full A/B, no Actions or paid resources. [Current gate and next steps](TEST23_SELECTIVE_PREVIEW.md).
