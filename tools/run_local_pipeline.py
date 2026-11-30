@@ -27,6 +27,7 @@ FULL = ("generator1", "generator2", "generator3", "equivalence_pre5", "equivalen
         "editing", "support_errors", "architecture", "anchors", "final_position", "layout", "layout_narrow")
 PERF = ("performance_window", "performance_support_dissolve", "performance_window_4_islands")
 FULL_STEPS = ("host", "syntax", "runtime", "reference_pre5", "reference_test17", *SMOKE, *FULL, *PERF)
+HEADLESS_STEPS = tuple(name for name in FULL_STEPS if name not in ("layout", "layout_narrow"))
 COUNTS = {"symmetry": 13, "island_isolation": 8, "generator1": 28, "generator2": 14, "generator3": 15,
           "equivalence_pre5": 132, "equivalence_test17": 132, "cleanup_contract": 24,
           "peel_ab": 32, "peel_contract": 5, "slicing_cutters": 10, "editing": 115,
@@ -201,7 +202,7 @@ def run(args):
         target=out/(name+".json")
         ok=native(name,"blender_53_architecture.py",["--out",out,"--suite",name],target) and ok
     ok=simple("final_position") and ok
-    for narrow in (False,True):
+    for narrow in ((False,True) if args.mode=="full" else ()):
         name="layout_narrow" if narrow else "layout";d=out/name;d.mkdir()
         ok=native(name,"blender_53_layout.py",[d,*(["--narrow"] if narrow else [])],d/"layout.json",True,narrow) and ok
     # Do not benchmark a failed geometry candidate.
@@ -210,13 +211,17 @@ def run(args):
         ok=simple("performance_"+fixture,"symmetry_performance",refs["test17"],fixture) and ok
     # Same files, all expected steps and evidence must still be present.
     if inputs_manifest()!=manifest:raise RuntimeError("Inputs changed during run; no manual QA")
-    report["manual_qa_ready"]=ok and tuple(r["name"] for r in report["steps"])==FULL_STEPS and all(r["status"]=="PASS" for r in report["steps"])
+    expected=FULL_STEPS if args.mode=="full" else HEADLESS_STEPS
+    passed=ok and tuple(r["name"] for r in report["steps"])==expected and all(r["status"]=="PASS" for r in report["steps"])
+    report["manual_qa_ready"]=passed and args.mode=="full"
+    report["headless_native_pass"]=passed and args.mode=="headless"
+    if args.mode=="headless":report["gui_layout_status"]="NOT_RUN_REQUIRES_DISPLAY"
     save()
-    return 0 if report["manual_qa_ready"] else 1
+    return 0 if passed else 1
 
 def main():
     ap=argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--mode",choices=("host","smoke","full"),default="host")
+    ap.add_argument("--mode",choices=("host","smoke","headless","full"),default="host")
     ap.add_argument("--out",required=True,type=Path,help="New evidence directory (must not exist)")
     ap.add_argument("--blender",type=Path)
     ap.add_argument("--pre5",type=Path)
