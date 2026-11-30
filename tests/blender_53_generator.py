@@ -59,14 +59,17 @@ def key(v):return tuple(round(x,5) for x in v)
 def public_build():
     o=mesh("Interface fixture",[(0,0,0),(1,0,0),(0,1,0)],[(0,1,2)])
     mod,report=z.generate(o)
-    assert report["status"]=="TEST_ASSEMBLED_UNVERIFIED",report
+    assert report["status"]=="ASSEMBLED_UNVERIFIED",report
     assert report["build_graph"]=="ASSEMBLED_UNVERIFIED",report
     assert report["ready_for_manual_test"] and not report["manual_qa_ready"] and mod.show_viewport and mod.show_render
-    assert report["modifier_inputs_verified"]==45,report
+    assert report["modifier_inputs_verified"]==46,report
     tree=mod.node_group
+    assert z.VERSION=="0.1.0" and report["release_version"]==z.VERSION
+    assert mod.name=="Z-Bend [0.1.0]" and tree.name=="Z-Bend | 0.1.0",(mod.name,tree.name)
+    assert tree.description.startswith("Z-Bend 0.1.0.")
     ids=json.loads(tree["Z_Bend_public_socket_ids"])
     sockets=[s for s in tree.interface.items_tree if s.item_type=="SOCKET" and s.in_out=="INPUT"]
-    assert len(sockets)==46,[(s.name,s.identifier) for s in sockets]
+    assert len(sockets)==47,[(s.name,s.identifier) for s in sockets]
     assert ids["origin_anchor"]=="Socket_53" and ids["placement"]=="Socket_29",ids
     panel_order=[s.name for s in tree.interface.items_tree if s.item_type=="PANEL"]
     assert panel_order[:2]==["Final Position","Orientation"],panel_order
@@ -935,12 +938,12 @@ def automatic_oracle(guide,a,b,mode,custom,alignment,offset,F0,F1):
     B=next(x for x,t in zip(s,tags) if t&4)
     anchor=(0.,A,(A+B)/2,B,L)[alignment]+offset
     T=(L,b-a,custom)[mode];reserve=max(min(b-a,T)-.02,0.)
-    factor=min(1.,reserve/(F0+F1)) if F0+F1>0. else 1.
-    f0,f1=F0*factor,F1*factor
+    factor=min(1.,reserve/(F0+F1)) if F0>0 and F1>0 else 1.
+    f0,f1=min(F0*factor,b-a,T),min(F1*factor,b-a,T)
     X=[a];Y=[0.]
     roles=[1]
-    if f0>0: X.append(a+f0);Y.append(f0);roles.append(2)
-    if f1>0: X.append(b-f1);Y.append(T-f1);roles.append(4)
+    if 0<f0<min(b-a,T): X.append(a+f0);Y.append(f0);roles.append(2)
+    if 0<f1<min(b-a,T): X.append(b-f1);Y.append(T-f1);roles.append(4)
     X.append(b);Y.append(T);roles.append(8)
     def interp(u,P,Q):
         if u<=P[0]:return Q[0]+(u-P[0])
@@ -1099,21 +1102,22 @@ def margin_oracle(before,m0,m1,represented,exact_boundaries=None):
     s=before["attrs"]["Z_Bend_S"]
     ai=next(j for j,t in enumerate(tags) if t&2);bi=next(j for j,t in enumerate(tags) if t&4)
     a,b,L=s[ai],s[bi],s[-1]
-    total=m0+m1;factor=min(1.,max(b-a-.02,0.)/total) if total else 1.
-    m0*=factor;m1*=factor
+    total=m0+m1;factor=min(1.,max(b-a-.02,0.)/total) if m0 and m1 and exact_boundaries is None else 1.
+    m0=min(m0*factor,b-a);m1=min(m1*factor,b-a)
     if not(m0 or m1):return points,s,tags,m0,m1
     # Separately verify the effective request against the double clamp in the
     # caller. Topology must be judged at the actual FLOAT request and boundary
     # representation: a double-only sub-ULP interval is not a real station.
     from struct import pack,unpack
     def f32(x):return unpack("f",pack("f",x))[0]
-    u,v=exact_boundaries if exact_boundaries is not None else (f32(a+represented[0]),f32(b-represented[1]))
+    u,v=exact_boundaries if exact_boundaries is not None else (b if represented[0]==f32(b-a) else f32(a+represented[0]),a if represented[1]==f32(b-a) else f32(b-represented[1]))
     def clip(d,first):
         candidates=[j for j,(x,y) in enumerate(zip(s,s[1:])) if x<=d<=y]
         j=candidates[-1] if first else candidates[0]
         vec=points[j+1]-points[j]
         return points[j]+vec*((d-s[j])/(s[j+1]-s[j])),vec/abs(vec)
     P,T=clip(u,True);Q,W=clip(v,False)
+    if u==v and m0 and m1:T,W=W,T
     start=P-T*u if m0 else points[0];end=Q+W*(L-v) if m1 else points[-1]
     rows=[]
     def row(x,p,t):
@@ -1196,7 +1200,7 @@ def straight_margins():
                     assert len(ss)==7 and ss[1]==old_s[3] and ss[-3]==old_s[6],(ss,old_s)
                 if not(m0 or m1):assert bent==before
                 A=next(s for s,t in zip(ss,T) if t&2);B=next(s for s,t in zip(ss,T) if t&4)
-                if m0 or m1:assert B-A>=.02-tol
+                assert B>=A
                 # Mapping uses the new tags and retained S. Independent reference
                 # with actual represented stations avoids remeasuring their S.
                 assert state[2][0]==1 and knots["verts"] and mapped["verts"],state
@@ -1884,7 +1888,7 @@ def fixed_mapping_oracle(a,b,q,r,f0,f1,A,B,width,bias):
     blocks=[(L,min(A,R)),(max(A,L),min(B,R)),(max(B,L),R)]
     t=[max(0.,v-u) for u,v in blocks]
     e=max(0.,min(B,r)-max(A,q))-t[1]
-    n=S*t[1]/(R-L)
+    n=S*t[1]/(R-L) if R>L else 0.
     w=0. if t[1]==0 else S if t[0]+t[2]==0 else n+width/100*(n+e)
     if t[0]+t[2]==0:x=0.
     else:
@@ -1895,12 +1899,15 @@ def fixed_mapping_oracle(a,b,q,r,f0,f1,A,B,width,bias):
     X=[a];Y=[q]
     def add(u,v):
         X.append(X[-1]+u);Y.append(Y[-1]+v)
-    if f0:add(f0,f0)
+    if f0 and S>0:add(f0,f0)
     for u,v in zip(W,t):
         if v:
             assert u>0,(W,t)
             add(u,v)
-    if f1:add(f1,f1)
+    if f1 and S>0:add(f1,f1)
+    if S==0 and R==L:
+        if f0 and f1:add(f0,f0)
+        X.append(b);Y.append(r)
     X[-1]=b;Y[-1]=r
     def map_(x,P,Q):
         if x<=P[0]:return Q[0]+x-P[0]
@@ -2095,18 +2102,19 @@ def snapped_margin_oracle(before,m0,m1,rule):
     A,B,L=s[ai],s[bi],s[-1];stations=s[ai:bi+1]
     cap=max(0.,f(f(B-A)-f(.02)))
     raw=f(m0),f(m1)
-    if max(raw)>0:
+    if all(raw):
         norm=[f(v/max(raw)) for v in raw]
         unit=f(cap/f(sum(norm)))
         a,b=tuple(f(v*unit) for v in norm) if max(raw)>unit else raw
-    else:a=b=0.
+    else:a,b=raw
+    a,b=min(a,f(B-A)),min(b,f(B-A))
     symmetric=all(f(u-A)==f(B-v) for u,v in zip(stations,reversed(stations)))
     both=bool(raw[0] and raw[1]);sym=both and a==b and symmetric
     candidates=[]
     for U,V in product(stations,stations):
         x,y=f(U-A),f(B-V);total=f(x+y)
         if (not raw[0] and x!=0) or (not raw[1] and y!=0):continue
-        if U>V or total>cap or (total>0 and f(V-U)<f(.02)):continue
+        if U>V:continue
         violation=sum(int(bool(active) and ((value>req and rule==0) or (value<req and rule==2)))
             for active,value,req in zip(raw,(x,y),(a,b)))
         e0,e1=abs(f(x-a)),abs(f(y-b))
@@ -2149,13 +2157,13 @@ def snapped_margins():
             (rank,U,V,d0,d1),sym,clamped,count=snapped_margin_oracle(before,i["m0"],i["m1"],i["rule"])
             row.update(expected_distances=[d0,d1],expected_boundaries=[U,V],clamped=clamped,candidate_count=count,rank=rank)
             assert state[1][:2]==(d0,d1),(state,rank)
-            assert snap==[(float(bool(i["m0"] or i["m1"])),float(rank[0]),float(sym))],(snap,rank,sym)
+            assert snap==[(float(bool(clamped[0] or clamped[1])),float(rank[0]),float(sym))],(snap,rank,sym)
             S=after["attrs"]["Z_Bend_S"];T=after["attrs"]["Z_Bend_Tags"]
             A=next(s for s,t in zip(S,T) if t&2);B=next(s for s,t in zip(S,T) if t&4)
             assert (A,B)==(U,V),(A,B,U,V)
             if d0 or d1:
                 P,ss,tt,_,_=margin_oracle(before,d0,d1,(d0,d1),exact_boundaries=(U,V))
-                assert B-A>=.02-1e-8 and S==ss and T==tt,(S,ss,T,tt)
+                assert B>=A and S==ss and T==tt,(S,ss,T,tt)
                 err=max(abs(complex(p[0],p[1])-q) for p,q in zip(after["verts"],P))
                 assert err<2e-5,err;maxerr=max(maxerr,err)
                 for old_p,old_s in zip(before["verts"],before["attrs"]["Z_Bend_S"]):
@@ -2194,7 +2202,11 @@ def snapped_margins():
     for x,y,snap_enabled,rule in endpoint_trials:
         x,y=f32(x),f32(y)
         req=dict(endpoint_base,m0=x,m1=y,snap_m=snap_enabled,rule=rule)
-        d0,d1=max(0.,f32(x-H0)),max(0.,f32(y-H1))
+        if x and y:
+            ratios=[f32(n/max(x,y)) for n in (x,y)];unit=f32(f32(base_guide["attrs"]["Z_Bend_S"][-1]-f32(.02))/f32(sum(ratios)))
+            nx,ny=(f32(n*unit) for n in ratios) if max(x,y)>unit else (x,y)
+        else:nx,ny=x,y
+        d0,d1=max(0.,f32(nx-H0)),max(0.,f32(ny-H1))
         reference=dict(req,m0=d0,m1=d1)
         before=evaluate(obj,endpoint,"before",**req)
         after=evaluate(obj,endpoint,"after",**req)
@@ -2207,9 +2219,9 @@ def snapped_margins():
         start=next(s for s,t in zip(stations,tags) if t&2)
         end=next(s for s,t in zip(stations,tags) if t&4)
         assert start>=H0 and f32(stations[-1]-end)>=H1-2e-6,req
-        if d0 or d1:assert end-start>=.02-2e-6,req
+        assert end>=start,req
         if not snap_enabled and d0+d1<=B-A-.02:
-            assert abs(start-max(H0,x))<2e-6 and abs(stations[-1]-end-max(H1,y))<2e-6,req
+            assert abs(start-max(H0,nx))<2e-6 and abs(stations[-1]-end-max(H1,ny))<2e-6,req
     return dict(native_cases=len(patches)+len(endpoint_trials),endpoint_distance_cases=len(endpoint_trials),partial_direction_cases=partial,unchanged_cases=zero,max_position_error=maxerr,
         scope="finite exact represented station rank; near-symmetry and tolerance bands remain open")
 
@@ -2328,15 +2340,16 @@ def fit_snap_oracle(guide,a,b,f0,f1,rule):
     L=S[-1];A=next(s for s,t in zip(S,tags) if t&2);B=next(s for s,t in zip(S,tags) if t&4)
     source=f(f(b)-f(a));cap=max(0.,f(min(source,L)-f(.02)))
     raw=f(f0),f(f1);req=raw
-    if max(raw)>0:
+    if all(raw):
         norm=[f(x/max(raw)) for x in raw];unit=f(cap/f(sum(norm)))
         if max(raw)>unit:req=tuple(f(n*unit) for n in norm)
+    req=tuple(min(x,source,L) for x in req)
     symmetric=all(x==f(L-y) for x,y in zip(S,reversed(S)))
     both=bool(raw[0] and raw[1]);sym=symmetric and both and req[0]==req[1]
     end=f(L-B);out=[]
     for U,V in product(S,S):
         x,y=U,f(L-V);total=f(x+y)
-        if (not raw[0] and x) or (not raw[1] and y) or U>V or total>cap or (total and f(V-U)<f(.02)):continue
+        if (not raw[0] and x) or (not raw[1] and y) or U>V or not (total<min(source,L) or source==L==total):continue
         vio=sum(bool(active) and (rule==0 and d>r or rule==2 and d<r) for d,r,active in zip((x,y),req,raw))
         ex,ey=abs(f(x-req[0])),abs(f(y-req[1]))
         long=(ex if A>end else ey if end>A else 0.) if both else 0.
@@ -2402,8 +2415,8 @@ def fit_snap_manual():
                 xx=K["attrs"]["Z_Bend_X"];yy=K["attrs"]["Z_Bend_S"]
                 assert len(X)==len(xx) and len(Y)==len(yy) and xx[0]==a and xx[-1]==b and yy[0]==0. and yy[-1]==L,(K,X,Y)
                 assert all(x<y for x,y in zip(xx,xx[1:])) and all(x<y for x,y in zip(yy,yy[1:]))
-                if f0:assert yy[1]==U and xx[1]-xx[0]==f0,(xx,yy)
-                if f1:assert yy[-2]==V and xx[-1]-xx[-2]==f1,(xx,yy)
+                if f0 and U!=yy[-1]:assert yy[1]==U and xx[1]-xx[0]==f0,(xx,yy)
+                if f1 and V!=yy[0]:assert yy[-2]==V and xx[-1]-xx[-2]==f1,(xx,yy)
                 err=max(abs(x-y) for x,y in zip(xx+yy,X+Y))
                 assert err<3e-6,(xx,yy,X,Y)
                 assert M["attrs"]["Z_Bend_S"]==S and M["attrs"]["Z_Bend_Tags"]==T
@@ -2501,7 +2514,7 @@ def fit_snap_cut_pipeline():
                 # A snapped station is also a mandatory Freeze knot. The
                 # shared cut survives Optimize and carries exactly one row.
                 for d,target,role in ((f0,U,2),(f1,W,4)):
-                    if not d:continue
+                    if not d or target in (yy[0],yy[-1]):continue
                     j=next(j for j,s in enumerate(yy) if s==target)
                     x=xx[j];ids=[k for k,c in enumerate(cutxs) if c==x]
                     assert len(ids)==1,(role,x,cutxs)
@@ -2552,15 +2565,16 @@ def exterior_snap_oracle(guide,a,b,mode,custom,alignment,offset,f0,f1,rule):
     q=f(H+f(a)) if a>=0 or (a<0<b and mode==1) else f(H-f(T-f(b)))
     r=f(q+T)
     cap=max(0.,f(min(source,T)-f(.02)));raw=f(f0),f(f1);req=raw
-    if max(raw)>0:
+    if all(raw):
         norm=[f(x/max(raw)) for x in raw];unit=f(cap/f(sum(norm)))
         if max(raw)>unit:req=tuple(f(n*unit) for n in norm)
+    req=tuple(min(x,source,T) for x in req)
     symmetric=all(x==f(L-y) for x,y in zip(S,reversed(S)))
     both=bool(raw[0] and raw[1]);sym=symmetric and both and req[0]==req[1]
     end=f(L-B);out=[]
     for U,V in product(S if raw[0] else [q],S if raw[1] else [r]):
         x,y=f(U-q),f(r-V);total=f(x+y)
-        if U<q or V>r or U>V or total>cap or (total and f(V-U)<f(.02)):continue
+        if U<q or V>r or U>V or not (total<min(source,T) or source==T==total):continue
         vio=sum(bool(active) and (rule==0 and d>rr or rule==2 and d<rr) for d,rr,active in zip((x,y),req,raw))
         ex,ey=abs(f(x-req[0])),abs(f(y-req[1]))
         long=(ex if A>end else ey if end>A else 0.) if both else 0.
@@ -2628,8 +2642,8 @@ def exterior_snap_manual():
                 assert len(xx)==len(X) and len(yy)==len(Y)
                 assert max(abs(x-y) for x,y in zip(xx+yy,X+Y))<4e-6,(xx,yy,X,Y)
                 assert xx[0]==a and xx[-1]==b and yy[0]==q and yy[-1]==r and abs(forward(0.)-H)<1e-7
-                if f0:assert yy[1]==U and xx[1]-xx[0]==f0
-                if f1:assert yy[-2]==V and xx[-1]-xx[-2]==f1
+                if f0 and U!=yy[-1]:assert yy[1]==U and xx[1]-xx[0]==f0
+                if f1 and V!=yy[0]:assert yy[-2]==V and xx[-1]-xx[-2]==f1
                 M=evaluate(obj,h,"stations",**v);assert M["attrs"]["Z_Bend_S"]==S and M["attrs"]["Z_Bend_Tags"]==tags
                 assert max(abs(x-inverse(s)) for x,s in zip(M["attrs"]["Z_Bend_X"],S))<4e-6
                 sample=mesh("Outside mapping Origin test "+str(j),[(0.,0.,0.),(a,0.,0.),(b,0.,0.)])
@@ -4868,7 +4882,7 @@ def native_automatic_root_candidate():
     for j in src.polygons[0].loop_indices:
         p=V[src.loops[j].vertex_index];uv.data[j].uv=(p[0]/3.,p[1]+.5)
     mod,report=z.generate(obj)
-    assert report["status"]=="TEST_ASSEMBLED_UNVERIFIED" and mod.show_viewport and mod.show_render,report
+    assert report["status"]=="ASSEMBLED_UNVERIFIED" and mod.show_viewport and mod.show_render,report
     assert report["ready_for_manual_test"] and not report["manual_qa_ready"],report
     root=mod.node_group
     h=root

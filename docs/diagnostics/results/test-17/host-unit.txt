@@ -1,0 +1,69 @@
+.......................
+----------------------------------------------------------------------
+Ran 23 tests in 0.005s
+
+OK
+{
+  "scope": "isolated diagnostics; not product acceptance",
+  "diagnostics_passed": true,
+  "manual_qa_ready": false,
+  "open_capabilities": [
+    "P01 full guide/equal-chord and semantic station acceptance",
+    "P02 native arbitrary planes, multi-island scope/full partition",
+    "P03 dynamic mirror correspondence and actual Alternate parity",
+    "P04 arbitrary valid n-gon plan emission",
+    "P05 repeated cuts and ambiguous/nonmanifold CORNER lineage",
+    "P06 actual 41 public logical sockets, menu/visibility and Bundle roundtrip",
+    "M04/M05 represented Mapping rank and final knots",
+    "Complete generator beyond G3-01 and automated V01-V16 acceptance"
+  ],
+  "version": [
+    5,
+    3,
+    0
+  ],
+  "script_sha256": "a6d5c2b7e4405eeed667ff16b209d0003399864f114a870880ff888f9a0aea04",
+  "errors": []
+}
+{
+  "scope": "isolated diagnostics; not product acceptance",
+  "diagnostics_passed": false,
+  "manual_qa_ready": false,
+  "open_capabilities": [
+    "P01 full guide/equal-chord and semantic station acceptance",
+    "P02 native arbitrary planes, multi-island scope/full partition",
+    "P03 dynamic mirror correspondence and actual Alternate parity",
+    "P04 arbitrary valid n-gon plan emission",
+    "P05 repeated cuts and ambiguous/nonmanifold CORNER lineage",
+    "P06 actual 41 public logical sockets, menu/visibility and Bundle roundtrip",
+    "M04/M05 represented Mapping rank and final knots",
+    "Complete generator beyond G3-01 and automated V01-V16 acceptance"
+  ],
+  "version": [
+    5,
+    3,
+    0
+  ],
+  "script_sha256": "a6d5c2b7e4405eeed667ff16b209d0003399864f114a870880ff888f9a0aea04",
+  "errors": [
+    "TimeoutExpired: Command 'fake' timed out after 1 seconds"
+  ]
+}
+{
+  "scope": "isolated diagnostics; not product acceptance",
+  "diagnostics_passed": false,
+  "manual_qa_ready": false,
+  "open_capabilities": [
+    "P01 full guide/equal-chord and semantic station acceptance",
+    "P02 native arbitrary planes, multi-island scope/full partition",
+    "P03 dynamic mirror correspondence and actual Alternate parity",
+    "P04 arbitrary valid n-gon plan emission",
+    "P05 repeated cuts and ambiguous/nonmanifold CORNER lineage",
+    "P06 actual 41 public logical sockets, menu/visibility and Bundle roundtrip",
+    "M04/M05 represented Mapping rank and final knots",
+    "Complete generator beyond G3-01 and automated V01-V16 acceptance"
+  ],
+  "errors": [
+    "ValueError: Blender 5.3.x required; found 4.3.2"
+  ]
+}

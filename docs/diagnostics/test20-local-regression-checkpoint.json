@@ -1,0 +1,833 @@
+{
+  "pre5": {
+    "source_sha256": "5be482f793e89a7ff209a5607d81f8d32fe07d76d84d142a986dd7f5d88bc247",
+    "baseline_sha256": "677f7baa44b0d35d3c94f504e3748c01c130a5d87ce3fd0e280b52dc334f4c2c",
+    "total_expected": 132,
+    "completed": 128,
+    "geometry_equal": 128,
+    "full_equal": 123,
+    "mismatches": [
+      {
+        "case": "all_planar/Beauty/6",
+        "status": "FAIL",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0.0
+          ],
+          "setback": [
+            0.5,
+            0.0
+          ],
+          "segments": 6,
+          "cleanup_cuts": true,
+          "triangulate": true,
+          "tri_method": "Beauty",
+          "support_start": false,
+          "support_end": false,
+          "bounds_mode": "Auto",
+          "preview": "Result",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0.0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1.0,
+            -1.0,
+            -1.0
+          ],
+          "bounds_max": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "counts": [
+          [
+            185,
+            350,
+            174
+          ],
+          [
+            185,
+            350,
+            174
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          [
+            "Attribute does not exist: \"Z_Bend_QuadSearchHighUpper\"",
+            "Attribute does not exist: \"Z_Bend_QuadSearchLowUpper\"",
+            "Attribute does not exist: \"Z_Bend_QuadSearchHighLower\"",
+            "Attribute does not exist: \"Z_Bend_QuadSearchLowLower\""
+          ]
+        ]
+      },
+      {
+        "case": "all_planar/Beauty/7",
+        "status": "FAIL",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0.0
+          ],
+          "setback": [
+            0.5,
+            0.0
+          ],
+          "segments": 7,
+          "cleanup_cuts": true,
+          "triangulate": true,
+          "tri_method": "Beauty",
+          "support_start": false,
+          "support_end": false,
+          "bounds_mode": "Auto",
+          "preview": "Result",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0.0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1.0,
+            -1.0,
+            -1.0
+          ],
+          "bounds_max": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "counts": [
+          [
+            204,
+            389,
+            194
+          ],
+          [
+            204,
+            389,
+            194
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          [
+            "Attribute does not exist: \"Z_Bend_QuadSearchHighUpper\"",
+            "Attribute does not exist: \"Z_Bend_QuadSearchLowUpper\"",
+            "Attribute does not exist: \"Z_Bend_QuadSearchHighLower\"",
+            "Attribute does not exist: \"Z_Bend_QuadSearchLowLower\""
+          ]
+        ]
+      },
+      {
+        "case": "all_planar/Beauty/12",
+        "status": "FAIL",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0.0
+          ],
+          "setback": [
+            0.5,
+            0.0
+          ],
+          "segments": 12,
+          "cleanup_cuts": true,
+          "triangulate": true,
+          "tri_method": "Beauty",
+          "support_start": false,
+          "support_end": false,
+          "bounds_mode": "Auto",
+          "preview": "Result",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0.0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1.0,
+            -1.0,
+            -1.0
+          ],
+          "bounds_max": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "counts": [
+          [
+            299,
+            584,
+            294
+          ],
+          [
+            299,
+            584,
+            294
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          [
+            "Attribute does not exist: \"Z_Bend_QuadSearchHighUpper\"",
+            "Attribute does not exist: \"Z_Bend_QuadSearchLowUpper\"",
+            "Attribute does not exist: \"Z_Bend_QuadSearchHighLower\"",
+            "Attribute does not exist: \"Z_Bend_QuadSearchLowLower\""
+          ]
+        ]
+      },
+      {
+        "case": "all_planar/Beauty/24",
+        "status": "FAIL",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0.0
+          ],
+          "setback": [
+            0.5,
+            0.0
+          ],
+          "segments": 24,
+          "cleanup_cuts": true,
+          "triangulate": true,
+          "tri_method": "Beauty",
+          "support_start": false,
+          "support_end": false,
+          "bounds_mode": "Auto",
+          "preview": "Result",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0.0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1.0,
+            -1.0,
+            -1.0
+          ],
+          "bounds_max": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "counts": [
+          [
+            527,
+            1052,
+            534
+          ],
+          [
+            527,
+            1052,
+            534
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          [
+            "Attribute does not exist: \"Z_Bend_QuadSearchHighUpper\"",
+            "Attribute does not exist: \"Z_Bend_QuadSearchLowUpper\"",
+            "Attribute does not exist: \"Z_Bend_QuadSearchHighLower\"",
+            "Attribute does not exist: \"Z_Bend_QuadSearchLowLower\""
+          ]
+        ]
+      },
+      {
+        "case": "all_planar/Planar/Beauty",
+        "status": "FAIL",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0.0
+          ],
+          "setback": [
+            0.5,
+            0.0
+          ],
+          "segments": 8,
+          "cleanup_cuts": true,
+          "triangulate": true,
+          "tri_method": "Beauty",
+          "support_start": true,
+          "support_end": true,
+          "bounds_mode": "Auto",
+          "preview": "Result",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0.0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1.0,
+            -1.0,
+            -1.0
+          ],
+          "bounds_max": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "counts": [
+          [
+            261,
+            506,
+            254
+          ],
+          [
+            261,
+            506,
+            254
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          [
+            "Attribute does not exist: \"Z_Bend_QuadSearchHighUpper\"",
+            "Attribute does not exist: \"Z_Bend_QuadSearchLowUpper\"",
+            "Attribute does not exist: \"Z_Bend_QuadSearchHighLower\"",
+            "Attribute does not exist: \"Z_Bend_QuadSearchLowLower\""
+          ]
+        ]
+      }
+    ]
+  },
+  "test17": {
+    "source_sha256": "5be482f793e89a7ff209a5607d81f8d32fe07d76d84d142a986dd7f5d88bc247",
+    "baseline_sha256": "d47851b4b4652bdc153a5d8f7fec256c12faafb3935b03830b862da28a530442",
+    "total_expected": 132,
+    "completed": 130,
+    "geometry_equal": 130,
+    "full_equal": 125,
+    "mismatches": [
+      {
+        "case": "all_planar/Beauty/6",
+        "status": "FAIL",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0.0
+          ],
+          "setback": [
+            0.5,
+            0.0
+          ],
+          "segments": 6,
+          "cleanup_cuts": true,
+          "triangulate": true,
+          "tri_method": "Beauty",
+          "support_start": false,
+          "support_end": false,
+          "bounds_mode": "Auto",
+          "preview": "Result",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0.0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1.0,
+            -1.0,
+            -1.0
+          ],
+          "bounds_max": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "counts": [
+          [
+            185,
+            350,
+            174
+          ],
+          [
+            185,
+            350,
+            174
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          [
+            "Attribute does not exist: \"Z_Bend_QuadSearchHighUpper\"",
+            "Attribute does not exist: \"Z_Bend_QuadSearchLowUpper\"",
+            "Attribute does not exist: \"Z_Bend_QuadSearchHighLower\"",
+            "Attribute does not exist: \"Z_Bend_QuadSearchLowLower\""
+          ]
+        ]
+      },
+      {
+        "case": "all_planar/Beauty/7",
+        "status": "FAIL",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0.0
+          ],
+          "setback": [
+            0.5,
+            0.0
+          ],
+          "segments": 7,
+          "cleanup_cuts": true,
+          "triangulate": true,
+          "tri_method": "Beauty",
+          "support_start": false,
+          "support_end": false,
+          "bounds_mode": "Auto",
+          "preview": "Result",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0.0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1.0,
+            -1.0,
+            -1.0
+          ],
+          "bounds_max": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "counts": [
+          [
+            204,
+            389,
+            194
+          ],
+          [
+            204,
+            389,
+            194
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          [
+            "Attribute does not exist: \"Z_Bend_QuadSearchHighUpper\"",
+            "Attribute does not exist: \"Z_Bend_QuadSearchLowUpper\"",
+            "Attribute does not exist: \"Z_Bend_QuadSearchHighLower\"",
+            "Attribute does not exist: \"Z_Bend_QuadSearchLowLower\""
+          ]
+        ]
+      },
+      {
+        "case": "all_planar/Beauty/12",
+        "status": "FAIL",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0.0
+          ],
+          "setback": [
+            0.5,
+            0.0
+          ],
+          "segments": 12,
+          "cleanup_cuts": true,
+          "triangulate": true,
+          "tri_method": "Beauty",
+          "support_start": false,
+          "support_end": false,
+          "bounds_mode": "Auto",
+          "preview": "Result",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0.0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1.0,
+            -1.0,
+            -1.0
+          ],
+          "bounds_max": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "counts": [
+          [
+            299,
+            584,
+            294
+          ],
+          [
+            299,
+            584,
+            294
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          [
+            "Attribute does not exist: \"Z_Bend_QuadSearchHighUpper\"",
+            "Attribute does not exist: \"Z_Bend_QuadSearchLowUpper\"",
+            "Attribute does not exist: \"Z_Bend_QuadSearchHighLower\"",
+            "Attribute does not exist: \"Z_Bend_QuadSearchLowLower\""
+          ]
+        ]
+      },
+      {
+        "case": "all_planar/Beauty/24",
+        "status": "FAIL",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0.0
+          ],
+          "setback": [
+            0.5,
+            0.0
+          ],
+          "segments": 24,
+          "cleanup_cuts": true,
+          "triangulate": true,
+          "tri_method": "Beauty",
+          "support_start": false,
+          "support_end": false,
+          "bounds_mode": "Auto",
+          "preview": "Result",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0.0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1.0,
+            -1.0,
+            -1.0
+          ],
+          "bounds_max": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "counts": [
+          [
+            527,
+            1052,
+            534
+          ],
+          [
+            527,
+            1052,
+            534
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          [
+            "Attribute does not exist: \"Z_Bend_QuadSearchHighUpper\"",
+            "Attribute does not exist: \"Z_Bend_QuadSearchLowUpper\"",
+            "Attribute does not exist: \"Z_Bend_QuadSearchHighLower\"",
+            "Attribute does not exist: \"Z_Bend_QuadSearchLowLower\""
+          ]
+        ]
+      },
+      {
+        "case": "all_planar/Planar/Beauty",
+        "status": "FAIL",
+        "settings": {
+          "axis": "Z",
+          "angle": 1.5707963267948966,
+          "length": [
+            1.5,
+            0.0
+          ],
+          "setback": [
+            0.5,
+            0.0
+          ],
+          "segments": 8,
+          "cleanup_cuts": true,
+          "triangulate": true,
+          "tri_method": "Beauty",
+          "support_start": true,
+          "support_end": true,
+          "bounds_mode": "Auto",
+          "preview": "Result",
+          "support_placement": "Planar",
+          "support_gap": [
+            0.02,
+            0.0
+          ],
+          "profile": 0.5,
+          "mirror_x": false,
+          "mirror_y": false,
+          "mirror_z": false,
+          "bounds_min": [
+            -1.0,
+            -1.0,
+            -1.0
+          ],
+          "bounds_max": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "counts": [
+          [
+            261,
+            506,
+            254
+          ],
+          [
+            261,
+            506,
+            254
+          ]
+        ],
+        "different": [],
+        "warnings": [
+          [],
+          [
+            "Attribute does not exist: \"Z_Bend_QuadSearchHighUpper\"",
+            "Attribute does not exist: \"Z_Bend_QuadSearchLowUpper\"",
+            "Attribute does not exist: \"Z_Bend_QuadSearchHighLower\"",
+            "Attribute does not exist: \"Z_Bend_QuadSearchLowLower\""
+          ]
+        ]
+      }
+    ]
+  },
+  "prior_revision_other_native_suites": {
+    "source_sha256": "5be482f793e89a7ff209a5607d81f8d32fe07d76d84d142a986dd7f5d88bc247",
+    "cases": [
+      {
+        "name": "peel_ab",
+        "status": "PASS",
+        "count": 32,
+        "sha256": "5bcbab1b2972101bb7b75db5778a5d49fbaa3a3fa11f3ed4c872f0fae9b9493d",
+        "seconds": 19.65779728399957
+      },
+      {
+        "name": "peel_contract",
+        "status": "PASS",
+        "count": 5,
+        "sha256": "2b8909139be9f7cd0cac334adf28f7de6afc14c382e9bc8db5c47ae5e1805d1d",
+        "seconds": 2.2250995730000795
+      },
+      {
+        "name": "cleanup_contract",
+        "status": "PASS",
+        "count": 24,
+        "sha256": "e95e9681aa6375c4f2d0709e94ef10ebaccfc690ca8dd13209b2106e10671d43",
+        "seconds": 37.70113691400002
+      },
+      {
+        "name": "end_weld_regression",
+        "status": "PASS",
+        "count": 23,
+        "sha256": "da77e8d4eb1b47e43689d7355874ab5c2350a1f09cd52f4d44accad3a99eb2d6",
+        "seconds": 5.59037272400019
+      },
+      {
+        "name": "slicing_cutters",
+        "status": "PASS",
+        "count": 10,
+        "sha256": "395e3d8908e8182af8e11d06d58051067ced1be326a7e890b5f38db931eb4700",
+        "seconds": 38.673575163999885
+      },
+      {
+        "name": "support_errors",
+        "status": "PASS",
+        "count": 19,
+        "sha256": "fc5c55ea777e27240f6bade2f1c80b57540432aee404fdea17d3215dd7ee3f0f",
+        "seconds": 45.91587671100024
+      },
+      {
+        "name": "architecture",
+        "status": "PASS",
+        "count": 38,
+        "sha256": "3c463a2d5be5e52938e67d723ee60ac50523025a4b69f4f6957039afc7d3df3f",
+        "seconds": 64.72974566099947
+      },
+      {
+        "name": "editing",
+        "status": "PASS",
+        "count": 115,
+        "sha256": "923c62b5622b2321019e71a93565b6657870178f8d575e0adfa1402666135b7a",
+        "seconds": 161.82450372599942
+      },
+      {
+        "name": "anchors",
+        "status": "PASS",
+        "count": 96,
+        "sha256": "4d3638496b3ac0039ac779242ab493e2268aa58d50a6576e05a027ecb3f762c9",
+        "seconds": 50.29236409999976
+      },
+      {
+        "name": "final_position",
+        "status": "PASS",
+        "count": 57,
+        "sha256": "a47aec029ed01f6ed99a053173f8e852fdd1c87171a68eaa7ea3cc2d1f247a9d",
+        "seconds": 44.524780820999695
+      }
+    ]
+  },
+  "current_headless_snapshot": {
+    "source_sha256": "b2b187700cd044cfed8bee4abb6b38256c077be2e0217c31ef773c22c2d42c91",
+    "mode": "headless",
+    "steps": [
+      {
+        "name": "host",
+        "status": "PASS",
+        "details": null,
+        "seconds": 1.121
+      },
+      {
+        "name": "syntax",
+        "status": "PASS",
+        "details": 47,
+        "seconds": 0.564
+      },
+      {
+        "name": "runtime",
+        "status": "PASS",
+        "details": {
+          "version": [
+            5,
+            3,
+            0
+          ],
+          "build": "02f0899d78e3"
+        },
+        "seconds": 0.517
+      },
+      {
+        "name": "reference_pre5",
+        "status": "PASS",
+        "details": "/workspace/scratch/121b05e79115/evidence/local-headless-fixed/pre5.py",
+        "seconds": 0.003
+      },
+      {
+        "name": "reference_test17",
+        "status": "PASS",
+        "details": "/workspace/scratch/121b05e79115/evidence/local-headless-fixed/test17.py",
+        "seconds": 0.005
+      },
+      {
+        "name": "symmetry",
+        "status": "PASS",
+        "details": {
+          "cases": 13,
+          "report": "symmetry.json",
+          "sha256": "54fc9e5dbeb082654cae053077595c41ad526c8fb97f69b5700984eb80cf17ee"
+        },
+        "seconds": 24.16
+      },
+      {
+        "name": "island_isolation",
+        "status": "PASS",
+        "details": {
+          "cases": 8,
+          "report": "island_isolation.json",
+          "sha256": "3d4f7b7ceb4756bc1332ce9efd8aa259c35816dd344424247aab96f56696ea22"
+        },
+        "seconds": 1.569
+      },
+      {
+        "name": "generator1",
+        "status": "RUNNING"
+      },
+      {
+        "name": "generator2",
+        "status": "RUNNING"
+      },
+      {
+        "name": "generator3",
+        "status": "PASS",
+        "details": {
+          "cases": 15,
+          "report": "generator3.json",
+          "sha256": "22b4db2aa0b11baafa90bb4185e0ee5065eb4ba7e3ba39247a03580cfaea6f83"
+        },
+        "seconds": 56.801
+      },
+      {
+        "name": "equivalence_pre5",
+        "status": "RUNNING"
+      }
+    ],
+    "manual_qa_ready": false
+  }
+}

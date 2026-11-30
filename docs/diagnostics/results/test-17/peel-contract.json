@@ -1,0 +1,56 @@
+{
+  "version": [
+    5,
+    3,
+    0
+  ],
+  "build_hash": "02f0899d78e3",
+  "source_sha256": "d47851b4b4652bdc153a5d8f7fec256c12faafb3935b03830b862da28a530442",
+  "cases": [
+    {
+      "case": "compatible_both",
+      "valid": true,
+      "removed": 2,
+      "points": 8,
+      "faces": 2,
+      "uv_preserved": true,
+      "status": "PASS"
+    },
+    {
+      "case": "nonlinear_UV_rollback_both",
+      "valid": true,
+      "removed": 0,
+      "points": 10,
+      "faces": 2,
+      "uv_preserved": true,
+      "status": "PASS"
+    },
+    {
+      "case": "asymmetric_raw_but_compatible_clean",
+      "valid": true,
+      "removed": 1,
+      "points": 8,
+      "faces": 2,
+      "uv_preserved": true,
+      "status": "PASS"
+    },
+    {
+      "case": "incompatible_raw_and_clean",
+      "valid": false,
+      "removed": 0,
+      "points": 9,
+      "faces": 2,
+      "uv_preserved": true,
+      "status": "PASS"
+    },
+    {
+      "case": "already_clean",
+      "valid": true,
+      "removed": 0,
+      "points": 8,
+      "faces": 2,
+      "uv_preserved": true,
+      "status": "PASS"
+    }
+  ]
+}
