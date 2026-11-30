@@ -27,7 +27,7 @@ FULL = ("generator1", "generator2", "generator3", "equivalence_pre5", "equivalen
         "editing", "support_errors", "architecture", "anchors", "final_position", "layout", "layout_narrow")
 PERF = ("performance_window", "performance_support_dissolve", "performance_window_4_islands")
 FULL_STEPS = ("host", "syntax", "runtime", "reference_pre5", "reference_test17", *SMOKE, *FULL, *PERF)
-COUNTS = {"symmetry": 11, "island_isolation": 8, "generator1": 28, "generator2": 14, "generator3": 15,
+COUNTS = {"symmetry": 13, "island_isolation": 8, "generator1": 28, "generator2": 14, "generator3": 15,
           "equivalence_pre5": 132, "equivalence_test17": 132, "cleanup_contract": 24,
           "peel_ab": 32, "peel_contract": 5, "slicing_cutters": 10, "editing": 115,
           "architecture": 38, "anchors": 96, "final_position": 57, **dict.fromkeys(PERF, 12)}
