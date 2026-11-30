@@ -1,0 +1,63 @@
+{
+  "version": [
+    5,
+    3,
+    0
+  ],
+  "hash": "02f0899d78e3",
+  "source_sha256": "7b1caabadd34f47f58db259bc0ade0c6a16f0f8cc8c691fbedc4e2e4621a1ada",
+  "cases": [
+    {
+      "case": "single/Start",
+      "bypass_exact": true
+    },
+    {
+      "case": "single/Middle",
+      "bypass_exact": true
+    },
+    {
+      "case": "single/End",
+      "bypass_exact": true
+    },
+    {
+      "case": "single/Corner",
+      "bypass_exact": true
+    },
+    {
+      "case": "stack/1-2",
+      "first_unchanged": true,
+      "independent_geometry_equal": true,
+      "loose_unchanged": true
+    },
+    {
+      "case": "stack/1-2/all_false",
+      "exact": true
+    },
+    {
+      "case": "stack/1-2/invalid_second",
+      "exact": true,
+      "warnings": [
+        "Bend sections could not be calculated. Showing the original mesh.",
+        "Bend angles beyond 120 degrees can produce folded faces."
+      ]
+    },
+    {
+      "case": "stack/2-1",
+      "first_unchanged": true,
+      "independent_geometry_equal": true,
+      "loose_unchanged": true
+    },
+    {
+      "case": "stack/2-1/all_false",
+      "exact": true
+    },
+    {
+      "case": "stack/2-1/invalid_second",
+      "exact": true,
+      "warnings": [
+        "Bend sections could not be calculated. Showing the original mesh.",
+        "Bend angles beyond 120 degrees can produce folded faces."
+      ]
+    }
+  ]
+}
