@@ -1,4 +1,4 @@
-"""Z-Bend TEST 23 (G3-75; selective preview output candidate), Blender 5.3.x ONLY.
+"""Z-Bend TEST 24 (G3-76; input-pair limits and complete straightening candidate), Blender 5.3.x ONLY.
 
 Run Script on an active mesh in Object Mode. Builds a NEW independent GN
 modifier; enables it only after graph assembly and link checks succeed.
@@ -18,8 +18,8 @@ import json
 import time
 import traceback
 
-CHECKPOINT = "G3-75"
-TEST_BUILD = "TEST 23"
+CHECKPOINT = "G3-76"
+TEST_BUILD = "TEST 24"
 # Independent compile-time trials; not public sockets.
 OPT21_SHARED_BIRTH = True
 OPT21_FACE_WITNESS = True
@@ -98,7 +98,7 @@ PARAMS = (
     P("bias","Mapping","Allocation Bias","FLOAT",0.,(-1.,1.)),
     P("freeze","Freeze","Distance","PAIR",(0.,0.),(0.,None),description="Independent sides; second 0 is inactive."),
     P("snap_freeze","Freeze","Snap Freeze","BOOL",False),
-    P("margins","Straight Margins","Distance","PAIR",(0.,0.),(0.,None),description="Minimum straight reference shoulder length from its outer endpoint. Independent sides; 0 or a value at/below the existing shoulder leaves it unchanged. Reserve and Snap may limit the request."),
+    P("margins","Straight Margins","Distance","PAIR",(0.,0.),(0.,None),description="Minimum straight reference shoulder length from its outer endpoint. Zero disables that side. The 0.02 input allowance applies only to conflicting positive pairs; Snap may change the effective boundary."),
     P("snap_margins","Straight Margins","Snap Straights","BOOL",False),
     P("support_start","Supports","Start","BOOL",False),
     P("support_end","Supports","End","BOOL",False),
@@ -1880,6 +1880,25 @@ def tag_flag(g,key,bits,flag):
 
 
 
+def limit_input_pair(g,key,length,x,y):
+    """R42: only a conflicting two-sided INPUT pair gets the 0.02 allowance.
+    Single positive input stays intact; zero remains inactive.
+    Scale safely using the maximum magnitude, without summing huge raw values.
+    Physical limits and represented topology are separate.
+    """
+    both=and_all(g,key+" both positive",g.compare(key+" start active","GREATER_THAN",x,0.),
+                 g.compare(key+" end active","GREATER_THAN",y,0.))
+    cap=g.math(key+" pair capacity","MAXIMUM",0.,g.math(key+" input allowance","SUBTRACT",length,RESERVE))
+    largest=g.math(key+" largest request","MAXIMUM",x,y)
+    divisor=g.switch(key+" safe maximum","FLOAT",g.compare(key+" positive maximum","GREATER_THAN",largest,0.),1.,largest)
+    ratios=[g.math(key+" normalized "+k,"DIVIDE",v,divisor) for k,v in (("start",x),("end",y))]
+    total=g.math(key+" normalized sum","ADD",*ratios)
+    unit=g.math(key+" allowed unit","DIVIDE",cap,g.switch(key+" safe total","FLOAT",g.compare(key+" positive total","GREATER_THAN",total,0.),1.,total))
+    changed=and_all(g,key+" conflicting input pair",both,g.compare(key+" exceeds input capacity","GREATER_THAN",largest,unit))
+    a,b=[g.switch(key+" effective "+k,"FLOAT",changed,v,g.math(key+" proportional "+k,"MULTIPLY",n,unit)) for k,v,n in zip(("start","end"),(x,y),ratios)]
+    return a,b,changed
+
+
 def build_snap_straights(bpy, *, freeze_fit=False, exterior=False):
     """Finite represented station rank, before any shape change.
     Linear candidate storage per row (outer Repeat over Start stations).
@@ -1932,18 +1951,22 @@ def build_snap_straights(bpy, *, freeze_fit=False, exterior=False):
     pair=g.join("One candidate row and previous winner",row,prev)
     U,V,_=g.xyz("Read actual candidate boundaries",g.output(g.node("Pair coordinates","GeometryNodeInputPosition"),"Position"))
     d0=sub("Candidate Start conversion",U,A);d1=sub("Candidate End conversion",B,V)
-    unchanged=and_all(g,"No conversion",eq("Start zero",d0,0.),eq("End zero",d1,0.))
     available=i["target_span"] if exterior else sub("Bend length",B,A)
-    if freeze_fit:available=g.math("Shorter occupied interval","MINIMUM",available,i["source_span"])
-    cap=g.math("MAX nonnegative capacity","MAXIMUM",0.,sub("Bend less reserve",available,RESERVE))
     total=add("Candidate total conversion",d0,d1)
+    # Snap operates on the normalized requests, not the reserve. Only actual
+    # nonoverlap and physical Freeze compatibility constrain candidate pairs.
+    physical=True
+    if freeze_fit:
+        source=i["source_span"]
+        minspan=g.math("Shorter occupied interval","MINIMUM",available,source)
+        below=g.compare("Less than physical capacity","LESS_THAN",total,minspan)
+        full=and_all(g,"Entire equal intervals can be frozen",eq("Equal occupied lengths",source,available),eq("Full physical coverage",total,minspan))
+        physical=or_("Positive free interval or exact full identity",below,full)
     keep=and_all(g,"Hard-compatible pair",
         g.compare("Start inside bend","GREATER_EQUAL",U,A),g.compare("End inside bend","LESS_EQUAL",V,B),
         g.compare("Nonoverlap","LESS_EQUAL",U,V),
         or_("Start inactive stays A",i["active0"],eq("Inactive Start identity",U,A)),
-        or_("End inactive stays B",i["active1"],eq("Inactive End identity",V,B)),
-        g.compare("Within total reserve","LESS_EQUAL",total,cap),
-        or_("Noop or retained span >= reserve",unchanged,g.compare("Actual retained reserve","GREATER_EQUAL",sub("Actual retained length",V,U),RESERVE)))
+        or_("End inactive stays B",i["active1"],eq("Inactive End identity",V,B)),physical)
     pair=g.delete("Only compatible candidates",pair,"POINT","ALL",not_("Exclude incompatible",keep))
     def violation(k,d,req,active):
         previous=and_all(g,k+" previous violation",g.compare(k+" rule Previous","EQUAL",i["rule"],0,"INT"),
@@ -2030,18 +2053,16 @@ def build_straight_margins(bpy,selector=None, *, arc_requests=False):
     A=point_stat(g,"Before A distance",geo,ss,sel_a,"Max");B=point_stat(g,"Before B distance",geo,ss,sel_b,"Max")
     ai=point_stat(g,"Before A index",geo,idx,sel_a,"Max");bi=point_stat(g,"Before B index",geo,idx,sel_b,"Max")
     bend=g.math("Original bend length","SUBTRACT",B,A)
-    capacity=g.math("Available conversion length","MAXIMUM",0.,g.math("Reserve remaining profile","SUBTRACT",bend,RESERVE))
-    requested=(i["m0"],i["m1"]) if arc_requests else straight_margin_conversions(g,A,B,L,i["m0"],i["m1"])
-    request=g.math("Maximum margin conversion request","MAXIMUM",*requested)
+    # Normalize the two public endpoint lengths BEFORE converting to arc
+    # deficits; the historical arc_requests fixture supplies arc distances.
+    x,y,_=limit_input_pair(g,"Straight input",bend if arc_requests else L,i["m0"],i["m1"])
+    requested=(x,y) if arc_requests else straight_margin_conversions(g,A,B,L,x,y)
+    m0,m1=[g.math("Physical extent "+k,"MINIMUM",v,bend) for k,v in zip(("start","end"),requested)]
+    request=g.math("Maximum margin conversion request","MAXIMUM",m0,m1)
     active=g.compare("Positive request","GREATER_THAN",request,0.)
     supported=g.boolean("No active Snap Straights","NOT",g.boolean("Active snapped margin request","AND",active,i["snap"]))
-    div=g.switch("Safe request normalization","FLOAT",active,1.,request)
-    ratios=[g.math("Request ratio "+k,"DIVIDE",v,div) for k,v in zip(("m0","m1"),requested)]
-    normsum=g.math("Normalized request sum","ADD",*ratios)
-    unit=g.math("Allowed maximum request","DIVIDE",capacity,g.switch("Safe normalized sum","FLOAT",active,1.,normsum))
-    clamp=g.compare("Requests exceed capacity","GREATER_THAN",request,unit)
-    m0,m1=[g.switch("Effective "+k,"FLOAT",clamp,v,g.math("Proportional "+k,"MULTIPLY",ratio,unit)) for k,ratio,v in zip(("m0","m1"),ratios,requested)]
-    U=g.math("Retained start station","ADD",A,m0);V=g.math("Retained end station","SUBTRACT",B,m1)
+    U=g.switch("Reached original B exactly","FLOAT",g.compare("All start conversion","EQUAL",m0,bend),g.math("Retained start station","ADD",A,m0),B)
+    V=g.switch("Reached original A exactly","FLOAT",g.compare("All end conversion","EQUAL",m1,bend),g.math("Retained end station","SUBTRACT",B,m1),A)
     if selector is not None:
         snap_on=and_all(g,"Active Snap request",i["snap"],active,i["before_valid"])
         rule_ok=and_all(g,"Snap rule valid",g.compare("Rule lower","GREATER_EQUAL",i["rule"],0,"INT"),g.compare("Rule upper","LESS_EQUAL",i["rule"],2,"INT"))
@@ -2061,8 +2082,8 @@ def build_straight_margins(bpy,selector=None, *, arc_requests=False):
     nxt=sample_point(g,"Next before S",geo,ss,nidx,"FLOAT")
     edge=g.compare("Not last point","LESS_THAN",idx,last,"INT")
     # Half-open intervals choose the retained side at exact vertices.
-    start_sel=and_all(g,"Retained start segment",edge,g.compare("Start segment left closed","LESS_EQUAL",ss,U),g.compare("Start segment right open","GREATER_THAN",nxt,U))
-    end_sel=and_all(g,"Retained end segment",edge,g.compare("End segment left open","LESS_THAN",ss,V),g.compare("End segment right closed","GREATER_EQUAL",nxt,V))
+    start_sel=and_all(g,"Retained start segment",edge,g.compare("Start segment left closed","LESS_EQUAL",ss,U),g.boolean("Start segment right bound","OR",g.compare("Start segment right open","GREATER_THAN",nxt,U),and_all(g,"Start at terminal endpoint",g.compare("Start reaches last","EQUAL",U,L),g.compare("Next is terminal","EQUAL",nxt,L))))
+    end_sel=and_all(g,"Retained end segment",edge,g.boolean("End segment left bound","OR",g.compare("End segment left open","LESS_THAN",ss,V),and_all(g,"End at initial endpoint",g.compare("End reaches first","EQUAL",V,0.),g.compare("First segment","EQUAL",idx,0,"INT"))),g.compare("End segment right closed","GREATER_EQUAL",nxt,V))
     j0=point_stat(g,"Start inner edge index",geo,idx,start_sel,"Max")
     j1=point_stat(g,"End inner edge index",geo,idx,end_sel,"Max")
     def sample(key,values,j,kind):return sample_point(g,key,geo,values,j,kind)
@@ -2084,6 +2105,14 @@ def build_straight_margins(bpy,selector=None, *, arc_requests=False):
             g.compare(key+" edge positive","GREATER_THAN",vlength(g,key+" actual edge length",delta),0.),g.compare(key+" positive coordinate span","GREATER_THAN",span,0.))
         return interp,g.output(norm,"Vector"),ok
     P,T0,ok0=boundary("Start",j0,U);Q,T1,ok1=boundary("End",j1,V)
+    meeting=g.compare("Shared bend boundary","EQUAL",U,V)
+    # At a simultaneous exact snap to one original corner preserve its real
+    # incoming/outgoing tangents; when only one side is active, use the
+    # unchanged opposite shoulder tangent (the normal half-open choice).
+    both_meeting=and_all(g,"Both sides meet",meeting,M0,M1)
+    T0,T1=(g.switch("Shared station incoming tangent","VECTOR",both_meeting,T0,T1),
+           g.switch("Shared station outgoing tangent","VECTOR",both_meeting,T1,T0))
+
     # Preserve exactly the inactive shoulder and boundary.
     P=g.switch("Unchanged A","VECTOR",M0,sample("Old A position",pos,ai,"FLOAT_VECTOR"),P)
     Q=g.switch("Unchanged B","VECTOR",M1,sample("Old B position",pos,bi,"FLOAT_VECTOR"),Q)
@@ -2093,10 +2122,11 @@ def build_straight_margins(bpy,selector=None, *, arc_requests=False):
     E=g.switch("Outer end","VECTOR",M1,sample("Old outer end",pos,last,"FLOAT_VECTOR"),
         g.vector_math("Extend end forward","ADD",Q,vscale(g,"New entire end shoulder",T1,tail)))
     # Retain original points strictly inside U,V. j0+1 through j1 inclusive.
-    interior=g.math("Strict interior count","SUBTRACT",j1,j0)
+    raw_interior=g.math("Original strict interior count","SUBTRACT",j1,j0)
+    interior=g.switch("No interior at a shared boundary","FLOAT",meeting,raw_interior,0.)
     sh0=g.compare("Start shoulder exists","GREATER_THAN",U,0.)
     sh1=g.compare("End shoulder exists","GREATER_THAN",tail,0.)
-    count=g.math("After station count","ADD",g.math("Boundary plus interior count","ADD",interior,2.),g.math("Shoulder count","ADD",sh0,sh1))
+    count=g.math("After station count","ADD",g.math("Boundary plus interior count","ADD",interior,g.switch("One shared or two distinct boundaries","FLOAT",meeting,2.,1.)),g.math("Shoulder count","ADD",sh0,sh1))
     line=g.node("Ordered After station wire","GeometryNodeMeshLine",mode="OFFSET");g.wire(line,Count=g.math("Safe after count","MAXIMUM",count,2.))
     final=g.math("After last index","SUBTRACT",count,1.);bend_end=g.math("After B index","SUBTRACT",final,sh1)
     is0=g.compare("After first","EQUAL",idx,0,"INT");is1=g.compare("After last","EQUAL",idx,final,"INT")
@@ -2128,7 +2158,7 @@ def build_straight_margins(bpy,selector=None, *, arc_requests=False):
     # 16 binary32 eps of total path length is a research arithmetic bound,
     # not a merge/cut tolerance or a new user-facing setting.
     metric_bound=g.math("Arithmetic residual budget","MULTIPLY",L,16.*2.**-23)
-    representation=and_all(g,"Represented conversion valid",ok0,ok1,g.compare("Retained interval positive","GREATER_THAN",V,U),
+    representation=and_all(g,"Represented conversion valid",ok0,ok1,g.compare("Retained interval ordered","GREATER_EQUAL",V,U),
         g.compare("Interior count nonnegative","GREATER_EQUAL",interior,0.),
         g.boolean("Start request represented","OR",g.boolean("Start inactive","NOT",M0),g.compare("Start advances","GREATER_THAN",U,A)),
         g.boolean("End request represented","OR",g.boolean("End inactive","NOT",M1),g.compare("End retreats","LESS_THAN",V,B)),
@@ -2162,7 +2192,7 @@ def build_auto_mapping(bpy,field):
         (("knots","Paired mapping knots","GEO"),("stations","Immutable guide stations in source space","GEO"),
         ("valid","Mapping valid","BOOL"),("supported","Candidate scope","BOOL"),("q","Target start","FLOAT"),
         ("r","Target end","FLOAT"),("f0_out","Effective Freeze Start","DIST"),("f1_out","Effective Freeze End","DIST"),
-        ("anchor","Requested anchor","FLOAT"),("target_length","Requested occupied length","FLOAT"),("clamped","Freeze proportionally limited","BOOL"),("center","Use interior reference","BOOL")))
+        ("anchor","Requested anchor","FLOAT"),("target_length","Requested occupied length","FLOAT"),("clamped","Freeze proportionally limited","BOOL"),("center","Use interior reference","BOOL"),("request_valid","Validated raw request and guide","BOOL")))
     a,b=i["a"],i["b"]
     S=g.math("Source span","SUBTRACT",b,a)
     fit=g.compare("Fit Guide","EQUAL",i["mode"],0,"INT")
@@ -2184,19 +2214,11 @@ def build_auto_mapping(bpy,field):
         finite("Source start",a),finite("Source end",b),finite("Source span",S),finite("Target length",T),finite("Guide length",i["length"]),
         finite("Start Freeze",i["f0"]),finite("End Freeze",i["f1"]),
         g.boolean("Offset unused or finite","OR",fit,finite("Placement offset",i["offset"])))
-    # Proportional clamp with reserve .02; normalize the request pair first,
-    # so a large finite request cannot overflow on f0+f1.
-    capacity=g.math("Freeze capacity","MAXIMUM",0.,g.math("Reserve free interval","SUBTRACT",g.math("Shorter occupied span","MINIMUM",S,T),RESERVE))
-    max_req=g.math("Maximum Freeze request","MAXIMUM",i["f0"],i["f1"])
-    req_any=g.compare("Nonzero request","GREATER_THAN",max_req,0.)
-    divisor=g.switch("Safe request scale","FLOAT",req_any,1.,max_req)
-    norm=[g.math("Request ratio "+k,"DIVIDE",i[k],divisor) for k in ("f0","f1")]
-    normsum=g.math("Sum normalized requests","ADD",*norm)
-    nd=g.switch("Safe normalized sum","FLOAT",req_any,1.,normsum)
-    cap_unit=g.math("Allowed max proportional request","DIVIDE",capacity,nd)
-    clamped=g.compare("Proportional Freeze exceeds capacity","GREATER_THAN",max_req,cap_unit)
-    freeze=[g.switch("Effective "+k,"FLOAT",clamped,i[k],g.math("Scaled "+k,"MULTIPLY",v,cap_unit)) for k,v in zip(("f0","f1"),norm)]
-    f0,f1=freeze
+    capacity=g.math("Shorter occupied span","MINIMUM",S,T)
+    raw0,raw1,pair_clamped=limit_input_pair(g,"Freeze input",capacity,i["f0"],i["f1"])
+    f0,f1=[g.math("Physical Freeze extent "+k,"MINIMUM",v,capacity) for k,v in (("start",raw0),("end",raw1))]
+    clamped=g.boolean("Input or physical limit applied","OR",pair_clamped,g.boolean("Physical extent changed","OR",
+        g.compare("Start physical limit","NOT_EQUAL",raw0,f0),g.compare("End physical limit","NOT_EQUAL",raw1,f1)))
     # A/B are retrieved from exactly one immutable tagged guide point each.
     ss=read_point(g,"Immutable guide distance",MAP_S,"FLOAT")
     tags=read_point(g,"Guide semantic tags",GUIDE_TAG,"INT")
@@ -2237,20 +2259,25 @@ def build_auto_mapping(bpy,field):
         g.compare("Anchor after protected start","GREATER_THAN",anchor,t0),g.compare("Anchor before protected end","LESS_THAN",anchor,t1))
     have0=g.compare("Start protected interval exists","GREATER_THAN",f0,0.)
     have1=g.compare("End protected interval exists","GREATER_THAN",f1,0.)
+    full=and_all(g,"Complete length-preserving protection",g.compare("Equal physical spans","EQUAL",S,T),
+        g.compare("Source fully covered","EQUAL",x0,x1),g.compare("Target fully covered","EQUAL",t0,t1))
+    interior0=and_all(g,"Distinct start protection knot",have0,g.boolean("Not full start knot","NOT",full))
+    interior1=and_all(g,"Distinct end protection knot",have1,g.boolean("Not full end knot","NOT",full))
+
     def represented(key,active,x,y,z,w):
         actual=and_all(g,key+" represented positive",g.compare(key+" source positive","GREATER_THAN",y,x),g.compare(key+" target positive","GREATER_THAN",w,z))
         return g.boolean(key+" absent or represented","OR",g.boolean(key+" absent","NOT",active),actual)
     valid=and_all(g,"Representable automatic solution",inputs_ok,tag_ok,finite("Target start",q),finite("Target end",r),
         g.compare("Representable target interval","GREATER_THAN",r,q),
-        g.compare("Actual source free span","GREATER_THAN",x1,x0),g.compare("Actual target free span","GREATER_THAN",t1,t0),
+        g.boolean("Physical free intervals or exact full identity","OR",full,and_all(g,"Both free spans positive",g.compare("Actual source free span","GREATER_THAN",x1,x0),g.compare("Actual target free span","GREATER_THAN",t1,t0))),
         represented("Start",have0,a,x0,q,t0),represented("End",have1,x1,b,t1,r))
     # One exact paired knot table, omit inactive protected boundaries.
-    count=g.math("Knot count","ADD",2.,g.math("Active boundary count","ADD",have0,have1))
+    count=g.math("Knot count","ADD",2.,g.math("Active boundary count","ADD",interior0,interior1))
     line=g.node("Paired knot table","GeometryNodeMeshLine");g.wire(line,Count=count)
     idx=g.output(g.node("Knot index","GeometryNodeInputIndex"),"Index")
     last=g.math("Last knot ID","SUBTRACT",count,1.)
     is0=g.compare("First knot","EQUAL",idx,0,"INT");is1=g.compare("Last knot","EQUAL",idx,last,"INT")
-    start_knot=and_all(g,"Internal start freeze knot",have0,g.compare("Second knot","EQUAL",idx,1,"INT"))
+    start_knot=and_all(g,"Internal start freeze knot",interior0,g.compare("Second knot","EQUAL",idx,1,"INT"))
     x=g.switch("Internal X","FLOAT",start_knot,x1,x0);s=g.switch("Internal S","FLOAT",start_knot,t1,t0)
     role=g.switch("Protected boundary role","INT",start_knot,4,2)
     for k,test,X,Y,Role in (("First",is0,a,q,1),("Last",is1,b,r,8)):
@@ -2265,7 +2292,7 @@ def build_auto_mapping(bpy,field):
     stations=store_point(g,"Attach inverse mapped source X",i["guide"],MAP_X,"FLOAT",inv)
     stations=g.set_position("Source positions of guide stations",stations,g.combine("Mapped station X",read_point(g,"Mapped source X",MAP_X,"FLOAT"),0.))
     for key,value in (("knots",empty_when(g,"Only valid knot table",valid,knots)),("stations",empty_when(g,"Only valid mapped stations",valid,stations)),
-        ("valid",valid),("supported",supported),("q",q),("r",r),("f0_out",f0),("f1_out",f1),("anchor",anchor),("target_length",T),("clamped",clamped),("center",center)):
+        ("valid",valid),("supported",supported),("q",q),("r",r),("f0_out",f0),("f1_out",f1),("anchor",anchor),("target_length",T),("clamped",clamped),("center",center),("request_valid",and_all(g,"Raw request and guide valid",inputs_ok,tag_ok))):
         g.put(g.ins(o,key),value)
     return g
 
@@ -2341,6 +2368,8 @@ def build_manual_fixed(bpy,field):
     x0=add("Free source start",a,f0);x1=sub("Free source end",b,f1)
     L=add("Free reference start",q,f0);R=sub("Free reference end",r,f1)
     S=sub("Free source length",x1,x0);T=sub("Free reference length",R,L)
+    full_protection=and_all(g,"Full exact 1:1 protection",eq("Equal total lengths",sub("Source interval length",b,a),sub("Occupied length",r,q)),eq("Zero free source",S,0.),eq("Zero free target",T,0.))
+
     ss=read_point(g,"Immutable reference S",MAP_S,"FLOAT");tags=read_point(g,"Semantic guide tags",GUIDE_TAG,"INT")
     A=point_stat(g,"Bend start metric",i["guide"],ss,tag_flag(g,"Start tag",tags,TAG_A))
     B=point_stat(g,"Bend end metric",i["guide"],ss,tag_flag(g,"End tag",tags,TAG_B))
@@ -2379,7 +2408,7 @@ def build_manual_fixed(bpy,field):
     # boundaries become knot rows. A/B keep their immutable guide tags.
     line=g.node("Six ordered possible knots","GeometryNodeMeshLine");g.wire(line,Count=6)
     idx=g.output(g.node("Candidate row index","GeometryNodeInputIndex"),"Index")
-    startf=positive("Start Freeze active",f0);endf=positive("End Freeze active",f1)
+    startf=and_all(g,"Start Freeze interior",positive("Start Freeze active",f0),not_("Not full Freeze start",full_protection));endf=and_all(g,"End Freeze interior",positive("End Freeze active",f1),not_("Not full Freeze end",full_protection))
     interior0=and_all(g,"First class boundary inside free",g.compare("First after L","GREATER_THAN",c0,L),g.compare("First before R","LESS_THAN",c0,R))
     interior1=and_all(g,"Second distinct class boundary inside free",g.compare("Second after L","GREATER_THAN",c1,L),
         g.compare("Second before R","LESS_THAN",c1,R),g.compare("Distinct from first","NOT_EQUAL",c1,c0))
@@ -2403,7 +2432,7 @@ def build_manual_fixed(bpy,field):
     # continuous q search is needed. Other interior cases remain unresolved.
     supported=or_("Fixed q or exact interior solution",or_("Fit or protected",i["fit"],protected),exact_anchor)
     anchor_ok=or_("Fit or exact represented anchor",i["fit"],exact_anchor)
-    valid=and_all(g,"Valid fixed placement allocation",i["auto_valid"],supported,width_ok,anchor_ok,positive("Free S positive",S),positive("Free T positive",T))
+    valid=and_all(g,"Valid fixed placement allocation",i["auto_valid"],supported,width_ok,anchor_ok,or_("Full identity or both free spans",full_protection,and_all(g,"Positive free intervals",positive("Free S positive",S),positive("Free T positive",T))))
     inv=g.call("Inverse from the same paired knot table",field,knots=table,x=ss,inverse=True)["value"]
     stations=store_point(g,"Map immutable guide station X",i["guide"],MAP_X,"FLOAT",inv)
     stations=g.set_position("Mapped station coordinates",stations,g.combine("Mapped X",read_point(g,"Station X",MAP_X,"FLOAT"),0.))
@@ -2674,15 +2703,15 @@ def build_fit_snap_manual(bpy,auto,selector,manual):
     U,V=choice["u"],choice["v"]
     x0=add("Represented protected source start",a,f0);x1=sub("Represented protected source end",b,f1)
     t1=sub("Reconstructed End knot",L,f1)
-    changed=g.boolean("Any positive chosen conversion","OR",positive("Start chosen positive",f0),positive("End chosen positive",f1))
     retained=sub("Represented source free span",x1,x0)
-    reserve_ok=g.boolean("Identity or actual source reserve","OR",g.boolean("No positive Freeze","NOT",changed),
-        g.compare("Source reserve retained","GREATER_EQUAL",retained,RESERVE))
+    target_free=sub("Target free span",V,U)
+    full=and_all(g,"Full equal Freeze spans",eq("Equal source target lengths",span,L),eq("Source free zero",retained,0.),eq("Target free zero",target_free,0.))
+    physical=g.boolean("Physically compatible free intervals","OR",full,and_all(g,"Positive free spans",positive("Free source interval positive",retained),positive("Free target interval positive",target_free)))
     rep=and_all(g,"Exact selected coordinates and represented protected spans",eq("Start station identity",f0,U),eq("End station identity",t1,V),
         eq("Start protected source 1:1",sub("Represented Start span",x0,a),f0),
         eq("End protected source 1:1",sub("Represented End span",b,x1),f1),
-        positive("Free source interval positive",retained),positive("Free target interval positive",sub("Target free span",V,U)),reserve_ok)
-    verified=and_all(g,"Valid candidate prerequisites",supported,pre["valid"],choice["found"],rep)
+        physical)
+    verified=and_all(g,"Valid candidate prerequisites",supported,pre["request_valid"],choice["found"],rep)
     # At Fit q=0 there is no continuous placement choice. Absent Manual is
     # represented by the same allocation kernel with neutral effective values.
     r=g.call("Allocate chosen Fit Freeze pair",manual,guide=i["guide"],auto_valid=verified,a=a,b=b,q=0.,r=L,
@@ -2777,14 +2806,13 @@ def build_exterior_snap_manual(bpy,auto,selector,manual,field, *, extended=False
     x0=add("Protected source start",a,f0);x1=sub("Protected source end",b,f1)
     u=add("Reconstructed target start",q,f0);v=sub("Reconstructed target end",r,f1)
     free=sub("Actual free source span",x1,x0);target=sub("Actual free target span",V,U)
-    changed=or_("Any chosen positive length",positive("Positive Start",f0),positive("Positive End",f1))
-    reserve=or_("Identity or actual source reserve",g.boolean("No chosen positive length","NOT",changed),
-        g.compare("Source reserve held","GREATER_EQUAL",free,RESERVE))
+    full=and_all(g,"Full equal Freeze spans",eq("Equal source target lengths",span,T),eq("Free source zero",free,0.),eq("Free target zero",target,0.))
+    physical=or_("Physical free intervals or full identity",full,and_all(g,"Positive free intervals",positive("Positive free source",free),positive("Positive free target",target)))
     rep=and_all(g,"Actual represented protected 1:1 and station identity",eq("Exact Start target station",u,U),eq("Exact End target station",v,V),
         eq("Exact occupied span",sub("Represented occupied span",r,q),T),
         eq("Start source length",sub("Actual protected Start source length",x0,a),f0),
         eq("End source length",sub("Actual protected End source length",b,x1),f1),
-        positive("Positive free source",free),positive("Positive free target",target),reserve)
+        physical)
     has_pair=choice["found"]
     if extended:
         # Neutral Original is a real translation. Require the represented q
@@ -2793,9 +2821,7 @@ def build_exterior_snap_manual(bpy,auto,selector,manual,field, *, extended=False
             eq("Forced Original q",q,add("Anchor plus source start",H,a)))
         rep=and_all(g,"Extended fixed placement representation",rep,q_ok,
             eq("Actual protected target Start",sub("Target Start span",U,q),f0),
-            eq("Actual protected target End",sub("Target End span",r,V),f1),
-            or_("Identity or actual target reserve",g.boolean("No protected extent","NOT",changed),
-                g.compare("Retained target reserve","GREATER_EQUAL",target,RESERVE)))
+            eq("Actual protected target End",sub("Target End span",r,V),f1))
         has_pair=or_("Actual Snap or proven empty domain fallback",choice["found"],fallback)
     if witness:supported=or_("Fixed scope or lower-bound candidate",supported,exact_witness)
     valid=and_all(g,"Verified exterior pair prerequisites",supported,pre["valid"],has_pair,rep)
