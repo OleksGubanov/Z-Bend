@@ -28,6 +28,7 @@ OPT21_LAZY_MESSAGES = True
 OPT21_RUNTIME_CLASS = True
 OPT21_LAZY_ROOT = True
 OPT21_ISOLATED_PREVIEW = True
+OPT21_DIRECT_PREVIEW_CHECKS = True
 EPS_MERGE = 1e-6
 EPS_GUIDE = 1e-5
 # Private correspondence only; no weld or geometric drift.
@@ -4501,6 +4502,8 @@ def build_paired_deform_pipeline(bpy,sections,plan,islands,paired,deform, *, sup
         fields=tuple(f for f in fields if f[0] not in {"knots","stations","mapping_valid"})+(("map","Mapping","BUNDLE"),)
         fields+=(("collect","Collect actual cutters","BOOL"),)
         outputs=tuple(f for f in outputs if f[0] in {"mesh","sliced","flat"})+(("checks","Cut checks","BUNDLE"),("cutters","Actual pre-bend cutters","GEO"))
+        if OPT21_DIRECT_PREVIEW_CHECKS:
+            outputs+=(("preview_flat_valid","Flat preview valid","BOOL"),("preview_slicing_valid","Slice preview valid","BOOL"))
     if "cleanup" in islands.io:fields+=(("cleanup","Experimental cleanup","BOOL"),)
     g,i,o=stage(bpy,"D06 D10 Support candidate" if planar else "D06 D09 Follow Profile candidate" if supports else "D06 D09 Paired mapping to actual selected mesh",fields,outputs)
     if support_guides:
@@ -4555,6 +4558,11 @@ def build_paired_deform_pipeline(bpy,sections,plan,islands,paired,deform, *, sup
                 checks=dict(sections=ok,stations=routed["stations_valid"],flat=full["valid"],
                             slicing=sliced["valid"],bend=valid,planar=sliced["final_valid"])
                 g.put(g.ins(o,"checks"),g.pack("Cut checks",CUT_CHECKS,checks))
+                if OPT21_DIRECT_PREVIEW_CHECKS:
+                    # The Bundle is needed for full result error precedence,
+                    # not to ask whether an earlier standalone preview is valid.
+                    g.put(g.ins(o,"preview_flat_valid"),full["valid"])
+                    g.put(g.ins(o,"preview_slicing_valid"),sliced["valid"])
                 g.put(g.ins(o,"mesh"),geometry)
                 g.put(g.ins(o,"sliced"),sliced["cut"])
                 g.put(g.ins(o,"cutters"),sliced["cutters"])
@@ -7432,11 +7440,11 @@ def generate(obj=None):
             # of its implementation or change of coordinate/validity rules.
             preview_inputs=(
                 ("bent",after["bent"],after["valid"]),
-                ("flat",candidate["flat"],checks["flat"]),
+                ("flat",candidate["flat"],candidate["preview_flat_valid"] if OPT21_DIRECT_PREVIEW_CHECKS else checks["flat"]),
                 ("prepared",prepared["geo_out"],split["has_faces"]),
-                ("sliced",candidate["sliced"],checks["slicing"]),
+                ("sliced",candidate["sliced"],candidate["preview_slicing_valid"] if OPT21_DIRECT_PREVIEW_CHECKS else checks["slicing"]),
                 ("cutters",root.join("Prepared mesh and actual slicing cutters",prepared["geo_out"],candidate["cutters"]),
-                 root.boolean("Prepared mesh and complete cutters valid","AND",split["has_faces"],checks["slicing"])),
+                 root.boolean("Prepared mesh and complete cutters valid","AND",split["has_faces"],candidate["preview_slicing_valid"] if OPT21_DIRECT_PREVIEW_CHECKS else checks["slicing"])),
             )
             chosen_geo=None
             chosen_valid=False
@@ -7472,9 +7480,15 @@ def generate(obj=None):
             place_output=root.switch("Only a result or bent guide needs positioning","BOOLEAN",is_result,bent_preview,selected_ok)
         else:
             place_output=root.boolean("Place result or bent guide","OR",root.boolean("Processed result","AND",is_result,selected_ok),bent_preview)
-        normal_output=root.call("Final position",anchor,geo=normal_output,active=place_output,guide=unified_out["bent"],
-                                mode=values["origin_anchor"],before=lengths[0],axis=values["axis"],
-                                invert=values["invert"],offset=values["anchor_offset"])["result"]
+        anchor_args=dict(guide=unified_out["bent"],mode=values["origin_anchor"],before=lengths[0],
+                         axis=values["axis"],invert=values["invert"],offset=values["anchor_offset"])
+        if OPT21_DIRECT_PREVIEW_CHECKS and OPT21_ISOLATED_PREVIEW:
+            result_position=root.call("Final position",anchor,geo=finished["result"],active=selected_ok,**anchor_args)["result"]
+            bent_position=root.call("Bent Guide final position",anchor,geo=preview_out["preview"],active=True,**anchor_args)["result"]
+            preview_position=root.switch("Position only Bent Guide preview","GEOMETRY",bent_preview,preview_out["preview"],bent_position)
+            normal_output=root.switch("Isolated positioned result or preview","GEOMETRY",is_result,preview_position,result_position)
+        else:
+            normal_output=root.call("Final position",anchor,geo=normal_output,active=place_output,**anchor_args)["result"]
         normal_output=root.switch("Invalid stage shows exact incoming geometry","GEOMETRY",output_valid,root.outs(i,"geo"),normal_output)
         viewport=root.output(root.node("Is viewport setup","GeometryNodeIsViewport"),"Is Viewport")
         setup_active=and_all(root,"Show Bounds in viewport only",values["show_bounds"],viewport)
