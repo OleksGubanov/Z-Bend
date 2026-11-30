@@ -1,0 +1,22 @@
+# TEST20 / G3-72 — D11 optimization candidate, not a release
+
+Base: author-accepted TEST17 / G3-69, unchanged source at
+`905e1362b9f6a3ada61969303fb4bf53742b34b8` (SHA-256
+`d47851b4b4652bdc153a5d8f7fec256c12faafb3935b03830b862da28a530442`).
+Published pre.5 remains immutable. See [author acceptance](TEST17_FAST_CLEANUP.md).
+
+## Scope
+
+No change to D02–D10, cut locations, Boolean triangle FLOAT solver, island-local peeling or cleanup provenance, EPS, seam/UV guards, supports, orientation, public parameters, final diagonal ranking or warnings. Runtime checks that actually determine a valid result remain. Diagnostic exhaustive witnesses are retained for native A/B, not added to runtime. Do not promote without author authorization and native gate.
+
+1. **Ordinary Symmetric quad correspondence**: one private record per quad, original face ID and minimum source X. Sort private records; do not reorder authored geometry. Cache reflected source and final corners once. Per FACE binary lower/upper bounds on rounded coordinate difference within 2 * TRI_MATCH_EPS. If an exact source corner-cycle match exists, the minima differ by no more than the conservative radius. Radius is only a broadphase, not a new match tolerance. Actual both-space distances and all reverse cyclic shifts use the original match tolerance. Count *all* hits; last hit by original FACE ID then cycle shift; require original reciprocal uniqueness. On unusual diagnostic tolerance or nonfinite key, use the complete private quad table. No new geometry solver or fallback. Common distributed keys eliminate most candidate tests; equal-X can still defeat narrowing. No speed multiplier claim from comparison counts alone.
+2. **Alternate strip components**: certified class-1 edges alone define face connectivity; Edges to Face Groups plus integer grouped minimum FACE ID replaces iterative label propagation. Ineligible faces retain -1.
+3. **Alternate roots**: two grouped reductions by island, exact lexicographic minimum (lower station, upper station) including all ties. No change to phase/conflict policy or graph geometry.
+4. **N-gon processing**: filter candidates to >=5-corner faces; within native witness restrict child-triangle and parent scans to actual relevant records. Evaluate immutable parent simplicity once shared by native Beauty, Clip and Fan. Run common dynamic-programming feasibility only for unresolved emitted reciprocal pairs; do not calculate it when native paired topology already supplies the selected result. Keep native candidates and validity predicates.
+5. D11 exact comparisons still determine output; debugging reports and old exhaustive paths live outside production dispatch. Do not eliminate correctness guards just because the user cannot see them.
+
+## Gate
+
+Host Python: 27/27, syntax passes. Host float32 broadphase exercises empty rows, duplicates, reversed cycles, range boundaries and coordinate scales; not Blender certification.
+Native smoke compares actual old/new quad records (five fixtures), actual class-1 labels and lexicographic component roots (six fixtures), island isolation. Full root: 132 canonical cases against pre.5 and TEST17, including extra original island cases, user attributes of all four domains, UV/materials/sharp/seam/corner normals, counts and warnings. Existing generator, editing, architecture, cleanup/peel and layout checks retained/scheduled. Timing: full root TEST17 vs TEST20, 6/8/12 segments, OFF/Beauty/Symmetric/Alternate, original window, support dissolve and four islands, six dirty evaluations each after warm-up, alternated A/B ordering; time excludes generator and signature extraction.
+Only Blender 5.3.0 build 02f0899d78e3. No native or speedup result at authoring time. Do not deliver as a manual-test draft before required native gate passes. Keep TEST17 as safe working basis. If the new index is slower on typical meshes, reject it, rather than weaken match requirements. A/B before release is not a per-evaluation product check.
