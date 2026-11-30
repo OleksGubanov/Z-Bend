@@ -1,6 +1,6 @@
 # Z-Bend 0.1.0 — static architecture and node-layout research
 
-Status: source inspection only; no Geometry Nodes graph was generated or drawn in this pass.
+Status: source inspection plus host-only static property tests; no Geometry Nodes graph was generated or drawn in this pass.
 
 ## Frozen generator observations
 
@@ -28,3 +28,11 @@ This gate needs a graphical Blender 5.3.0 process and a working display/GPU back
 ## Next visual-layout gate
 
 Run the unchanged layout test against exact 0.1.0 at both standard and narrow viewport profiles. Preserve its JSON and screenshots. Require complete group coverage, no node overlaps, no frame collisions, no backwards links, no capture errors, and unchanged logical link/socket identity. Record node/frame/link counts, viewport dimensions, collapsed dimensions, obstructed-link estimates and exceptions per semantic stage. If a layout-only defect is found, isolate the layout candidate from geometry and compare logical graph endpoints before/after; do not treat layout changes as runtime optimization evidence.
+
+## Host-only static property pass (30.11.2026)
+
+A source-derived model of the frozen `layout_columns` and `layout_centers` primitives was tested without importing `bpy`. Final result: 7/7 PASS. The tests cover 5,000 deterministic random DAGs and 1,000 random center-layout cases, checking nonnegative depth, strictly forward dependency edges, exactly one column per node, cycle rejection, deterministic isolated-node behavior and the original 64-unit inter-node clearance after center alignment.
+
+The first harness run had one incorrect expectation for an empty graph: the frozen function returns one empty column (`[[]]`) rather than zero columns. The test expectation was corrected to match the source; no product defect was involved. The final 7/7 run is recorded in `evidence/d08_layout_host.json` and `evidence/d08_layout_host.log`.
+
+This static property pass does **not** close the native GUI gate. Actual Blender node dimensions, collapsed sockets, frames, routes, body overlaps, viewport fit, GPU rendering and screenshots remain untested. Run the unchanged `tests/blender_53_layout.py` at standard and narrow viewport profiles only in the pinned Blender 5.3.0 build.

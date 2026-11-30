@@ -1,6 +1,6 @@
 # D08 research after frozen Z-Bend 0.1.0
 
-Status: isolated research only. No product source, public socket, modifier default, release asset, or frozen ref is changed.
+Status: isolated research only. Host-only seam-kernel and static-layout candidates are documented; no product source, public socket, modifier default, release asset, or frozen ref is changed.
 
 ## Immutable baseline
 
@@ -64,3 +64,37 @@ These tests validate pure-Python lineage, seam-matching, batching eligibility, i
 The required executable `/workspace/scratch/121b05e79115/runtime/blender-5.3.0-linux-x64/blender` is absent in the available runtime; `/workspace` itself is not mounted. No Blender process was started and no other Blender version was substituted. Therefore all 40 native fixture cases, whole-root A/B, corrected full geometry rerun, GUI layout and dedicated performance measurements remain `NOT RUN`.
 
 When the exact executable is available: verify `blender --version` and build hash first; run a baseline self-control on all 40 cases; profile six warmed interleaved pairs after two warmups; then prototype one isolated candidate at a time. Compare against exact 0.1.0 for topology, coordinates within `1e-6`, oriented faces, every UV layer, per-corner normals, materials, smooth/seam/sharp flags, arbitrary POINT/EDGE/FACE/CORNER attributes, warnings and per-island validity. Follow each D08 candidate with all 46 public socket IDs, Selective/Only Selective, Preview and R42 gates. Keep pre.5 and TEST17 only for their already-established unchanged cases.
+
+## 6. Unique seam-matching kernel (host-only candidate)
+
+The stricter host oracle previously found one perfect edge matching, then reran the matching search once for every selected matched edge to prove uniqueness. That is a useful certificate but repeats work on large ambiguous-adjacency graphs.
+
+The isolated candidate in `research/d08_seam_certificate.py` keeps the same endpoint test (direct or reversed, Euclidean distance `<= 1e-6`) and the same deterministic initial Kuhn matching. It then contracts each matched right vertex to its matched left vertex. Every unmatched edge becomes a directed edge between left vertices. A second perfect matching exists exactly when this directed graph contains an alternating cycle. Kahn's algorithm checks the resulting graph in O(V+E) after the initial O(VE) matching. The existing host oracle remains unchanged.
+
+Evidence:
+- `tests/test_d08_seam_certificate.py`: 8/8 PASS, 0 FAIL, 0 SKIP.
+- Exhaustive comparison against brute-force permutation counting: 66,066 square bipartite graphs for sizes 1–4.
+- Geometry adapter agrees with the previous host oracle on all retained seam fixtures, including reversed endpoints, order changes, duplicate ambiguity, empty seams and EPS boundary.
+- Host-only synthetic triangular unique-matching stress, 2 warmup pairs + 6 interleaved pairs (median ms):
+
+| Vertices | Candidate edges | Repeated-rematch oracle | Alternating-cycle candidate | Median ratio |
+|---:|---:|---:|---:|---:|
+| 1 | 1 | 0.002323 | 0.002929 | 0.79× (candidate slower) |
+| 4 | 10 | 0.009304 | 0.007426 | 1.25× |
+| 8 | 36 | 0.041747 | 0.018722 | 2.23× |
+| 16 | 136 | 0.459896 | 0.066083 | 6.96× |
+| 32 | 528 | 3.675663 | 0.299048 | 12.29× |
+| 64 | 2080 | 45.420188 | 1.493802 | 30.41× |
+
+This is a Python graph-kernel microbenchmark, not Blender Geometry Nodes or full modifier timing. Small cases can be slower; timings have host noise. It does not prove native seam speed or attribute correctness. Keep it research-only until a native seam fixture proves exact equivalence to the frozen decision.
+
+## Host evidence update (30.11.2026)
+
+- Seam kernel: 8/8 host tests; 66,066 exhaustive graph cases; `py_compile` PASS.
+- Layout source model: 7/7 host tests; 5,000 deterministic random DAGs and 1,000 random center layouts; `py_compile` PASS.
+- Combined new seam/layout suites: 15/15 PASS.
+- Static layout checks verify nonnegative columns, every dependency edge moves forward, each node appears once, cycles fail closed, and center alignment retains the source's 64-unit clearance.
+- These are source-derived host properties only. No GN graph was generated; no GUI or actual node dimensions were measured.
+- Evidence: `evidence/d08_seam_uniqueness.json`, `evidence/d08_seam_uniqueness.log`, `evidence/d08_layout_host.json`, `evidence/d08_layout_host.log`.
+
+The 40-case Blender matrix remains `PLANNED_NOT_EXECUTED`. No native FLOAT, provenance, cleanup, seam, island, A/B or performance gate is closed by these host-only results.

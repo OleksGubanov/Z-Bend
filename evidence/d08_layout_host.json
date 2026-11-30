@@ -1,0 +1,47 @@
+{
+  "schema": 1,
+  "status": "HOST_ONLY_STATIC_LAYOUT_PASS",
+  "baseline": {
+    "commit": "367aacffa24b4267b82b87262c35d538a687687f",
+    "source_blob_sha": "1b972f313b8d2697274e28d194aad6d59c8f344c",
+    "source_sha256": "6d3e6e5122c33e85e7137d3737670e8dc9b7a4b4a9393431203f37d74dace5c5"
+  },
+  "runtime": {
+    "python": "3.13.5",
+    "platform": "Linux-6.18.57-x86_64-with-glibc2.41",
+    "blender_required": "5.3.0 build 02f0899d78e3",
+    "blender_executable": "MISSING"
+  },
+  "source_model": {
+    "file": "research/d08_layout_oracle.py",
+    "sha256": "8a0c9b124ec8a2a74d0d4085a0693922104223ba577d911b32095a930872ac8e",
+    "derived_from": "z_bend.py layout_columns and layout_centers on frozen main",
+    "product_source_changed": false,
+    "gn_graph_generated": false,
+    "gui_rendered": false
+  },
+  "tests": {
+    "file": "tests/test_d08_layout_oracle.py",
+    "sha256": "39c91d5c0df0d6746cc79b6401926b5e3dd1ad201efdb1d459e70cfc83a37001",
+    "passed": 7,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "random_dags": 5000,
+    "random_center_layouts": 1000,
+    "checks": [
+      "all edges advance to a greater nonnegative depth",
+      "each node appears in exactly one column",
+      "cycle rejection",
+      "unknown endpoint rejection",
+      "deterministic empty/isolated graph behavior",
+      "center alignment preserves the 64-unit inter-node clearance"
+    ],
+    "py_compile": "PASS"
+  },
+  "limitations": [
+    "This is a host-only source-derived property model, not a test of bpy or actual Blender node dimensions.",
+    "No node body, frame, route, collapsed socket, viewport, GPU, or screenshot measurements were made.",
+    "The actual GUI layout gate remains NOT RUN."
+  ]
+}

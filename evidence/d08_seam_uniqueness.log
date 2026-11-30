@@ -1,0 +1,18 @@
+D08 seam uniqueness research — host-only
+Python: 3.13.5
+Candidate: research/d08_seam_certificate.py
+Candidate SHA256: 9cd770b98014b96fd35a3b815ceefe68157345ceebf9644b0e92e36c35f76f7b
+Tests: tests/test_d08_seam_certificate.py
+Tests SHA256: 4c4e816b25128f1b05aeaa4d1823968955c36024784020883de6bee5d4dfb27f
+unittest: 8 run, 8 passed, 0 failed, 0 errors, 0 skipped
+Exhaustive square bipartite graphs: 66066 (sizes 1..4), compared with brute-force permutation count
+py_compile: PASS
+Benchmark: 2 warmup pairs + 6 interleaved pairs; triangular unique-matching graphs
+vertices,edges,legacy_median_ms,candidate_median_ms,median_speedup
+1,1,0.002323,0.002929,0.793x
+4,10,0.009304,0.007426,1.253x
+8,36,0.041747,0.018722,2.230x
+16,136,0.459896,0.066083,6.959x
+32,528,3.675663,0.299048,12.291x
+64,2080,45.420188,1.493802,30.406x
+Scope limitation: synthetic Python graph kernel only; no Blender/GN/depsgraph or product timing.

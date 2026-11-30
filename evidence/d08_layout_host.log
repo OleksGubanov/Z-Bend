@@ -1,0 +1,13 @@
+Z-Bend layout static research — host-only
+Python: 3.13.5
+Source-derived model: research/d08_layout_oracle.py
+Model SHA256: 8a0c9b124ec8a2a74d0d4085a0693922104223ba577d911b32095a930872ac8e
+Tests: tests/test_d08_layout_oracle.py
+Tests SHA256: 39c91d5c0df0d6746cc79b6401926b5e3dd1ad201efdb1d459e70cfc83a37001
+unittest: 7 run, 7 passed, 0 failed, 0 errors, 0 skipped
+Random DAG property cases: 5000
+Random center/clearance cases: 1000
+py_compile: PASS
+Initial test-harness mismatch: empty input returns one empty column in frozen source; expectation corrected before final run. No product defect.
+Verified: nonnegative depth, forward edges, one column per node, cycle rejection, 64-unit center clearance.
+Scope limitation: no bpy, generated GN tree, actual UI dimensions, screenshots or GUI gate.

@@ -1,0 +1,221 @@
+{
+  "schema": 1,
+  "status": "HOST_ONLY_RESEARCH_PASS",
+  "baseline": {
+    "commit": "367aacffa24b4267b82b87262c35d538a687687f",
+    "source_blob_sha": "1b972f313b8d2697274e28d194aad6d59c8f344c",
+    "source_sha256": "6d3e6e5122c33e85e7137d3737670e8dc9b7a4b4a9393431203f37d74dace5c5",
+    "release_asset": "z_bend.py",
+    "release_asset_bytes": 545888
+  },
+  "runtime": {
+    "python": "3.13.5",
+    "platform": "Linux-6.18.57-x86_64-with-glibc2.41",
+    "blender_required": "5.3.0 build 02f0899d78e3",
+    "blender_executable": "MISSING",
+    "required_blender_path": "/workspace/scratch/121b05e79115/runtime/blender-5.3.0-linux-x64/blender"
+  },
+  "candidate": {
+    "file": "research/d08_seam_certificate.py",
+    "sha256": "9cd770b98014b96fd35a3b815ceefe68157345ceebf9644b0e92e36c35f76f7b",
+    "scope": "research-only host bipartite matching uniqueness kernel",
+    "product_source_changed": false,
+    "gn_graph_changed": false
+  },
+  "tests": {
+    "file": "tests/test_d08_seam_certificate.py",
+    "sha256": "4c4e816b25128f1b05aeaa4d1823968955c36024784020883de6bee5d4dfb27f",
+    "unittest_passed": 8,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "exhaustive_square_bipartite_graphs": 66066,
+    "graph_sizes": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "reference": "brute-force permutation count",
+    "py_compile": "PASS"
+  },
+  "benchmark": {
+    "kind": "CPython host-only graph-kernel microbenchmark",
+    "not_blender_geometry_nodes": true,
+    "not_full_modifier_dirty_evaluation": true,
+    "shape": "triangular bipartite adjacency with one unique perfect matching",
+    "warmup_pairs": 2,
+    "measured_interleaved_pairs": 6,
+    "comparison": "legacy repeated perfect-matching uniqueness check vs one matching plus alternating-cycle DAG check",
+    "cases": [
+      {
+        "left_vertices": 1,
+        "right_vertices": 1,
+        "admissible_edges": 1,
+        "graph": "triangular unique-perfect-matching stress",
+        "warmup_pairs": 2,
+        "measured_interleaved_pairs": 6,
+        "legacy_median_ms": 0.002323,
+        "candidate_median_ms": 0.002929,
+        "median_speedup": 0.793,
+        "legacy_samples_ms": [
+          0.002784,
+          0.002674,
+          0.002164,
+          0.001993,
+          0.002203,
+          0.002444
+        ],
+        "candidate_samples_ms": [
+          0.004817,
+          0.003386,
+          0.002924,
+          0.002934,
+          0.002233,
+          0.002244
+        ]
+      },
+      {
+        "left_vertices": 4,
+        "right_vertices": 4,
+        "admissible_edges": 10,
+        "graph": "triangular unique-perfect-matching stress",
+        "warmup_pairs": 2,
+        "measured_interleaved_pairs": 6,
+        "legacy_median_ms": 0.009304,
+        "candidate_median_ms": 0.007426,
+        "median_speedup": 1.253,
+        "legacy_samples_ms": [
+          0.037185,
+          0.009564,
+          0.010565,
+          0.009044,
+          0.008633,
+          0.008513
+        ],
+        "candidate_samples_ms": [
+          0.008232,
+          0.007641,
+          0.007651,
+          0.006419,
+          0.00721,
+          0.006329
+        ]
+      },
+      {
+        "left_vertices": 8,
+        "right_vertices": 8,
+        "admissible_edges": 36,
+        "graph": "triangular unique-perfect-matching stress",
+        "warmup_pairs": 2,
+        "measured_interleaved_pairs": 6,
+        "legacy_median_ms": 0.041747,
+        "candidate_median_ms": 0.018722,
+        "median_speedup": 2.23,
+        "legacy_samples_ms": [
+          0.041582,
+          0.042012,
+          0.042302,
+          0.040661,
+          0.041912,
+          0.040841
+        ],
+        "candidate_samples_ms": [
+          0.139767,
+          0.018718,
+          0.02013,
+          0.017726,
+          0.018727,
+          0.017836
+        ]
+      },
+      {
+        "left_vertices": 16,
+        "right_vertices": 16,
+        "admissible_edges": 136,
+        "graph": "triangular unique-perfect-matching stress",
+        "warmup_pairs": 2,
+        "measured_interleaved_pairs": 6,
+        "legacy_median_ms": 0.459896,
+        "candidate_median_ms": 0.066083,
+        "median_speedup": 6.959,
+        "legacy_samples_ms": [
+          0.370329,
+          0.340615,
+          0.549463,
+          0.706141,
+          0.327625,
+          1.234187
+        ],
+        "candidate_samples_ms": [
+          0.064716,
+          0.061852,
+          0.06745,
+          0.062373,
+          0.128841,
+          0.0881
+        ]
+      },
+      {
+        "left_vertices": 32,
+        "right_vertices": 32,
+        "admissible_edges": 528,
+        "graph": "triangular unique-perfect-matching stress",
+        "warmup_pairs": 2,
+        "measured_interleaved_pairs": 6,
+        "legacy_median_ms": 3.675663,
+        "candidate_median_ms": 0.299048,
+        "median_speedup": 12.291,
+        "legacy_samples_ms": [
+          3.899865,
+          4.706942,
+          3.692158,
+          3.498231,
+          3.454987,
+          3.659169
+        ],
+        "candidate_samples_ms": [
+          0.325402,
+          0.288367,
+          0.433622,
+          0.302819,
+          0.282509,
+          0.295277
+        ]
+      },
+      {
+        "left_vertices": 64,
+        "right_vertices": 64,
+        "admissible_edges": 2080,
+        "graph": "triangular unique-perfect-matching stress",
+        "warmup_pairs": 2,
+        "measured_interleaved_pairs": 6,
+        "legacy_median_ms": 45.420188,
+        "candidate_median_ms": 1.493802,
+        "median_speedup": 30.406,
+        "legacy_samples_ms": [
+          45.480167,
+          51.855308,
+          44.573253,
+          44.961048,
+          45.360209,
+          45.669798
+        ],
+        "candidate_samples_ms": [
+          1.504759,
+          1.933113,
+          1.479782,
+          1.918722,
+          1.480353,
+          1.482846
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    "No Blender process was started because the exact pinned executable and /workspace mount are absent.",
+    "No FLOAT Boolean, Geometry Nodes, depsgraph, attribute transfer, topology, UV, material, warning, or GUI behavior was tested.",
+    "The benchmark measures only a Python graph kernel on synthetic adjacency matrices; it is not a D08 or full modifier performance result.",
+    "The candidate remains isolated and is not proposed for product integration without native seam fixtures and full A/B."
+  ]
+}
