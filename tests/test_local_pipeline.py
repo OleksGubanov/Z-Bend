@@ -38,6 +38,11 @@ class LocalPipelineTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             folder=Path(d);p.write_json(folder/"pipeline.json",{"mode":"headless","manual_qa_ready":True,"headless_native_pass":True,"steps":[]})
             with self.assertRaises(ValueError):draft.verify_evidence(folder)
+    def test_geometry_cannot_prepare_draft(self):
+        self.assertEqual(set(p.HEADLESS_STEPS)-set(p.GEOMETRY_STEPS),set(p.PERF))
+        with tempfile.TemporaryDirectory() as d:
+            folder=Path(d);p.write_json(folder/"pipeline.json",{"mode":"geometry","manual_qa_ready":True,"geometry_native_pass":True,"steps":[]})
+            with self.assertRaises(ValueError):draft.verify_evidence(folder)
     def test_parallel_headless_orders_evidence_and_blocks_packaging(self):
         with tempfile.TemporaryDirectory() as d:
             root=Path(d);blender=root/"blender";blender.touch()
