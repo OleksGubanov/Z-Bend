@@ -26,14 +26,15 @@ REFS = {
 SMOKE = ("symmetry", "island_isolation")
 FULL = ("generator1", "generator2", "generator3", "equivalence_pre5", "equivalence_test17",
         "cleanup_contract", "peel_ab", "peel_contract", "slicing_cutters", "end_weld_regression",
-        "editing", "support_errors", "architecture", "anchors", "final_position", "layout", "layout_narrow")
+        "editing", "support_errors", "architecture", "anchors", "final_position", "selective_stack", "layout", "layout_narrow")
 PERF = ("performance_window", "performance_support_dissolve", "performance_window_4_islands")
 FULL_STEPS = ("host", "syntax", "runtime", "reference_pre5", "reference_test17", *SMOKE, *FULL, *PERF)
 HEADLESS_STEPS = tuple(name for name in FULL_STEPS if name not in ("layout", "layout_narrow"))
+GEOMETRY_STEPS = tuple(name for name in HEADLESS_STEPS if name not in PERF)
 COUNTS = {"symmetry": 13, "island_isolation": 8, "generator1": 28, "generator2": 14, "generator3": 15,
           "equivalence_pre5": 132, "equivalence_test17": 132, "cleanup_contract": 24,
           "peel_ab": 32, "peel_contract": 5, "slicing_cutters": 10, "editing": 115,
-          "architecture": 38, "anchors": 96, "final_position": 57, **dict.fromkeys(PERF, 12)}
+          "architecture": 38, "anchors": 96, "final_position": 57, "selective_stack": 10, **dict.fromkeys(PERF, 12)}
 
 def digest(path): return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
@@ -96,7 +97,7 @@ def verify_report(name, path, source_hash):
             if name in PERF:
                 if data.get("baseline_sha256")!=REFS["test17"][1] or any(len(r["samples_ms"])!=2 or any(len(s)!=6 or any(v<=0 for v in s) for s in r["samples_ms"]) for r in cases):
                     raise ValueError(name+": incomplete measurements or incorrect baseline")
-        elif name=="final_position":
+        elif name in ("final_position","selective_stack"):
             if any(not r.get("case") for r in cases): raise ValueError(name+": missing cases")
         elif any(r.get("status")!="PASS" for r in cases):
             raise ValueError(name+": case not PASS")
@@ -215,6 +216,7 @@ def run(args):
         target=out/(name+".json")
         tasks.append(lambda name=name,target=target:native(name,"blender_53_architecture.py",["--out",out,"--suite",name],target))
     tasks.append(lambda:simple("final_position"))
+    tasks.append(lambda:simple("selective_stack"))
     with ThreadPoolExecutor(max_workers=getattr(args,"jobs",1)) as pool:
         results=list(pool.map(lambda fn:fn(),tasks))
     ok=all(results)
@@ -223,21 +225,23 @@ def run(args):
         ok=native(name,"blender_53_layout.py",[d,*(["--narrow"] if narrow else [])],d/"layout.json",True,narrow) and ok
     # Do not benchmark a failed geometry candidate.
     if not ok:return 1
-    for fixture in ("window","support_dissolve","window_4_islands"):
+    for fixture in (() if args.mode=="geometry" else ("window","support_dissolve","window_4_islands")):
         ok=simple("performance_"+fixture,"symmetry_performance",refs["test17"],fixture) and ok
     # Same files, all expected steps and evidence must still be present.
     if inputs_manifest()!=manifest:raise RuntimeError("Inputs changed during run; no manual QA")
-    expected=FULL_STEPS if args.mode=="full" else HEADLESS_STEPS
+    expected={"full":FULL_STEPS,"headless":HEADLESS_STEPS,"geometry":GEOMETRY_STEPS}[args.mode]
     passed=ok and tuple(r["name"] for r in report["steps"])==expected and all(r["status"]=="PASS" for r in report["steps"])
     report["manual_qa_ready"]=passed and args.mode=="full"
     report["headless_native_pass"]=passed and args.mode=="headless"
-    if args.mode=="headless":report["gui_layout_status"]="NOT_RUN_REQUIRES_DISPLAY"
+    report["geometry_native_pass"]=passed
+    if args.mode in ("headless","geometry"):report["gui_layout_status"]="NOT_RUN_REQUIRES_DISPLAY"
+    if args.mode=="geometry":report["performance_status"]="NOT_RUN_GEOMETRY_ONLY"
     save()
     return 0 if passed else 1
 
 def main():
     ap=argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--mode",choices=("host","smoke","headless","full"),default="host")
+    ap.add_argument("--mode",choices=("host","smoke","geometry","headless","full"),default="host")
     ap.add_argument("--out",required=True,type=Path,help="New evidence directory (must not exist)")
     ap.add_argument("--blender",type=Path)
     ap.add_argument("--pre5",type=Path)
