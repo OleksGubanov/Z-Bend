@@ -22,19 +22,20 @@ BUILD = "02f0899d78e3"
 REFS = {
     "pre5": ("5c6661c41a329f75ebb74792336b7038ef912fd4", "677f7baa44b0d35d3c94f504e3748c01c130a5d87ce3fd0e280b52dc334f4c2c"),
     "test17": ("905e1362b9f6a3ada61969303fb4bf53742b34b8", "d47851b4b4652bdc153a5d8f7fec256c12faafb3935b03830b862da28a530442"),
+    "test22": ("b220fedcf19b8b5a72ff561d37e8ada289aae24d", "479351f68056ce342859d0fb43eb3102185c766a8158deb3ae8fda3e068d633f"),
 }
 SMOKE = ("symmetry", "island_isolation")
 FULL = ("generator1", "generator2", "generator3", "equivalence_pre5", "equivalence_test17",
         "cleanup_contract", "peel_ab", "peel_contract", "slicing_cutters", "end_weld_regression",
-        "editing", "support_errors", "architecture", "anchors", "final_position", "selective_stack", "layout", "layout_narrow")
+        "editing", "support_errors", "architecture", "anchors", "final_position", "selective_stack", "preview_selective", "layout", "layout_narrow")
 PERF = ("performance_window", "performance_support_dissolve", "performance_window_4_islands")
-FULL_STEPS = ("host", "syntax", "runtime", "reference_pre5", "reference_test17", *SMOKE, *FULL, *PERF)
+FULL_STEPS = ("host", "syntax", "runtime", "reference_pre5", "reference_test17", "reference_test22", *SMOKE, *FULL, *PERF)
 HEADLESS_STEPS = tuple(name for name in FULL_STEPS if name not in ("layout", "layout_narrow"))
 GEOMETRY_STEPS = tuple(name for name in HEADLESS_STEPS if name not in PERF)
 COUNTS = {"symmetry": 13, "island_isolation": 8, "generator1": 28, "generator2": 14, "generator3": 15,
           "equivalence_pre5": 132, "equivalence_test17": 132, "cleanup_contract": 24,
           "peel_ab": 32, "peel_contract": 5, "slicing_cutters": 10, "editing": 115,
-          "architecture": 38, "anchors": 96, "final_position": 57, "selective_stack": 10, **dict.fromkeys(PERF, 12)}
+          "architecture": 38, "anchors": 96, "final_position": 57, "selective_stack": 10, "preview_selective": 20, **dict.fromkeys(PERF, 12)}
 
 def digest(path): return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
@@ -104,6 +105,15 @@ def verify_report(name, path, source_hash):
         ids=[(str(r.get("mask")),str(r.get("plan"))) for r in cases] if name=="peel_ab" else [r.get("case") for r in cases]
         if name not in PERF and name!="end_weld_regression" and (None in ids or len(set(ids))!=len(ids)):
             raise ValueError(name+": invalid/duplicate case IDs")
+    if name=="preview_selective":
+        expected={mode+"/"+case for mode in ("Result","Bent Guide","Flat Guide","Prepared Mesh","Sliced Mesh","Slicing Cutters") for case in ("default","oriented")}
+        expected.update(("all_false_result","invalid_raw/False","invalid_raw/True","show_bounds_raw","margin/one_side","margin/both_equal","margin/both_asymmetric","margin/zero_angle"))
+        if data.get("baseline_sha256")!=REFS["test22"][1] or set(ids)!=expected:
+            raise ValueError(name+": baseline identity or case coverage mismatch")
+        angles={"margin/one_side":5.625,"margin/both_equal":11.25,"margin/both_asymmetric":11.25,"margin/zero_angle":0.}
+        for case in cases:
+            if case["case"] in angles and abs(case.get("max_turn_degrees",float("inf"))-angles[case["case"]])>.01:
+                raise ValueError(name+": margin witness differs from reference contract")
     if name.startswith("equivalence_") and data.get("baseline_sha256")!=REFS[name.split("_",1)[1]][1]:
         raise ValueError(name+": wrong baseline")
     if name.startswith("generator"):
@@ -176,8 +186,8 @@ def run(args):
     if not step("runtime",runtime): return 1
     b=Path(args.blender).resolve()
     refs={}
-    for name in ("pre5","test17"):
-        if not step("reference_"+name,lambda name=name: str(refs.setdefault(name,reference(name,getattr(args,name),out)))):return 1
+    for name in REFS:
+        if not step("reference_"+name,lambda name=name: str(refs.setdefault(name,reference(name,getattr(args,name,None),out)))):return 1
     def native(name, script, args_for_script, target, gui=False, narrow=False):
         def call():
             if gui:
@@ -217,6 +227,7 @@ def run(args):
         tasks.append(lambda name=name,target=target:native(name,"blender_53_architecture.py",["--out",out,"--suite",name],target))
     tasks.append(lambda:simple("final_position"))
     tasks.append(lambda:simple("selective_stack"))
+    tasks.append(lambda:simple("preview_selective", None, refs["test22"]))
     with ThreadPoolExecutor(max_workers=getattr(args,"jobs",1)) as pool:
         results=list(pool.map(lambda fn:fn(),tasks))
     ok=all(results)
@@ -246,6 +257,7 @@ def main():
     ap.add_argument("--blender",type=Path)
     ap.add_argument("--pre5",type=Path)
     ap.add_argument("--test17",type=Path)
+    ap.add_argument("--test22",type=Path)
     ap.add_argument("--threads",type=int,default=2)
     ap.add_argument("--jobs",type=int,default=1,help="Independent native geometry process count; timing and GUI remain isolated")
     ap.add_argument("--timeout",type=int,default=1800,help="Per-native-case timeout seconds")
