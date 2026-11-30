@@ -1,4 +1,4 @@
-"""Z-Bend TEST 22 (G3-74; selective final placement and runtime candidate), Blender 5.3.x ONLY.
+"""Z-Bend TEST 23 (G3-75; selective preview output candidate), Blender 5.3.x ONLY.
 
 Run Script on an active mesh in Object Mode. Builds a NEW independent GN
 modifier; enables it only after graph assembly and link checks succeed.
@@ -18,8 +18,8 @@ import json
 import time
 import traceback
 
-CHECKPOINT = "G3-74"
-TEST_BUILD = "TEST 22"
+CHECKPOINT = "G3-75"
+TEST_BUILD = "TEST 23"
 # Independent compile-time trials; not public sockets.
 OPT21_SHARED_BIRTH = True
 OPT21_FACE_WITNESS = True
@@ -109,6 +109,7 @@ PARAMS = (
     P("tri_method","Topology","Method","MENU","Symmetric",entries=("Beauty","Symmetric","Symmetric Alternate")),
     P("snap_rule","Advanced","Snap Rule","MENU","Nearest",entries=("Previous","Nearest","Next")),
     P("preview","Advanced","Preview","MENU","Result",entries=("Result","Bent Guide","Flat Guide","Prepared Mesh","Sliced Mesh","Slicing Cutters"),description="Preview replaces Result, including Render/Apply."),
+    P("only_selective","Advanced","Only Selective","BOOL",False,description="Hide the unchanged bypass in the selected Preview, including Result. Affects Render/Apply; invalid-stage recovery and Show Bounds are unchanged."),
     P("point_size","Advanced","Point Size","DIST",.025,(0.,None)),
     P("realize","Advanced","Realize Instances","BOOL",False),
 )
@@ -7266,7 +7267,7 @@ def generate(obj=None):
         root.tree.description=f"{TEST_BUILD}. Reserved attributes Z_Bend_*. Preview replaces Result (Render/Apply)."
         root.interface("geo","Geometry","GEO")
         panels={}
-        for p in (p for p in PARAMS if p.panel!="Final Position" and p.key!="cleanup_cuts"):
+        for p in (p for p in PARAMS if p.panel!="Final Position" and p.key not in ("cleanup_cuts","only_selective")):
             # Create panels lazily so Geometry and Selective precede all panels.
             if p.panel and p.panel not in panels:
                 panel=root.tree.interface.new_panel(name=p.panel,default_closed=dict(PANELS)[p.panel])
@@ -7291,6 +7292,11 @@ def generate(obj=None):
         cleanup_item=root.interface(cleanup_param.key,cleanup_param.label,cleanup_param.kind,
             default=cleanup_param.default,panel=panels["Topology"],description=cleanup_param.description)
         root.tree.interface.move_to_parent(cleanup_item,panels["Topology"],0)
+        # Allocate only after all TEST22 sockets, preserving Modifier Link IDs.
+        only_param=BY_KEY["only_selective"]
+        only_item=root.interface(only_param.key,only_param.label,only_param.kind,
+            default=only_param.default,panel=panels["Advanced"],description=only_param.description)
+        root.tree.interface.move_to_parent(only_item,panels["Advanced"],root.io["preview"].position+1)
         i=root.inputs();o=root.outputs()
         # Keep a panel's inputs near their consumers.
         local_inputs={name:root.node(name+" inputs","NodeGroupInput") for name in panels}
@@ -7439,6 +7445,8 @@ def generate(obj=None):
         placed_selected=root.call("Final position",anchor,geo=finished["selected"],active=selected_ok,**anchor_args)["result"]
         joined=root.join("Join positioned selection and untouched bypass",placed_selected,split["bypass"])
         positioned_result=root.switch("Exact all-False final bypass","GEOMETRY",selected_ok,split["bypass"],joined)
+        # Only Selective changes the output route, not processing or selection.
+        positioned_result=root.switch("Only selective Result","GEOMETRY",values["only_selective"],positioned_result,placed_selected)
         bounds=build_bounds_preview(bpy);groups.append(bounds)
         bound_preview=root.call("D13 Bounds setup on incoming source",bounds,geo=root.outs(i,"geo"),
             min=prepared["design_min"],max=prepared["design_max"],
@@ -7486,7 +7494,11 @@ def generate(obj=None):
         bent_preview=root.compare("Bent preview","EQUAL",values["preview"],1,"INT")
         bent_position=root.call("Bent Guide final position",anchor,geo=preview_out["preview"],active=True,**anchor_args)["result"]
         preview_position=root.switch("Position only Bent Guide preview","GEOMETRY",bent_preview,preview_out["preview"],bent_position)
-        normal_output=root.switch("Positioned selection plus bypass or standalone preview","GEOMETRY",is_result,preview_position,positioned_result)
+        # Join after restoring coordinates, cleaning preview attributes and
+        # positioning Bent Guide. The bypass is never transformed or welded.
+        preview_joined=root.join("Join preview and untouched bypass",preview_position,split["bypass"])
+        preview_display=root.switch("Only selective preview","GEOMETRY",values["only_selective"],preview_joined,preview_position)
+        normal_output=root.switch("Positioned Result or preview with bypass","GEOMETRY",is_result,preview_display,positioned_result)
         normal_output=root.switch("Invalid stage shows exact incoming geometry","GEOMETRY",output_valid,root.outs(i,"geo"),normal_output)
         viewport=root.output(root.node("Is viewport setup","GeometryNodeIsViewport"),"Is Viewport")
         setup_active=and_all(root,"Show Bounds in viewport only",values["show_bounds"],viewport)
