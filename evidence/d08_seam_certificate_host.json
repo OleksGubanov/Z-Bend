@@ -1,0 +1,72 @@
+{
+  "schema_version": 1,
+  "status": "HOST_ONLY_PASS_NATIVE_BLOCKED",
+  "date": "2026-11-30",
+  "baseline": {
+    "commit": "367aacffa24b4267b82b87262c35d538a687687f",
+    "tag": "v0.1.0",
+    "source_sha256": "6d3e6e5122c33e85e7137d3737670e8dc9b7a4b4a9393431203f37d74dace5c5",
+    "source_bytes": 545888
+  },
+  "branch": {
+    "name": "impl/research-0.1.0-d08-bucket-order",
+    "expected_head_before_test_commit": "1bf7c55450e4457f0dd1338ea29e2974ab0983a3",
+    "test_commit": "0761ce960666f94863bf32cc8fe17a03c65af9e7"
+  },
+  "artifacts": {
+    "research_module": {
+      "path": "research/d08_seam_certificate.py",
+      "git_blob": "1b211440ec9d515573322555d4e133f2e69d4e06"
+    },
+    "test": {
+      "path": "tests/test_d08_seam_certificate.py",
+      "sha256": "59cffd5d6120e7601b2bba2dd65856a1da8cc54a6faa982f35b81082e0ce14ce",
+      "git_blob": "f1365c305cf146db1ff77b4bbf9c72805562fce5",
+      "bytes": 2926
+    },
+    "fixture_manifest": {
+      "path": "research/d08_seam_certificate_manifest.json",
+      "sha256": "a54b81602234ba3ccbb180024dbc86a508de96e2fb43f1b3161be9d36c5feb93",
+      "bytes": 3741
+    }
+  },
+  "host_run": {
+    "command": "python3 -m py_compile research/d08_seam_certificate.py tests/test_d08_seam_certificate.py && python3 -m unittest -v tests.test_d08_seam_certificate",
+    "py_compile": "PASS",
+    "tests": 5,
+    "passed": 5,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "random_graphs_checked": 1440,
+    "random_graph_sizes": [1, 2, 3, 4, 5, 6],
+    "independent_oracle": "Exhaustive right-vertex permutation enumeration, counting perfect matchings up to two."
+  },
+  "finding": {
+    "product_source_lines": "z_bend.py:3528-3568",
+    "product_predicate": "Equal current seam edge counts plus bidirectional per-edge nearest-endpoint membership; it does not build an injective edge-ID correspondence.",
+    "counterexample": {
+      "left": ["A", "A", "B"],
+      "right": ["A", "B", "B"],
+      "adjacency": [[0], [0], [1, 2]],
+      "two_way_membership": true,
+      "perfect_matching": false
+    },
+    "interpretation": "A theoretical false-acceptance class for duplicated or overlapping seam edges; not an observed failure of the released Boolean fixtures."
+  },
+  "native": {
+    "required": "Blender 5.3.0 build 02f0899d78e3",
+    "binary_path": "/workspace/scratch/121b05e79115/runtime/blender-5.3.0-linux-x64/blender",
+    "workspace_mounted": false,
+    "status": "BLOCKED_NOT_RUN"
+  },
+  "product_changes": false,
+  "release_or_tag_changes": false,
+  "actions_invoked": false,
+  "gui_or_manual_qa_substituted": false,
+  "limitations": [
+    "No native Boolean output or Blender data was evaluated.",
+    "No topology, UV, normals, materials, arbitrary attributes, warnings, public socket, Selective, R42, geometry rerun, performance or GUI acceptance is claimed.",
+    "Whether future seam acceptance should require unique correspondence remains an author decision; do not change product semantics on this evidence alone."
+  ]
+}
