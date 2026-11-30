@@ -45,3 +45,23 @@ All commits on this branch use `[skip ci]`; no PR, Actions, CI, runner, cloud se
 ## Next concrete step
 
 When the exact Blender 5.3.0 binary becomes available, run the unchanged 40-case 0.1.0 baseline. Then add native telemetry around the existing D08 birth stage to capture the actual predecessor indices and intermediate arithmetic; compare the frozen graph with the local-residual candidate on identical Boolean outputs. Do not adopt the candidate while any false-positive birth classification or geometry/data difference remains. Continue only with native paired A/B, then proceed to FLOAT partition and island accumulator profiling.
+
+
+## Exact artifact checksums and commit references
+
+SHA-256:
+- Candidate `research/d08_float32_birth_audit.py`: `1980a89fcdf6ad88e06c1975b894472f262bb0653ccb224b3ec114b9ad7872b4`
+- Tests `tests/test_d08_float32_birth_audit.py`: `1234807d2e8f7f9920319d2651af04561497abc32f8d64c8aa44d76b2779cf36`
+- Runner `research/run_d08_float32_birth_audit.py`: `3db5f30cbe988136165447ea1dc4bdf69fd9b457563a0d7625b9e0eae59d0e26`
+- Fixture manifest `research/d08_float32_birth_audit_manifest.json`: `cd142cc3f75cafcb50c8b40f3a733108786874545e164a14ce7265f04ce703f5`
+- Evidence JSON `evidence/d08_float32_birth_audit.json`: `bfb6d1301b7f145eadae1dce96201d8b4ff9449e7c64fdcde75942c21a275a0c`
+
+Artifact commits:
+- Candidate: [c8ce76c](https://github.com/OleksGubanov/Z-Bend/commit/c8ce76c7b4a38dc4eddea43fe54f7baa7d08e914)
+- Tests: [f7a5aaa](https://github.com/OleksGubanov/Z-Bend/commit/f7a5aaa957a28b383281c520a8d96be25a779664)
+- Runner: [dee66f0](https://github.com/OleksGubanov/Z-Bend/commit/dee66f0b76cf66b36b9a2d691af0e6b17ac2d848)
+- Manifest: [e559560](https://github.com/OleksGubanov/Z-Bend/commit/e5595600c790c1aadb75519947614b9faea5b1db)
+- Evidence: [40aa24f](https://github.com/OleksGubanov/Z-Bend/commit/40aa24fb861568114fec98341e436c501e5755e3)
+- Report: [aed394b](https://github.com/OleksGubanov/Z-Bend/commit/aed394b775ad264412a8b6116be62fc5d8f97e20)
+
+This handoff update is documentation-only. It does not alter the candidate, tests, manifest, evidence, product source or release.
