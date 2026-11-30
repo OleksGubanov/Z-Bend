@@ -117,3 +117,31 @@ Next concrete step: when the exact pinned Blender build is available, run the 40
 
 
 Implementation/evidence commit for the midpoint spatial-index candidate: a1a1d70f646d5ad0c2bbf72d4615e4e0a4f7d4b0. This handoff reference is kept in a separate documentation-only checkpoint; the candidate remains unpromoted and product source remains unchanged.
+
+
+## Host-only D08 streaming preflight checkpoint (30.11.2026)
+
+Expected branch parent before this checkpoint: c206d97b6df230f322fa0746a45cab32a4f96580. Research baseline remains exact frozen main/v0.1.0 commit 367aacffa24b4267b82b87262c35d538a687687f; source blob 1b972f313b8d2697274e28d194aad6d59c8f344c, released asset 545888 bytes, SHA-256 6d3e6e5122c33e85e7137d3737670e8dc9b7a4b4a9393431203f37d74dace5c5.
+
+Added research/d08_seam_spatial_streaming.py, an isolated memory-bounded numeric preflight for the prior host midpoint spatial index. It streams the exact same scaled-coordinate safety check without materializing three full-input lists. Bucket construction, 27-cell search, sorted candidate IDs, endpoint witness and linear fallback are unchanged. No z_bend.py, public input, geometry or historical fixture changes.
+
+Actual host evidence:
+- 5/5 unittest cases PASS; 0 FAIL/ERROR/SKIP.
+- 10,000 deterministic randomized exact-adjacency comparisons matched the prior midpoint spatial index.
+- EPS boundary, negative cells, scaled-coordinate limit and nextafter boundary, non-finite/unsafe fallback, empty/mismatched inputs and 1/4/8/16-island independence passed.
+- py_compile PASS for module, test and benchmark.
+- 12 paired timing cases (1/4/8/16 islands × 128/512/2048 edges per island), 2 warmups + 11 interleaved pairs: median per-case paired ratio 1.081227x, range 1.043971x–1.138921x; 12 faster, 0 slower in this run.
+- At 2048 edges per island, tracemalloc temporary peak estimate (peak minus retained output) fell from about 1.532 MiB to 0.489 MiB, approximately 68.04%, for each island count. Total peak still grows with retained per-island adjacency output.
+- Python runtime CPython 3.13.5 on Linux x86_64. Benchmark is a host microbenchmark of the prior host index, not Blender or product timing.
+
+Fixture manifest SHA-256: fadd8c3d302b09592241a10d5da197b31e01e54b9d4e82bf5afd792d0b122278. Candidate/test/benchmark SHA-256 and evidence blobs are recorded in docs/D08_RESEARCH.md and evidence/d08_seam_spatial_streaming.json.
+
+Runtime gate rechecked: /workspace/scratch/121b05e79115/runtime/blender-5.3.0-linux-x64/blender is absent and /workspace is not mounted. Exact Blender 5.3.0 build 02f0899d78e3 native geometry rerun, FLOAT Boolean seam A/B, attribute/topology checks, 1/4/8/16 native island timings and GUI layout remain NOT RUN, not PASS. No substitute Blender used.
+
+Workflow preflight immediately before write:
+- .github/workflows/blender-5_3-native.yml: main/target blob 4f13b96ed6227e347e80a6e243297bb8201df65c; push ignores impl/**, PR only targets main and qa/blender-5.3-modular-meshes; workflow_dispatch only, not invoked.
+- .github/workflows/nightly-local-runtime.yml: main/target blob 35617e3d9c406dc9aa77cf5155efbf0183bcef6e; push only targets qa/nightly-stabilization-5.3 and its own workflow path.
+- .github/workflows/test20-symmetry.yml: main/target blob 51f4969774fb5e0775411e9f5f6245fe1e0c1256; PR only targets impl/test17-fast-cleanup; workflow_dispatch only, not invoked.
+- All three workflow blobs are identical between main and target. This commit uses [skip ci]; no Actions/CI was dispatched. Branch search found no PR for this research branch. Existing PRs #1–3 and active D11 work were not modified.
+
+Next concrete step: when the exact pinned Blender 5.3.0 build is available, run the unchanged 40-case 0.1.0 baseline and corrected geometry pipeline first. Then feed actual D08 Boolean seam edges into the old and streaming host index adapters, compare exact adjacency witnesses and unique seam validity for 1/4/8/16 islands, and only then consider a native GN implementation experiment. Keep this candidate out of z_bend.py; no merge, release, promotion or manual handoff.

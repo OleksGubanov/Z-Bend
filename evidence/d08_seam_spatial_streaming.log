@@ -1,0 +1,29 @@
+Z-Bend D08 streaming spatial preflight — host-only research
+Release baseline: 367aacffa24b4267b82b87262c35d538a687687f / 6d3e6e5122c33e85e7137d3737670e8dc9b7a4b4a9393431203f37d74dace5c5
+Prior research module blob: dbaf82f842fbe0e768a6e1926d13e91d6cee5c3d
+Runtime: CPython 3.13.5 / Linux-6.18.57-x86_64-with-glibc2.41
+Protocol: 2 warmup pairs + 11 interleaved measured pairs
+islands edges/island total baseline_ms candidate_ms paired_ratio
+ 1   128    128 1.503 1.379 1.0766x
+ 1   512    512 6.431 5.649 1.0879x
+ 1  2048   2048 25.650 24.035 1.0652x
+ 4   128    512 6.378 5.682 1.1389x
+ 4   512   2048 24.812 23.433 1.0440x
+ 4  2048   8192 103.011 96.777 1.0951x
+ 8   128   1024 12.514 11.222 1.0924x
+ 8   512   4096 49.685 46.674 1.0689x
+ 8  2048  16384 203.380 189.637 1.0735x
+16   128   2048 24.506 23.060 1.0644x
+16   512   8192 100.033 92.528 1.0859x
+16  2048  32768 416.033 395.535 1.0884x
+
+Memory at 2048 edges per island:
+ 1 islands: baseline peak 1.769 MiB, candidate peak 0.727 MiB; temporary reduction 68.0%
+ 4 islands: baseline peak 2.605 MiB, candidate peak 1.438 MiB; temporary reduction 68.0%
+ 8 islands: baseline peak 3.431 MiB, candidate peak 2.386 MiB; temporary reduction 68.0%
+16 islands: baseline peak 5.451 MiB, candidate peak 4.283 MiB; temporary reduction 68.0%
+
+Median case speedup: 1.0812x
+Faster/slower: 12/0
+Median temporary peak reduction: 68.0%
+Native Blender 5.3.0 / FLOAT / geometry / GUI: NOT RUN (runtime unavailable)

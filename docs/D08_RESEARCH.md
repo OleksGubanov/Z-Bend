@@ -130,3 +130,23 @@ Artifact SHA-256:
 - Evidence log: bd94768f1db0c058de31bd0d3e439b1d93f285a1b2846b53b5392a83d2f45760
 
 Keep this candidate research-only. The native Blender 5.3.0 build remains unavailable; no product code, public input identifiers, geometry, UV, materials, normals, attributes, topology or warnings were changed or certified by this host pass.
+
+
+## Host-only streaming spatial preflight candidate (30.11.2026)
+
+Added an isolated candidate at research/d08_seam_spatial_streaming.py. It replaces the full-input temporary points, coordinates and scaled-coordinate lists used only by the existing midpoint-index safety preflight with a streaming scan over endpoint components. It preserves the same scaled-coordinate bound (2**50), linear fallback, midpoint buckets, 27-cell neighborhood, ascending candidate order and exact direct/reversed endpoint predicate. No geometry, Boolean, cleanup, seam policy or product source changed.
+
+Evidence:
+- tests/test_d08_seam_spatial_streaming.py: 5/5 PASS, 0 FAIL/ERROR/SKIP; 10,000 deterministic exact-adjacency comparisons against the existing midpoint index; EPS/negative-cell/scaled-limit boundaries; NaN/Inf/unsafe fallback; empty/mismatched input; independent 1/4/8/16-island behavior.
+- py_compile PASS for candidate, tests and benchmark.
+- Paired CPython 3.13.5 benchmark: 2 warmup pairs + 11 interleaved pairs, 12 configurations (1/4/8/16 islands × 128/512/2048 edges per island). Median of per-case paired ratios 1.081227x; range 1.043971x–1.138921x; 12/12 cases faster in this run.
+- tracemalloc at 2048 edges per island: estimated temporary allocation above retained adjacency output reduced by 68.04% in each 1/4/8/16-island case. This estimate is Python allocation accounting, not process RSS.
+- Evidence JSON Git blob: 3e9a5ad18011c0d4dd5db81790d9b8971a9fe01f. Evidence log Git blob: 60575e47045a9b45315aa7edc9adc8acf166100c. Fixture manifest: research/d08_seam_spatial_streaming_manifest.json.
+
+SHA-256:
+- Manifest: fadd8c3d302b09592241a10d5da197b31e01e54b9d4e82bf5afd792d0b122278
+- Candidate: 34c0e6b3fd388467743ff1cd283cd0feedd8a88579d53b85ba8db037c4f51910
+- Tests: 830f2678d035d52dde0148dca5ed3c42a8df8bf142845fbd6487ab4baa9152b0
+- Benchmark: 47ce33f1e529d3dc60ec8b7d1e570dd7bacf634d01c45e94f53c89157e29ee68
+
+This is a Python microbenchmark against the previous host-only midpoint spatial index, not against the frozen product seam implementation. It uses synthetic edge fixtures, not Blender FLOAT output. Keep it research-only until actual Blender 5.3.0 seam edges are compared against exact 0.1.0. Native performance, topology, UV, materials, normals, user attributes, warnings and GUI remain untested.

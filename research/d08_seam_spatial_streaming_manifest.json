@@ -1,0 +1,64 @@
+{
+  "schema_version": 1,
+  "purpose": "D08 host-only memory-bounded numeric preflight candidate for the existing midpoint spatial seam index",
+  "baseline": {
+    "release_commit": "367aacffa24b4267b82b87262c35d538a687687f",
+    "release_source_sha256": "6d3e6e5122c33e85e7137d3737670e8dc9b7a4b4a9393431203f37d74dace5c5",
+    "prior_research_module_path": "research/d08_seam_spatial_index.py",
+    "prior_research_module_blob": "dbaf82f842fbe0e768a6e1926d13e91d6cee5c3d"
+  },
+  "candidate": {
+    "path": "research/d08_seam_spatial_streaming.py",
+    "test_path": "tests/test_d08_seam_spatial_streaming.py",
+    "benchmark_path": "research/bench_d08_seam_spatial_streaming.py",
+    "change_scope": "replace materialized full-input points/coordinates/scaled lists with O(1)-temporary streaming coordinate validation; preserve 27-cell buckets, sorted right indices and exact endpoint predicate",
+    "geometry_or_product_changes": false
+  },
+  "invariants": {
+    "eps": 1e-06,
+    "scaled_coordinate_limit": 1125899906842624,
+    "endpoint_witness": "both endpoints within EPS, direct or reversed",
+    "candidate_order": "ascending right edge index",
+    "unsafe_input_behavior": "delegate to unchanged linear reference",
+    "island_policy": "process each original island independently"
+  },
+  "fixtures": {
+    "random_exact_adjacency_cases": 10000,
+    "random_seed": "0xD08A11",
+    "eps_values": [
+      "1e-6",
+      "1e-12",
+      "1e-4",
+      "0",
+      "-1e-6",
+      "NaN",
+      "Infinity",
+      "1e-320"
+    ],
+    "island_counts": [
+      1,
+      4,
+      8,
+      16
+    ],
+    "edges_per_island_benchmark": [
+      128,
+      512,
+      2048
+    ],
+    "memory_edges_per_island": 2048,
+    "island_seed": 6610
+  },
+  "measurement": {
+    "python": "3.13.5",
+    "warmup_pairs": 2,
+    "measured_interleaved_pairs": 11,
+    "timer": "time.perf_counter_ns",
+    "memory": "tracemalloc with fixtures allocated before tracing; temporary peak estimated as peak minus retained output"
+  },
+  "native": {
+    "required_blender": "5.3.0 build 02f0899d78e3",
+    "status": "BLOCKED_NOT_RUN",
+    "binary_path": "/workspace/scratch/121b05e79115/runtime/blender-5.3.0-linux-x64/blender"
+  }
+}
