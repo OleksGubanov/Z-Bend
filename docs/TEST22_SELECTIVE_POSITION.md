@@ -99,3 +99,26 @@ Reproduce the connected stack case from repository root:
 
 No stable promotion or replacement of the TEST20 asset without the owner's
 separate decision.
+
+## Subsequent optimization work (not part of TEST22)
+
+Keep TEST22 source fixed until its acceptance; create a separate experiment
+from the exact accepted baseline. Earlier TEST21 stage-profile evidence
+isolated D08 slicing as the dominant cumulative cost (116.1 ms direct
+sliced mesh versus 140.6 ms direct triangulated mesh in that environment).
+Do not interpret those as exclusive node costs or as current TEST22 timings.
+
+- Measure D08 per-cut partition vs POINT/EDGE birth vs paired cleanup/seam
+  certification on the remaining right portion; time each in a diagnostic
+  wrapper without replacing the production output.
+- Investigate shared exact nearest-edge correspondence and local demanded
+  fields, rather than trusting Boolean interpolation or removing proofs.
+- For multi-island scale, benchmark the outer island accumulator separately;
+  prior TEST18/19 experiments had mixed scaling and must not be presumed
+  faster. Compare 1, 4, 8, and 16 islands and actual modifier stacks, keeping
+  isolated topology and deterministic output order.
+- Compare independent switches with native A/B before combining them.
+  Include both the new connected-stack and disjoint-stack regressions.
+  Respect all pre.5 / TEST17 invariants, explicit `EPS=1e-6`, and warnings.
+
+This is an engineering work order, not an assertion of new measured speed.
