@@ -1,0 +1,185 @@
+{
+  "baseline": {
+    "release_commit": "367aacffa24b4267b82b87262c35d538a687687f",
+    "release_source_blob": "1b972f313b8d2697274e28d194aad6d59c8f344c",
+    "release_source_bytes": 545888,
+    "release_source_sha256": "6d3e6e5122c33e85e7137d3737670e8dc9b7a4b4a9393431203f37d74dace5c5",
+    "release_tag": "v0.1.0"
+  },
+  "benchmark": {
+    "bytes": 9038,
+    "git_blob": "1642f95c2a167de334345940c6ff24bd5458d198",
+    "path": "research/bench_d08_seam_bucket_sample_guard.py",
+    "sha256": "79b2e9e1a9ec4b2754e76d887cf4c15282c9c1c7111426484497f3072870e27c",
+    "sha256_protocol": "SHA-256 over UTF-8 source bytes"
+  },
+  "branch": {
+    "base_commit": "367aacffa24b4267b82b87262c35d538a687687f",
+    "expected_head_before_write": "4e7d5be69cc863c652abbe0cbd1f1c5af0dc4bbd",
+    "name": "impl/research-0.1.0-d08-bucket-order",
+    "product_source_changed": false,
+    "workflow_files_changed": false
+  },
+  "candidate": {
+    "bytes": 3328,
+    "contract": "Return exactly the same adjacency as the linear endpoint oracle; sample only chooses linear or spatial candidate construction.",
+    "default_occupancy_threshold": 0.75,
+    "default_sample_rows": 4,
+    "git_blob": "340129d937e9adb5fdb6c6ea082b606794bc063b",
+    "modes": [
+      "length_mismatch",
+      "spatial",
+      "linear_numeric_fallback",
+      "linear_dense_fallback"
+    ],
+    "path": "research/d08_seam_bucket_sample_guard.py",
+    "sha256": "8df8268989b4e411ad873468167f926fccf06ee464ea1aa1881fc762c6e0079f"
+  },
+  "fixtures": {
+    "ambiguous_duplicates": {
+      "edges": 32,
+      "expected_unique_bijection": false
+    },
+    "cluster_occupancy": {
+      "expected_correspondence": "unique",
+      "occupancy_per_midpoint_cell": [
+        1,
+        4,
+        16,
+        32,
+        64,
+        128
+      ],
+      "total_edges": 128
+    },
+    "epsilon_boundary": {
+      "axis_pairs": 25,
+      "offsets": [
+        "-EPS",
+        "nextafter(-EPS,-inf)",
+        "0",
+        "+EPS",
+        "nextafter(EPS,+inf)"
+      ]
+    },
+    "graph_oracle_equivalence": {
+      "exhaustive_square_graphs": {
+        "count": 66066,
+        "oracle": "existing Kuhn + alternating-cycle certificate",
+        "sizes": [
+          1,
+          2,
+          3,
+          4
+        ]
+      },
+      "mismatches": 0,
+      "seeded_random_graphs": {
+        "count": 27000,
+        "oracle": "existing Kuhn + alternating-cycle certificate",
+        "seed": "0xD08C38",
+        "sizes": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9
+        ]
+      }
+    },
+    "island_cut_matrix": {
+      "cases": 20,
+      "cuts": [
+        1,
+        4,
+        8,
+        12,
+        24
+      ],
+      "edges_per_island": "max(8,cuts*4)",
+      "islands": [
+        1,
+        4,
+        8,
+        16
+      ]
+    },
+    "random_exact_adjacency": {
+      "coordinate_scale": "10**uniform_integer(-12,12)",
+      "count": 20000,
+      "edge_count_per_side": "uniform integer 0..29",
+      "eps_cycle": [
+        "1e-6",
+        "1e-12",
+        "1e-4",
+        "0",
+        "-1e-6",
+        "NaN",
+        "+Infinity",
+        "1e-320"
+      ],
+      "orientation_and_noise": [
+        "direct",
+        "reversed",
+        "<=0.2*EPS jitter",
+        "unrelated random edge"
+      ],
+      "seed": "0xA6D08"
+    }
+  },
+  "host_run": {
+    "benchmark_cases": 11,
+    "benchmark_result_mismatches": 0,
+    "epsilon_boundary_pairs": 25,
+    "exhaustive_graphs_compared": 66066,
+    "graph_oracle_mismatches": 0,
+    "implementation": "CPython",
+    "island_cut_matrix_cases": 20,
+    "machine": "x86_64",
+    "platform": "Linux-6.18.57-x86_64-with-glibc2.41",
+    "python": "3.13.5",
+    "random_exact_adjacency_cases": 20000,
+    "random_exact_adjacency_mismatches": 0,
+    "random_graphs_compared": 27000,
+    "syntax_compile": "PASS",
+    "unit_tests": "8/8 PASS"
+  },
+  "limitations": [
+    "Host-only candidate; not actual Blender Boolean output or Geometry Nodes.",
+    "No FLOAT partition, birth correspondence, paired cleanup, actual island accumulator or GUI result is claimed.",
+    "No geometry, UV, normals, materials, arbitrary attributes, topology, warnings, 46 public socket IDs, Selective/Only Selective or R42 result is claimed.",
+    "Unique one-to-one seam policy remains a research oracle and is not introduced into the frozen product.",
+    "No 16-32 ms full modifier claim."
+  ],
+  "native": {
+    "binary_path": "/workspace/scratch/121b05e79115/runtime/blender-5.3.0-linux-x64/blender",
+    "reason": "The /workspace mount and pinned binary are absent in this runtime; no Blender process was started.",
+    "required": "Blender 5.3.0 build 02f0899d78e3",
+    "status": "BLOCKED_NOT_RUN"
+  },
+  "protocol": {
+    "benchmark_cases": 11,
+    "interleaving": "rotating order across linear+Kuhn, direct bucket+Kuhn, sample guard+Kuhn, sample guard+peel",
+    "paired_repetitions": 9,
+    "sample_guard_rows": 4,
+    "sample_guard_threshold": 0.75,
+    "timer": "time.perf_counter_ns",
+    "warmup_rounds": 2
+  },
+  "purpose": "Research-only exact D08 seam adjacency occupancy guard; no product code or semantics changed.",
+  "schema_version": 1,
+  "test": {
+    "bytes": 7781,
+    "errors": 0,
+    "failed": 0,
+    "git_blob": "b1da04c5ef03605e3927b9ea3142e3279c29da9f",
+    "path": "tests/test_d08_seam_bucket_sample_guard.py",
+    "sha256": "036073cdae38e446fe3a37dbc766484d2ff21053db62a955a03f78e9a56a769b",
+    "skipped": 0,
+    "unit_tests": 8
+  }
+}
