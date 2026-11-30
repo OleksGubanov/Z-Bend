@@ -160,4 +160,25 @@ for n,kind in [(8,"central"),(24,"duplicate"),(24,"near"),(32,"same_x"),(128,"no
     row=dict(case="quad_"+kind,faces=len(src.polygons),equal=True,ms=[statistics.median(x) for x in samples],samples=samples)
     rows.append(row);save();print("NATIVE_ALTERNATIVE",json.dumps(row),flush=True)
     for ob in obs:bpy.data.objects.remove(ob,do_unlink=True)
+# An unresolved upstream n-gon certificate can legitimately leave an empty
+# mesh. Exact-name scratch removal must not add user-visible warnings in
+# that case, even when the public emitter is Beauty and bypasses planning.
+for kind,vertices,edges in (("empty",[],[]),("loose",[(0.,0.,0.),(1.,0.,0.)],[(0,1)])):
+    src=mesh("Faceless "+kind,vertices,edges,[])
+    obs=[]
+    for k,builder in enumerate((z.build_quad_cycle_witness,z.build_quad_cycle_indexed)):
+        tree=wrap_cycle(builder(bpy),"Faceless "+kind+" "+str(k),z.TRI_MATCH_EPS)
+        ob=bpy.data.objects.new(kind+str(k),src.copy());bpy.context.scene.collection.objects.link(ob)
+        mod=ob.modifiers.new("Matcher","NODES");mod.node_group=tree
+        obs.append((ob,mod))
+    sig=[];warnings=[]
+    for ob,mod in obs:
+        ob.update_tag();dg=bpy.context.evaluated_depsgraph_get();dg.update()
+        em=ob.evaluated_get(dg).data
+        sig.append(([tuple(v.co) for v in em.vertices],[tuple(e.vertices) for e in em.edges],len(em.polygons)))
+        warnings.append([w.message for w in mod.node_warnings])
+        assert not any(a.name.startswith("Z_Bend_QuadSearch") for a in em.attributes)
+    assert sig[0]==sig[1] and warnings[0]==warnings[1],(kind,sig,warnings)
+    rows.append(dict(case="quad_no_faces_"+kind,equal=True,warnings=warnings));save()
+    for ob,mod in obs:bpy.data.objects.remove(ob,do_unlink=True)
 print("NATIVE_ALTERNATIVES_PASS",flush=True)
