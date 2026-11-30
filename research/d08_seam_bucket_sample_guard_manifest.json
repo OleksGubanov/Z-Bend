@@ -36,98 +36,21 @@
     "sha256": "8df8268989b4e411ad873468167f926fccf06ee464ea1aa1881fc762c6e0079f"
   },
   "fixtures": {
-    "ambiguous_duplicates": {
-      "edges": 32,
-      "expected_unique_bijection": false
-    },
-    "cluster_occupancy": {
-      "expected_correspondence": "unique",
-      "occupancy_per_midpoint_cell": [
-        1,
-        4,
-        16,
-        32,
-        64,
-        128
-      ],
-      "total_edges": 128
-    },
-    "epsilon_boundary": {
-      "axis_pairs": 25,
-      "offsets": [
-        "-EPS",
-        "nextafter(-EPS,-inf)",
-        "0",
-        "+EPS",
-        "nextafter(EPS,+inf)"
-      ]
-    },
+    "ambiguous_duplicates": {"edges": 32, "expected_unique_bijection": false},
+    "cluster_occupancy": {"expected_correspondence": "unique", "occupancy_per_midpoint_cell": [1, 4, 16, 32, 64, 128], "total_edges": 128},
+    "epsilon_boundary": {"axis_pairs": 25, "offsets": ["-EPS", "nextafter(-EPS,-inf)", "0", "+EPS", "nextafter(EPS,+inf)"]},
     "graph_oracle_equivalence": {
-      "exhaustive_square_graphs": {
-        "count": 66066,
-        "oracle": "existing Kuhn + alternating-cycle certificate",
-        "sizes": [
-          1,
-          2,
-          3,
-          4
-        ]
-      },
+      "exhaustive_square_graphs": {"count": 66066, "oracle": "existing Kuhn + alternating-cycle certificate", "sizes": [1, 2, 3, 4]},
       "mismatches": 0,
-      "seeded_random_graphs": {
-        "count": 27000,
-        "oracle": "existing Kuhn + alternating-cycle certificate",
-        "seed": "0xD08C38",
-        "sizes": [
-          1,
-          2,
-          3,
-          4,
-          5,
-          6,
-          7,
-          8,
-          9
-        ]
-      }
+      "seeded_random_graphs": {"count": 27000, "oracle": "existing Kuhn + alternating-cycle certificate", "seed": "0xD08C38", "sizes": [1, 2, 3, 4, 5, 6, 7, 8, 9]}
     },
-    "island_cut_matrix": {
-      "cases": 20,
-      "cuts": [
-        1,
-        4,
-        8,
-        12,
-        24
-      ],
-      "edges_per_island": "max(8,cuts*4)",
-      "islands": [
-        1,
-        4,
-        8,
-        16
-      ]
-    },
+    "island_cut_matrix": {"cases": 20, "cuts": [1, 4, 8, 12, 24], "edges_per_island": "max(8,cuts*4)", "islands": [1, 4, 8, 16]},
     "random_exact_adjacency": {
       "coordinate_scale": "10**uniform_integer(-12,12)",
       "count": 20000,
       "edge_count_per_side": "uniform integer 0..29",
-      "eps_cycle": [
-        "1e-6",
-        "1e-12",
-        "1e-4",
-        "0",
-        "-1e-6",
-        "NaN",
-        "+Infinity",
-        "1e-320"
-      ],
-      "orientation_and_noise": [
-        "direct",
-        "reversed",
-        "<=0.2*EPS jitter",
-        "unrelated random edge"
-      ],
+      "eps_cycle": ["1e-6", "1e-12", "1e-4", "0", "-1e-6", "NaN", "+Infinity", "1e-320"],
+      "orientation_and_noise": ["direct", "reversed", "<=0.2*EPS jitter", "unrelated random edge"],
       "seed": "0xA6D08"
     }
   },
@@ -135,6 +58,7 @@
     "benchmark_cases": 11,
     "benchmark_result_mismatches": 0,
     "epsilon_boundary_pairs": 25,
+    "execution_mode": "In-memory CPython 3.13.5 harness; candidate/test/benchmark source executed directly; unchanged helper modules represented by source-derived stubs copied from inspected branch files; no local checkout.",
     "exhaustive_graphs_compared": 66066,
     "graph_oracle_mismatches": 0,
     "implementation": "CPython",
@@ -145,7 +69,7 @@
     "random_exact_adjacency_cases": 20000,
     "random_exact_adjacency_mismatches": 0,
     "random_graphs_compared": 27000,
-    "syntax_compile": "PASS",
+    "syntax_compile": "PASS (compile() on candidate, test and benchmark source strings)",
     "unit_tests": "8/8 PASS"
   },
   "limitations": [
