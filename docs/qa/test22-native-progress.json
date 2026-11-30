@@ -1,0 +1,153 @@
+{
+  "schema": 1,
+  "mode": "headless",
+  "source_sha256": "479351f68056ce342859d0fb43eb3102185c766a8158deb3ae8fda3e068d633f",
+  "started_utc": "2026-11-30T02:48:31Z",
+  "manual_qa_ready": false,
+  "status": "IN_PROGRESS_NOT_RELEASE_GATE",
+  "steps": [
+    {
+      "name": "host",
+      "status": "PASS",
+      "seconds": 0.967
+    },
+    {
+      "name": "syntax",
+      "status": "PASS",
+      "seconds": 0.819
+    },
+    {
+      "name": "runtime",
+      "status": "PASS",
+      "seconds": 0.166
+    },
+    {
+      "name": "reference_pre5",
+      "status": "PASS",
+      "seconds": 0.003
+    },
+    {
+      "name": "reference_test17",
+      "status": "PASS",
+      "seconds": 0.002
+    },
+    {
+      "name": "symmetry",
+      "status": "PASS",
+      "seconds": 24.374
+    },
+    {
+      "name": "island_isolation",
+      "status": "PASS",
+      "seconds": 2.121
+    },
+    {
+      "name": "generator1",
+      "status": "PASS",
+      "seconds": 310.096
+    },
+    {
+      "name": "generator2",
+      "status": "PASS",
+      "seconds": 171.666
+    },
+    {
+      "name": "generator3",
+      "status": "PASS",
+      "seconds": 76.582
+    },
+    {
+      "name": "equivalence_pre5",
+      "status": "RUNNING"
+    },
+    {
+      "name": "equivalence_test17",
+      "status": "RUNNING"
+    },
+    {
+      "name": "cleanup_contract",
+      "status": "PASS",
+      "seconds": 44.019
+    },
+    {
+      "name": "peel_ab",
+      "status": "PASS",
+      "seconds": 24.354
+    },
+    {
+      "name": "peel_contract",
+      "status": "PASS",
+      "seconds": 1.682
+    },
+    {
+      "name": "slicing_cutters",
+      "status": "PASS",
+      "seconds": 35.453
+    },
+    {
+      "name": "end_weld_regression",
+      "status": "PASS",
+      "seconds": 4.857
+    },
+    {
+      "name": "editing",
+      "status": "PASS",
+      "seconds": 145.391
+    },
+    {
+      "name": "support_errors",
+      "status": "PASS",
+      "seconds": 38.48
+    },
+    {
+      "name": "architecture",
+      "status": "PASS",
+      "seconds": 64.4
+    },
+    {
+      "name": "anchors",
+      "status": "PASS",
+      "seconds": 50.51
+    },
+    {
+      "name": "final_position",
+      "status": "PASS",
+      "seconds": 44.798
+    },
+    {
+      "name": "selective_stack",
+      "status": "PASS",
+      "seconds": 35.442
+    }
+  ],
+  "completed_counts": {
+    "symmetry": 13,
+    "island_isolation": 8,
+    "generator1": 28,
+    "generator2": 14,
+    "generator3": 15,
+    "cleanup_contract": 24,
+    "peel_ab": 32,
+    "peel_contract": 5,
+    "slicing_cutters": 10,
+    "end_weld_regression": 23,
+    "editing": 115,
+    "support_errors": 19,
+    "architecture": 38,
+    "anchors": 96,
+    "final_position": 57,
+    "selective_stack": 10
+  },
+  "partial_equivalence_counts": {
+    "equivalence_pre5": {
+      "pass": 98,
+      "fail": 0,
+      "expected": 132
+    },
+    "equivalence_test17": {
+      "pass": 81,
+      "fail": 0,
+      "expected": 132
+    }
+  }
+}
