@@ -1,9 +1,9 @@
-"""Z-Bend TEST 17 (G3-69; performance candidate), Blender 5.3.x ONLY.
+"""Z-Bend TEST 20 (G3-72; symmetric performance candidate), Blender 5.3.x ONLY.
 
 Run Script on an active mesh in Object Mode. Builds a NEW independent GN
 modifier; enables it only after graph assembly and link checks succeed.
 Python constructs nodes; all geometry computation is in Geometry Nodes.
-Experimental candidate based on the accepted pre.5; see docs/OPTIMIZATION_ROADMAP.md.
+Experimental candidate based on the accepted TEST17; see docs/OPTIMIZATION_ROADMAP.md.
 Preview replaces the output for viewport, Render and Apply.
 """
 from __future__ import annotations
@@ -18,8 +18,8 @@ import json
 import time
 import traceback
 
-CHECKPOINT = "G3-69"
-TEST_BUILD = "TEST 17"
+CHECKPOINT = "G3-72"
+TEST_BUILD = "TEST 20"
 EPS_MERGE = 1e-6
 EPS_GUIDE = 1e-5
 # Private correspondence only; no weld or geometric drift.
@@ -4710,10 +4710,211 @@ def build_quad_cycle_witness(bpy):
     return g
 
 
+def build_quad_cycle_indexed(bpy):
+    """D11 production broad phase over immutable quad minimum source X.
+
+    All exact both-space tests and ambiguous match multiplicities remain.
+    If corners match, their represented minima match within the source
+    tolerance (each reflected corner has one corresponding source corner).
+    For the product tolerance 1e-5, 2*tol is a conservative float32 search
+    radius, NOT a changed final match tolerance. Unusual tolerances or
+    nonfinite keys use the complete compact candidate range. No mesh edits.
+    """
+    g,i,o=stage(bpy,"D11 Indexed quad cycle witness",
+        (("geo","Post-support mesh","GEO"),("source_sum","Source interval a+b","FLOAT"),
+         ("origin","Independent final reflection origin","VECTOR"),("normal","Independent final reflection normal","VECTOR"),
+         ("tol","Diagnostic match distance","FLOAT")),
+        (("mesh","Actual FACE cycle evidence","GEO"),))
+    src=i["geo"]
+    size=g.node("Number of actual faces","GeometryNodeAttributeDomainSize",component="MESH");g.wire(size,Geometry=src)
+    face_idx=g.output(g.node("Current FACE index","GeometryNodeInputIndex"),"Index")
+    count=g.output(g.node("Actual face count field","GeometryNodeInputMeshFaceNeighbors"),"Vertex Count")
+    a_quad=g.compare("Current face is quad","EQUAL",count,4,"INT")
+    ref=g.node("Read preserved source corner vector","GeometryNodeInputNamedAttribute",data_type="FLOAT_VECTOR")
+    g.wire(ref,Name=TRI_SOURCE)
+    refpos=g.output(ref,"Attribute")
+    finalpos=g.output(g.node("Actual final corners Position","GeometryNodeInputPosition"),"Position")
+    normal_len=vlength(g,"Final plane normal length",i["normal"])
+    N=g.node("Normalize actual plane normal","ShaderNodeVectorMath",operation="NORMALIZE");g.put(N.inputs[0],i["normal"])
+    unit=g.output(N,"Vector")
+    valid=and_all(g,"Witness input validity",g.compare("Nonzero normal","GREATER_THAN",normal_len,0.),
+        g.compare("Nonnegative diagnostic tolerance","GREATER_EQUAL",i["tol"],0.))
+    def sample(domain,key,value,index,kind):
+        n=g.node(key,"GeometryNodeSampleIndex",data_type=kind,domain=domain,clamp=False)
+        g.wire(n,Geometry=src,Value=value,Index=index);return g.output(n,"Value")
+    def corner(key,index,j):
+        # Mesh loops are contiguous per face. Sorting on actual CORNER index
+        # rather than equal weights makes the native cyclic origin explicit.
+        n=g.node(key+" read corner","GeometryNodeCornersOfFace")
+        g.wire(n,Face_Index=index,Weights=face_idx,Sort_Index=j)
+        c=g.output(n,"Corner Index")
+        return (sample("CORNER",key+" source",refpos,c,"FLOAT_VECTOR"),sample("CORNER",key+" final",finalpos,c,"FLOAT_VECTOR"))
+    ac=[corner("A"+str(j),face_idx,j) for j in range(4)]
+    reflected=[]
+    for j,(a,p) in enumerate(ac):
+        tag="A"+str(j)
+        x,y,zz=g.xyz(tag+" source vector",a)
+        r=g.combine(tag+" source reflection",g.math(tag+" mirror X","SUBTRACT",i["source_sum"],x),y,zz)
+        rel=g.vector_math(tag+" plane relative","SUBTRACT",p,i["origin"])
+        d=vdot(g,tag+" signed distance",rel,unit)
+        offset=vscale(g,tag+" double normal offset",unit,g.math(tag+" twice distance","MULTIPLY",d,2.))
+        q=g.vector_math(tag+" final reflection","SUBTRACT",p,offset)
+        reflected.append((r,q))
+    # Capture reflected corners and both keys once. Use the same source
+    # and final vector expressions as the exhaustive matcher.
+    def minx(key,vs):
+        x=[g.xyz(key+str(j),v)[0] for j,v in enumerate(vs)]
+        return g.math(key+" minimum","MINIMUM",g.math(key+" pair 01","MINIMUM",x[0],x[1]),
+                      g.math(key+" pair 23","MINIMUM",x[2],x[3]))
+    source_key=minx("Source corner X",[a for a,p in ac])
+    query_key=minx("Reflected corner X",[a for a,p in reflected])
+    cap=g.node("Capture immutable query fields once","GeometryNodeCaptureAttribute",domain="FACE")
+    cap.capture_items.clear()
+    # Attribute Capture item type names are the same used for existing PCR state.
+    for j in range(4):
+        cap.capture_items.new("VECTOR","Reflected source "+str(j))
+        cap.capture_items.new("VECTOR","Reflected final "+str(j))
+    cap.capture_items.new("FLOAT","Query X")
+    cap.capture_items.new("FLOAT","Source X")
+    g.wire(cap,Geometry=src)
+    for j,(a,p) in enumerate(reflected):
+        g.put(socket(cap.inputs,"Reflected source "+str(j)),a)
+        g.put(socket(cap.inputs,"Reflected final "+str(j)),p)
+    g.put(socket(cap.inputs,"Query X"),query_key);g.put(socket(cap.inputs,"Source X"),source_key)
+    cached=g.output(cap)
+    reflected=[(g.output(cap,"Reflected source "+str(j)),g.output(cap,"Reflected final "+str(j))) for j in range(4)]
+    query_key=g.output(cap,"Query X");source_key=g.output(cap,"Source X")
+    # One row per actual quad, carrying its original FACE index. Sort only
+    # the private table, not the authored mesh.
+    addr="Z_Bend_QuadSearchFace"
+    m=store_face(g,"Preserve actual quad address",cached,addr,face_idx)
+    table_node=g.node("One private row per actual quad","GeometryNodeMeshToPoints",mode="FACES")
+    g.wire(table_node,Mesh=m,Selection=a_quad,Position=g.combine("Index coordinate",source_key,0.,0.))
+    verts=g.node("Private queryable mesh vertices","GeometryNodePointsToVertices")
+    g.wire(verts,Points=g.output(table_node,"Points"))
+    table=g.output(verts,"Mesh")
+    px=g.xyz("Table key coordinate",g.output(g.node("Table point position","GeometryNodeInputPosition"),"Position"))[0]
+    sort=g.node("Sort private quad rows","GeometryNodeSortElements",domain="POINT");g.wire(sort,Geometry=table,Sort_Weight=px)
+    table=g.output(sort)
+    rows=g.node("Private quad count","GeometryNodeAttributeDomainSize",component="MESH")
+    g.wire(rows,Geometry=table);Nrows=g.output(rows,"Point Count")
+    def tab(key,val,index,kind):
+        n=g.node(key,"GeometryNodeSampleIndex",domain="POINT",data_type=kind,clamp=True)
+        g.wire(n,Geometry=table,Value=val,Index=index);return g.output(n,"Value")
+    def im(key,op,a,b):
+        n=g.node(key,"FunctionNodeIntegerMath",operation=op);g.put(n.inputs[0],a);g.put(n.inputs[1],b)
+        return n.outputs[0]
+    # Exact integer binary search. The extra round handles powers of two.
+    rounds=g.math("Conservative logarithmic search rounds","ADD",
+        g.math("Search round ceiling","CEIL",g.math("Logarithm of private count","LOGARITHM",g.math("At least one record","MAXIMUM",Nrows,1.),2.)),1.)
+    radius=g.math("Conservative broadphase radius only","MULTIPLY",i["tol"],2.)
+    finite=lambda key,v:g.compare(key,"LESS_EQUAL",g.math(key+" absolute","ABSOLUTE",v),3.4028234663852886e38)
+    finite_stat=g.node("Any invalid scalar search key","GeometryNodeAttributeStatistic",domain="FACE",data_type="FLOAT")
+    g.wire(finite_stat,Geometry=cached,Selection=a_quad,Attribute=g.boolean("Invalid source or query key","NOT",
+        and_all(g,"Both search keys finite",finite("Finite source key",source_key),finite("Finite query key",query_key))))
+    use_index=and_all(g,"Only conservatively bounded product float32 search",
+        g.compare("Exact product match tolerance","EQUAL",i["tol"],TRI_MATCH_EPS),
+        g.compare("All actual quad keys finite","EQUAL",g.output(finite_stat,"Max"),0.))
+    # Low/high bounds for each query stored as integer attributes. Capture
+    # both updated values simultaneously before either is written.
+    def bound(key,geo,upper):
+        low_attr="Z_Bend_QuadSearchLow"+key;high_attr="Z_Bend_QuadSearchHigh"+key
+        geo=store_face(g,key+" initial low",geo,low_attr,0)
+        geo=store_face(g,key+" initial high",geo,high_attr,Nrows)
+        ri,ro,prior=repeat_geo(g,key+" binary range bound",g.switch(key+" indexed range","INT",use_index,0,rounds),geo)
+        low=read_point(g,key+" read low",low_attr,"INT");high=read_point(g,key+" read high",high_attr,"INT")
+        mid=im(key+" middle","ADD",low,im(key+" half width","DIVIDE",im(key+" width","SUBTRACT",high,low),2))
+        k=tab(key+" sorted middle key",px,mid,"FLOAT")
+        # Compare the actual rounded coordinate difference, not q +/- tol
+        # (which can round inward for large coordinates).
+        dx=g.math(key+" rounded key difference","SUBTRACT",k,query_key)
+        before=g.compare(key+" key before lower bound","LESS_THAN",dx,g.math(key+" negative radius","MULTIPLY",radius,-1.))
+        if upper:before=g.compare(key+" key at or below upper bound","LESS_EQUAL",dx,radius)
+        active=g.compare(key+" unfinished interval","LESS_THAN",low,high,"INT")
+        nl=g.switch(key+" update low","INT",and_all(g,key+" advance",active,before),low,im(key+" past middle","ADD",mid,1))
+        nh=g.switch(key+" update high","INT",and_all(g,key+" contract",active,g.boolean(key+" not before","NOT",before)),high,mid)
+        cap2=g.node(key+" simultaneous bound update","GeometryNodeCaptureAttribute",domain="FACE")
+        cap2.capture_items.clear();cap2.capture_items.new("INT","Low");cap2.capture_items.new("INT","High")
+        g.wire(cap2,Geometry=prior,Low=nl,High=nh)
+        nxt=store_face(g,key+" store low",g.output(cap2),low_attr,g.output(cap2,"Low"))
+        nxt=store_face(g,key+" store high",nxt,high_attr,g.output(cap2,"High"))
+        g.wire(ro,Geometry=nxt)
+        result=g.output(ro,"Geometry")
+        return result,read_point(g,key+" finished bound",low_attr if not upper else high_attr,"INT")
+    ranges,lo=bound("Lower",cached,False)
+    ranges,hi=bound("Upper",ranges,True)
+    width=im("Actual candidate range length","SUBTRACT",hi,lo)
+    widest=g.node("Maximum local candidate count","GeometryNodeAttributeStatistic",domain="FACE",data_type="FLOAT")
+    g.wire(widest,Geometry=ranges,Selection=a_quad,Attribute=width)
+    initial=ranges
+    for attr,v in ((TRI_MATCH_COUNT,0),(TRI_MATCH_FACE,-1),(TRI_MATCH_SHIFT,-1)):
+        initial=store_face(g,"Initialize "+attr,initial,attr,v)
+    ri,ro,previous=repeat_geo(g,"Only candidates in local mirror ranges",g.output(widest,"Max"),initial)
+    j=g.output(ri,"Iteration")
+    in_range=g.compare("Candidate exists for this quad","LESS_THAN",j,width,"INT")
+    B=tab("Actual original FACE address",read_point(g,"Table original FACE",addr,"INT"),im("Local sorted record index","ADD",lo,j),"INT")
+    b_quad=in_range
+    bc=[corner("B"+str(j),B,j) for j in range(4)]
+    pair_tests={}
+    for j,(a,p) in enumerate(reflected):
+        for k,(b,q) in enumerate(bc):
+            tag=f"Joint A{j} B{k}"
+            source_ok=g.compare(tag+" source match","LESS_EQUAL",vdist(g,tag+" source error",a,b),i["tol"])
+            final_ok=g.compare(tag+" final match","LESS_EQUAL",vdist(g,tag+" final error",p,q),i["tol"])
+            pair_tests[j,k]=g.boolean(tag+" both spaces","AND",source_ok,final_ok)
+    shifts=[]
+    for shift in range(4):
+        shifts.append(and_all(g,"Reverse cyclic shift "+str(shift),valid,a_quad,b_quad,g.output(ref,"Exists"),
+            *(pair_tests[j,(shift-j)%4] for j in range(4))))
+    # Accumulate all face+shift hits rather than selecting first/nearest.
+    match_n=0;match_shift=-1
+    for j,hit in enumerate(shifts):
+        match_n=g.math("Number of matching shifts "+str(j),"ADD",match_n,hit)
+        match_shift=g.switch("Latest matching shift "+str(j),"INT",hit,match_shift,j)
+    hit=g.compare("Any shift matches","GREATER_THAN",match_n,0.)
+    old_n=read_point(g,"Read previous count",TRI_MATCH_COUNT,"INT")
+    old_face=read_point(g,"Read previous face",TRI_MATCH_FACE,"INT")
+    old_shift=read_point(g,"Read previous shift",TRI_MATCH_SHIFT,"INT")
+    new_n=g.math("Accumulate all matching face shifts","ADD",old_n,match_n)
+    latest=and_all(g,"Original exhaustive order last hit",hit,g.compare("Greater actual original FACE address","GREATER_EQUAL",B,old_face,"INT"))
+    new_face=g.switch("Remember candidate index","INT",latest,old_face,B)
+    new_shift=g.switch("Remember reversal shift","INT",latest,old_shift,match_shift)
+    # Write all independent updated values to the same immutable topology.
+    update=g.node("Capture exact three next match fields once","GeometryNodeCaptureAttribute",domain="FACE")
+    update.capture_items.clear()
+    for k in ("Count","Mate","Shift"):update.capture_items.new("INT",k)
+    g.wire(update,Geometry=previous,Count=new_n,Mate=new_face,Shift=new_shift)
+    out=g.output(update)
+    for k,attr in (("Count",TRI_MATCH_COUNT),("Mate",TRI_MATCH_FACE),("Shift",TRI_MATCH_SHIFT)):
+        n=g.node("Update local "+k+" only","GeometryNodeStoreNamedAttribute",domain="FACE",data_type="INT")
+        g.wire(n,Geometry=out,Selection=and_all(g,"Local active "+k,a_quad,in_range),Name=attr,Value=g.output(update,k))
+        out=g.output(n)
+    g.wire(ro,Geometry=out)
+    all_hits=g.output(ro,"Geometry")
+    a_n=read_point(g,"Read completed match count",TRI_MATCH_COUNT,"INT")
+    a_match=read_point(g,"Read completed candidate",TRI_MATCH_FACE,"INT")
+    a_shift=read_point(g,"Read completed shift",TRI_MATCH_SHIFT,"INT")
+    def other(key,value):
+        node=g.node(key,"GeometryNodeSampleIndex",data_type="INT",domain="FACE",clamp=False)
+        g.wire(node,Geometry=all_hits,Value=value,Index=a_match)
+        return g.output(node,"Value")
+    reciprocal=and_all(g,"Unique reciprocal face and same reversal",g.compare("Current unique","EQUAL",a_n,1,"INT"),
+        g.compare("Other unique","EQUAL",other("Other count",a_n),1,"INT"),
+        g.compare("Other points back","EQUAL",other("Other reciprocal face",a_match),face_idx,"INT"),
+        g.compare("Inverse is same reversal shift","EQUAL",other("Other inverse shift",a_shift),a_shift,"INT"))
+    final=store_face(g,"Mark only reciprocal unique quad cycles",all_hits,TRI_MATCH_RECIPROCAL,reciprocal)
+    for key in ("Lower","Upper"):
+        for prefix in ("Low","High"):
+            r=g.node("Remove private "+key+prefix,"GeometryNodeRemoveAttribute")
+            g.wire(r,Geometry=final,Name="Z_Bend_QuadSearch"+prefix+key);final=g.output(r)
+    g.put(g.ins(o,"mesh"),final)
+    return g
+
+
 TRI_GENERAL_SCOPE = "Z_Bend_GeneralCycleScope"
 
 
-def build_general_cycle_witness(bpy):
+def build_general_cycle_witness(bpy, *, runtime=False):
     """Exhaustive actual native polygon cycles, variable boundary length.
 
     Read actual CORNER-domain positions and source reference, match complete
@@ -4765,8 +4966,21 @@ def build_general_cycle_witness(bpy):
     for attr,v in ((TRI_MATCH_COUNT,0),(TRI_MATCH_FACE,-1),(TRI_MATCH_SHIFT,-1)):
         initial=store_face(g,"Initialize "+attr,initial,attr,v)
     initial=store_face(g,"Distinguish scoped unmatched from unresolved",initial,TRI_GENERAL_SCOPE,face_scope)
-    ri,ro,p=repeat_geo(g,"Every actual candidate polygon",g.switch("Candidate repeat only in supported range","INT",context,0,F),initial)
+    candidate_count=F
+    if runtime:
+        address="Z_Bend_NgonCandidateFace"
+        records=store_face(g,"Private original n-gon address",src,address,ix)
+        n=g.node("Only actual n-gon candidates","GeometryNodeMeshToPoints",mode="FACES")
+        g.wire(n,Mesh=records,Selection=g.compare("Candidate has five or more corners","GREATER_EQUAL",count,5,"INT"))
+        v=g.node("Private n-gon candidate vertices","GeometryNodePointsToVertices")
+        g.wire(v,Points=g.output(n,"Points"))
+        table=g.output(v,"Mesh")
+        size_n=g.node("Actual n-gon candidate count","GeometryNodeAttributeDomainSize",component="MESH")
+        g.wire(size_n,Geometry=table);candidate_count=g.output(size_n,"Point Count")
+    ri,ro,p=repeat_geo(g,"Every actual candidate polygon",g.switch("Candidate repeat only in supported range","INT",context,0,candidate_count),initial)
     B=g.output(ri,"Iteration")
+    if runtime:
+        B=sample("Actual n-gon source FACE address",table,"POINT","INT",read_point(g,"Private n-gon address",address,"INT"),B)
     b_count=src_sample("Candidate actual boundary size","FACE","INT",count,B)
     # Sample first corner address from candidate FACE field, so index
     # evaluation remains in the correct actual FACE/CORNER domains.
@@ -4968,7 +5182,7 @@ def build_general_simple_witness(bpy):
 TRI_NGON_COMMON_FEASIBLE = "Z_Bend_NgonCommonFeasible"
 
 
-def build_ngon_common_feasibility(bpy):
+def build_ngon_common_feasibility(bpy, *, runtime=False):
     """Scoped interval DP of common planar triangulation existence.
 
     Each private table cell (i,j) stores existence for the subchain i..j.
@@ -5000,8 +5214,28 @@ def build_ngon_common_feasibility(bpy):
     size=g.node("Actual source mesh domain size","GeometryNodeAttributeDomainSize",component="MESH");g.wire(size,Geometry=src)
     F=g.output(size,"Face Count")
     init=store_face(g,"Initialize unknown actual common feasibility",src,TRI_NGON_COMMON_FEASIBLE,-1)
+    if runtime:
+        # If the actual native child set is accepted, or the polygon is
+        # unmatched, feasibility cannot affect the public class. Avoid DP.
+        need=and_all(g,"Only unresolved paired n-gons need common feasibility",
+            g.compare("Actual n-gon","GREATER_EQUAL",Nface,5,"INT"),
+            read_point(g,"Actual general scope",TRI_GENERAL_SCOPE,"INT"),
+            read_point(g,"Actual pair",TRI_MATCH_RECIPROCAL,"INT"),
+            g.compare("Distinct polygon","NOT_EQUAL",mate_field,ix,"INT"),
+            read_point(g,"Actual native emission",TRI_NGON_EMITTED,"INT"),
+            g.compare("Native compatibility not certified","NOT_EQUAL",read_point(g,"Actual native compatibility",TRI_NGON_NATIVE_OK,"INT"),1,"INT"))
+        address="Z_Bend_FeasibilityFace"
+        candidate=store_face(g,"Original pending FACE identity",src,address,ix)
+        n=g.node("One record per required proof","GeometryNodeMeshToPoints",mode="FACES")
+        g.wire(n,Mesh=candidate,Selection=need)
+        v=g.node("Private feasibility records","GeometryNodePointsToVertices");g.wire(v,Points=g.output(n,"Points"))
+        candidate=g.output(v,"Mesh")
+        size_n=g.node("Required common proof count","GeometryNodeAttributeDomainSize",component="MESH")
+        g.wire(size_n,Geometry=candidate);F=g.output(size_n,"Point Count")
     ri,ro,prev=repeat_geo(g,"Solve each actual polygon correspondence",F,init)
     j=g.output(ri,"Iteration")
+    if runtime:
+        j=sample("Actual pending FACE identity",candidate,"POINT","INT",read_point(g,"Pending FACE address",address,"INT"),j)
     mate=read("Current actual reciprocal FACE","FACE","INT",mate_field,j)
     shift=read("Current actual reversal shift","FACE","INT",shift_field,j)
     n=read("Current actual boundary count","FACE","INT",Nface,j)
@@ -5480,8 +5714,26 @@ def build_ngon_native_witness(bpy, *, ngon_method="BEAUTY", only_ngons=False, ru
        for k,a in enumerate(A)]
     initial=store_face(g,"Initialize native child hit count",native,TRI_NGON_CHILD_HITS,0)
     initial=store_face(g,"Record actual child ordinal certification",initial,TRI_NGON_CHILD_SCOPE,valid_child)
+    def private_addresses(key,mesh,selection):
+        attr="Z_Bend_NgonNativeAddress"
+        marked=store_face(g,key+" original actual FACE address",mesh,attr,ix)
+        points=g.node(key+" selected FACE records","GeometryNodeMeshToPoints",mode="FACES")
+        g.wire(points,Mesh=marked,Selection=selection)
+        v=g.node(key+" private address vertices","GeometryNodePointsToVertices")
+        g.wire(v,Points=g.output(points,"Points"))
+        table=g.output(v,"Mesh")
+        size=g.node(key+" address count","GeometryNodeAttributeDomainSize",component="MESH")
+        g.wire(size,Geometry=table)
+        return table,g.output(size,"Point Count"),read_point(g,key+" actual address",attr,"INT")
+    if runtime and only_ngons:
+        children,F,child_address=private_addresses("Actual n-gon children",native,
+            and_all(g,"Only child triangles of a five-plus parent",
+                g.compare("Native child triangle","EQUAL",count,3,"INT"),
+                g.compare("Native child n-gon parent","GREATER_EQUAL",n_original,5,"INT")))
     ri,ro,prev=repeat_geo(g,"Every actual native triangle candidate",F,initial)
     B=g.output(ri,"Iteration")
+    if runtime and only_ngons:
+        B=sample("Actual n-gon child FACE",children,"POINT","INT",child_address,B)
     candidate_parent=sample("Actual candidate original FACE",native,"FACE","INT",own_parent,B)
     candidate_count=sample("Actual candidate boundary count",native,"FACE","INT",count,B)
     Q=[corner("Actual candidate B "+str(k),B,k) for k in range(3)]
@@ -5500,8 +5752,14 @@ def build_ngon_native_witness(bpy, *, ngon_method="BEAUTY", only_ngons=False, ru
     orig_size=g.node("Actual original FACE count","GeometryNodeAttributeDomainSize",component="MESH");g.wire(orig_size,Geometry=src)
     initial=store_face(g,"Initialize original native compatible evidence",src,TRI_NGON_NATIVE_OK,0)
     initial=store_face(g,"Initialize actual emission evidence",initial,TRI_NGON_EMITTED,0)
-    ri,ro,prev=repeat_geo(g,"Verify actual native children per original FACE",g.output(orig_size,"Face Count"),initial)
+    parent_count=g.output(orig_size,"Face Count")
+    if runtime and only_ngons:
+        parents,parent_count,parent_address=private_addresses("Actual n-gon parents",src,
+            g.compare("Only original n-gon parent","GREATER_EQUAL",count,5,"INT"))
+    ri,ro,prev=repeat_geo(g,"Verify actual native children per original FACE",parent_count,initial)
     j=g.output(ri,"Iteration")
+    if runtime and only_ngons:
+        j=sample("Actual n-gon parent FACE",parents,"POINT","INT",parent_address,j)
     own=read_point(g,"Actual native child parent identity",TRI_BEAUTY_PARENT,"INT")
     selection=g.compare("Child of current original FACE","EQUAL",own,j,"INT")
     ok=and_all(g,"Actual child origin and unique reflected match",read_point(g,"Actual child scope",TRI_NGON_CHILD_SCOPE,"INT"),
@@ -6155,6 +6413,27 @@ def build_strip_components_witness(bpy):
     return g
 
 
+def grouped_min(g,key,domain,kind,value,group):
+    n=g.node(key,"GeometryNodeFieldMinAndMax",data_type=kind,domain=domain)
+    g.wire(n,Value=value,Group_ID=group)
+    return g.output(n,"Min")
+
+
+def build_strip_components_grouped(bpy):
+    """Exact class-1 components; canonical representative is minimum FACE ID."""
+    g,i,o=stage(bpy,"D11 Native longitudinal groups",(("geo","Actual regular FACE and EDGE records","GEO"),),
+                (("mesh","Actual mesh with strip membership","GEO"),))
+    ix=g.output(g.node("Original FACE identity","GeometryNodeInputIndex"),"Index")
+    eligible=read_point(g,"Original eligible FACE",ALT_ELIGIBLE,"INT")
+    kind=read_point(g,"Actual certified edge class",ALT_ADJ_TYPE,"INT")
+    groups=g.node("Group only longitudinal adjacency","GeometryNodeEdgesToFaceGroups")
+    g.wire(groups,Boundary_Edges=g.compare("Every other edge is a boundary","NOT_EQUAL",kind,1,"INT"))
+    representative=grouped_min(g,"Minimum actual FACE identity","FACE","INT",ix,g.output(groups,"Face Group ID"))
+    g.put(g.ins(o,"mesh"),store_face(g,"Canonical strip representative",i["geo"],ALT_STRIP_ID,
+        g.switch("Ineligible FACE stays outside strip","INT",eligible,-1,representative)))
+    return g
+
+
 ALT_GRAPH_LABEL = "Z_Bend_AltGraphLabel"
 ALT_GRAPH_LO = "Z_Bend_AltGraphLo"
 ALT_GRAPH_HI = "Z_Bend_AltGraphHi"
@@ -6279,6 +6558,24 @@ def build_strip_root_witness(bpy, *, runtime=False):
     old=read_point(g,"Retain root flags of other components",ALT_ROOT,"BOOLEAN")
     graph=store_point(g,"Mark all tied or unique nearest roots",prev,ALT_ROOT,"BOOLEAN",g.switch("Only current component","BOOLEAN",sel,old,root))
     g.wire(ro,Geometry=graph);g.put(g.ins(o,"mesh"),g.output(ro,"Geometry"))
+    return g
+
+
+def build_strip_roots_grouped(bpy):
+    """Two native grouped reductions; retain ALL exactly tied roots."""
+    g,i,o=stage(bpy,"D11 Grouped actual graph roots",(("geo","Private strip graph","GEO"),),
+                (("mesh","Graph with actual nearest-station roots","GEO"),))
+    cid=g.output(g.node("Actual graph components","GeometryNodeInputMeshIsland"),"Island Index")
+    lo=read_point(g,"Actual lower station",ALT_GRAPH_LO,"FLOAT")
+    hi=read_point(g,"Actual upper station",ALT_GRAPH_HI,"FLOAT")
+    low=grouped_min(g,"Minimum actual lower station","POINT","FLOAT",lo,cid)
+    tied=g.compare("All exact lower station ties","EQUAL",lo,low)
+    # Mask non-minimal candidates with the maximum finite float.
+    # Even an actual max-finite upper tie passes only with tied=True.
+    masked=g.switch("Only minimum lower stations compete on upper","FLOAT",tied,3.4028234663852886e38,hi)
+    upper=grouped_min(g,"Minimum upper among tied lower","POINT","FLOAT",masked,cid)
+    root=and_all(g,"Actual lexicographic minima",tied,g.compare("All exact upper ties","EQUAL",hi,upper))
+    g.put(g.ins(o,"mesh"),store_point(g,"Root flag",i["geo"],ALT_ROOT,"BOOLEAN",root))
     return g
 
 
@@ -6422,9 +6719,9 @@ def build_ngon_topology(bpy,cycles,convex,simple,feasibility,native, *, alternat
     C=g.call("Actual mirrored source and final cycles",cycles,geo=src,
         source_sum=i["source_sum"],origin=i["origin"],normal=i["normal"],tol=i["match_tol"])
     P=g.call("Actual convex certificates",convex,geo=C["mesh"],tol=i["plane_tol"])
-    B=g.call("Native n-gon output and actual child evidence",native,geo=P["mesh"])
-    S=g.call("Actual simple polygon certificates",simple,geo=B["mesh"],tol=i["plane_tol"])
-    F=g.call("Actual common planar feasibility",feasibility,geo=S["mesh"])
+    S=g.call("Single immutable parent simplicity",simple,geo=P["mesh"],tol=i["plane_tol"])
+    B=g.call("Native n-gon output and actual child evidence",native,geo=S["mesh"])
+    F=g.call("Actual common planar feasibility",feasibility,geo=B["mesh"])
     scope=read_point(g,"Certified general cycle domain",TRI_GENERAL_SCOPE,"INT")
     pair=read_point(g,"Unique reciprocal pair",TRI_MATCH_RECIPROCAL,"INT")
     compatible=g.compare("Native actual child sets mirror each other","EQUAL",read_point(g,"Actual reciprocal native class",TRI_NGON_NATIVE_OK,"INT"),1,"INT")
@@ -6440,9 +6737,8 @@ def build_ngon_topology(bpy,cycles,convex,simple,feasibility,native, *, alternat
         # Native CLIP is a second candidate, NOT a substitution for symmetry.
         # It is only accepted when the actual triangle sets mirror across
         # every paired n-gon (or the same explicit R105/106 exceptions hold).
-        K=g.call("Second actual native n-gon candidate",alternate_native,geo=P["mesh"])
-        K_simple=g.call("Second candidate simplicity and no-common evidence",simple,geo=K["mesh"],tol=i["plane_tol"])
-        K_common=g.call("Second candidate common feasibility",feasibility,geo=K_simple["mesh"])
+        K=g.call("Second actual native n-gon candidate",alternate_native,geo=S["mesh"])
+        K_common=g.call("Second candidate common feasibility",feasibility,geo=K["mesh"])
         test=g.node("Reject unresolved second n-gon candidate","GeometryNodeAttributeStatistic",domain="FACE",data_type="FLOAT")
         g.wire(test,Geometry=K_common["mesh"],Selection=ngon,Attribute=g.switch("Second unresolved n-gon indicator","FLOAT",allowed,1.,0.))
         alt_valid=and_all(g,"Second candidate actually certified",i["valid_in"],
@@ -6450,9 +6746,8 @@ def build_ngon_topology(bpy,cycles,convex,simple,feasibility,native, *, alternat
         native_result=g.switch("Only accepted actual n-gon candidate","GEOMETRY",valid,K["native"],B["native"])
         valid=g.switch("First candidate or independently certified second","BOOLEAN",valid,alt_valid,True)
     if fan_native is not None:
-        J=g.call("Third actual certified convex pair candidate",fan_native,geo=P["mesh"])
-        J_simple=g.call("Third candidate simplicity",simple,geo=J["mesh"],tol=i["plane_tol"])
-        J_common=g.call("Third candidate common feasibility",feasibility,geo=J_simple["mesh"])
+        J=g.call("Third actual certified convex pair candidate",fan_native,geo=S["mesh"])
+        J_common=g.call("Third candidate common feasibility",feasibility,geo=J["mesh"])
         test=g.node("Reject unresolved third n-gon candidate","GeometryNodeAttributeStatistic",domain="FACE",data_type="FLOAT")
         g.wire(test,Geometry=J_common["mesh"],Selection=ngon,Attribute=g.switch("Third unresolved n-gon indicator","FLOAT",allowed,1.,0.))
         fan_valid=and_all(g,"Third actual candidate certified",i["valid_in"],
@@ -7014,20 +7309,20 @@ def generate(obj=None):
         checks=root.unpack("Cut checks",CUT_CHECKS,candidate["checks"])
         tri=build_triangulation(bpy);groups.append(tri)
         reflection=build_reflection_witness(bpy,sections,paired_field,deform);groups.append(reflection)
-        pairing=build_quad_cycle_witness(bpy);groups.append(pairing)
+        pairing=build_quad_cycle_indexed(bpy);groups.append(pairing)
         feasibility=build_quad_diagonal_witness(bpy,runtime=True);groups.append(feasibility)
         order=build_coordinate_order(bpy);groups.append(order)
         ordinary=build_quad_symmetry_plan(bpy,pairing,feasibility,runtime=True,order=order);groups.append(ordinary)
         strip=build_regular_strip_witness(bpy,runtime=True);groups.append(strip)
-        membership=build_strip_components_witness(bpy);groups.append(membership)
+        membership=build_strip_components_grouped(bpy);groups.append(membership)
         graph=build_strip_graph_witness(bpy);groups.append(graph)
-        roots=build_strip_root_witness(bpy,runtime=True);groups.append(roots)
+        roots=build_strip_roots_grouped(bpy);groups.append(roots)
         solve=build_alternate_parity_witness(bpy);groups.append(solve)
         transfer=build_alt_transfer_witness(bpy,runtime=True);groups.append(transfer)
-        cycles=build_general_cycle_witness(bpy);groups.append(cycles)
+        cycles=build_general_cycle_witness(bpy,runtime=True);groups.append(cycles)
         convex=build_general_convex_witness(bpy);groups.append(convex)
         simple=build_general_simple_witness(bpy);groups.append(simple)
-        common=build_ngon_common_feasibility(bpy);groups.append(common)
+        common=build_ngon_common_feasibility(bpy,runtime=True);groups.append(common)
         native_ngons=build_ngon_native_witness(bpy,only_ngons=True,runtime=True);groups.append(native_ngons)
         clip_ngons=build_ngon_native_witness(bpy,ngon_method="CLIP",only_ngons=True,runtime=True);groups.append(clip_ngons)
         fan_pose=build_convex_pair_fan_pose(bpy);groups.append(fan_pose)
