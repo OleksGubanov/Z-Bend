@@ -1,9 +1,9 @@
-"""Z-Bend TEST 24 (G3-76; input-pair limits and complete straightening candidate), Blender 5.3.x ONLY.
+"""Z-Bend 0.1.0 — Blender 5.3.x ONLY.
 
 Run Script on an active mesh in Object Mode. Builds a NEW independent GN
 modifier; enables it only after graph assembly and link checks succeed.
 Python constructs nodes; all geometry computation is in Geometry Nodes.
-Experimental candidate based on the accepted TEST17; see docs/OPTIMIZATION_ROADMAP.md.
+First stable release based on the author-accepted TEST24 (G3-76).
 Preview replaces the output for viewport, Render and Apply.
 """
 from __future__ import annotations
@@ -19,7 +19,9 @@ import time
 import traceback
 
 CHECKPOINT = "G3-76"
-TEST_BUILD = "TEST 24"
+VERSION = "0.1.0"
+# Historical test harnesses read TEST_BUILD; keep this metadata alias only.
+TEST_BUILD = VERSION
 # Independent compile-time trials; not public sockets.
 OPT21_SHARED_BIRTH = True
 OPT21_FACE_WITNESS = True
@@ -7280,7 +7282,7 @@ def modifier_messages(root, status):
 
 
 def generate(obj=None):
-    """Build a NEW independent TEST modifier. Returns (modifier, report).
+    """Build a NEW independent Z-Bend modifier. Returns (modifier, report).
     No data mutation before target/object checks. Preserve disabled partial
     graphs on failure. Success means assembled, not native-verified.
     """
@@ -7289,18 +7291,18 @@ def generate(obj=None):
     if obj is None:obj=bpy.context.view_layer.objects.active
     if obj is None or obj.type!="MESH":raise BuildError("Active mesh object required")
     if obj.mode!="OBJECT":raise BuildError("Run Z-Bend in Object Mode")
-    t=time.monotonic();groups=[];report={"checkpoint":CHECKPOINT,"test_build":TEST_BUILD,
+    t=time.monotonic();groups=[];report={"checkpoint":CHECKPOINT,"release_version":VERSION,"test_build":VERSION,
         "version":list(bpy.app.version),"status":"BUILDING","ready_for_manual_test":False,
-        "manual_qa_ready":False,"native_validation":"SEE_BRANCH_NATIVE_REPORT",
+        "manual_qa_ready":False,"native_validation":"SEE_RELEASE_VALIDATION_REPORT",
         "open":INCOMPLETE,"stages":[],"errors":[]}
     mod=None;root=None
     try:
-        mod=obj.modifiers.new(f"Z-Bend [{TEST_BUILD} - building]","NODES")
+        mod=obj.modifiers.new(f"Z-Bend [{VERSION} - building]","NODES")
         mod.show_viewport=False;mod.show_render=False
-        root=Graph(bpy,f"Z-Bend | {TEST_BUILD} {CHECKPOINT}","ROOT")
+        root=Graph(bpy,f"Z-Bend | {VERSION}","ROOT")
         groups.append(root)
         # Do not bind an empty interface; construction changes its menu definitions and defaults.
-        root.tree.description=f"{TEST_BUILD}. Reserved attributes Z_Bend_*. Preview replaces Result (Render/Apply)."
+        root.tree.description=f"Z-Bend {VERSION}. Reserved attributes Z_Bend_*. Preview replaces Result (Render/Apply)."
         root.interface("geo","Geometry","GEO")
         panels={}
         for p in (p for p in PARAMS if p.panel!="Final Position" and p.key not in ("cleanup_cuts","only_selective")):
@@ -7563,15 +7565,15 @@ def generate(obj=None):
         report["modifier_inputs"]=initialize_modifier_inputs(mod,ids)
         report["modifier_inputs_verified"]=len(report["modifier_inputs"])
         obj.update_tag()
-        mod.name=f"Z-Bend [{TEST_BUILD}]"
+        mod.name=f"Z-Bend [{VERSION}]"
         mod.show_render=True;mod.show_viewport=True
-        report["status"]="TEST_ASSEMBLED_UNVERIFIED";report["ready_for_manual_test"]=True
+        report["status"]="ASSEMBLED_UNVERIFIED";report["ready_for_manual_test"]=True
     except Exception as exc:
         report["status"]="BUILD_ERROR";report["ready_for_manual_test"]=False
         report["errors"].append(f"{type(exc).__name__}: {exc}")
         report["traceback"]=traceback.format_exc()
         if mod is not None:
-            mod.show_viewport=False;mod.show_render=False;mod.name=f"Z-Bend [{TEST_BUILD} - BUILD ERROR]"
+            mod.show_viewport=False;mod.show_render=False;mod.name=f"Z-Bend [{VERSION} - BUILD ERROR]"
             if root is not None and mod.node_group is None:
                 try:
                     mod.node_group=root.tree
@@ -7581,7 +7583,7 @@ def generate(obj=None):
     if root is not None:root.tree["Z_Bend_BuildReport"]=json.dumps(report,ensure_ascii=False,allow_nan=False)
     print("ZB_BUILD_REPORT "+json.dumps(report,ensure_ascii=False,allow_nan=False),flush=True)
     if report["ready_for_manual_test"]:
-        print(f"Z-Bend {TEST_BUILD} assembled. See the branch test report for known cases. Preview replaces Render/Apply output.",flush=True)
+        print(f"Z-Bend {VERSION} assembled. See the release validation report for known cases. Preview replaces Render/Apply output.",flush=True)
     else:
         print(report.get("traceback","Z-Bend build failed"),flush=True)
     return mod,report
