@@ -1,0 +1,82 @@
+{
+  "baseline": {
+    "host_bucket_sort_reference": {"git_blob": "cbafa50d50a0f5d3612e017ff696032eed2018a9", "path": "research/d08_seam_bucket_order.py"},
+    "host_spatial_index": {"git_blob": "dbaf82f842fbe0e768a6e1926d13e91d6cee5c3d", "path": "research/d08_seam_spatial_index.py"},
+    "host_streaming_reference": {"git_blob": "f4ae2c372f1b328956d3fa5f4fb656dddda6481e", "path": "research/d08_seam_spatial_streaming.py"},
+    "host_unique_matching_module": {"git_blob": "1b211440ec9d515573322555d4e133f2e69d4e06", "path": "research/d08_seam_certificate.py"},
+    "release_commit": "367aacffa24b4267b82b87262c35d538a687687f",
+    "release_source_blob": "1b972f313b8d2697274e28d194aad6d59c8f344c",
+    "release_source_bytes": 545888,
+    "release_source_sha256": "6d3e6e5122c33e85e7137d3737670e8dc9b7a4b4a9393431203f37d74dace5c5",
+    "release_tag": "v0.1.0"
+  },
+  "candidate": {
+    "benchmark_path": "research/bench_d08_seam_bucket_single.py",
+    "benchmark_sha256": "f1701f0c3e7b839c031ee5a6adf50f7befd88121b9f0203ec80704b09e8a7447",
+    "change_scope": "Walk 27 unique offsets directly. Return the existing already-ascending bucket for exactly one non-empty neighbor bucket; return empty tuple for none; allocate, concatenate and sort only for two or more buckets.",
+    "path": "research/d08_seam_bucket_single.py",
+    "product_source_changed": false,
+    "public_socket_changed": false,
+    "sha256": "078eb21e74b549164732d4dac670fa060d7db3a4145bcd6c3656737f72260817",
+    "test_path": "tests/test_d08_seam_bucket_single.py",
+    "test_sha256": "1a44b65b79fe9d2f25f3207a7482d2b6f427090508fec80235ab267d51cf9843"
+  },
+  "fixtures": {
+    "benchmark": {
+      "dense_measured_interleaved_quads": 3,
+      "dense_same_midpoint_cases": [32, 64, 128],
+      "dense_warmup_quads": 2,
+      "pair_order": "rotating baseline / bucket-sort / tuple-fastpath / direct-fastpath",
+      "sparse_cases": [
+        {"edges_per_island": 128, "islands": 1},
+        {"edges_per_island": 128, "islands": 4},
+        {"edges_per_island": 128, "islands": 8},
+        {"edges_per_island": 128, "islands": 16},
+        {"edges_per_island": 512, "islands": 16}
+      ],
+      "sparse_measured_interleaved_quads": 5,
+      "sparse_warmup_quads": 2
+    },
+    "dense_same_midpoint_cell": {"edge_count": 192, "purpose": "All right-edge IDs occupy one midpoint bucket; verify exact rows/order."},
+    "eps_and_numeric": {
+      "invalid_eps": ["0", "-EPS", "NaN", "Infinity", "1e-320"],
+      "negative_cell_coordinates": [-4, -2, -1, 0, 1, 2, 4],
+      "nextafter_eps_axis_pairs": 25,
+      "unsafe_coordinates": ["NaN", "Infinity", "-Infinity", "1e300"]
+    },
+    "island_cut_matrix": {
+      "cuts": [1, 4, 8, 12, 24],
+      "islands": [1, 4, 8, 16],
+      "matrix_cases": 20,
+      "per_island_edge_count": "max(8,cuts*4)",
+      "policy": "Each island is evaluated independently; no pooled seam adjacency."
+    },
+    "memory": {"edges_per_island": 512, "islands": 16},
+    "path_semantics": ["zero non-empty buckets", "one non-empty bucket returns same list object", "multiple non-empty buckets sorted", "bucket lists remain unmodified"],
+    "randomized": {
+      "case_count": 20000,
+      "coordinate_scale_exponents_base10": "-12..12",
+      "edge_count_per_side": "0..25",
+      "endpoint_orders": ["direct", "reversed", "jittered"],
+      "eps_values": ["1e-6", "1e-12", "1e-4", "0", "-1e-6", "NaN", "Infinity", "1e-320"],
+      "seed": "0x51A61E"
+    }
+  },
+  "native": {
+    "binary_path": "/workspace/scratch/121b05e79115/runtime/blender-5.3.0-linux-x64/blender",
+    "required_blender": "5.3.0 build 02f0899d78e3",
+    "status": "BLOCKED_NOT_RUN"
+  },
+  "proof_obligations": {
+    "bucket_order": "Each bucket is ascending by right-edge ID because insertion follows enumerate(right).",
+    "fallback": "Non-finite, invalid or unsafe numeric inputs retain the existing linear fallback.",
+    "final_witness": "Every candidate still passes the exact direct-or-reversed endpoint distance predicate <= EPS.",
+    "multiple_bucket_path": "Two or more disjoint lists are concatenated and sorted; no set/deduplication is needed under the insertion/offset proof.",
+    "neighbor_offsets": "The 27 Cartesian offsets are unique, so a bucket is visited at most once.",
+    "right_edge_insertions": "Each right-edge ID is inserted into exactly one midpoint cell by enumerate(right).",
+    "single_bucket_fastpath": "Zero or one non-empty bucket is already ordered and can be consumed without copying/sorting; the consumer does not mutate it."
+  },
+  "purpose": "Host-only exact-order prefilter research: avoid tuple/list/sort work when a D08 midpoint query sees zero or one non-empty neighbor bucket.",
+  "runtime": {"implementation": "CPython", "machine": "x86_64", "platform": "Linux-6.18.57-x86_64-with-glibc2.41", "python": "3.13.5"},
+  "schema_version": 1
+}
