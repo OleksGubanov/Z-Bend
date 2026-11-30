@@ -43,7 +43,7 @@ An alternative `heapq.merge` over the 27 sorted bucket lists was also implemente
 - Sparse matrix: 1/4/8/16 islands × 128/512 edges per island.
 - 2 warmup pairs + 7 alternating measured pairs per case.
 - Median of per-case paired speedups: **1.043140×**.
-- Range: **1.027914×–1.089467×**; 8/8 cases faster.
+- Range: **0.985897×–1.074231×**; 7/8 cases faster, 1/8 slower (the 4-island × 128-edge case regressed).
 - Dense same-midpoint-cell stress: 64 and 128 edges, 2 warmups + 3 measured pairs; 1.0176× and 1.0772× (small three-pair sample; not conclusive).
 - Memory check at 16 islands × 512 edges: peak difference only 184 bytes; no material memory reduction.
 
