@@ -1,0 +1,30 @@
+Z-Bend layout adjacency reuse — host-only research
+Baseline commit: 367aacffa24b4267b82b87262c35d538a687687f
+Baseline source blob: 1b972f313b8d2697274e28d194aad6d59c8f344c
+Baseline source SHA-256: 6d3e6e5122c33e85e7137d3737670e8dc9b7a4b4a9393431203f37d74dace5c5
+Fixture manifest SHA-256: 9845035e6f1e5e19c4b3c72d3416af9d3ca91039183e955fbf082dea85763095
+Research module SHA-256: 6b71e8ff54b87033d37b2a25e414c95e735863f9b4a8cfae50138b644940f593
+Test source SHA-256: 6ded44c1b23cb14f370d924a8f8795b508504f9b79668ca63e2199c96d71d3b7
+Runtime: CPython 3.13.5 / Linux-6.18.57-x86_64-with-glibc2.41 / x86_64 / logical_cpus=3
+Tests: 6/6 PASS; 0 FAIL; 0 ERROR; 0 SKIP
+Exact equivalence: 1000/1000 deterministic DAGs; columns, depth and center coordinates exact; candidate incoming/outgoing maps equal independent edge-derived maps
+Compile: PASS (compile() of both source files)
+Benchmark protocol: 2 warmup pairs; 11 interleaved measured pairs per case; perf_counter_ns; median paired speed ratio
+Scope: pure-Python layout kernels only; no bpy, Geometry Nodes, GUI, Blender or modifier evaluation
+
+nodes edges degree baseline_ms candidate_ms paired_speedup
+  100    284      3   1.507350   1.375742    1.13694x
+  250    721      3   4.271402   3.620883    1.11107x
+  500   1445      3   7.276097   7.006490    0.99184x
+ 1000   2873      3  14.386314  13.600451    1.05050x
+ 2000   5824      3  32.423047  30.942757    1.09927x
+ 4000  11611      3  61.077600  57.829318    1.03139x
+ 1000   7096      8  24.819012  23.525936    1.03760x
+ 2000  14272      8  45.161845  42.478935    1.06533x
+
+Median of per-case paired speedups: 1.057915x
+Range of per-case paired speedups: 0.991836x .. 1.136942x
+Candidate faster by case median: 7/8; slower: 1/8.
+Interpretation: modest and inconsistent host-kernel gain; retain as isolated research candidate only. No claim of Blender or GN runtime gain.
+Runtime blocker: pinned Blender 5.3.0 build 02f0899d78e3 absent; /workspace not mounted.
+Native 40-case D08 matrix, full geometry rerun, actual GUI layout and Blender performance: NOT RUN.

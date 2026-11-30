@@ -1,0 +1,67 @@
+{
+  "baseline": {
+    "commit": "367aacffa24b4267b82b87262c35d538a687687f",
+    "source_blob": "1b972f313b8d2697274e28d194aad6d59c8f344c",
+    "source_bytes": 545888,
+    "source_sha256": "6d3e6e5122c33e85e7137d3737670e8dc9b7a4b4a9393431203f37d74dace5c5"
+  },
+  "benchmark_protocol": {
+    "cases": 8,
+    "measured_interleaved_pairs": 11,
+    "timer": "time.perf_counter_ns",
+    "warmup_pairs": 2
+  },
+  "benchmarks": [
+    {"baseline_median_ms": 1.50735, "candidate_median_ms": 1.375742, "degree_parameter": 3, "edges": 284, "measured_pairs": 11, "median_paired_speedup": 1.1369419532051495, "nodes": 100, "warmup_pairs": 2},
+    {"baseline_median_ms": 4.271402, "candidate_median_ms": 3.620883, "degree_parameter": 3, "edges": 721, "measured_pairs": 11, "median_paired_speedup": 1.1110657528226124, "nodes": 250, "warmup_pairs": 2},
+    {"baseline_median_ms": 7.276097, "candidate_median_ms": 7.00649, "degree_parameter": 3, "edges": 1445, "measured_pairs": 11, "median_paired_speedup": 0.9918361604472601, "nodes": 500, "warmup_pairs": 2},
+    {"baseline_median_ms": 14.386314, "candidate_median_ms": 13.600451, "degree_parameter": 3, "edges": 2873, "measured_pairs": 11, "median_paired_speedup": 1.050495100546967, "nodes": 1000, "warmup_pairs": 2},
+    {"baseline_median_ms": 32.423047, "candidate_median_ms": 30.942757, "degree_parameter": 3, "edges": 5824, "measured_pairs": 11, "median_paired_speedup": 1.099270274434015, "nodes": 2000, "warmup_pairs": 2},
+    {"baseline_median_ms": 61.0776, "candidate_median_ms": 57.829318, "degree_parameter": 3, "edges": 11611, "measured_pairs": 11, "median_paired_speedup": 1.0313934898909927, "nodes": 4000, "warmup_pairs": 2},
+    {"baseline_median_ms": 24.819012, "candidate_median_ms": 23.525936, "degree_parameter": 8, "edges": 7096, "measured_pairs": 11, "median_paired_speedup": 1.0375987810194809, "nodes": 1000, "warmup_pairs": 2},
+    {"baseline_median_ms": 45.161845, "candidate_median_ms": 42.478935, "degree_parameter": 8, "edges": 14272, "measured_pairs": 11, "median_paired_speedup": 1.0653342370848362, "nodes": 2000, "warmup_pairs": 2}
+  ],
+  "candidate": {
+    "description": "Reuse incoming/outgoing adjacency maps already constructed by layout_columns instead of rebuilding upstream/downstream maps in layout_centers.",
+    "exact_output_equivalence": true,
+    "kind": "research-only",
+    "product_source_changed": false,
+    "promotion_decision": "NOT_PROMOTED_NATIVE_GUI_AND_BLENDER_GENERATION_GATES_OPEN"
+  },
+  "fixture_manifest_sha256": "9845035e6f1e5e19c4b3c72d3416af9d3ca91039183e955fbf082dea85763095",
+  "limitations": [
+    "Synthetic deterministic DAGs, not a captured frozen-release GN graph.",
+    "Pure CPython layout kernels only; no bpy, Geometry Nodes, node dimensions, GPU, viewport or modifier evaluation.",
+    "The host-kernel gain is modest and inconsistent (one of eight cases regressed); no product performance claim is made.",
+    "Pinned Blender 5.3.0 build 02f0899d78e3 unavailable; native and GUI gates remain NOT RUN."
+  ],
+  "log_sha256": "7c831e8aac112f8731cae1253db17fbc37133e616c20433b72d9202df6fdea54",
+  "module_sha256": "6b71e8ff54b87033d37b2a25e414c95e735863f9b4a8cfae50138b644940f593",
+  "runtime": {
+    "logical_cpus": 3,
+    "machine": "x86_64",
+    "platform": "Linux-6.18.57-x86_64-with-glibc2.41",
+    "processor": null,
+    "python": "3.13.5"
+  },
+  "status": "HOST_ONLY_LAYOUT_RESEARCH_PASS_NATIVE_BLOCKED",
+  "summary": {
+    "candidate_equal_in_cases": 0,
+    "candidate_faster_in_cases": 7,
+    "candidate_slower_in_cases": 1,
+    "max_case_paired_speedup": 1.1369419532051495,
+    "median_of_case_paired_speedups": 1.0579146688159016,
+    "min_case_paired_speedup": 0.9918361604472601
+  },
+  "test_source_sha256": "6ded44c1b23cb14f370d924a8f8795b508504f9b79668ca63e2199c96d71d3b7",
+  "tests": {
+    "comparison": "exact columns/depth/center output plus exact incoming/outgoing map equality against independent edge-derived maps",
+    "compile": "PASS",
+    "equivalence_cases": 1000,
+    "errors": 0,
+    "failed": 0,
+    "passed": 6,
+    "skipped": 0,
+    "unit_tests": 6
+  }
+}

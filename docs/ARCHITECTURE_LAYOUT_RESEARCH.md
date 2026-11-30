@@ -36,3 +36,17 @@ A source-derived model of the frozen `layout_columns` and `layout_centers` primi
 The first harness run had one incorrect expectation for an empty graph: the frozen function returns one empty column (`[[]]`) rather than zero columns. The test expectation was corrected to match the source; no product defect was involved. The final 7/7 run is recorded in `evidence/d08_layout_host.json` and `evidence/d08_layout_host.log`.
 
 This static property pass does **not** close the native GUI gate. Actual Blender node dimensions, collapsed sockets, frames, routes, body overlaps, viewport fit, GPU rendering and screenshots remain untested. Run the unchanged `tests/blender_53_layout.py` at standard and narrow viewport profiles only in the pinned Blender 5.3.0 build.
+
+
+## Host-only adjacency reuse candidate (30.11.2026)
+
+Frozen source `z_bend.py` uses `layout_columns` (line 180) to build incoming/outgoing adjacency, then `layout_centers` (line 230) rebuilds equivalent upstream/downstream maps from the same edge list. The isolated candidate returns the already-built maps from the column pass and reuses them in the center pass; ordering, depth, pooling equations and the 64 BU clearance rule are unchanged. Product source and all 46 public inputs remain untouched.
+
+Evidence: `research/layout_adjacency_reuse.py`, `tests/test_layout_adjacency_reuse.py`, `research/layout_adjacency_reuse_manifest.json`, `evidence/layout_adjacency_reuse.json`, `evidence/layout_adjacency_reuse.log`.
+
+- CPython 3.13.5: 6/6 tests PASS; 0 FAIL/ERROR/SKIP; compile PASS.
+- 1,000 deterministic DAGs: exact columns, depth and center coordinates; candidate adjacency maps also match independently rebuilt edge-derived maps.
+- 8 synthetic benchmark graphs; 2 warmup pairs and 11 interleaved pairs per case. Median of per-case paired ratios: 1.057915x; range 0.991836x–1.136942x; 7/8 cases faster, one slightly slower.
+- This is a small and inconsistent pure-Python generator-layout kernel result. It is not Blender generation time, Geometry Nodes evaluation, dirty modifier performance, or GUI evidence.
+
+Keep the candidate research-only. It is not promoted because the native Blender 5.3.0 generation comparison and real standard/narrow GUI layout gate are still unavailable. A future native comparison must use the exact frozen 0.1.0 graph and preserve logical socket/link identity.

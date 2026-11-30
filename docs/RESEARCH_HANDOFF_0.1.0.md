@@ -69,3 +69,25 @@ No PR was opened, no Actions workflow was invoked, no release operation was perf
 ## Next concrete step
 
 When the exact local Blender 5.3.0 build `02f0899d78e3` is available: verify version/build first; run the 40-case baseline self-control; record actual Difference/Intersect, birth, cleanup, seam and island timing; then test one isolated optimization candidate at a time against exact 0.1.0. Follow with full 46-socket, Selective/Only Selective, Preview, warning, R42 and corrected geometry gates, then the real GUI layout test. No merge, release, promotion or manual-QA substitution without new explicit owner authorization.
+
+
+## Host-only layout adjacency reuse checkpoint (30.11.2026)
+
+Parent branch head before this checkpoint: `ace5ca7f8b47449f9948a9052dd5f4f72955fbb8`. Baseline remains exact `main`/`v0.1.0` `367aacffa24b4267b82b87262c35d538a687687f`; released source blob `1b972f313b8d2697274e28d194aad6d59c8f344c`, 545888 bytes, SHA-256 `6d3e6e5122c33e85e7137d3737670e8dc9b7a4b4a9393431203f37d74dace5c5`.
+
+Added an isolated host-only candidate that reuses the `incoming`/`outgoing` maps already built by `layout_columns` in `layout_centers`, avoiding a second adjacency-map construction. No product source, GN graph, socket, modifier default, release asset or historical test ref was changed.
+
+Evidence and SHA-256:
+- Fixture manifest `research/layout_adjacency_reuse_manifest.json`: `9845035e6f1e5e19c4b3c72d3416af9d3ca91039183e955fbf082dea85763095`.
+- Research module `research/layout_adjacency_reuse.py`: `6b71e8ff54b87033d37b2a25e414c95e735863f9b4a8cfae50138b644940f593`.
+- Tests `tests/test_layout_adjacency_reuse.py`: `6ded44c1b23cb14f370d924a8f8795b508504f9b79668ca63e2199c96d71d3b7`.
+- Results `evidence/layout_adjacency_reuse.json`: `65b18204d5487e202b68786b85987f5677bf159d1a4f1d186ab64888eda087ab`.
+- Log `evidence/layout_adjacency_reuse.log`: `7c831e8aac112f8731cae1253db17fbc37133e616c20433b72d9202df6fdea54`.
+
+Host results: 6/6 PASS, 0 FAIL/ERROR/SKIP; compile PASS; 1,000 deterministic DAGs had exact column/depth/center equality and exact incoming/outgoing map equality. Eight synthetic graph benchmarks used 2 warmup pairs and 11 interleaved measured pairs. Median of per-case paired ratios 1.057915x; range 0.991836x–1.136942x; 7/8 faster and one slightly slower. This is only a CPython layout-kernel measurement, not Blender generation or GN evaluation. Candidate remains research-only.
+
+Runtime was rechecked at this pass: required `/workspace/scratch/121b05e79115/runtime/blender-5.3.0-linux-x64/blender` is absent and `/workspace` is not mounted. Native D08 40-case matrix, corrected full geometry rerun, native A/B/performance and real GUI layout remain `NOT RUN`; no substitute Blender was used.
+
+Workflow preflight: all three workflow blobs in main and target are identical. Native workflow push excludes `impl/**` and PR target is `qa/blender-5.3-modular-meshes`; nightly workflow is restricted to `qa/nightly-stabilization-5.3` plus its own file path; TEST20 workflow PR target is `impl/test17-fast-cleanup`. This commit uses `[skip ci]`; no Actions/CI was dispatched. The research branch has no open PR. Existing PRs #1–3 and other implementation branches were left untouched.
+
+Next concrete step: when exact Blender 5.3.0 build `02f0899d78e3` is present, run the unchanged 40-case D08 baseline matrix and corrected full geometry pipeline first. Then compare the adjacency-reuse layout candidate against the exact 0.1.0 graph with standard and narrow GUI profiles, retaining exact logical links/socket IDs and screenshots. Do not promote on host timing alone.
