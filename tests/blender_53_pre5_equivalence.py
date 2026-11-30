@@ -60,6 +60,23 @@ whole=dissolve(window,set(eligible))
 models={"window":mark(window),"support_dissolve":mark(dissolved),"all_planar":mark(whole)}
 for name in ("wall_3m","wall_opening","wall_thick","awning","cornice"):
     models[name]=mark(qa.source_mesh(qa.ASSETS/qa.MODELS[name][0],qa.MODELS[name][1]))
+# Explicit original island dispatch regression: preserve separate components
+# and arbitrary user-domain data across joined instance accumulation.
+def multi_fixture(src,n):
+    vals=[]
+    for j in range(n):
+        ob=bpy.data.objects.new("Original island "+str(j),src.copy())
+        bpy.context.scene.collection.objects.link(ob);ob.location.y=j*.75
+        vals.append(ob)
+    bpy.ops.object.select_all(action="DESELECT")
+    for ob in vals:ob.select_set(True)
+    bpy.context.view_layer.objects.active=vals[0];bpy.ops.object.join()
+    result=vals[0].data.copy();bpy.data.objects.remove(vals[0],do_unlink=True)
+    return result
+multi_source=qa.source_mesh(qa.ASSETS/qa.MODELS["window_frame"][0],qa.MODELS["window_frame"][1])
+models["window_4_islands"]=mark(multi_fixture(multi_source,4))
+models["window_8_islands"]=mark(multi_fixture(multi_source,8))
+
 # One independent generated copy of each root. Public defaults/sockets must match.
 objects=[]
 for module in (old,z):
