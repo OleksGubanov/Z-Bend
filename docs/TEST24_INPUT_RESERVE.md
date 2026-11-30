@@ -22,3 +22,6 @@ Actual Blender 5.3.0 build 02f0899d78e3, local host; no Actions. Exact generator
 
 ## Next
 Run complete local native gate using pinned pre.5/TEST17/TEST22 references (preserve unchanged-case A/B; expected differences for R42 must be explicitly scoped). Check Manual/Custom/Original/Snap interactions and all topology/attribute/GUI/layout/performance gates. Do not infer full acceptance from focused tests; no manual delivery or promotion until gate passes, then author's manual confirmation. No Main changes, no CI, no release, no performance promise. The existing freeze-and-polish workflow may continue in separate research branches only following this gate and user approval for freeze.
+
+## Owner acceptance and stable promotion (30.11.2026)
+Owner tested TEST24 and explicitly accepted the working result, requested merge into main and release 0.1.0. Historical focused report above remains tied to exact TEST24 hash. The release changes version presentation only; see [release report](RELEASE_0.1.0.md) for verification and remaining limits.
