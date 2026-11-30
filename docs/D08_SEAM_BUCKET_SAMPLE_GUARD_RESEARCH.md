@@ -21,9 +21,9 @@ The heuristic is deliberately conservative in scope:
 
 ## Host verification
 
-Runtime: CPython 3.13.5, Linux-6.18.57-x86_64-glibc2.41.
+Runtime: CPython 3.13.5, Linux-6.18.57-x86_64-glibc2.41. The candidate, test and benchmark sources were executed in an in-memory harness; unchanged helper modules were represented by source-derived stubs copied from the inspected branch files. No local repository checkout was available.
 
-- `py_compile`/source compilation: PASS.
+- `compile()` syntax checks on candidate, test and benchmark source strings: PASS.
 - Unit tests: **8/8 PASS**, no failures, errors or skips.
 - Random exact-adjacency stress: **20,000** fixtures, zero mismatches against the linear endpoint oracle.
 - Island/cut matrix: **20** cases, 1/4/8/16 islands × 1/4/8/12/24 cuts.
@@ -62,8 +62,8 @@ The sample guard avoids the direct spatial candidate's worst dense-cell overhead
 - Candidate SHA-256: `8df8268989b4e411ad873468167f926fccf06ee464ea1aa1881fc762c6e0079f`; Git blob `340129d937e9adb5fdb6c6ea082b606794bc063b`.
 - Tests SHA-256: `036073cdae38e446fe3a37dbc766484d2ff21053db62a955a03f78e9a56a769b`; Git blob `b1da04c5ef03605e3927b9ea3142e3279c29da9f`.
 - Benchmark SHA-256: `79b2e9e1a9ec4b2754e76d887cf4c15282c9c1c7111426484497f3072870e27c`; Git blob `1642f95c2a167de334345940c6ff24bd5458d198`.
-- Fixture manifest SHA-256: `aea1e2dfe983e7a9909c2c9297286d177957d1942165a356e48576ca1d8fd0b6`; Git blob `6bd72a9eeda0efadcd25b36ebf4a90d5642a0534`.
-- Evidence JSON SHA-256: `7147e6f1362dcda674449be4849f2f32e2834efad63d149d0028f62c758d3150`; Git blob `82ec4c968b8b24698669f058bd1a05e4192d3f9b`.
+- Fixture manifest SHA-256: `018d0f39ca95fe8b4a1e5e55320a23466df5f4bd0cd6eb1c363f30f19f2e9aa2`; Git blob `4227728760acb34c0d371b038edf89a44c8e0c10`.
+- Evidence JSON SHA-256: `9165044ed91dd87276256e917a81eae38df645d75c13b03ee1cf9ccdc7705e63`; Git blob `21ce371d31e704d7144fbbb36373d14f7d25ec27`.
 
 ## Native blocker and next step
 
