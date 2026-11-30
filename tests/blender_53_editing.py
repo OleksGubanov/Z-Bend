@@ -75,14 +75,26 @@ def main(path):
                     settings(margins=req,snap_margins=snap,snap_rule=rule)
                     guide=preview("Bent Guide")["vertices"]
                     s=stations(guide)
-                    a=max(0.,req[0]-h0);b=max(0.,req[1]-h1)
-                    factor=min(1.,(base_s[-2]-h0-.02)/(a+b)) if a+b else 1.
-                    want=[h0+a*factor,h1+b*factor]
+                    # R42: cap conflicting positive *public endpoint inputs*
+                    # before R33's conversion to profile distances. There is
+                    # no geometric reserve after conversion or station Snap.
+                    effective=list(req)
+                    if all(v>0. for v in effective):
+                        capacity=max(0.,base_s[-1]-.02)
+                        if sum(effective)>capacity:
+                            factor=capacity/sum(effective)
+                            effective=[v*factor for v in effective]
+                    bend=base_s[-2]-h0
+                    a=min(bend,max(0.,effective[0]-h0))
+                    b=min(bend,max(0.,effective[1]-h1))
+                    want=[h0+a,h1+b]
                     if snap and a:
-                        choices=[v for v in base_s[1:-1] if base_s[-2]-v>=.02]
-                        if rule=="Previous":want[0]=max(v for v in choices if v<=req[0])
-                        elif rule=="Next":want[0]=min(v for v in choices if v>=req[0])
-                        else:want[0]=min(choices,key=lambda v:abs(v-req[0]))
+                        # These existing witnesses snap only the start side.
+                        # Stored Before stations include the terminal bend.
+                        choices=base_s[1:-1]
+                        if rule=="Previous":want[0]=max(v for v in choices if v<=effective[0])
+                        elif rule=="Next":want[0]=min(v for v in choices if v>=effective[0])
+                        else:want[0]=min(choices,key=lambda v:abs(v-effective[0]))
                     actual=[s[1],s[-1]-s[-2]]
                     assert max(abs(x-y) for x,y in zip(actual,want))<DISTANCE_ERROR,(actual,want)
                     assert abs(s[-1]-base_s[-1])<DISTANCE_ERROR,(s[-1],base_s[-1])
