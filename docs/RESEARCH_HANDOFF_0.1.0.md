@@ -37,8 +37,8 @@ Artifact SHA-256:
 - Candidate: \`94f563bc68d0a79425ce94d99f1f3e340b9b0cebc4c9c8020066cd1476a894aa\`.
 - Tests: \`d8a681be12b4dc6cb50dc177779b5e207b9b1cc792836fa847eccb4dd7f7f899\`.
 - Benchmark: \`aba8cc6cd2fb61fab4de43e18c1a2716004cb731fc0085ec1012adea8fbfa17b\`.
-- Manifest: \`7713f1ee135ddd4ce6fddcb593bf5857b908aea4620742e880b20389719306cc\`.
-- Evidence JSON: \`4b29bb0ec907242e9cfd40b8481cab63d7900b7521d9365031c5a39ac060dd10\`.
+- Manifest: \`2cb40763294f1ddf835f9f8625c6f62d12dd3d07bfb9bb9007781e4dcf015679\`.
+- Evidence JSON: \`7d6e47c863993f45c1c2b8fc662716a4983ea98170c4e5e1bb4874aab03ee596\`.
 
 ## Runtime blocker
 
