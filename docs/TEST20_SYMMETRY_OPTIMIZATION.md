@@ -24,3 +24,22 @@ Only Blender 5.3.0 build 02f0899d78e3. No native or speedup result at authoring 
 ## Execution status, 30.11.2026
 
 Source commit `fa21e89c9865091c6115ec69aa8a7a0bda79f742`, SHA-256 `c639ad87d5f0fa1277100bb7e19475413098e7c8bbbbc0ebcd3a9cc802960a82`, Git blob `02d8d407d6da1c29de922b2f54bbf5578988ac59` verified against the local file. Host 27/27; native **NOT PASSED**. [Draft PR #3](https://github.com/OleksGubanov/Z-Bend/pull/3), [CI run 46330204599](https://github.com/OleksGubanov/Z-Bend/actions/runs/46330204599): initial smoke failed; full/performance skipped. Re-run failed in the same way. No step records, logs API returns 404 BlobNotFound, artifacts empty. Failure cause is not known; no verified Blender evaluation or performance result. Do not promote, publish, or request manual QA. TEST17 is unchanged and remains the accepted reference.
+
+## Local native execution, 30.11.2026
+
+The author provided the exact Linux Blender archive. Version/hash verified:
+5.3.0 / 02f0899d78e3. The current candidate includes two native fixes:
+- unique logical name for the second general-scope read in the common
+  feasibility generator (no change to mathematical output);
+- one wildcard node for the private `Z_Bend_QuadSearch*` namespace, replacing
+  four exact-name removals that generated warnings on zero-face intermediates.
+
+Current source commit `515a517aa9024e6762baf1db1af95086a24c64d1`, SHA-256
+`b2b187700cd044cfed8bee4abb6b38256c077be2e0217c31ef773c22c2d42c91`.
+Native zero-face, loose-only and 10 exact affected full-root rechecks passed.
+The pre-wildcard revision passed 57 generator cases, 10 further geometry
+suites, and produced provisional 2.93–3.82x whole-modifier Symmetric timings
+on the window fixture (12 paired scenarios; same geometry/attributes/warnings).
+The exact final revision needs its own full headless and graphical gate,
+including clean timing. See [local pipeline](LOCAL_PIPELINE.md).
+No Actions, no publication or merge, no manual QA admission yet.
