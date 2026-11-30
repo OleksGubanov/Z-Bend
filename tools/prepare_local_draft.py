@@ -14,7 +14,8 @@ def verify_evidence(evidence):
     if inputs_manifest()!=report.get("input_sha256") or digest(ROOT/"z_bend.py")!=report.get("source_sha256"):
         raise ValueError("Source, test or fixture changed after the run")
     if steps[2].get("details",{}).get("build")!=BUILD:raise ValueError("Incorrect build")
-    for step in steps[5:]:
+    for step in steps:
+        if step["name"] in ("host","syntax","runtime") or step["name"].startswith("reference_"):continue
         d=step["details"]; p=(evidence/d["report"]).resolve()
         if not p.is_relative_to(evidence.resolve()) or digest(p)!=d["sha256"]:raise ValueError("Missing or altered evidence: "+step["name"])
         verify_report(step["name"],p,report["source_sha256"])
