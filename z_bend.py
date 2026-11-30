@@ -2408,13 +2408,18 @@ def build_manual_fixed(bpy,field):
     # boundaries become knot rows. A/B keep their immutable guide tags.
     line=g.node("Six ordered possible knots","GeometryNodeMeshLine");g.wire(line,Count=6)
     idx=g.output(g.node("Candidate row index","GeometryNodeInputIndex"),"Index")
-    startf=and_all(g,"Start Freeze interior",positive("Start Freeze active",f0),not_("Not full Freeze start",full_protection));endf=and_all(g,"End Freeze interior",positive("End Freeze active",f1),not_("Not full Freeze end",full_protection))
+    shared=and_all(g,"Full protection shared interior boundary",full_protection,
+        positive("Shared start distance",f0),positive("Shared end distance",f1))
+    startf=and_all(g,"Start Freeze interior",positive("Start Freeze active",f0),
+        or_("Distinct or shared interior boundary",not_("Not full Freeze start",full_protection),shared))
+    endf=and_all(g,"End Freeze interior",positive("End Freeze active",f1),not_("Not full Freeze end",full_protection))
+    start_role=g.switch("Combined shared Freeze roles","INT",shared,2,6)
     interior0=and_all(g,"First class boundary inside free",g.compare("First after L","GREATER_THAN",c0,L),g.compare("First before R","LESS_THAN",c0,R))
     interior1=and_all(g,"Second distinct class boundary inside free",g.compare("Second after L","GREATER_THAN",c1,L),
         g.compare("Second before R","LESS_THAN",c1,R),g.compare("Distinct from first","NOT_EQUAL",c1,c0))
     # Zero Bend span has one shared boundary; first records it once.
     X,Y,role,keep=a,q,1,True
-    for j,u,v,rr,k in ((1,x0,L,2,startf),(2,sx0,c0,16,interior0),(3,sx1,c1,32,interior1),(4,x1,R,4,endf),(5,b,r,8,True)):
+    for j,u,v,rr,k in ((1,x0,L,start_role,startf),(2,sx0,c0,16,interior0),(3,sx1,c1,32,interior1),(4,x1,R,4,endf),(5,b,r,8,True)):
         sel=g.compare("Row "+str(j),"EQUAL",idx,j,"INT")
         X=g.switch("X row "+str(j),"FLOAT",sel,X,u);Y=g.switch("S row "+str(j),"FLOAT",sel,Y,v)
         role=g.switch("Role row "+str(j),"INT",sel,role,rr);keep=g.switch("Keep row "+str(j),"BOOLEAN",sel,keep,k)
@@ -2824,7 +2829,8 @@ def build_exterior_snap_manual(bpy,auto,selector,manual,field, *, extended=False
             eq("Actual protected target End",sub("Target End span",r,V),f1))
         has_pair=or_("Actual Snap or proven empty domain fallback",choice["found"],fallback)
     if witness:supported=or_("Fixed scope or lower-bound candidate",supported,exact_witness)
-    valid=and_all(g,"Verified exterior pair prerequisites",supported,pre["valid"],has_pair,rep)
+    valid=and_all(g,"Verified exterior pair prerequisites",supported,
+        or_("Validated fixed placement request or existing exact solution",and_all(g,"Fixed scope and validated input",fixed_scope,pre["request_valid"]),pre["valid"]),has_pair,rep)
     rmap=g.call("Selected exterior Manual allocation",manual,guide=i["guide"],auto_valid=valid,a=a,b=b,q=q,r=r,
         f0=f0,f1=f1,fit=False,anchor=H,width=g.switch("Effective Manual Width","FLOAT",i["manual"],0.,i["width"]),
         bias=g.switch("Effective Manual Bias","FLOAT",i["manual"],0.,i["bias"]))
@@ -3845,17 +3851,21 @@ def build_section_table(bpy):
     ns=sample("Next distance",s,g.math("Next distance index","ADD",idx,1.),"FLOAT")
     ds=g.math("Next distance gap","SUBTRACT",ns,s)
     bad_local=g.math("Invalid offset section as number","SUBTRACT",1.,offset_ok)
-    # Scope deliberately excludes zero/full shoulders and unresolved reversals.
+    # Ordinary scope excludes unresolved zero/full shoulders and reversals;
+    # R42 additionally permits a fully straight two-endpoint wire.
     # No use of fictitious normal or substitute mode on a singular result.
     offset_valid=g.compare("All local offsets defined","EQUAL",point_stat(g,"Maximum invalid local basis",geo,bad_local),0.)
     good_mode=g.switch("Chosen basis defined","BOOLEAN",use_uniform,offset_valid,uniform_ok)
     finite=g.compare("Finite section magnitude","LESS_EQUAL",point_stat(g,"Maximum basis magnitude",geo,vlength(g,"Basis length",basis)),3.402823e38)
+    two_point_straight=and_all(g,"Exact two-point fully straight result",
+        g.compare("Two endpoints only","EQUAL",count,2,"INT"),g.compare("Shared A B","EQUAL",A,B),
+        g.boolean("Shared at an endpoint","OR",g.compare("Shared at start","EQUAL",A,begin),g.compare("Shared at end","EQUAL",A,finish)))
+    shoulders=and_all(g,"Ordinary two positive shoulders",g.compare("At least three stations","GREATER_EQUAL",count,3,"INT"),
+        g.compare("Positive start shoulder","GREATER_THAN",A,begin),g.compare("Positive end shoulder","GREATER_THAN",finish,B))
     valid=and_all(g,"Valid scoped section table",i["guide_valid"],
-        g.compare("At least two shoulders and bend","GREATER_EQUAL",count,3,"INT"),
+        g.boolean("Ordinary or fully straight endpoint collapse","OR",shoulders,two_point_straight),
         g.compare("Supported mode","GREATER_EQUAL",i["mode"],0,"INT"),
         g.compare("Known mode","LESS_EQUAL",i["mode"],1,"INT"),
-        g.compare("Positive start shoulder","GREATER_THAN",A,begin),
-        g.compare("Positive end shoulder","GREATER_THAN",finish,B),
         g.compare("Ordered bend","GREATER_EQUAL",B,A),
         g.compare("All reference gaps positive","GREATER_THAN",point_stat(g,"Minimum gap",geo,ds,g.boolean("Not last point","NOT",end),"Min"),0.),
         good_mode,finite)
