@@ -27,7 +27,7 @@ REFS = {
 SMOKE = ("symmetry", "island_isolation")
 FULL = ("generator1", "generator2", "generator3", "equivalence_pre5", "equivalence_test17",
         "cleanup_contract", "peel_ab", "peel_contract", "slicing_cutters", "end_weld_regression",
-        "editing", "support_errors", "architecture", "anchors", "final_position", "selective_stack", "preview_selective", "layout", "layout_narrow")
+        "editing", "support_errors", "architecture", "anchors", "final_position", "selective_stack", "preview_selective", "input_reserve", "layout", "layout_narrow")
 PERF = ("performance_window", "performance_support_dissolve", "performance_window_4_islands")
 FULL_STEPS = ("host", "syntax", "runtime", "reference_pre5", "reference_test17", "reference_test22", *SMOKE, *FULL, *PERF)
 HEADLESS_STEPS = tuple(name for name in FULL_STEPS if name not in ("layout", "layout_narrow"))
@@ -35,7 +35,7 @@ GEOMETRY_STEPS = tuple(name for name in HEADLESS_STEPS if name not in PERF)
 COUNTS = {"symmetry": 13, "island_isolation": 8, "generator1": 28, "generator2": 14, "generator3": 15,
           "equivalence_pre5": 132, "equivalence_test17": 132, "cleanup_contract": 24,
           "peel_ab": 32, "peel_contract": 5, "slicing_cutters": 10, "editing": 115,
-          "architecture": 38, "anchors": 96, "final_position": 57, "selective_stack": 10, "preview_selective": 20, **dict.fromkeys(PERF, 12)}
+          "architecture": 38, "anchors": 96, "final_position": 57, "selective_stack": 10, "preview_selective": 28, "input_reserve": 30, **dict.fromkeys(PERF, 12)}
 
 def digest(path): return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
@@ -105,12 +105,20 @@ def verify_report(name, path, source_hash):
         ids=[(str(r.get("mask")),str(r.get("plan"))) for r in cases] if name=="peel_ab" else [r.get("case") for r in cases]
         if name not in PERF and name!="end_weld_regression" and (None in ids or len(set(ids))!=len(ids)):
             raise ValueError(name+": invalid/duplicate case IDs")
+    if name=="input_reserve":
+        expected={f"full_margin/{side}/{snap}/{rule}" for side in (0,1) for snap in (False,True) for rule in (0,1,2)}
+        expected.update(f"full_freeze/{side}/{snap}/{manual}" for side in (0,1) for snap in (False,True) for manual in (False,True))
+        expected.update(f"combined/{sm}/{sf}" for sm in (False,True) for sf in (False,True))
+        expected.update(("proportional_margin_pair","proportional_freeze_pair","snap_with_less_than_002_free","shared_full_freeze","exterior_full_freeze","terminal_straight"))
+        if set(ids)!=expected:raise ValueError(name+": case coverage mismatch")
     if name=="preview_selective":
         expected={mode+"/"+case for mode in ("Result","Bent Guide","Flat Guide","Prepared Mesh","Sliced Mesh","Slicing Cutters") for case in ("default","oriented")}
         expected.update(("all_false_result","invalid_raw/False","invalid_raw/True","show_bounds_raw","margin/one_side","margin/both_equal","margin/both_asymmetric","margin/zero_angle"))
+        expected.update("margin_full_result/"+str(side)+"/"+str(snap) for side in (0,1) for snap in (False,True))
+        expected.update("window_inputs/"+str(sm)+"/"+str(sf) for sm in (False,True) for sf in (False,True))
         if data.get("baseline_sha256")!=REFS["test22"][1] or set(ids)!=expected:
             raise ValueError(name+": baseline identity or case coverage mismatch")
-        angles={"margin/one_side":5.625,"margin/both_equal":11.25,"margin/both_asymmetric":11.25,"margin/zero_angle":0.}
+        angles={"margin/one_side":0.,"margin/both_equal":11.25,"margin/both_asymmetric":0.,"margin/zero_angle":0.}
         for case in cases:
             if case["case"] in angles and abs(case.get("max_turn_degrees",float("inf"))-angles[case["case"]])>.01:
                 raise ValueError(name+": margin witness differs from reference contract")
@@ -228,6 +236,7 @@ def run(args):
     tasks.append(lambda:simple("final_position"))
     tasks.append(lambda:simple("selective_stack"))
     tasks.append(lambda:simple("preview_selective", None, refs["test22"]))
+    tasks.append(lambda:simple("input_reserve"))
     with ThreadPoolExecutor(max_workers=getattr(args,"jobs",1)) as pool:
         results=list(pool.map(lambda fn:fn(),tasks))
     ok=all(results)
