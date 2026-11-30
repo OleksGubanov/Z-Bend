@@ -38,6 +38,22 @@ class LocalPipelineTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             folder=Path(d);p.write_json(folder/"pipeline.json",{"mode":"headless","manual_qa_ready":True,"headless_native_pass":True,"steps":[]})
             with self.assertRaises(ValueError):draft.verify_evidence(folder)
+    def test_parallel_headless_orders_evidence_and_blocks_packaging(self):
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d);blender=root/"blender";blender.touch()
+            args=SimpleNamespace(out=root/"evidence",mode="headless",blender=blender,pre5=None,test17=None,threads=2,jobs=3,timeout=30,xvfb=False)
+            def process(command,log,timeout,env=None):
+                if "--version" in command:log.write_text("Blender 5.3.0\n build hash: "+p.BUILD+"\n")
+                else:
+                    self.assertNotIn("--window-geometry",command)
+                    log.write_text("mock")
+            with patch.object(p,"run_process",side_effect=process),patch.object(p,"reference",side_effect=lambda key,supplied,out:out/(key+".py")),patch.object(p,"verify_report",return_value=1),patch.object(p,"digest",return_value="mock"),patch.object(p,"inputs_manifest",return_value={"z_bend.py":"mock"}):
+                self.assertEqual(p.run(args),0)
+                report=p.load_json(args.out/"pipeline.json")
+                self.assertEqual(tuple(x["name"] for x in report["steps"]),p.HEADLESS_STEPS)
+                self.assertTrue(report["headless_native_pass"])
+                self.assertFalse(report["manual_qa_ready"])
+                with self.assertRaises(ValueError):draft.verify_evidence(args.out)
     def test_native_report_rejects_missing_or_bad_cases(self):
         with tempfile.TemporaryDirectory() as d:
             path=Path(d)/"report.json"
