@@ -86,3 +86,28 @@ This turn rechecked the exact pinned binary path; `/workspace` is not mounted an
 Next: when the exact binary is present, verify its version/build hash, run the unchanged 40-case 0.1.0 baseline, then execute native duplicate/overlap and near-coincident seam fixtures against both the current membership predicate and the strict research oracle. Capture full geometry/data/warning evidence. Do not change product semantics, main, v0.1.0, release assets, pre.5, TEST17 or historical TEST20/22/23/24. Keep the separate `r2` branch untouched.
 
 Digest correction: manifest SHA-256 is `7cfd7c0c89f6400c3f3dc896b48960739887522925bef4614cd354f85a62638e` (3740 bytes, no trailing newline); corrected evidence SHA-256 is `eba2ec5a1c814087d692dc93a8e5c780a925416f79fb227154dd43214b32578c` (2995 bytes). Correction commit: [2fdce94](https://github.com/OleksGubanov/Z-Bend/commit/2fdce94efddf3a825ecb1db8d29efcc712e0577f).
+
+
+## D08 degree-one seam certificate candidate — 30 November 2026
+
+Research-only host result; no product implementation or policy change.
+
+- Exact A/B baseline: release/main/tag \`367aacffa24b4267b82b87262c35d538a687687f\`; \`z_bend.py\` SHA-256 \`6d3e6e5122c33e85e7137d3737670e8dc9b7a4b4a9393431203f37d74dace5c5\`, 545888 bytes.
+- Candidate: \`research/d08_seam_certificate_peel.py\`; SHA-256 \`205006ed2c0d555a13dd8a2a2586264922f85bce308c802f0383b5d640bab4d3\`; Git blob \`63b1f306da69696e1eae5591222b5e8ad1e9e28d\`.
+- Test: \`tests/test_d08_seam_certificate_peel.py\`; SHA-256 \`0e9eb85e70b830e9a08fdf874f41ce830ef6377be5c0e98721d0ef1e62aa2bbf\`.
+- Benchmark: \`research/bench_d08_seam_certificate_peel.py\`; SHA-256 \`1959e36f0bf8849d97e63e838c68e5dcc7aac0a7f982f8ba32e2db54cd3afc92\`.
+- Fixture manifest: \`research/d08_seam_certificate_peel_manifest.json\`; SHA-256 \`3e9ef693e7b5b8bedaad727f07abf97ad204d1ad32065e6fd103bbe63109681b\`.
+- Evidence: \`evidence/d08_seam_certificate_peel_host.json\`; SHA-256 \`ad9ed143bdebcd58816de286b77191e336608cdf314fc1368bede4c2e432ee09\`.
+- Research note: \`docs/D08_SEAM_CERTIFICATE_PEEL_RESEARCH.md\`; SHA-256 \`e50c179e3231cc372ac9a030be0d0610b4b63b549ec5bfb1a8f6dd4058ca576d\`.
+
+Host verification on CPython 3.13.5: py_compile exit 0; 6/6 tests PASS; 66,066 exhaustive square graphs (n=1..4) against independent permutation enumeration and the existing Kuhn oracle; 27,000 seeded random graphs (n=1..9) against the existing oracle; 4,096-vertex-per-side iterative sparse chain. The disconnected 1/4/8/16 island fixtures passed.
+
+Matching-only synthetic benchmark: 12/12 graph cases produced identical booleans. Median of per-case paired median speedups 1.7795x, range 1.274x–2.949x. This excludes adjacency construction and all Blender/GN work; it is not a full modifier or ms claim.
+
+Proof: a unique perfect matching always contains a forced degree-one edge on at least one side; repeated forced-pair removal is exact. A nonempty residual with a perfect matching and no degree-one vertices contains an alternating cycle and therefore another perfect matching. Candidate complexity is O(V+E) after adjacency construction, versus the reference Kuhn O(VE) matching stage.
+
+Native blocker: \`/workspace\` is not mounted and the pinned Blender 5.3.0 build \`02f0899d78e3\` binary is absent at the required path. No alternative Blender was used. The corrected 40-case geometry rerun, real Boolean seam verification, FLOAT partition, POINT/EDGE birth correspondence, paired cleanup, native 1/4/8/16 island accumulator/performance, and GUI layout remain NOT RUN.
+
+Owner decision about whether the product should require unique edge correspondence remains OPEN. This candidate preserves the current strict research oracle only; it does not choose product semantics. Next: with the exact Blender 5.3.0 binary, run the unchanged 40-case 0.1.0 baseline first, then A/B current membership vs spatial bucket + Kuhn vs spatial bucket + peel on captured real Boolean seams. Keep birth correspondence and paired cleanup behind those fixtures.
+
+Artifact commit: [8b4a12c](https://github.com/OleksGubanov/Z-Bend/commit/8b4a12c151a7d6ba20ef7cf9e082e3787b974a8f). This handoff update is a separate documentation-only commit. Main, v0.1.0, release asset, pre.5, TEST17 and historical TEST20/22/23/24 remain untouched.
