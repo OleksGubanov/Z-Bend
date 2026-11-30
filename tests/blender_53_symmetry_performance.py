@@ -8,11 +8,11 @@ fixture=sys.argv[-2]
 # Reuse fixture and public input preparation. No timing of Python generation
 # or extraction; perform canonical comparison separately from timed evaluation.
 sys.argv[-2:]=[sys.argv[-3],sys.argv[-1]]
-source=(Path(__file__).resolve().parent/"blender_53_pre5_equivalence.py").read_text()
-exec(source[:source.index("rows=[]")])
+equivalence_source=(Path(__file__).resolve().parent/"blender_53_pre5_equivalence.py").read_text()
+exec(equivalence_source[:equivalence_source.index("rows=[]")])
 assert bpy.app.version==(5,3,0) and bpy.app.build_hash.decode()=="02f0899d78e3"
 assert sha256(baseline.read_bytes()).hexdigest()=="d47851b4b4652bdc153a5d8f7fec256c12faafb3935b03830b862da28a530442"
-exec(source[source.index("def defaults():"):source.index("for name,data in models.items():")])
+exec(equivalence_source[equivalence_source.index("def defaults():"):equivalence_source.index("for name,data in models.items():")])
 src=models[fixture]
 rows=[]
 for ob,mod,ids in objects:ob.data=src.copy()
