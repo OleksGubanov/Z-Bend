@@ -1,6 +1,2 @@
 # Auto detect text files and perform LF normalization
 * text=auto
-
-# Exact SHA-256 of local verification inputs must be OS-independent.
-*.py text eol=lf
-tests/assets/**/*.md text eol=lf

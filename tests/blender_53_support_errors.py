@@ -3,7 +3,6 @@ from hashlib import sha256
 import json
 import math
 from pathlib import Path
-import subprocess
 import sys
 import tempfile
 
@@ -94,33 +93,6 @@ def folded_polygon():
     return dict(max_position_error=err, max_uv_error=uv_error, mesh=qa.summary(out))
 
 
-def collapsed_face(obj, mod, report):
-    # This polygon lies entirely on a straight shoulder. Native triangulation
-    # emits n-2 faces, all with zero area. No internal link is overridden.
-    old = obj.data
-    settings(mod, support_start=False, support_end=False, triangulate=False)
-    shoulder = [(-1.49, 0., 0.), (-1.4, 0., 0.), (-1.3, 0., 0.), (-1.2, 0., 0.), (-1.1, 0., 0.)]
-    wall = [(-1.5, 0., 1.), (1.5, 0., 1.), (1.5, .3, 1.), (-1.5, .3, 1.)]
-    for count in (5, 3):
-        mesh = bpy.data.meshes.new("Collinear shoulder")
-        mesh.from_pydata(shoulder[:count] + wall, [], [tuple(range(count)), tuple(range(count, count+4))])
-        mesh.update()
-        obj.data = mesh
-        settings(mod, triangulate=False)
-        before = qa.evaluated(obj)
-        assert any(len(f) == count for f in before["faces"])
-        for method in ("Beauty", "Symmetric", "Symmetric Alternate"):
-            settings(mod, triangulate=True, tri_method=method)
-            expected = [("ERROR", "Requested triangulation skipped.")] if count == 5 else []
-            out = check(obj, report, f"real/collinear_{count}/{method}", expected)
-            if count == 5:
-                assert out == before
-            else:
-                assert len(out["faces"]) == sum(len(face)-2 for face in before["faces"])
-                assert all(len(face) == 3 for face in out["faces"])
-    obj.data = old
-
-
 def main(destination, screenshot):
     assert bpy.app.version == (5, 3, 0)
     if not screenshot:
@@ -133,8 +105,6 @@ def main(destination, screenshot):
     mod, build = z.generate(obj)
     assert not build["errors"], build["errors"]
     report = {} if screenshot else {"synthetic/folded_sloped_quad": folded_polygon()}
-    if not screenshot:
-        collapsed_face(obj, mod, report)
     settings(mod, axis="Z", profile=1., segments=2, angle=math.pi/2, support_start=True,
              support_end=True, support_gap=(.02, 0.), tri_method="Symmetric")
     for mode in ("Planar", "Follow Profile"):
@@ -174,13 +144,7 @@ def main(destination, screenshot):
                 area.tag_redraw()
         def capture():
             try:
-                # Read the displayed X11 window. Blender's headless OpenGL
-                # back buffer can be blank even when UI panels are visible.
-                subprocess.run(["import", "-window", "root", str(destination.resolve())], check=True, timeout=12)
-                colors = subprocess.check_output(["identify", "-format", "%k", str(destination)], timeout=12)
-                if int(colors) < 64:
-                    destination.unlink()
-                    raise RuntimeError("Blank Properties editor capture")
+                assert bpy.ops.screen.screenshot(filepath=str(destination.resolve())) == {"FINISHED"}
             finally:
                 bpy.ops.wm.quit_blender()
         bpy.app.timers.register(capture, first_interval=2.)

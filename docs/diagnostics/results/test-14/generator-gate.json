@@ -1,7 +1,0 @@
-{
-  "manual_qa_ready": false,
-  "checkpoint_passed": false,
-  "errors": [
-    "TimeoutExpired: Command '['/workspace/scratch/9b70ce191ef1/work/runtime/blender-5.3.0-linux-x64/blender', '--background', '--factory-startup', '--disable-autoexec', '--threads', '2', '--python-exit-code', '17', '--python', '/workspace/scratch/121b05e79115/Z-Bend/tests/blender_53_generator.py']' timed out after 600 seconds"
-  ]
-}

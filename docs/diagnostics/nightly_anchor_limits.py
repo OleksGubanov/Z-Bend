@@ -72,7 +72,7 @@ def main(path):
                    result_faces=len(result["faces"]), guide_points=len(guide["vertices"]))
         try:
             if abs(degrees) == 180:
-                assert result["marker"] and any(w.startswith("Bend sections could not be calculated.") for w in warnings), warnings
+                assert result["marker"] and any("section table invalid" in w for w in warnings), warnings
                 for mode in ("Start", "Middle", "End", "Corner"):
                     settings(origin_anchor=mode)
                     assert output("Result") == src, "A singular section changed the source"

@@ -43,7 +43,7 @@
 | Topology / Triangulate | Boolean | OFF | всем выбранным faces, без scope | П |
 | Topology / Method | Menu Beauty/Symmetric/Symmetric Alternate | Symmetric | Triangulate ON | П |
 | Advanced / Snap Rule | Menu Previous/Nearest/Next | Nearest | при активном Snap | П |
-| Advanced / Preview | Menu Result/Bent Guide/Flat Guide/Prepared Mesh/Sliced Mesh/Slicing Cutters | Result | всегда | П |
+| Advanced / Preview | Menu Result/Bent Guide/Flat Guide/Prepared Mesh/Sliced Mesh | Result | всегда | П |
 | Advanced / Point Size | Distance | 0.025 | Preview Bent/Flat Guide; положительный radius, min effective 1e-5 | Р |
 | Advanced / Realize Instances | Boolean | OFF | последний input | П |
 | Geometry (выход) | Geometry | computed | Result/Preview | П |
@@ -75,9 +75,3 @@ G3-58 / TEST 09: endpoint conversion перед существующим D06 cla
 TEST 11 добавляет 44-й управляющий сокет Anchor Offset. Final Position находится под Advanced. Меню Origin Anchor сохранило четыре значения и прежний RNA ID Socket_53. Старый Placement Offset остаётся в Mapping и задаёт продольное размещение материала вдоль направляющей. Anchor Offset задаёт перемещение в локальных осях объекта после восстановления ориентации.
 
 В 0.1.0-pre.2 Final Position перенесена на первое место среди панелей, сразу после общего входа Selective и перед Orientation. Origin Anchor и Anchor Offset следуют в прежнем порядке. Перемещение уже созданной панели сохраняет идентификаторы и значения всех 44 параметров.
-
-G3-64 / TEST 12: шестой элемент Advanced / Preview — Slicing Cutters (индекс 5); прежние индексы 0–4 и количество 44 публичных параметров сохраняются. Это Prepared Mesh + фактические pre-deform D08 triangles, включая Follow Profile, не post-deform Planar Supports. Point Size по-прежнему только Bent/Flat Guide. Show Bounds может временно перекрывать Preview в viewport. Preview заменяет выход, поэтому Apply диагностического вида оставляет резаки в меше.
-
-29.11.2026, TEST 14 experiment: Topology / Cleanup Cut Vertices — BOOL, default ON; certificate-based cleanup of Z-Bend-created cut points, OFF uses pre.4. 45 control sockets; allocate the new socket after existing IDs, move to first item in Topology, preserving preceding public RNA identifiers. Not a public pre.4 interface change.
-
-30.11.2026 — TEST23 / R41: Advanced / Only Selective — BOOL OFF, сразу после Preview; общий для шести Preview modes, включая Result. ON скрывает неизменный bypass, OFF присоединяет его; Render/Apply соответственно. Show Bounds и R32 raw error recovery неизменны. 46 публичных controls, прежние 45 IDs сохранены (проверено в native A/B с TEST22); новый ID выделяется последним. Все меню, defaults и значения остальных сокетов неизменны.

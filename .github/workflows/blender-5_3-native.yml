@@ -154,13 +154,6 @@ jobs:
         if: always() && steps.provision.outcome == 'success' && matrix.suite == 'generator'
         run: |
           "$RUNNER_TEMP/z-bend-blender/blender-5.3.0-linux-x64/blender" --background --factory-startup --disable-autoexec --threads 2 --python-exit-code 17 --python docs/diagnostics/nightly_production_cuts.py -- native-evidence/generator/production_cuts.json
-      - name: Actual slicing cutters and extra-vertex diagnostics
-        if: always() && steps.provision.outcome == 'success' && matrix.suite == 'generator'
-        run: |
-          blender="$RUNNER_TEMP/z-bend-blender/blender-5.3.0-linux-x64/blender"
-          "$blender" --background --factory-startup --disable-autoexec --threads 2 --python-exit-code 17 --python tests/blender_53_slicing_cutters.py -- native-evidence/generator/slicing_cutters.json
-          "$blender" --background --factory-startup --disable-autoexec --threads 2 --python-exit-code 17 --python tests/blender_53_slicing_asset_diagnostic.py -- native-evidence/generator/slicing_assets.json
-          "$blender" --background --factory-startup --disable-autoexec --threads 2 --python-exit-code 17 --python tests/blender_53_end_weld_regression.py -- native-evidence/generator/end_weld_regression.json
       - name: Native probes and fail-closed manual QA gate
         if: always() && steps.provision.outcome == 'success' && matrix.suite == 'generator'
         run: |

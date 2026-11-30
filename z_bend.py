@@ -1,9 +1,9 @@
-"""Z-Bend 0.1.0 — Blender 5.3.x ONLY.
+"""Z-Bend 0.1.0-pre.3 (G3-62), Blender 5.3.x ONLY.
 
 Run Script on an active mesh in Object Mode. Builds a NEW independent GN
 modifier; enables it only after graph assembly and link checks succeed.
 Python constructs nodes; all geometry computation is in Geometry Nodes.
-First stable release based on the author-accepted TEST24 (G3-76).
+Internal test build. Native results and open cases are in docs/NIGHTLY_STABILIZATION.md.
 Preview replaces the output for viewport, Render and Apply.
 """
 from __future__ import annotations
@@ -18,19 +18,8 @@ import json
 import time
 import traceback
 
-CHECKPOINT = "G3-76"
-VERSION = "0.1.0"
-# Historical test harnesses read TEST_BUILD; keep this metadata alias only.
-TEST_BUILD = VERSION
-# Independent compile-time trials; not public sockets.
-OPT21_SHARED_BIRTH = True
-OPT21_FACE_WITNESS = True
-OPT21_DEFORM_CAPTURE = True
-OPT21_LAZY_MESSAGES = True
-OPT21_RUNTIME_CLASS = True
-OPT21_LAZY_ROOT = True
-OPT21_ISOLATED_PREVIEW = True
-OPT21_DIRECT_PREVIEW_CHECKS = True
+CHECKPOINT = "G3-62"
+TEST_BUILD = "0.1.0-pre.3"
 EPS_MERGE = 1e-6
 EPS_GUIDE = 1e-5
 # Private correspondence only; no weld or geometric drift.
@@ -100,18 +89,16 @@ PARAMS = (
     P("bias","Mapping","Allocation Bias","FLOAT",0.,(-1.,1.)),
     P("freeze","Freeze","Distance","PAIR",(0.,0.),(0.,None),description="Independent sides; second 0 is inactive."),
     P("snap_freeze","Freeze","Snap Freeze","BOOL",False),
-    P("margins","Straight Margins","Distance","PAIR",(0.,0.),(0.,None),description="Minimum straight reference shoulder length from its outer endpoint. Zero disables that side. The 0.02 input allowance applies only to conflicting positive pairs; Snap may change the effective boundary."),
+    P("margins","Straight Margins","Distance","PAIR",(0.,0.),(0.,None),description="Minimum straight reference shoulder length from its outer endpoint. Independent sides; 0 or a value at/below the existing shoulder leaves it unchanged. Reserve and Snap may limit the request."),
     P("snap_margins","Straight Margins","Snap Straights","BOOL",False),
     P("support_start","Supports","Start","BOOL",False),
     P("support_end","Supports","End","BOOL",False),
     P("support_gap","Supports","Gap","PAIR",(.02,0.),(0.,None),description="Second value 0 inherits first; toggles independent."),
     P("support_placement","Supports","Placement","MENU","Planar",entries=("Planar","Follow Profile")),
-    P("cleanup_cuts","Topology","Cleanup Cut Vertices","BOOL",True,description="Remove redundant collinear vertices created by Z-Bend cuts before triangulation. Preserve input vertices, input-edge intersections and protected topology. Disable to retain the uncleaned cut topology."),
     P("triangulate","Topology","Triangulate","BOOL",False),
     P("tri_method","Topology","Method","MENU","Symmetric",entries=("Beauty","Symmetric","Symmetric Alternate")),
     P("snap_rule","Advanced","Snap Rule","MENU","Nearest",entries=("Previous","Nearest","Next")),
-    P("preview","Advanced","Preview","MENU","Result",entries=("Result","Bent Guide","Flat Guide","Prepared Mesh","Sliced Mesh","Slicing Cutters"),description="Preview replaces Result, including Render/Apply."),
-    P("only_selective","Advanced","Only Selective","BOOL",False,description="Hide the unchanged bypass in the selected Preview, including Result. Affects Render/Apply; invalid-stage recovery and Show Bounds are unchanged."),
+    P("preview","Advanced","Preview","MENU","Result",entries=("Result","Bent Guide","Flat Guide","Prepared Mesh","Sliced Mesh"),description="Preview replaces Result, including Render/Apply."),
     P("point_size","Advanced","Point Size","DIST",.025,(0.,None)),
     P("realize","Advanced","Realize Instances","BOOL",False),
 )
@@ -1882,25 +1869,6 @@ def tag_flag(g,key,bits,flag):
 
 
 
-def limit_input_pair(g,key,length,x,y):
-    """R42: only a conflicting two-sided INPUT pair gets the 0.02 allowance.
-    Single positive input stays intact; zero remains inactive.
-    Scale safely using the maximum magnitude, without summing huge raw values.
-    Physical limits and represented topology are separate.
-    """
-    both=and_all(g,key+" both positive",g.compare(key+" start active","GREATER_THAN",x,0.),
-                 g.compare(key+" end active","GREATER_THAN",y,0.))
-    cap=g.math(key+" pair capacity","MAXIMUM",0.,g.math(key+" input allowance","SUBTRACT",length,RESERVE))
-    largest=g.math(key+" largest request","MAXIMUM",x,y)
-    divisor=g.switch(key+" safe maximum","FLOAT",g.compare(key+" positive maximum","GREATER_THAN",largest,0.),1.,largest)
-    ratios=[g.math(key+" normalized "+k,"DIVIDE",v,divisor) for k,v in (("start",x),("end",y))]
-    total=g.math(key+" normalized sum","ADD",*ratios)
-    unit=g.math(key+" allowed unit","DIVIDE",cap,g.switch(key+" safe total","FLOAT",g.compare(key+" positive total","GREATER_THAN",total,0.),1.,total))
-    changed=and_all(g,key+" conflicting input pair",both,g.compare(key+" exceeds input capacity","GREATER_THAN",largest,unit))
-    a,b=[g.switch(key+" effective "+k,"FLOAT",changed,v,g.math(key+" proportional "+k,"MULTIPLY",n,unit)) for k,v,n in zip(("start","end"),(x,y),ratios)]
-    return a,b,changed
-
-
 def build_snap_straights(bpy, *, freeze_fit=False, exterior=False):
     """Finite represented station rank, before any shape change.
     Linear candidate storage per row (outer Repeat over Start stations).
@@ -1953,22 +1921,18 @@ def build_snap_straights(bpy, *, freeze_fit=False, exterior=False):
     pair=g.join("One candidate row and previous winner",row,prev)
     U,V,_=g.xyz("Read actual candidate boundaries",g.output(g.node("Pair coordinates","GeometryNodeInputPosition"),"Position"))
     d0=sub("Candidate Start conversion",U,A);d1=sub("Candidate End conversion",B,V)
+    unchanged=and_all(g,"No conversion",eq("Start zero",d0,0.),eq("End zero",d1,0.))
     available=i["target_span"] if exterior else sub("Bend length",B,A)
+    if freeze_fit:available=g.math("Shorter occupied interval","MINIMUM",available,i["source_span"])
+    cap=g.math("MAX nonnegative capacity","MAXIMUM",0.,sub("Bend less reserve",available,RESERVE))
     total=add("Candidate total conversion",d0,d1)
-    # Snap operates on the normalized requests, not the reserve. Only actual
-    # nonoverlap and physical Freeze compatibility constrain candidate pairs.
-    physical=True
-    if freeze_fit:
-        source=i["source_span"]
-        minspan=g.math("Shorter occupied interval","MINIMUM",available,source)
-        below=g.compare("Less than physical capacity","LESS_THAN",total,minspan)
-        full=and_all(g,"Entire equal intervals can be frozen",eq("Equal occupied lengths",source,available),eq("Full physical coverage",total,minspan))
-        physical=or_("Positive free interval or exact full identity",below,full)
     keep=and_all(g,"Hard-compatible pair",
         g.compare("Start inside bend","GREATER_EQUAL",U,A),g.compare("End inside bend","LESS_EQUAL",V,B),
         g.compare("Nonoverlap","LESS_EQUAL",U,V),
         or_("Start inactive stays A",i["active0"],eq("Inactive Start identity",U,A)),
-        or_("End inactive stays B",i["active1"],eq("Inactive End identity",V,B)),physical)
+        or_("End inactive stays B",i["active1"],eq("Inactive End identity",V,B)),
+        g.compare("Within total reserve","LESS_EQUAL",total,cap),
+        or_("Noop or retained span >= reserve",unchanged,g.compare("Actual retained reserve","GREATER_EQUAL",sub("Actual retained length",V,U),RESERVE)))
     pair=g.delete("Only compatible candidates",pair,"POINT","ALL",not_("Exclude incompatible",keep))
     def violation(k,d,req,active):
         previous=and_all(g,k+" previous violation",g.compare(k+" rule Previous","EQUAL",i["rule"],0,"INT"),
@@ -2055,16 +2019,18 @@ def build_straight_margins(bpy,selector=None, *, arc_requests=False):
     A=point_stat(g,"Before A distance",geo,ss,sel_a,"Max");B=point_stat(g,"Before B distance",geo,ss,sel_b,"Max")
     ai=point_stat(g,"Before A index",geo,idx,sel_a,"Max");bi=point_stat(g,"Before B index",geo,idx,sel_b,"Max")
     bend=g.math("Original bend length","SUBTRACT",B,A)
-    # Normalize the two public endpoint lengths BEFORE converting to arc
-    # deficits; the historical arc_requests fixture supplies arc distances.
-    x,y,_=limit_input_pair(g,"Straight input",bend if arc_requests else L,i["m0"],i["m1"])
-    requested=(x,y) if arc_requests else straight_margin_conversions(g,A,B,L,x,y)
-    m0,m1=[g.math("Physical extent "+k,"MINIMUM",v,bend) for k,v in zip(("start","end"),requested)]
-    request=g.math("Maximum margin conversion request","MAXIMUM",m0,m1)
+    capacity=g.math("Available conversion length","MAXIMUM",0.,g.math("Reserve remaining profile","SUBTRACT",bend,RESERVE))
+    requested=(i["m0"],i["m1"]) if arc_requests else straight_margin_conversions(g,A,B,L,i["m0"],i["m1"])
+    request=g.math("Maximum margin conversion request","MAXIMUM",*requested)
     active=g.compare("Positive request","GREATER_THAN",request,0.)
     supported=g.boolean("No active Snap Straights","NOT",g.boolean("Active snapped margin request","AND",active,i["snap"]))
-    U=g.switch("Reached original B exactly","FLOAT",g.compare("All start conversion","EQUAL",m0,bend),g.math("Retained start station","ADD",A,m0),B)
-    V=g.switch("Reached original A exactly","FLOAT",g.compare("All end conversion","EQUAL",m1,bend),g.math("Retained end station","SUBTRACT",B,m1),A)
+    div=g.switch("Safe request normalization","FLOAT",active,1.,request)
+    ratios=[g.math("Request ratio "+k,"DIVIDE",v,div) for k,v in zip(("m0","m1"),requested)]
+    normsum=g.math("Normalized request sum","ADD",*ratios)
+    unit=g.math("Allowed maximum request","DIVIDE",capacity,g.switch("Safe normalized sum","FLOAT",active,1.,normsum))
+    clamp=g.compare("Requests exceed capacity","GREATER_THAN",request,unit)
+    m0,m1=[g.switch("Effective "+k,"FLOAT",clamp,v,g.math("Proportional "+k,"MULTIPLY",ratio,unit)) for k,ratio,v in zip(("m0","m1"),ratios,requested)]
+    U=g.math("Retained start station","ADD",A,m0);V=g.math("Retained end station","SUBTRACT",B,m1)
     if selector is not None:
         snap_on=and_all(g,"Active Snap request",i["snap"],active,i["before_valid"])
         rule_ok=and_all(g,"Snap rule valid",g.compare("Rule lower","GREATER_EQUAL",i["rule"],0,"INT"),g.compare("Rule upper","LESS_EQUAL",i["rule"],2,"INT"))
@@ -2084,8 +2050,8 @@ def build_straight_margins(bpy,selector=None, *, arc_requests=False):
     nxt=sample_point(g,"Next before S",geo,ss,nidx,"FLOAT")
     edge=g.compare("Not last point","LESS_THAN",idx,last,"INT")
     # Half-open intervals choose the retained side at exact vertices.
-    start_sel=and_all(g,"Retained start segment",edge,g.compare("Start segment left closed","LESS_EQUAL",ss,U),g.boolean("Start segment right bound","OR",g.compare("Start segment right open","GREATER_THAN",nxt,U),and_all(g,"Start at terminal endpoint",g.compare("Start reaches last","EQUAL",U,L),g.compare("Next is terminal","EQUAL",nxt,L))))
-    end_sel=and_all(g,"Retained end segment",edge,g.boolean("End segment left bound","OR",g.compare("End segment left open","LESS_THAN",ss,V),and_all(g,"End at initial endpoint",g.compare("End reaches first","EQUAL",V,0.),g.compare("First segment","EQUAL",idx,0,"INT"))),g.compare("End segment right closed","GREATER_EQUAL",nxt,V))
+    start_sel=and_all(g,"Retained start segment",edge,g.compare("Start segment left closed","LESS_EQUAL",ss,U),g.compare("Start segment right open","GREATER_THAN",nxt,U))
+    end_sel=and_all(g,"Retained end segment",edge,g.compare("End segment left open","LESS_THAN",ss,V),g.compare("End segment right closed","GREATER_EQUAL",nxt,V))
     j0=point_stat(g,"Start inner edge index",geo,idx,start_sel,"Max")
     j1=point_stat(g,"End inner edge index",geo,idx,end_sel,"Max")
     def sample(key,values,j,kind):return sample_point(g,key,geo,values,j,kind)
@@ -2107,14 +2073,6 @@ def build_straight_margins(bpy,selector=None, *, arc_requests=False):
             g.compare(key+" edge positive","GREATER_THAN",vlength(g,key+" actual edge length",delta),0.),g.compare(key+" positive coordinate span","GREATER_THAN",span,0.))
         return interp,g.output(norm,"Vector"),ok
     P,T0,ok0=boundary("Start",j0,U);Q,T1,ok1=boundary("End",j1,V)
-    meeting=g.compare("Shared bend boundary","EQUAL",U,V)
-    # At a simultaneous exact snap to one original corner preserve its real
-    # incoming/outgoing tangents; when only one side is active, use the
-    # unchanged opposite shoulder tangent (the normal half-open choice).
-    both_meeting=and_all(g,"Both sides meet",meeting,M0,M1)
-    T0,T1=(g.switch("Shared station incoming tangent","VECTOR",both_meeting,T0,T1),
-           g.switch("Shared station outgoing tangent","VECTOR",both_meeting,T1,T0))
-
     # Preserve exactly the inactive shoulder and boundary.
     P=g.switch("Unchanged A","VECTOR",M0,sample("Old A position",pos,ai,"FLOAT_VECTOR"),P)
     Q=g.switch("Unchanged B","VECTOR",M1,sample("Old B position",pos,bi,"FLOAT_VECTOR"),Q)
@@ -2124,11 +2082,10 @@ def build_straight_margins(bpy,selector=None, *, arc_requests=False):
     E=g.switch("Outer end","VECTOR",M1,sample("Old outer end",pos,last,"FLOAT_VECTOR"),
         g.vector_math("Extend end forward","ADD",Q,vscale(g,"New entire end shoulder",T1,tail)))
     # Retain original points strictly inside U,V. j0+1 through j1 inclusive.
-    raw_interior=g.math("Original strict interior count","SUBTRACT",j1,j0)
-    interior=g.switch("No interior at a shared boundary","FLOAT",meeting,raw_interior,0.)
+    interior=g.math("Strict interior count","SUBTRACT",j1,j0)
     sh0=g.compare("Start shoulder exists","GREATER_THAN",U,0.)
     sh1=g.compare("End shoulder exists","GREATER_THAN",tail,0.)
-    count=g.math("After station count","ADD",g.math("Boundary plus interior count","ADD",interior,g.switch("One shared or two distinct boundaries","FLOAT",meeting,2.,1.)),g.math("Shoulder count","ADD",sh0,sh1))
+    count=g.math("After station count","ADD",g.math("Boundary plus interior count","ADD",interior,2.),g.math("Shoulder count","ADD",sh0,sh1))
     line=g.node("Ordered After station wire","GeometryNodeMeshLine",mode="OFFSET");g.wire(line,Count=g.math("Safe after count","MAXIMUM",count,2.))
     final=g.math("After last index","SUBTRACT",count,1.);bend_end=g.math("After B index","SUBTRACT",final,sh1)
     is0=g.compare("After first","EQUAL",idx,0,"INT");is1=g.compare("After last","EQUAL",idx,final,"INT")
@@ -2160,7 +2117,7 @@ def build_straight_margins(bpy,selector=None, *, arc_requests=False):
     # 16 binary32 eps of total path length is a research arithmetic bound,
     # not a merge/cut tolerance or a new user-facing setting.
     metric_bound=g.math("Arithmetic residual budget","MULTIPLY",L,16.*2.**-23)
-    representation=and_all(g,"Represented conversion valid",ok0,ok1,g.compare("Retained interval ordered","GREATER_EQUAL",V,U),
+    representation=and_all(g,"Represented conversion valid",ok0,ok1,g.compare("Retained interval positive","GREATER_THAN",V,U),
         g.compare("Interior count nonnegative","GREATER_EQUAL",interior,0.),
         g.boolean("Start request represented","OR",g.boolean("Start inactive","NOT",M0),g.compare("Start advances","GREATER_THAN",U,A)),
         g.boolean("End request represented","OR",g.boolean("End inactive","NOT",M1),g.compare("End retreats","LESS_THAN",V,B)),
@@ -2194,7 +2151,7 @@ def build_auto_mapping(bpy,field):
         (("knots","Paired mapping knots","GEO"),("stations","Immutable guide stations in source space","GEO"),
         ("valid","Mapping valid","BOOL"),("supported","Candidate scope","BOOL"),("q","Target start","FLOAT"),
         ("r","Target end","FLOAT"),("f0_out","Effective Freeze Start","DIST"),("f1_out","Effective Freeze End","DIST"),
-        ("anchor","Requested anchor","FLOAT"),("target_length","Requested occupied length","FLOAT"),("clamped","Freeze proportionally limited","BOOL"),("center","Use interior reference","BOOL"),("request_valid","Validated raw request and guide","BOOL")))
+        ("anchor","Requested anchor","FLOAT"),("target_length","Requested occupied length","FLOAT"),("clamped","Freeze proportionally limited","BOOL"),("center","Use interior reference","BOOL")))
     a,b=i["a"],i["b"]
     S=g.math("Source span","SUBTRACT",b,a)
     fit=g.compare("Fit Guide","EQUAL",i["mode"],0,"INT")
@@ -2216,11 +2173,19 @@ def build_auto_mapping(bpy,field):
         finite("Source start",a),finite("Source end",b),finite("Source span",S),finite("Target length",T),finite("Guide length",i["length"]),
         finite("Start Freeze",i["f0"]),finite("End Freeze",i["f1"]),
         g.boolean("Offset unused or finite","OR",fit,finite("Placement offset",i["offset"])))
-    capacity=g.math("Shorter occupied span","MINIMUM",S,T)
-    raw0,raw1,pair_clamped=limit_input_pair(g,"Freeze input",capacity,i["f0"],i["f1"])
-    f0,f1=[g.math("Physical Freeze extent "+k,"MINIMUM",v,capacity) for k,v in (("start",raw0),("end",raw1))]
-    clamped=g.boolean("Input or physical limit applied","OR",pair_clamped,g.boolean("Physical extent changed","OR",
-        g.compare("Start physical limit","NOT_EQUAL",raw0,f0),g.compare("End physical limit","NOT_EQUAL",raw1,f1)))
+    # Proportional clamp with reserve .02; normalize the request pair first,
+    # so a large finite request cannot overflow on f0+f1.
+    capacity=g.math("Freeze capacity","MAXIMUM",0.,g.math("Reserve free interval","SUBTRACT",g.math("Shorter occupied span","MINIMUM",S,T),RESERVE))
+    max_req=g.math("Maximum Freeze request","MAXIMUM",i["f0"],i["f1"])
+    req_any=g.compare("Nonzero request","GREATER_THAN",max_req,0.)
+    divisor=g.switch("Safe request scale","FLOAT",req_any,1.,max_req)
+    norm=[g.math("Request ratio "+k,"DIVIDE",i[k],divisor) for k in ("f0","f1")]
+    normsum=g.math("Sum normalized requests","ADD",*norm)
+    nd=g.switch("Safe normalized sum","FLOAT",req_any,1.,normsum)
+    cap_unit=g.math("Allowed max proportional request","DIVIDE",capacity,nd)
+    clamped=g.compare("Proportional Freeze exceeds capacity","GREATER_THAN",max_req,cap_unit)
+    freeze=[g.switch("Effective "+k,"FLOAT",clamped,i[k],g.math("Scaled "+k,"MULTIPLY",v,cap_unit)) for k,v in zip(("f0","f1"),norm)]
+    f0,f1=freeze
     # A/B are retrieved from exactly one immutable tagged guide point each.
     ss=read_point(g,"Immutable guide distance",MAP_S,"FLOAT")
     tags=read_point(g,"Guide semantic tags",GUIDE_TAG,"INT")
@@ -2261,25 +2226,20 @@ def build_auto_mapping(bpy,field):
         g.compare("Anchor after protected start","GREATER_THAN",anchor,t0),g.compare("Anchor before protected end","LESS_THAN",anchor,t1))
     have0=g.compare("Start protected interval exists","GREATER_THAN",f0,0.)
     have1=g.compare("End protected interval exists","GREATER_THAN",f1,0.)
-    full=and_all(g,"Complete length-preserving protection",g.compare("Equal physical spans","EQUAL",S,T),
-        g.compare("Source fully covered","EQUAL",x0,x1),g.compare("Target fully covered","EQUAL",t0,t1))
-    interior0=and_all(g,"Distinct start protection knot",have0,g.boolean("Not full start knot","NOT",full))
-    interior1=and_all(g,"Distinct end protection knot",have1,g.boolean("Not full end knot","NOT",full))
-
     def represented(key,active,x,y,z,w):
         actual=and_all(g,key+" represented positive",g.compare(key+" source positive","GREATER_THAN",y,x),g.compare(key+" target positive","GREATER_THAN",w,z))
         return g.boolean(key+" absent or represented","OR",g.boolean(key+" absent","NOT",active),actual)
     valid=and_all(g,"Representable automatic solution",inputs_ok,tag_ok,finite("Target start",q),finite("Target end",r),
         g.compare("Representable target interval","GREATER_THAN",r,q),
-        g.boolean("Physical free intervals or exact full identity","OR",full,and_all(g,"Both free spans positive",g.compare("Actual source free span","GREATER_THAN",x1,x0),g.compare("Actual target free span","GREATER_THAN",t1,t0))),
+        g.compare("Actual source free span","GREATER_THAN",x1,x0),g.compare("Actual target free span","GREATER_THAN",t1,t0),
         represented("Start",have0,a,x0,q,t0),represented("End",have1,x1,b,t1,r))
     # One exact paired knot table, omit inactive protected boundaries.
-    count=g.math("Knot count","ADD",2.,g.math("Active boundary count","ADD",interior0,interior1))
+    count=g.math("Knot count","ADD",2.,g.math("Active boundary count","ADD",have0,have1))
     line=g.node("Paired knot table","GeometryNodeMeshLine");g.wire(line,Count=count)
     idx=g.output(g.node("Knot index","GeometryNodeInputIndex"),"Index")
     last=g.math("Last knot ID","SUBTRACT",count,1.)
     is0=g.compare("First knot","EQUAL",idx,0,"INT");is1=g.compare("Last knot","EQUAL",idx,last,"INT")
-    start_knot=and_all(g,"Internal start freeze knot",interior0,g.compare("Second knot","EQUAL",idx,1,"INT"))
+    start_knot=and_all(g,"Internal start freeze knot",have0,g.compare("Second knot","EQUAL",idx,1,"INT"))
     x=g.switch("Internal X","FLOAT",start_knot,x1,x0);s=g.switch("Internal S","FLOAT",start_knot,t1,t0)
     role=g.switch("Protected boundary role","INT",start_knot,4,2)
     for k,test,X,Y,Role in (("First",is0,a,q,1),("Last",is1,b,r,8)):
@@ -2294,7 +2254,7 @@ def build_auto_mapping(bpy,field):
     stations=store_point(g,"Attach inverse mapped source X",i["guide"],MAP_X,"FLOAT",inv)
     stations=g.set_position("Source positions of guide stations",stations,g.combine("Mapped station X",read_point(g,"Mapped source X",MAP_X,"FLOAT"),0.))
     for key,value in (("knots",empty_when(g,"Only valid knot table",valid,knots)),("stations",empty_when(g,"Only valid mapped stations",valid,stations)),
-        ("valid",valid),("supported",supported),("q",q),("r",r),("f0_out",f0),("f1_out",f1),("anchor",anchor),("target_length",T),("clamped",clamped),("center",center),("request_valid",and_all(g,"Raw request and guide valid",inputs_ok,tag_ok))):
+        ("valid",valid),("supported",supported),("q",q),("r",r),("f0_out",f0),("f1_out",f1),("anchor",anchor),("target_length",T),("clamped",clamped),("center",center)):
         g.put(g.ins(o,key),value)
     return g
 
@@ -2370,8 +2330,6 @@ def build_manual_fixed(bpy,field):
     x0=add("Free source start",a,f0);x1=sub("Free source end",b,f1)
     L=add("Free reference start",q,f0);R=sub("Free reference end",r,f1)
     S=sub("Free source length",x1,x0);T=sub("Free reference length",R,L)
-    full_protection=and_all(g,"Full exact 1:1 protection",eq("Equal total lengths",sub("Source interval length",b,a),sub("Occupied length",r,q)),eq("Zero free source",S,0.),eq("Zero free target",T,0.))
-
     ss=read_point(g,"Immutable reference S",MAP_S,"FLOAT");tags=read_point(g,"Semantic guide tags",GUIDE_TAG,"INT")
     A=point_stat(g,"Bend start metric",i["guide"],ss,tag_flag(g,"Start tag",tags,TAG_A))
     B=point_stat(g,"Bend end metric",i["guide"],ss,tag_flag(g,"End tag",tags,TAG_B))
@@ -2410,18 +2368,13 @@ def build_manual_fixed(bpy,field):
     # boundaries become knot rows. A/B keep their immutable guide tags.
     line=g.node("Six ordered possible knots","GeometryNodeMeshLine");g.wire(line,Count=6)
     idx=g.output(g.node("Candidate row index","GeometryNodeInputIndex"),"Index")
-    shared=and_all(g,"Full protection shared interior boundary",full_protection,
-        positive("Shared start distance",f0),positive("Shared end distance",f1))
-    startf=and_all(g,"Start Freeze interior",positive("Start Freeze active",f0),
-        or_("Distinct or shared interior boundary",not_("Not full Freeze start",full_protection),shared))
-    endf=and_all(g,"End Freeze interior",positive("End Freeze active",f1),not_("Not full Freeze end",full_protection))
-    start_role=g.switch("Combined shared Freeze roles","INT",shared,2,6)
+    startf=positive("Start Freeze active",f0);endf=positive("End Freeze active",f1)
     interior0=and_all(g,"First class boundary inside free",g.compare("First after L","GREATER_THAN",c0,L),g.compare("First before R","LESS_THAN",c0,R))
     interior1=and_all(g,"Second distinct class boundary inside free",g.compare("Second after L","GREATER_THAN",c1,L),
         g.compare("Second before R","LESS_THAN",c1,R),g.compare("Distinct from first","NOT_EQUAL",c1,c0))
     # Zero Bend span has one shared boundary; first records it once.
     X,Y,role,keep=a,q,1,True
-    for j,u,v,rr,k in ((1,x0,L,start_role,startf),(2,sx0,c0,16,interior0),(3,sx1,c1,32,interior1),(4,x1,R,4,endf),(5,b,r,8,True)):
+    for j,u,v,rr,k in ((1,x0,L,2,startf),(2,sx0,c0,16,interior0),(3,sx1,c1,32,interior1),(4,x1,R,4,endf),(5,b,r,8,True)):
         sel=g.compare("Row "+str(j),"EQUAL",idx,j,"INT")
         X=g.switch("X row "+str(j),"FLOAT",sel,X,u);Y=g.switch("S row "+str(j),"FLOAT",sel,Y,v)
         role=g.switch("Role row "+str(j),"INT",sel,role,rr);keep=g.switch("Keep row "+str(j),"BOOLEAN",sel,keep,k)
@@ -2439,7 +2392,7 @@ def build_manual_fixed(bpy,field):
     # continuous q search is needed. Other interior cases remain unresolved.
     supported=or_("Fixed q or exact interior solution",or_("Fit or protected",i["fit"],protected),exact_anchor)
     anchor_ok=or_("Fit or exact represented anchor",i["fit"],exact_anchor)
-    valid=and_all(g,"Valid fixed placement allocation",i["auto_valid"],supported,width_ok,anchor_ok,or_("Full identity or both free spans",full_protection,and_all(g,"Positive free intervals",positive("Free S positive",S),positive("Free T positive",T))))
+    valid=and_all(g,"Valid fixed placement allocation",i["auto_valid"],supported,width_ok,anchor_ok,positive("Free S positive",S),positive("Free T positive",T))
     inv=g.call("Inverse from the same paired knot table",field,knots=table,x=ss,inverse=True)["value"]
     stations=store_point(g,"Map immutable guide station X",i["guide"],MAP_X,"FLOAT",inv)
     stations=g.set_position("Mapped station coordinates",stations,g.combine("Mapped X",read_point(g,"Station X",MAP_X,"FLOAT"),0.))
@@ -2710,15 +2663,15 @@ def build_fit_snap_manual(bpy,auto,selector,manual):
     U,V=choice["u"],choice["v"]
     x0=add("Represented protected source start",a,f0);x1=sub("Represented protected source end",b,f1)
     t1=sub("Reconstructed End knot",L,f1)
+    changed=g.boolean("Any positive chosen conversion","OR",positive("Start chosen positive",f0),positive("End chosen positive",f1))
     retained=sub("Represented source free span",x1,x0)
-    target_free=sub("Target free span",V,U)
-    full=and_all(g,"Full equal Freeze spans",eq("Equal source target lengths",span,L),eq("Source free zero",retained,0.),eq("Target free zero",target_free,0.))
-    physical=g.boolean("Physically compatible free intervals","OR",full,and_all(g,"Positive free spans",positive("Free source interval positive",retained),positive("Free target interval positive",target_free)))
+    reserve_ok=g.boolean("Identity or actual source reserve","OR",g.boolean("No positive Freeze","NOT",changed),
+        g.compare("Source reserve retained","GREATER_EQUAL",retained,RESERVE))
     rep=and_all(g,"Exact selected coordinates and represented protected spans",eq("Start station identity",f0,U),eq("End station identity",t1,V),
         eq("Start protected source 1:1",sub("Represented Start span",x0,a),f0),
         eq("End protected source 1:1",sub("Represented End span",b,x1),f1),
-        physical)
-    verified=and_all(g,"Valid candidate prerequisites",supported,pre["request_valid"],choice["found"],rep)
+        positive("Free source interval positive",retained),positive("Free target interval positive",sub("Target free span",V,U)),reserve_ok)
+    verified=and_all(g,"Valid candidate prerequisites",supported,pre["valid"],choice["found"],rep)
     # At Fit q=0 there is no continuous placement choice. Absent Manual is
     # represented by the same allocation kernel with neutral effective values.
     r=g.call("Allocate chosen Fit Freeze pair",manual,guide=i["guide"],auto_valid=verified,a=a,b=b,q=0.,r=L,
@@ -2813,13 +2766,14 @@ def build_exterior_snap_manual(bpy,auto,selector,manual,field, *, extended=False
     x0=add("Protected source start",a,f0);x1=sub("Protected source end",b,f1)
     u=add("Reconstructed target start",q,f0);v=sub("Reconstructed target end",r,f1)
     free=sub("Actual free source span",x1,x0);target=sub("Actual free target span",V,U)
-    full=and_all(g,"Full equal Freeze spans",eq("Equal source target lengths",span,T),eq("Free source zero",free,0.),eq("Free target zero",target,0.))
-    physical=or_("Physical free intervals or full identity",full,and_all(g,"Positive free intervals",positive("Positive free source",free),positive("Positive free target",target)))
+    changed=or_("Any chosen positive length",positive("Positive Start",f0),positive("Positive End",f1))
+    reserve=or_("Identity or actual source reserve",g.boolean("No chosen positive length","NOT",changed),
+        g.compare("Source reserve held","GREATER_EQUAL",free,RESERVE))
     rep=and_all(g,"Actual represented protected 1:1 and station identity",eq("Exact Start target station",u,U),eq("Exact End target station",v,V),
         eq("Exact occupied span",sub("Represented occupied span",r,q),T),
         eq("Start source length",sub("Actual protected Start source length",x0,a),f0),
         eq("End source length",sub("Actual protected End source length",b,x1),f1),
-        physical)
+        positive("Positive free source",free),positive("Positive free target",target),reserve)
     has_pair=choice["found"]
     if extended:
         # Neutral Original is a real translation. Require the represented q
@@ -2828,11 +2782,12 @@ def build_exterior_snap_manual(bpy,auto,selector,manual,field, *, extended=False
             eq("Forced Original q",q,add("Anchor plus source start",H,a)))
         rep=and_all(g,"Extended fixed placement representation",rep,q_ok,
             eq("Actual protected target Start",sub("Target Start span",U,q),f0),
-            eq("Actual protected target End",sub("Target End span",r,V),f1))
+            eq("Actual protected target End",sub("Target End span",r,V),f1),
+            or_("Identity or actual target reserve",g.boolean("No protected extent","NOT",changed),
+                g.compare("Retained target reserve","GREATER_EQUAL",target,RESERVE)))
         has_pair=or_("Actual Snap or proven empty domain fallback",choice["found"],fallback)
     if witness:supported=or_("Fixed scope or lower-bound candidate",supported,exact_witness)
-    valid=and_all(g,"Verified exterior pair prerequisites",supported,
-        or_("Validated fixed placement request or existing exact solution",and_all(g,"Fixed scope and validated input",fixed_scope,pre["request_valid"]),pre["valid"]),has_pair,rep)
+    valid=and_all(g,"Verified exterior pair prerequisites",supported,pre["valid"],has_pair,rep)
     rmap=g.call("Selected exterior Manual allocation",manual,guide=i["guide"],auto_valid=valid,a=a,b=b,q=q,r=r,
         f0=f0,f1=f1,fit=False,anchor=H,width=g.switch("Effective Manual Width","FLOAT",i["manual"],0.,i["width"]),
         bias=g.switch("Effective Manual Bias","FLOAT",i["manual"],0.,i["bias"]))
@@ -2889,11 +2844,7 @@ def build_axis_cut(bpy, *, diagnostic_local_x=False, diagnostic_right_triangle=F
     if planar and (diagnostic_local_x or diagnostic_right_triangle or diagnostic_dyadic_triangle or diagnostic_circle):raise ValueError("Diagnostic X variants only")
     if diagnostic_dyadic_triangle and (diagnostic_local_x or diagnostic_right_triangle or diagnostic_circle):raise ValueError("Separate dyadic experiment")
     fields=(("geo","Island","GEO"),)+((("p","Plane origin","VECTOR"),("n","Unit plane normal","VECTOR")) if planar else (("x","Cut X","DIST"),))
-    batch_x=not (planar or diagnostic_local_x or diagnostic_right_triangle or diagnostic_dyadic_triangle or diagnostic_circle)
-    if batch_x:
-        fields+=(("defer_weld","Defer X weld to island end","BOOL"),
-                 ("bound_min","Original island min","VECTOR"),("bound_max","Original island max","VECTOR"))
-    g,i,o=stage(bpy,"D08 Single Island Planar Cut" if planar else "D08 Single Island X Cut",fields,(("cut","Cut mesh","GEO"),("valid","Necessary partition checks pass","BOOL"),("cutter","Actual Boolean cutter","GEO")))
+    g,i,o=stage(bpy,"D08 Single Island Planar Cut" if planar else "D08 Single Island X Cut",fields,(("cut","Cut mesh","GEO"),("valid","Necessary partition checks pass","BOOL")))
     mark="Z_Bend_CutterOrigin"
     working=i["geo"]
     cut_x=0. if planar else i["x"]
@@ -2927,11 +2878,7 @@ def build_axis_cut(bpy, *, diagnostic_local_x=False, diagnostic_right_triangle=F
         z0=point_stat(g,"Projected min Z",source,zz,output="Min");z1=point_stat(g,"Projected max Z",source,zz)
     else:
         b=g.node("Island bounds","GeometryNodeBoundBox");g.wire(b,Geometry=source)
-        lo,hi=g.output(b,"Min"),g.output(b,"Max")
-        if batch_x:
-            lo=g.switch("Fixed original island minimum","VECTOR",i["defer_weld"],lo,i["bound_min"])
-            hi=g.switch("Fixed original island maximum","VECTOR",i["defer_weld"],hi,i["bound_max"])
-        _,y0,z0=g.xyz("Lower bound",lo);_,y1,z1=g.xyz("Upper bound",hi)
+        _,y0,z0=g.xyz("Lower bound",g.output(b,"Min"));_,y1,z1=g.xyz("Upper bound",g.output(b,"Max"))
     sy=g.math("Y span","SUBTRACT",y1,y0);sz=g.math("Z span","SUBTRACT",z1,z0)
     cy=g.math("Y center","ADD",y0,g.math("Y halfspan","MULTIPLY",sy,.5))
     pad=g.math("Padding min 0.01","MAXIMUM",.01,g.math("Padding 2 percent","MULTIPLY",.02,g.math("Max span","MAXIMUM",sy,sz)))
@@ -3004,8 +2951,6 @@ def build_axis_cut(bpy, *, diagnostic_local_x=False, diagnostic_right_triangle=F
             xyz=g.vector_math("Place Planar triangle","ADD",i["p"],planar_offset)
         else:xyz=g.combine("Exact X plane",cut_x,U,Z)
     cutter=store_face(g,"Mark cutter faces",g.set_position("Place triangle",g.output(circ,"Mesh"),xyz),mark,2)
-    # Expose the very same geometry connected to both native Boolean nodes.
-    g.put(g.ins(o,"cutter"),cutter)
     result=[]
     for op in ("DIFFERENCE","INTERSECT"):
         n=g.node("FLOAT "+op,"GeometryNodeMeshBoolean",operation=op,solver="FLOAT")
@@ -3048,56 +2993,29 @@ def build_axis_cut(bpy, *, diagnostic_local_x=False, diagnostic_right_triangle=F
     g.wire(merge,Geometry=j,Selection=on,Distance=EPS_MERGE)
     set_menu(merge,"Mode","ALL","All")
     out=strip_boolean_remnants(g,"After local merge",g.output(merge))
-    if batch_x:
-        # Deliberately keep the two partitions unwelded for subsequent cuts.
-        # The ordinary standalone primitive continues to weld immediately.
-        out=g.switch("Leave partitions unwelded until island end","GEOMETRY",i["defer_weld"],out,j)
     # Necessary (not sufficient) partition witness. Read the actual output
     # positions in CORNER context at the same plane and EPS as R26. A retained
     # face whose corners straddle the plane outside EPS proves a missed or
     # drifted cut. This never changes geometry, the cutter, or merge selection.
-    if OPT21_FACE_WITNESS and batch_x:
-        # Each face's minimum and maximum signed corner distance suffice;
-        # no need to count every positive/negative corner twice. Compare
-        # the actual signed extrema against the original +/- EPS.
-        fi=g.output(g.node("Current cut output face index","GeometryNodeInputIndex"),"Index")
-        def extreme(key,weight):
-            c=g.node(key+" corner","GeometryNodeCornersOfFace")
-            g.wire(c,Face_Index=fi,Weights=weight,Sort_Index=0)
-            return cleanup_at(g,key+" actual signed distance","CORNER","FLOAT",signed,g.output(c,"Corner Index"))
-        low=extreme("Minimum cut face",signed)
-        high=extreme("Maximum cut face",g.math("Descending signed distance","MULTIPLY",signed,-1.))
-        crosses=and_all(g,"Retained face straddles actual cut",
-            g.compare("Face min outside plane","LESS_THAN",low,-EPS_MERGE),
-            g.compare("Face max outside plane","GREATER_THAN",high,EPS_MERGE))
-        lineage=g.node("Post-merge source provenance","GeometryNodeInputNamedAttribute",data_type="INT");g.wire(lineage,Name=mark)
-        source_face=and_all(g,"Retained face is known source",g.output(lineage,"Exists"),
-            g.compare("Retained source face mark","EQUAL",g.output(lineage,"Attribute"),1,"INT"))
-        bad=g.boolean("Crossed or unknown source face","OR",crosses,g.boolean("Unknown source face","NOT",source_face))
-        stat=g.node("One postcondition scan of actual faces","GeometryNodeAttributeStatistic",data_type="FLOAT",domain="FACE")
-        g.wire(stat,Geometry=out,Attribute=g.switch("Invalid face indicator","FLOAT",bad,0.,1.))
-        no_cross=g.compare("Every retained face partitioned and known","EQUAL",g.output(stat,"Max"),0.)
-        known=True
-    else:
-        corner=g.output(g.node("Actual post-merge corner index","GeometryNodeInputIndex"),"Index")
-        face_of=g.node("Actual post-merge face of corner","GeometryNodeFaceOfCorner")
-        g.wire(face_of,Corner_Index=corner);face=g.output(face_of,"Face Index")
-        def crossing_side(key,op,bound):
-            n=g.node(key+" corner count","GeometryNodeAccumulateField",data_type="INT",domain="CORNER")
-            g.wire(n,Value=g.compare(key+" outside R26 plane",op,signed,bound),Group_ID=face)
-            return g.compare(key+" has corners","GREATER_THAN",g.output(n,"Total"),0,"INT")
-        crosses=and_all(g,"Retained face straddles actual cut",
-            crossing_side("Negative side","LESS_THAN",-EPS_MERGE),
-            crossing_side("Positive side","GREATER_THAN",EPS_MERGE))
-        cross_stat=g.node("Any surviving crossed face","GeometryNodeAttributeStatistic",data_type="FLOAT",domain="CORNER")
-        g.wire(cross_stat,Geometry=out,Attribute=g.switch("Crossed face indicator","FLOAT",crosses,0.,1.))
-        no_cross=g.compare("All retained faces lie within one halfspace","EQUAL",g.output(cross_stat,"Max"),0.)
-        lineage=g.node("Post-merge source provenance","GeometryNodeInputNamedAttribute",data_type="INT");g.wire(lineage,Name=mark)
-        source_face=and_all(g,"Retained face is known source",g.output(lineage,"Exists"),
-            g.compare("Retained source face mark","EQUAL",g.output(lineage,"Attribute"),1,"INT"))
-        face_stat=g.node("Any ambiguous or retained cutter face","GeometryNodeAttributeStatistic",data_type="FLOAT",domain="FACE")
-        g.wire(face_stat,Geometry=out,Attribute=g.switch("Unknown origin indicator","FLOAT",source_face,1.,0.))
-        known=g.compare("No retained unknown face","EQUAL",g.output(face_stat,"Max"),0.)
+    corner=g.output(g.node("Actual post-merge corner index","GeometryNodeInputIndex"),"Index")
+    face_of=g.node("Actual post-merge face of corner","GeometryNodeFaceOfCorner")
+    g.wire(face_of,Corner_Index=corner);face=g.output(face_of,"Face Index")
+    def crossing_side(key,op,bound):
+        n=g.node(key+" corner count","GeometryNodeAccumulateField",data_type="INT",domain="CORNER")
+        g.wire(n,Value=g.compare(key+" outside R26 plane",op,signed,bound),Group_ID=face)
+        return g.compare(key+" has corners","GREATER_THAN",g.output(n,"Total"),0,"INT")
+    crosses=and_all(g,"Retained face straddles actual cut",
+        crossing_side("Negative side","LESS_THAN",-EPS_MERGE),
+        crossing_side("Positive side","GREATER_THAN",EPS_MERGE))
+    cross_stat=g.node("Any surviving crossed face","GeometryNodeAttributeStatistic",data_type="FLOAT",domain="CORNER")
+    g.wire(cross_stat,Geometry=out,Attribute=g.switch("Crossed face indicator","FLOAT",crosses,0.,1.))
+    no_cross=g.compare("All retained faces lie within one halfspace","EQUAL",g.output(cross_stat,"Max"),0.)
+    lineage=g.node("Post-merge source provenance","GeometryNodeInputNamedAttribute",data_type="INT");g.wire(lineage,Name=mark)
+    source_face=and_all(g,"Retained face is known source",g.output(lineage,"Exists"),
+        g.compare("Retained source face mark","EQUAL",g.output(lineage,"Attribute"),1,"INT"))
+    face_stat=g.node("Any ambiguous or retained cutter face","GeometryNodeAttributeStatistic",data_type="FLOAT",domain="FACE")
+    g.wire(face_stat,Geometry=out,Attribute=g.switch("Unknown origin indicator","FLOAT",source_face,1.,0.))
+    known=g.compare("No retained unknown face","EQUAL",g.output(face_stat,"Max"),0.)
     # Complete loss of a nonempty source is also an explicit failure.
     src_size=g.node("Count original source faces","GeometryNodeAttributeDomainSize",component="MESH");g.wire(src_size,Geometry=source)
     out_size=g.node("Count retained output faces","GeometryNodeAttributeDomainSize",component="MESH");g.wire(out_size,Geometry=out)
@@ -3115,676 +3033,35 @@ def build_axis_cut(bpy, *, diagnostic_local_x=False, diagnostic_right_triangle=F
     return g
 
 
-# Provenance-aware cut cleanup (author-approved TEST16/17). A Boolean interpolates arbitrary vertex
-# attributes: a copied Boolean flag is not provenance. Compare coordinates
-# to the immutable original island and to the immediately preceding mesh.
-SLICE_BIRTH="Z_Bend_SliceBirth"
-SUPPORT_BIRTH="Z_Bend_SupportBirth"
-SLICE_BIRTH_X="Z_Bend_SliceBirthX"
-SUPPORT_BIRTH_X="Z_Bend_SupportBirthStation"
-EDGE_BIRTH="Z_Bend_EdgeBirth"
-CLEAN_CLASS="Z_Bend_CleanupClass"
-CLEAN_BIRTH="Z_Bend_CleanupBirth"
-CLEAN_UV="Z_Bend_CleanupUVSafe"
-CLEAN_CANDIDATE="Z_Bend_CleanupCandidate"
-COLLAPSE_IDS={d:"Z_Bend_Collapse"+d+"ID" for d in ("POINT","EDGE","FACE","CORNER")}
-
-
-def cleanup_sample(g,key,geo,domain,kind,value,index):
-    n=g.node(key,"GeometryNodeSampleIndex",domain=domain,data_type=kind,clamp=False)
-    g.wire(n,Geometry=geo,Value=value,Index=index)
-    return g.output(n,"Value")
-
-
-def cleanup_at(g,key,domain,kind,value,index):
-    n=g.node(key,"GeometryNodeFieldAtIndex",domain=domain,data_type=kind)
-    g.wire(n,Index=index,Value=value)
-    return g.output(n,"Value")
-
-
-def cleanup_store(g,key,geo,domain,kind,name,value):
-    n=g.node(key,"GeometryNodeStoreNamedAttribute",domain=domain,data_type=kind)
-    g.wire(n,Geometry=geo,Name=name,Value=value)
-    return g.output(n)
-
-
-def cleanup_distance(g,key,a,b):
-    n=g.node(key,"ShaderNodeVectorMath",operation="DISTANCE")
-    g.put(n.inputs[0],a);g.put(n.inputs[1],b)
-    return g.output(n,"Value")
-
-
-def cleanup_proximity(g,key,geo,kind,pos):
-    n=g.node(key,"GeometryNodeProximity",target_element=kind)
-    g.wire(n,Geometry=geo,Sample_Position=pos)
-    return g.output(n,"Distance"),g.output(n,"Is Valid")
-
-
-def build_cut_birth(bpy, *, planar=False):
-    """Mark actual creation stage; compare output against prior true positions.
-    0 = pre-stage point; positive = chronological Boolean iteration;
-    -1 = unexpected location (protect). Attributes are re-derived, not trusted
-    from Boolean's integer interpolation. Keep the birth plane coordinate.
-    """
-    attr,position=(SUPPORT_BIRTH,SUPPORT_BIRTH_X) if planar else (SLICE_BIRTH,SLICE_BIRTH_X)
-    fields=(("mesh","After Boolean","GEO"),("prior","Before Boolean","GEO"),
-            ("step","One-based Boolean step","INT"),("station","Birth station","FLOAT"))
-    if planar:fields+=(("p","Support plane origin","VECTOR"),("n","Support plane normal","VECTOR"))
-    g,i,o=stage(bpy,"D10 Support point and edge birth" if planar else "D08 Slice point and edge birth",fields,(("mesh_out","Marked mesh","GEO"),))
-    pos=g.output(g.node("Actual output position","GeometryNodeInputPosition"),"Position")
-    nearest=g.node("Nearest pre-step point","GeometryNodeSampleNearest",domain="POINT")
-    g.wire(nearest,Geometry=i["prior"],Sample_Position=pos)
-    idx=g.output(nearest,"Index")
-    prev_pos=sample_point(g,"Sample before-cut position",i["prior"],pos,idx,"FLOAT_VECTOR")
-    same=g.compare("Previously existing coordinate","LESS_EQUAL",cleanup_distance(g,"Point difference",pos,prev_pos),EPS_MERGE)
-    old=sample_point(g,"Read actual earlier birth",i["prior"],read_point(g,"Earlier birth",attr,"INT"),idx,"INT")
-    old_x=sample_point(g,"Read earlier birth plane",i["prior"],read_point(g,"Earlier plane",position,"FLOAT"),idx,"FLOAT")
-    signed=vdot(g,"Signed support distance",g.vector_math("Relative to support","SUBTRACT",pos,i["p"]),i["n"]) if planar else g.math("Signed X distance","SUBTRACT",g.xyz("Cut position",pos)[0],i["station"])
-    on=g.compare("At current actual plane","LESS_EQUAL",g.math("Absolute plane distance","ABSOLUTE",signed),EPS_MERGE)
-    born=g.switch("Only proven newly created cut point","INT",on,-1,i["step"])
-    birth=g.switch("Retain previous point birth","INT",same,born,old)
-    stage_x=g.switch("Retain previous plane coordinate","FLOAT",same,i["station"],old_x)
-    mesh=i["mesh"]
-    if OPT21_SHARED_BIRTH:
-        # Evaluate the shared nearest-predecessor field once. Independent
-        # Store Named Attribute nodes otherwise materialize it twice.
-        cap=g.node("Capture both proven point birth fields","GeometryNodeCaptureAttribute",domain="POINT")
-        cap.capture_items.clear()
-        cap.capture_items.new("INT","Birth ID")
-        cap.capture_items.new("FLOAT","Birth station")
-        g.wire(cap,Geometry=mesh,Birth_ID=birth,Birth_station=stage_x)
-        mesh=g.output(cap);birth=g.output(cap,"Birth ID");stage_x=g.output(cap,"Birth station")
-    mesh=store_point(g,"Write actual point birth",mesh,attr,"INT",birth)
-    mesh=store_point(g,"Write birth station",mesh,position,"FLOAT",stage_x)
-    # Edge IDs are reconstructed from actual geometry, not integer
-    # interpolation by Boolean. A split piece of any previous edge keeps
-    # its previous birth. Sample Nearest EDGE searches real segments (5.3).
-    ev=g.node("Actual output edge endpoints","GeometryNodeInputMeshEdgeVertices")
-    ea,eb=g.output(ev,"Position 1"),g.output(ev,"Position 2")
-    mid=vscale(g,"Actual edge midpoint",g.vector_math("Sum edge endpoints","ADD",ea,eb),.5)
-    near_edge=g.node("Nearest previous actual edge","GeometryNodeSampleNearest",domain="EDGE")
-    g.wire(near_edge,Geometry=i["prior"],Sample_Position=mid)
-    old_i=g.output(near_edge,"Index")
-    old_a=cleanup_sample(g,"Previous edge first endpoint",i["prior"],"EDGE","FLOAT_VECTOR",ea,old_i)
-    old_b=cleanup_sample(g,"Previous edge second endpoint",i["prior"],"EDGE","FLOAT_VECTOR",eb,old_i)
-    old_id=cleanup_sample(g,"Previous edge birth ID",i["prior"],"EDGE","INT",read_point(g,"Previous edge provenance",EDGE_BIRTH,"INT"),old_i)
-    span=g.vector_math("Previous edge segment","SUBTRACT",old_b,old_a)
-    span2=vdot(g,"Previous segment squared length",span,span)
-    def on_ancestor(key,point):
-        rel=g.vector_math(key+" relative","SUBTRACT",point,old_a)
-        t=g.math(key+" segment parameter","DIVIDE",vdot(g,key+" projected distance",rel,span),span2)
-        clamped=g.math(key+" clamped upper","MINIMUM",g.math(key+" clamped lower","MAXIMUM",t,0.),1.)
-        q=g.vector_math(key+" closest segment point","ADD",old_a,vscale(g,key+" segment offset",span,clamped))
-        return g.compare(key+" on previous segment","LESS_EQUAL",cleanup_distance(g,key+" residual",point,q),EPS_MERGE)
-    a_in=on_ancestor("First endpoint",ea);b_in=on_ancestor("Second endpoint",eb)
-    mid_in=on_ancestor("Midpoint",mid)
-    old_size=g.node("Previous edge count","GeometryNodeAttributeDomainSize",component="MESH");g.wire(old_size,Geometry=i["prior"])
-    has_old=g.compare("Prior edges exist","GREATER_THAN",g.output(old_size,"Edge Count"),0,"INT")
-    inherited=and_all(g,"Both endpoints on one actual predecessor",has_old,a_in,b_in)
-    def at_plane(key,p):
-        d=vdot(g,key+" signed support distance",g.vector_math(key+" relative to plane","SUBTRACT",p,i["p"]),i["n"]) if planar else g.math(key+" signed station distance","SUBTRACT",g.xyz(key+" edge coordinates",p)[0],i["station"])
-        return g.compare(key+" on actual cut plane","LESS_EQUAL",g.math(key+" absolute distance","ABSOLUTE",d),EPS_MERGE)
-    # The original boundary cannot contain the entire output segment if an
-    # interior witness lies away from all old edges. A midpoint coincident
-    # with an unrelated pre-edge is ambiguous; retain rather than guess.
-    away=g.boolean("Midpoint away from nearest actual old segment","NOT",mid_in)
-    fresh=and_all(g,"Only new edges on actual cut",has_old,away,at_plane("First endpoint",ea),at_plane("Second endpoint",eb))
-    new_id=g.switch("Unproven edge birth stays unknown","INT",fresh,-1,i["step"])
-    edge_id=g.switch("Inherit both full and split old edges","INT",inherited,new_id,old_id)
-    mesh=cleanup_store(g,"Record actual edge birth",mesh,"EDGE","INT",EDGE_BIRTH,edge_id)
-    g.put(g.ins(o,"mesh_out"),mesh)
-    return g
-
-
-def cleanup_cut_candidate(g,key,birth):
-    """Candidate iff the point and its EXACTLY two edges share a positive cut ID."""
-    idx=g.output(g.node(key+" point index","GeometryNodeInputIndex"),"Index")
-    vn=g.node(key+" vertex neighbours","GeometryNodeInputMeshVertexNeighbors")
-    ids=[]
-    for k in range(2):
-        e=g.node(key+f" incident edge {k}","GeometryNodeEdgesOfVertex")
-        g.wire(e,Vertex_Index=idx,Sort_Index=k,Weights=idx)
-        ids.append(cleanup_at(g,key+f" edge birth {k}","EDGE","INT",
-            read_point(g,key+f" read edge origin {k}",EDGE_BIRTH,"INT"),g.output(e,"Edge Index")))
-    return and_all(g,key+" exactly two edges from point birth cut",
-        g.compare(key+" exactly two edges","EQUAL",g.output(vn,"Vertex Count"),2,"INT"),
-        g.compare(key+" point born in a cut","GREATER_THAN",birth,0,"INT"),
-        g.compare(key+" first edge same cut","EQUAL",ids[0],birth,"INT"),
-        g.compare(key+" second edge same cut","EQUAL",ids[1],birth,"INT"))
-
-
-def cleanup_classify(g,geo,reference,birth_attr,on):
-    pos=g.output(g.node("Classify actual point position","GeometryNodeInputPosition"),"Position")
-    dp,vp=cleanup_proximity(g,"Distance to immutable input points",reference,"POINTS",pos)
-    birth=read_point(g,"Read checked point birth",birth_attr,"INT")
-    original=g.boolean("Protect zero birth and coincident original points","OR",
-        g.compare("Born before slicing","EQUAL",birth,0,"INT"),
-        and_all(g,"Coincident input point",vp,g.compare("Coincides with original point","LESS_EQUAL",dp,EPS_MERGE)))
-    candidate=and_all(g,"Proven same-cut degree-two point",vp,on,cleanup_cut_candidate(g,"Classification",birth))
-    known=g.compare("Positive birth","GREATER_THAN",birth,0,"INT")
-    clazz=g.switch("New noncandidate or uncertain point","INT",known,3,1)
-    clazz=g.switch("Mark only two-edge same-cut candidates","INT",candidate,clazz,2)
-    clazz=g.switch("Protect original point","INT",original,clazz,0)
-    marked=store_point(g,"Record origin class for diagnostics",geo,CLEAN_CLASS,"INT",clazz)
-    return store_point(g,"Record actual candidate birth",marked,CLEAN_BIRTH,"INT",birth)
-
-
-def cleanup_corner_context(g,key,idx):
-    corner=g.node(key+" corners","GeometryNodeCornersOfVertex")
-    g.wire(corner,Vertex_Index=idx,Sort_Index=0)
-    c0=g.output(corner,"Corner Index")
-    other=g.node(key+" second corner","GeometryNodeCornersOfVertex")
-    g.wire(other,Vertex_Index=idx,Sort_Index=1)
-    return c0,g.output(other,"Corner Index"),g.output(corner,"Total")
-
-
-def build_cleanup_uv_witness(bpy):
-    """All evaluated FLOAT2/CORNER layers (including all UV maps), discovered
-    at evaluation. Protect any point where its UV is not a linear sample
-    between its two face-adjacent corners. No fixed UVMap name.
-    """
-    g,i,o=stage(bpy,"D08 D10 Cleanup UV linearity",(("geo","Before cleanup","GEO"),),(("mesh","UV protected geometry","GEO"),))
-    names=g.node("Discover all corner 2D attributes","GeometryNodeGetAttributeNames")
-    g.wire(names,Geometry=i["geo"],Filter_Data_Type=True,Filter_Domain=True)
-    set_menu(names,"Data Type","FLOAT2","2D Vector")
-    set_menu(names,"Domain","CORNER","Face Corner")
-    length=g.node("Number of UV layers","GeometryNodeListLength",data_type="STRING")
-    g.wire(length,List=g.output(names,"Names"))
-    initial=store_point(g,"Initially UV safe",i["geo"],CLEAN_UV,"BOOLEAN",True)
-    ri,ro,previous=repeat_geo(g,"Check each 2D corner attribute",g.output(length,"Length"),initial)
-    item=g.node("Actual UV name","GeometryNodeListGetItem",socket_type="STRING",structure_type="SINGLE")
-    g.wire(item,List=g.output(names,"Names"),Index=g.output(ri,"Iteration"))
-    attr=g.node("Current named UV coordinates","GeometryNodeInputNamedAttribute",data_type="FLOAT_VECTOR")
-    g.wire(attr,Name=g.output(item,"Value"))
-    uv=g.output(attr,"Attribute")
-    idx=g.output(g.node("Actual corner or point index","GeometryNodeInputIndex"),"Index")
-    pos=g.output(g.node("Actual corner location","GeometryNodeInputPosition"),"Position")
-    def offset(key,delta):
-        n=g.node(key,"GeometryNodeOffsetCornerInFace")
-        g.wire(n,Corner_Index=idx,Offset=delta)
-        return g.output(n,"Corner Index")
-    a,b=offset("Previous face corner",-1),offset("Next face corner",1)
-    pa=cleanup_at(g,"Previous corner position","CORNER","FLOAT_VECTOR",pos,a)
-    pb=cleanup_at(g,"Next corner position","CORNER","FLOAT_VECTOR",pos,b)
-    line=g.vector_math("Face boundary span","SUBTRACT",pb,pa)
-    den=vdot(g,"Squared span",line,line)
-    t=g.math("Fraction along face boundary","DIVIDE",vdot(g,"Projection numerator",g.vector_math("Relative corner","SUBTRACT",pos,pa),line),den)
-    ua=cleanup_at(g,"Previous corner UV","CORNER","FLOAT_VECTOR",uv,a)
-    ub=cleanup_at(g,"Next corner UV","CORNER","FLOAT_VECTOR",uv,b)
-    pred=g.vector_math("Interpolated UV","ADD",ua,vscale(g,"UV delta fraction",g.vector_math("UV delta","SUBTRACT",ub,ua),t))
-    ok=and_all(g,"Corner UV is linear",g.output(attr,"Exists"),
-        g.compare("Nonzero geometry span","GREATER_THAN",den,EPS_MERGE**2),
-        g.compare("UV deviation","LESS_EQUAL",cleanup_distance(g,"UV residual",uv,pred),EPS_MERGE))
-    c0,c1,ct=cleanup_corner_context(g,"Point incident",idx)
-    check0=cleanup_at(g,"First corner UV safe","CORNER","BOOLEAN",ok,c0)
-    check1=cleanup_at(g,"Second corner UV safe","CORNER","BOOLEAN",ok,c1)
-    second=g.switch("Only one or two incident corners","BOOLEAN",g.compare("Two corners","EQUAL",ct,2,"INT"),True,check1)
-    safe=and_all(g,"All checked corner layers",read_point(g,"Earlier UV safe",CLEAN_UV,"BOOLEAN"),check0,second)
-    mark=g.node("Store UV validity only on topology candidates","GeometryNodeStoreNamedAttribute",domain="POINT",data_type="BOOLEAN")
-    g.wire(mark,Geometry=previous,Name=CLEAN_UV,Selection=read_point(g,"Localized UV candidate mask",CLEAN_CANDIDATE,"BOOLEAN"),Value=safe)
-    marked=g.output(mark)
-    g.wire(ro,Geometry=marked)
-    g.put(g.ins(o,"mesh"),g.output(ro))
-    return g
-
-
-def build_cleanup_one(bpy,uv_check):
-    """Exactly one isolated degree-two vertex collapse with directed IDs.
-    Native connected merge averages CORNER/POINT data; prepare an exact
-    surviving point/corner correspondence then Transfer Attributes from the
-    unchanged pre-collapse mesh. The native transfer expects a LIST of names;
-    exclude the empty list to restore all transferable named attributes.
-    """
-    g,i,o=stage(bpy,"D08 D10 Dissolve one internal point",
-        (("geo","Before collapse","GEO"),("normal","Cut plane normal","VECTOR")),
-        (("mesh","Complete cleaned mesh","GEO"),("more","One point safely removed","BOOL")))
-    src=i["geo"]
-    idx=g.output(g.node("Actual domain index","GeometryNodeInputIndex"),"Index")
-    pos=g.output(g.node("Current point position","GeometryNodeInputPosition"),"Position")
-    vn=g.node("Vertex topology","GeometryNodeInputMeshVertexNeighbors")
-    fc=g.output(vn,"Face Count")
-    vc=g.output(vn,"Vertex Count")
-    ev=g.node("Actual edge endpoints","GeometryNodeInputMeshEdgeVertices")
-    en=g.node("Edge incident faces","GeometryNodeInputMeshEdgeNeighbors")
-    def neighbour(k):
-        e=g.node(f"Incident edge {k}","GeometryNodeEdgesOfVertex")
-        g.wire(e,Vertex_Index=idx,Sort_Index=k,Weights=idx)
-        eid=g.output(e,"Edge Index")
-        a=cleanup_at(g,f"Edge {k} first point","EDGE","INT",g.output(ev,"Vertex Index 1"),eid)
-        b=cleanup_at(g,f"Edge {k} second point","EDGE","INT",g.output(ev,"Vertex Index 2"),eid)
-        other=g.switch(f"Edge {k} other endpoint","INT",g.compare(f"Edge {k} first is current","EQUAL",a,idx,"INT"),a,b)
-        p=cleanup_at(g,f"Neighbour {k} position","POINT","FLOAT_VECTOR",pos,other)
-        count=cleanup_at(g,f"Edge {k} face count","EDGE","INT",g.output(en,"Face Count"),eid)
-        # Do not alter authored/seam/sharp boundaries, including a cut boundary
-        # whose transferred edge flags are ambiguous.
-        seam=cleanup_at(g,f"Edge {k} seam","EDGE","BOOLEAN",read_point(g,f"Read seam {k}","uv_seam","BOOLEAN"),eid)
-        sharp=cleanup_at(g,f"Edge {k} sharp","EDGE","BOOLEAN",read_point(g,f"Read sharp {k}","sharp_edge","BOOLEAN"),eid)
-        clean=and_all(g,f"Edge {k} safe",g.compare(f"Edge {k} equal incidence","EQUAL",count,fc,"INT"),
-            g.boolean(f"Edge {k} not seam","NOT",seam),g.boolean(f"Edge {k} not sharp","NOT",sharp))
-        return other,p,clean
-    ai,a,ok0=neighbour(0);bi,b,ok1=neighbour(1)
-    line=g.vector_math("Neighbour span","SUBTRACT",b,a)
-    rel=g.vector_math("Candidate from first endpoint","SUBTRACT",pos,a)
-    den=vdot(g,"Squared neighbour span",line,line)
-    t=g.math("Fraction between neighbours","DIVIDE",vdot(g,"Projection numerator",rel,line),den)
-    projected=g.vector_math("Point on neighbour segment","ADD",a,vscale(g,"Neighbour span fraction",line,t))
-    da=cleanup_distance(g,"Distance to first neighbour",pos,a)
-    db=cleanup_distance(g,"Distance to second neighbour",pos,b)
-    same_planes=[g.compare(f"Neighbour {k} on same cut plane","LESS_EQUAL",g.math(f"Plane absolute {k}","ABSOLUTE",
-        vdot(g,f"Plane offset {k}",g.vector_math(f"Relative neighbour {k}","SUBTRACT",p,pos),i["normal"])),EPS_MERGE) for k,p in enumerate((a,b))]
-    c0,c1,ct=cleanup_corner_context(g,"Candidate",idx)
-    fo=g.node("Face of each corner","GeometryNodeFaceOfCorner")
-    g.wire(fo,Corner_Index=idx)
-    face=g.output(fo,"Face Index")
-    fn=g.node("Incident face size","GeometryNodeInputMeshFaceNeighbors")
-    planar=g.node("Incident face planar","GeometryNodeInputMeshFaceIsPlanar")
-    g.wire(planar,Threshold=EPS_MERGE)
-    def face_ok(k,c):
-        f=cleanup_at(g,f"Incident face {k} ID","CORNER","INT",face,c)
-        count=cleanup_at(g,f"Incident face {k} size","FACE","INT",g.output(fn,"Vertex Count"),f)
-        planar_ok=cleanup_at(g,f"Incident face {k} planar","FACE","BOOLEAN",g.output(planar,"Planar"),f)
-        return and_all(g,f"Face {k} survives valid dissolve",g.compare(f"Face {k} at least four corners","GREATER_EQUAL",count,4,"INT"),planar_ok)
-    faces=and_all(g,"All touching faces are suitable",face_ok(0,c0),
-        g.switch("Second face if present","BOOLEAN",g.compare("Two incident corners","EQUAL",ct,2,"INT"),True,face_ok(1,c1)))
-    eligible=and_all(g,"Only certified redundant cut points",
-        g.compare("Generated same-cut class","EQUAL",read_point(g,"Stored origin class",CLEAN_CLASS,"INT"),2,"INT"),
-        cleanup_cut_candidate(g,"Dissolve current topology",read_point(g,"Actual candidate cut birth",CLEAN_BIRTH,"INT")),
-        g.compare("Exactly two incident edges","EQUAL",vc,2,"INT"),
-        g.compare("At least one face","GREATER_EQUAL",fc,1,"INT"),g.compare("At most two faces","LESS_EQUAL",fc,2,"INT"),
-        g.compare("No ambiguous face incidence","EQUAL",ct,fc,"INT"),ok0,ok1,faces,
-        g.compare("Defined span","GREATER_THAN",den,EPS_MERGE**2),
-        g.compare("Strictly inside span lower","GREATER_THAN",t,0.),g.compare("Strictly inside span upper","LESS_THAN",t,1.),
-        g.compare("Not too close to endpoint A","GREATER_THAN",da,2*EPS_MERGE),
-        g.compare("Not too close to endpoint B","GREATER_THAN",db,2*EPS_MERGE),
-        g.compare("Collinear within existing tolerance","LESS_EQUAL",cleanup_distance(g,"Line residual",pos,projected),EPS_MERGE),
-        *same_planes)
-    # Skip UV evaluation on geometry without any topological candidates.
-    possible=g.compare("Any topological candidate","GREATER_THAN",point_stat(g,"Candidate count",src,eligible,output="Sum"),0.)
-    marked=store_point(g,"Capture topology candidate selection",src,CLEAN_CANDIDATE,"BOOLEAN",eligible)
-    uv_checked=g.call("Check dynamic UV layers",uv_check,geo=marked)["mesh"]
-    checked=g.switch("Skip UV checks without any candidates","GEOMETRY",possible,src,uv_checked)
-    uv_safe=and_all(g,"UV and topology eligible",read_point(g,"Captured candidate selection",CLEAN_CANDIDATE,"BOOLEAN"),read_point(g,"Read UV safe",CLEAN_UV,"BOOLEAN"))
-    have=g.switch("No safe candidate if no topology candidate","BOOLEAN",possible,False,g.compare("Any safe candidate","GREATER_THAN",point_stat(g,"Safe candidate count",checked,uv_safe,output="Sum"),0.))
-    size=g.node("Before counts","GeometryNodeAttributeDomainSize",component="MESH");g.wire(size,Geometry=src)
-    bounded=g.compare("Index fits precise statistic","LESS_EQUAL",g.output(size,"Point Count"),16777216,"INT")
-    selected=and_all(g,"Ready to dissolve",possible,have,bounded)
-    winner=point_stat(g,"Lowest eligible point index",checked,idx,uv_safe,"Min")
-    is_candidate=g.compare("Only this redundant point","EQUAL",idx,winner,"INT")
-    # Collapse onto deterministic lower-index neighbour. Exactly two selected
-    # points, connected merge, no global weld, no coordinate drift.
-    dest_field=g.switch("Deterministic endpoint","INT",g.compare("Lower index first","LESS_THAN",ai,bi,"INT"),bi,ai)
-    dest=sample_point(g,"Read chosen endpoint",src,dest_field,winner,"INT")
-    dest_pos=sample_point(g,"Exact surviving position",src,pos,dest,"FLOAT_VECTOR")
-    is_dest=g.compare("Only chosen neighbour","EQUAL",idx,dest,"INT")
-    geo=cleanup_store(g,"Map surviving point indices",src,"POINT","INT",COLLAPSE_IDS["POINT"],g.switch("Candidate inherits destination ID","INT",is_candidate,idx,dest))
-    # For every removed point corner, use the adjacent surviving corner in that
-    # SAME polygon. Setting both IDs equal prevents merge's ID averaging.
-    v=g.node("Vertex of current corner","GeometryNodeVertexOfCorner")
-    g.wire(v,Corner_Index=idx)
-    cv=g.output(v,"Vertex Index")
-    def corner_offset(key,delta):
-        q=g.node(key,"GeometryNodeOffsetCornerInFace");g.wire(q,Corner_Index=idx,Offset=delta)
-        return g.output(q,"Corner Index")
-    prev=corner_offset("Corner before candidate",-1);nxt=corner_offset("Corner after candidate",1)
-    prev_v=cleanup_at(g,"Previous corner vertex","CORNER","INT",cv,prev)
-    corner_dest=g.switch("Choose neighbour corner on same face","INT",g.compare("Destination is previous corner","EQUAL",prev_v,dest,"INT"),nxt,prev)
-    corner_id=g.switch("Map removed corners to surviving corner","INT",g.compare("Corner belongs to candidate","EQUAL",cv,winner,"INT"),idx,corner_dest)
-    geo=cleanup_store(g,"Map surviving corner indices",geo,"CORNER","INT",COLLAPSE_IDS["CORNER"],corner_id)
-    geo=cleanup_store(g,"Map surviving edges",geo,"EDGE","INT",COLLAPSE_IDS["EDGE"],idx)
-    geo=cleanup_store(g,"Map surviving faces",geo,"FACE","INT",COLLAPSE_IDS["FACE"],idx)
-    move=g.node("Move only redundant point to exact neighbour","GeometryNodeSetPosition")
-    g.wire(move,Geometry=geo,Selection=is_candidate,Position=dest_pos)
-    merge=g.node("Connected directed collapse","GeometryNodeMergeByDistance")
-    set_menu(merge,"Mode","CONNECTED","Connected")
-    g.wire(merge,Geometry=g.output(move),Distance=EPS_MERGE,Selection=g.boolean("Exactly two endpoints selected","OR",is_candidate,is_dest))
-    merged=g.output(merge)
-    ids={d:read_point(g,"Read collapse "+d,COLLAPSE_IDS[d],"INT") for d in COLLAPSE_IDS}
-    out_size=g.node("After counts","GeometryNodeAttributeDomainSize",component="MESH");g.wire(out_size,Geometry=merged)
-    counts=and_all(g,"Exactly one redundant point and edge gone; faces intact",
-        g.compare("Point reduction one","EQUAL",g.output(out_size,"Point Count"),g.math("Expected point count","SUBTRACT",g.output(size,"Point Count"),1.)),
-        g.compare("Edge reduction one","EQUAL",g.output(out_size,"Edge Count"),g.math("Expected edge count","SUBTRACT",g.output(size,"Edge Count"),1.)),
-        g.compare("Face count unchanged","EQUAL",g.output(out_size,"Face Count"),g.output(size,"Face Count"),"INT"))
-    # Exact correspondence certificate at every retained point and corner.
-    expected=cleanup_sample(g,"Expected surviving position",src,"POINT","FLOAT_VECTOR",pos,ids["POINT"])
-    coords=g.compare("Every remaining point at original pre-collapse position","LESS_EQUAL",
-        point_stat(g,"Largest surviving coordinate error",merged,cleanup_distance(g,"Actual retained coordinate error",pos,expected)),EPS_MERGE)
-    old_cv=cleanup_sample(g,"Source corner vertex identity",src,"CORNER","INT",cv,ids["CORNER"])
-    actual_cv=cleanup_at(g,"Current corner point identity","POINT","INT",ids["POINT"],cv)
-    old_f=cleanup_sample(g,"Source corner face identity",src,"CORNER","INT",face,ids["CORNER"])
-    actual_f=cleanup_at(g,"Current corner face identity","FACE","INT",ids["FACE"],face)
-    corner_ok=and_all(g,"Corner maps to exact same surviving point and polygon",g.compare("Corner point matches","EQUAL",old_cv,actual_cv,"INT"),
-        g.compare("Corner face matches","EQUAL",old_f,actual_f,"INT"))
-    bad=g.node("Check every retained corner mapping","GeometryNodeAttributeStatistic",data_type="FLOAT",domain="CORNER")
-    g.wire(bad,Geometry=merged,Attribute=g.switch("Bad correspondence","FLOAT",corner_ok,1.,0.))
-    correspondence=g.compare("No ambiguous corners","EQUAL",g.output(bad,"Max"),0.)
-    # Every surviving edge must represent the same original edge, with only
-    # the one removed endpoint substituted by its certified neighbour.
-    def edge_endpoint(k):
-        field=g.output(ev,"Vertex Index "+str(k))
-        old=cleanup_sample(g,"Original edge endpoint "+str(k),src,"EDGE","INT",field,ids["EDGE"])
-        old=g.switch("Substitute removed endpoint "+str(k),"INT",
-            g.compare("Edge endpoint was candidate "+str(k),"EQUAL",old,winner,"INT"),old,dest)
-        actual=cleanup_at(g,"Actual retained endpoint "+str(k),"POINT","INT",ids["POINT"],field)
-        return old,actual
-    old_a,real_a=edge_endpoint(1);old_b,real_b=edge_endpoint(2)
-    edge_direct=and_all(g,"Directed edge correspondence",g.compare("Edge first endpoint","EQUAL",old_a,real_a,"INT"),g.compare("Edge second endpoint","EQUAL",old_b,real_b,"INT"))
-    edge_reverse=and_all(g,"Reversed edge correspondence",g.compare("Edge reversed first endpoint","EQUAL",old_a,real_b,"INT"),g.compare("Edge reversed second endpoint","EQUAL",old_b,real_a,"INT"))
-    edge_ok=g.boolean("Actual edge maps to known source edge","OR",edge_direct,edge_reverse)
-    es=g.node("Check all surviving edge correspondence","GeometryNodeAttributeStatistic",data_type="FLOAT",domain="EDGE")
-    g.wire(es,Geometry=merged,Attribute=g.switch("Bad edge correspondence","FLOAT",edge_ok,1.,0.))
-    edges_ok=g.compare("No ambiguous surviving edge IDs","EQUAL",g.output(es,"Max"),0.)
-    transfer=g.node("Restore all named attributes by directed IDs","GeometryNodeTransferAttributes")
-    g.wire(transfer,Target=merged,Source=src,Exclude_Names=True,
-        Target_Point_ID=ids["POINT"],Source_Point_ID=idx,
-        Target_Edge_ID=ids["EDGE"],Source_Edge_ID=idx,
-        Target_Face_ID=ids["FACE"],Source_Face_ID=idx,
-        Target_Corner_ID=ids["CORNER"],Source_Corner_ID=idx)
-    # Empty name-list + Exclude = copy all. Verified on native 5.3.0:
-    # surviving POINT and CORNER values (including all UV maps) are restored,
-    # not averaged by Connected Merge. Preserve all original positions.
-    clean=g.node("Remove transient collapse IDs","GeometryNodeRemoveAttribute")
-    set_menu(clean,"Pattern Mode","WILDCARD","Wildcard")
-    g.wire(clean,Geometry=g.output(transfer,"Target"),Name="Z_Bend_Collapse*")
-    success=g.switch("Evaluate collapse certificate only when selected","BOOLEAN",selected,False,and_all(g,"Verified single point dissolution",counts,coords,correspondence,edges_ok))
-    g.put(g.ins(o,"mesh"),g.switch("Reject unsafe collapse without affecting mesh","GEOMETRY",success,src,g.output(clean)))
-    g.put(g.ins(o,"more"),success)
-    return g
-
-
-def build_cleanup_slice_vertices(bpy,one, *, planar=False):
-    fields=(("geo","After last cut","GEO"),("reference","Immutable stage input","GEO"))
-    fields+=((("p","Plane origin","VECTOR"),("n","Plane normal","VECTOR")) if planar else (("plan","Original cut plan","GEO"),))
-    g,i,o=stage(bpy,"D10 Cleanup support vertices" if planar else "D08 Cleanup slice vertices",fields,(("mesh","Cleaned cuts","GEO"),))
-    pos=g.output(g.node("Classify final station position","GeometryNodeInputPosition"),"Position")
-    if planar:
-        signed=vdot(g,"Actual support cut signed distance",g.vector_math("Relative to support plane","SUBTRACT",pos,i["p"]),i["n"])
-        normal=i["n"]
-    else:
-        x=g.xyz("Working X",pos)[0]
-        near=g.node("Closest actual plan station","GeometryNodeSampleNearest",domain="POINT")
-        g.wire(near,Geometry=i["plan"],Sample_Position=g.combine("Source X query",x,0.,0.))
-        p=sample_point(g,"Actual nearest plan position",i["plan"],pos,g.output(near,"Index"),"FLOAT_VECTOR")
-        signed=g.math("Actual source plane distance","SUBTRACT",x,g.xyz("Nearest plan X",p)[0])
-        normal=(1.,0.,0.)
-    on=g.compare("On actual station plane","LESS_EQUAL",g.math("Absolute signed distance","ABSOLUTE",signed),EPS_MERGE)
-    if not planar:
-        stamp=read_point(g,"Recorded actual birth station",SLICE_BIRTH_X,"FLOAT")
-        on=and_all(g,"Actual and stamped planes agree",on,
-            g.compare("Birth station residual","LESS_EQUAL",g.math("Absolute birth residual","ABSOLUTE",
-                g.math("X minus birth station","SUBTRACT",x,stamp)),EPS_MERGE))
-    marked=cleanup_classify(g,i["geo"],i["reference"],SUPPORT_BIRTH if planar else SLICE_BIRTH,on)
-    potential=g.compare("Only proven new interior points","EQUAL",read_point(g,"Read origin class",CLEAN_CLASS,"INT"),2,"INT")
-    cnt=point_stat(g,"Bound iterations by all potential new interior points",marked,potential,output="Sum")
-    ri,ro,previous=repeat_geo(g,"Dissolve certified subset of new points",cnt,marked)
-    ro.repeat_items.new("BOOLEAN","Continue")
-    g.wire(ri,Continue=True)
-    step=g.call("One safe point at a time",one,geo=previous,normal=normal)
-    nxt=g.switch("Skip steps after no safe collapse","GEOMETRY",g.output(ri,"Continue"),previous,step["mesh"])
-    g.wire(ro,Geometry=nxt,Continue=g.switch("Do not check a stopped collapse repeat","BOOLEAN",g.output(ri,"Continue"),False,step["more"]))
-    g.put(g.ins(o,"mesh"),g.output(ro))
-    return g
-
-
-def build_cut_boundary_agreement(bpy):
-    """Compare the actual new boundary edge sets of the unwelded halves.
-    A unit match needs both segment endpoints, not just point proximity.
-    Ignore pre-existing edges lying on the cut plane (not cut-born).
-    """
-    g,i,o=stage(bpy,"D08 Current cut boundary agreement",
-        (("left","Negative half","GEO"),("right","Positive half","GEO"),("step","Actual cut ID","INT")),
-        (("agree","Both new boundary edge sets coincide","BOOL"),))
-    born=read_point(g,"Read new edge ID",EDGE_BIRTH,"INT")
-    current=g.compare("Only current cut edges","EQUAL",born,i["step"],"INT")
-    e=g.node("Boundary face incidence","GeometryNodeInputMeshEdgeNeighbors")
-    boundary=and_all(g,"Only newly formed open cut edges",current,g.compare("One face at seam","EQUAL",g.output(e,"Face Count"),1,"INT"))
-    def subset(key,geo):
-        n=g.node(key+" actual cut edges","GeometryNodeSeparateGeometry",domain="EDGE")
-        g.wire(n,Geometry=geo,Selection=boundary)
-        out=g.output(n,"Selection")
-        sz=g.node(key+" seam size","GeometryNodeAttributeDomainSize",component="MESH")
-        g.wire(sz,Geometry=out)
-        return out,g.output(sz,"Edge Count")
-    left,lc=subset("Negative",i["left"]);right,rc=subset("Positive",i["right"])
-    ev=g.node("Actual seam edge endpoints","GeometryNodeInputMeshEdgeVertices")
-    a,b=g.output(ev,"Position 1"),g.output(ev,"Position 2")
-    mid=vscale(g,"Current seam midpoint",g.vector_math("Sum seam endpoints","ADD",a,b),.5)
-    def matches(key,src,dst):
-        n=g.node(key+" corresponding edge","GeometryNodeSampleNearest",domain="EDGE")
-        g.wire(n,Geometry=dst,Sample_Position=mid)
-        k=g.output(n,"Index")
-        p=cleanup_sample(g,key+" corresponding endpoint A",dst,"EDGE","FLOAT_VECTOR",a,k)
-        q=cleanup_sample(g,key+" corresponding endpoint B",dst,"EDGE","FLOAT_VECTOR",b,k)
-        def close(name,x,y):
-            return g.compare(key+name,"LESS_EQUAL",cleanup_distance(g,key+name+" distance",x,y),EPS_MERGE)
-        okay=g.boolean(key+" both endpoints coincide","OR",
-            and_all(g,key+" direct correspondence",close(" A to A",a,p),close(" B to B",b,q)),
-            and_all(g,key+" reversed correspondence",close(" A to B",a,q),close(" B to A",b,p)))
-        stat=g.node(key+" seam mismatch","GeometryNodeAttributeStatistic",domain="EDGE",data_type="FLOAT")
-        g.wire(stat,Geometry=src,Attribute=g.switch(key+" mismatch indicator","FLOAT",okay,1.,0.))
-        return g.compare(key+" all edges match","EQUAL",g.output(stat,"Max"),0.)
-    equal=g.compare("Same number of new boundary edges","EQUAL",lc,rc,"INT")
-    good=g.switch("Only compare equally segmented seams","BOOLEAN",equal,False,g.switch("Empty seam matches without spatial search","BOOLEAN",g.compare("No fresh boundary edges","EQUAL",lc,0,"INT"),and_all(g,"Unwelded seam agreement",matches("Left to right",left,right),matches("Right to left",right,left)),True))
-    g.put(g.ins(o,"agree"),good)
-    return g
-
-
-def build_peel_pair(bpy,cleanup,agreement, *, runtime=False):
-    """The current Boolean's two unwelded parts are cleaned independently.
-    Commit both only when the resulting new boundary edges agree exactly.
-    Reject unsafe cleanup (not an alternate slicing solver). If even the
-    unmodified pair is incompatible, report an invalid cut, not a hole.
-    """
-    g,i,o=stage(bpy,"D08 Clean and certify both halves",
-        (("geo","Unwelded marked cut pair","GEO"),("reference","Before this cut","GEO"),("plan","Full immutable plan","GEO"),
-         ("x","Current station","FLOAT"),("step","Actual cut ID","INT")),
-        (("left","Finalized clean negative half","GEO"),("right","Clean remaining positive half","GEO"),
-         ("valid","Compatible new boundary","BOOL"),("removed","Removed point copies","INT")))
-    pos=g.output(g.node("Actual output position","GeometryNodeInputPosition"),"Position")
-    px=g.xyz("Working X",pos)[0]
-    fi=g.output(g.node("Actual output face index","GeometryNodeInputIndex"),"Index")
-    c=g.node("Rightmost face corner","GeometryNodeCornersOfFace")
-    g.wire(c,Face_Index=fi,Weights=g.math("Descending X","MULTIPLY",px,-1.),Sort_Index=0)
-    maxx=cleanup_at(g,"Actual rightmost X","CORNER","FLOAT",px,g.output(c,"Corner Index"))
-    choose=g.compare("Faces on positive side","GREATER_THAN",maxx,g.math("Right-hand plane tolerance","ADD",i["x"],EPS_MERGE))
-    split=g.node("Partition actual unwelded faces by side","GeometryNodeSeparateGeometry",domain="FACE")
-    g.wire(split,Geometry=i["geo"],Selection=choose)
-    raw_r=g.output(split,"Selection");raw_l=g.output(split,"Inverted")
-    birth=read_point(g,"Current step point provenance",SLICE_BIRTH,"INT")
-    current=g.compare("New point of current cut","EQUAL",birth,i["step"],"INT")
-    unknown=g.compare("Unproven point birth","LESS_THAN",birth,0,"INT")
-    candidate=cleanup_cut_candidate(g,"Quick current cut decision",birth)
-    needs_proof=g.boolean("Candidate or unknown birth needs full cleanup","OR",candidate,unknown)
-    selected=g.boolean("Only current points or unknown birth","OR",current,unknown)
-    def maybe_clean(key,raw):
-        # A positive current ID is assigned only to a point with no previous
-        # coordinate witness. Earlier points were protected by reference.
-        # For an unknown birth do not assume a diagnostic class; run the
-        # exact pre.5 classifier. Otherwise no same-cut degree-two point
-        # implies every current point is class 1, previous points class 0.
-        have=g.compare(key+" any possible cut point or unknown ID","GREATER_THAN",point_stat(g,key+" cheap candidate count",raw,needs_proof,selection=selected,output="Sum"),0.)
-        # These two debug records are not inputs to any later cut decision.
-        # The full classifier always rewrites them from actual SLICE_BIRTH.
-        # Isolated diagnostic stages keep their original complete reporting.
-        no_candidates=raw
-        if not (runtime and OPT21_RUNTIME_CLASS):
-            no_candidates=store_point(g,key+" mark known noncandidate or previous point",raw,CLEAN_CLASS,"INT",g.switch(key+" known current noncandidate","INT",current,0,1))
-            no_candidates=store_point(g,key+" retain actual birth for diagnostics",no_candidates,CLEAN_BIRTH,"INT",birth)
-        full=g.call(key+" full pre.5 procedure only when needed",cleanup,geo=raw,reference=i["reference"],plan=i["plan"])["mesh"]
-        return g.switch(key+" skip certification on no possible point","GEOMETRY",have,no_candidates,full)
-    clean_l=maybe_clean("Negative half",raw_l)
-    clean_r=maybe_clean("Positive half",raw_r)
-    clean_ok=g.call("Agree on cleaned seam",agreement,left=clean_l,right=clean_r,step=i["step"])["agree"]
-    raw_ok=g.call("Validate untouched seam when cleanup is not accepted",agreement,left=raw_l,right=raw_r,step=i["step"])["agree"]
-    out_l=g.switch("Accept negative cleanup only jointly","GEOMETRY",clean_ok,raw_l,clean_l)
-    out_r=g.switch("Accept positive cleanup only jointly","GEOMETRY",clean_ok,raw_r,clean_r)
-    g.put(g.ins(o,"left"),out_l);g.put(g.ins(o,"right"),out_r)
-    g.put(g.ins(o,"valid"),g.switch("Only a compatible seam may continue","BOOLEAN",clean_ok,raw_ok,True))
-    def count(key,mesh):
-        n=g.node(key,"GeometryNodeAttributeDomainSize",component="MESH");g.wire(n,Geometry=mesh)
-        return g.output(n,"Point Count")
-    removed=g.math("Number of point copies removed","SUBTRACT",
-        g.math("Raw both half point count","ADD",count("Raw left count",raw_l),count("Raw right count",raw_r)),
-        g.math("Clean both half point count","ADD",count("Clean left count",out_l),count("Clean right count",out_r)))
-    g.put(g.ins(o,"removed"),removed)
-    return g
-
-
-def build_repeat_choice(bpy,legacy,peel):
-    """Explicit switch, not an automatic failure fallback. OFF is pre.4."""
-    g,i,o=stage(bpy,"D08 Local peel or pre.4 comparison",
-        (("geo","Original island","GEO"),("plan","Validated ordered cut plan","GEO"),
-         ("plan_valid","Cut plan valid","BOOL"),("collect","Collect actual cutters","BOOL"),("cleanup","Cleanup Cut Vertices","BOOL")),
-        (("cut","Sliced island","GEO"),("valid","All partition checks pass","BOOL"),("cutters","Applied X cutters","GEO")))
-    args={k:i[k] for k in ("geo","plan","plan_valid","collect")}
-    old=g.call("OFF pre.4 center-out repeat",legacy,**args)
-    new=g.call("ON ascending local peel",peel,cleanup=True,**args)
-    for key,kind in (("cut","GEOMETRY"),("valid","BOOLEAN"),("cutters","GEOMETRY")):
-        g.put(g.ins(o,key),g.switch("Explicit selected slicing path "+key,kind,i["cleanup"],old[key],new[key]))
-    return g
-
-
-def build_axis_repeat(bpy,cut, *, guard=False, birth=None, cleanup=None, pair=None):
+def build_axis_repeat(bpy,cut, *, guard=False):
     """D08 candidate: one original island, validated ordered X cut-plan mesh.
     Plan point X is the cut coordinate; no independent cuts or sorting here.
-    X production repeats use previous cleaned, projected but unwelded partitions;
-    ordinary diagnostic variants retain the original immediate-weld schedule.
+    Each repeat uses the *previous* cleaned and welded result as its only source.
     Upstream D07 and per-island isolation are still required.
     Raw diagnostic mode preserves historical failing geometry for evidence.
     The guarded candidate carries sticky validity and never emits a partial
     selected result when a necessary native partition check fails.
     """
-    experimental=birth is not None and cleanup is not None
-    peeling=pair is not None
-    if peeling and (not experimental or "defer_weld" not in cut.io):raise ValueError("Peel requires guarded X cut and provenance")
-    fields=(("geo","Original island","GEO"),("plan","Validated ordered cut plan","GEO"),
-         ("plan_valid","Cut plan valid","BOOL"),("collect","Collect actual cutters","BOOL"))
-    if experimental:fields+=(("cleanup","Cleanup Cut Vertices","BOOL"),)
-    g,i,o=stage(bpy,("D08 Local ascending peel" if peeling else "D08 Single Island X Repeat")+(" guarded" if guard else ""),fields,
-        (("cut","Sliced island","GEO"),("valid","All partition checks pass","BOOL"),("cutters","Applied X cutters","GEO")))
+    g,i,o=stage(bpy,"D08 Single Island X Repeat"+(" guarded" if guard else ""),
+        (("geo","Original island","GEO"),("plan","Validated ordered cut plan","GEO"),
+         ("plan_valid","Cut plan valid","BOOL")),
+        (("cut","Sliced island","GEO"),("valid","All partition checks pass","BOOL")))
     size=g.node("Count cut plan points","GeometryNodeAttributeDomainSize",component="MESH")
     g.wire(size,Geometry=i["plan"])
     count=g.switch("Do not iterate invalid plan","INT",i["plan_valid"],0,g.output(size,"Point Count"))
-    initial=i["geo"]
-    if experimental:
-        marked=store_point(g,"Mark all user source points before any Boolean",initial,SLICE_BIRTH,"INT",0)
-        marked=store_point(g,"Initial non-cut source station",marked,SLICE_BIRTH_X,"FLOAT",0.)
-        marked=cleanup_store(g,"Mark all input edges as pre-cut",marked,"EDGE","INT",EDGE_BIRTH,0)
-        initial=g.switch("Only mark cut provenance when cleanup is enabled","GEOMETRY",i["cleanup"],initial,marked)
-    ri,ro,previous=repeat_geo(g,"Apply each cut in order",count,initial)
+    ri,ro,previous=repeat_geo(g,"Apply each cut in order",count,i["geo"])
     ro.repeat_items.new("BOOLEAN","AllCutsValid")
-    ro.repeat_items.new("GEOMETRY","Cutters")
-    if peeling:
-        ro.repeat_items.new("GEOMETRY","Completed")
     g.wire(ri,AllCutsValid=i["plan_valid"])
     pos=g.output(g.node("Cut plan position","GeometryNodeInputPosition"),"Position")
-    # Traverse the immutable plan center-out. No cut coordinates change.
-    # For N=odd: mid, mid-1, mid+1, ...; for N=even: upper mid, lower mid,
-    # next right, next left, ... . Every original index is read exactly once.
-    it=g.output(ri,"Iteration")
-    batch_x="defer_weld" in cut.io
-    index=it
-    if batch_x and not peeling:
-        half=g.math("Center index","FLOOR",g.math("Half plan","MULTIPLY",count,.5))
-        radius=g.math("Radius around center","CEIL",g.math("Iteration half","MULTIPLY",it,.5))
-        even=g.compare("Even steps","EQUAL",g.math("Index parity","MODULO",it,2.),0.)
-        side=g.switch("Side of center","FLOAT",even,-1.,1.)
-        index=g.math("Center-out station","ADD",half,g.math("Signed index offset","MULTIPLY",radius,side))
-    station=sample_point(g,"Read immutable cut plan point",i["plan"],pos,index,"FLOAT_VECTOR")
+    station=sample_point(g,"Read immutable cut plan point",i["plan"],pos,g.output(ri,"Iteration"),"FLOAT_VECTOR")
     x,_,_=g.xyz("Current cut X",station)
-    options={}
-    if batch_x:
-        b=g.node("Immutable original island envelope","GeometryNodeBoundBox")
-        g.wire(b,Geometry=i["geo"])
-        options=dict(defer_weld=True,bound_min=g.output(b,"Min"),bound_max=g.output(b,"Max"))
-    result=g.call("Cut previous iteration mesh",cut,geo=previous,x=x,**options)
+    result=g.call("Cut previous iteration mesh",cut,geo=previous,x=x)
     valid=and_all(g,"Keep earlier failure sticky",g.output(ri,"AllCutsValid"),result["valid"])
-    cut_mesh=result["cut"]
-    if experimental:
-        born=g.call("Record actual point and edge creation after this Boolean",birth,mesh=cut_mesh,prior=previous,
-            step=g.math("One-based slice step","ADD",it,1.),station=x)["mesh_out"]
-        cut_mesh=g.switch("Mark birth only with cleanup enabled","GEOMETRY",i["cleanup"],cut_mesh,born)
-    if peeling:
-        pair_result=g.call("Clean both halves of current cut only",pair,geo=cut_mesh,reference=previous,plan=i["plan"],x=x,
-            step=g.math("Current actual cut ID","ADD",it,1.))
-        valid=and_all(g,"Only compatible paired seams",valid,pair_result["valid"])
-        instance=g.node("Store completed piece as a geometry instance","GeometryNodeGeometryToInstance")
-        g.wire(instance,Geometry=pair_result["left"])
-        completed=g.join("Accumulate only completed instance references",g.output(ri,"Completed"),g.output(instance,"Instances"))
-        g.wire(ro,Completed=empty_when(g,"Discard completed pieces after failed cut",valid,completed))
-        cut_mesh=pair_result["right"]
-    next_geo=empty_when(g,"No geometry after partition failure",valid,cut_mesh) if guard else cut_mesh
-    # Collect only on explicit request; do not join meshes for normal output.
-    # Production X cutters are calculated from the immutable original island envelope.
-    collect_cut=empty_when(g,"Collect cutter only in diagnostic mode",i["collect"],result["cutter"])
-    cutters=g.join("Accumulate actual cut triangles",g.output(ri,"Cutters"),collect_cut)
-    g.wire(ro,Geometry=next_geo,AllCutsValid=valid,Cutters=cutters)
+    next_geo=empty_when(g,"No geometry after partition failure",valid,result["cut"]) if guard else result["cut"]
+    g.wire(ro,Geometry=next_geo,AllCutsValid=valid)
     passed=g.output(ro,"AllCutsValid")
-    out=g.output(ro,"Geometry")
-    if peeling:
-        out=g.join("Join finished pieces and final right part only once",g.output(ro,"Completed"),out)
-        realize=g.node("Realize completed parts immediately before end weld","GeometryNodeRealizeInstances")
-        g.wire(realize,Geometry=out)
-        out=g.output(realize,"Geometry")
-    if batch_x:
-        # Only vertices on actual plan planes are eligible; no global mesh weld.
-        # Work on this original island only, once after every Boolean operation.
-        px,_,_=g.xyz("Final seam coordinate X",pos)
-        def closest_station(key,x):
-            nearest=g.node(key+" nearest station","GeometryNodeSampleNearest",domain="POINT")
-            g.wire(nearest,Geometry=i["plan"],Sample_Position=g.combine(key+" axial coordinate",x,0.,0.))
-            q=sample_point(g,key+" sample exact station",i["plan"],pos,g.output(nearest,"Index"),"FLOAT_VECTOR")
-            return g.xyz(key+" station X",q)[0]
-        near=closest_station("Weld",px)
-        eligible=g.compare("Only vertices at actual plan planes","LESS_EQUAL",
-            g.math("Nearest plan plane distance","ABSOLUTE",g.math("Signed distance to nearest plan plane","SUBTRACT",px,near)),EPS_MERGE)
-        weld=g.node("One end weld per original island","GeometryNodeMergeByDistance")
-        g.wire(weld,Geometry=out,Distance=EPS_MERGE,Selection=eligible)
-        set_menu(weld,"Mode","ALL","All")
-        post=strip_boolean_remnants(g,"After island end weld",g.output(weld))
-        has_cuts=g.compare("Actual plan is nonempty","GREATER_THAN",count,0,"INT")
-        if experimental and not peeling:
-            cleaned=g.call("Selective dissolve after complete island weld",cleanup,
-                geo=post,reference=i["geo"],plan=i["plan"])["mesh"]
-            post=g.switch("Cleanup cuts when requested","GEOMETRY",i["cleanup"],post,cleaned)
-        # Validate all cut planes on final topology. The closest station to
-        # the midpoint of a face interval is inside the interval iff any
-        # station is inside it (with symmetric EPS inset).
-        fi=g.output(g.node("Actual final face index","GeometryNodeInputIndex"),"Index")
-        def extreme(key,weight):
-            corners=g.node(key+" corner","GeometryNodeCornersOfFace")
-            g.wire(corners,Face_Index=fi,Weights=weight,Sort_Index=0)
-            sample=g.node(key+" X","GeometryNodeFieldAtIndex",data_type="FLOAT",domain="CORNER")
-            g.wire(sample,Index=g.output(corners,"Corner Index"),Value=px)
-            return g.output(sample,"Value")
-        low=extreme("Minimum face X",px)
-        high=extreme("Maximum face X",g.math("Sort descending X","MULTIPLY",px,-1.))
-        mid=g.math("Face interval center","ADD",low,g.math("Face interval half width","MULTIPLY",g.math("Face interval width","SUBTRACT",high,low),.5))
-        station=closest_station("Validate final face",mid)
-        cross=and_all(g,"Final face has points on both sides of a real cut",
-            g.compare("Low corner outside plane tolerance","LESS_THAN",g.math("Low signed distance","SUBTRACT",low,station),-EPS_MERGE),
-            g.compare("High corner outside plane tolerance","GREATER_THAN",g.math("High signed distance","SUBTRACT",high,station),EPS_MERGE))
-        stats=g.node("Any face crosses final plan","GeometryNodeAttributeStatistic",data_type="FLOAT",domain="FACE")
-        g.wire(stats,Geometry=post,Attribute=g.switch("Crossed final face indicator","FLOAT",cross,0.,1.))
-        no_cross=g.compare("Final faces all partitioned","EQUAL",g.output(stats,"Max"),0.)
-        end_size=g.node("Count final faces","GeometryNodeAttributeDomainSize",component="MESH")
-        start_size=g.node("Count input island faces","GeometryNodeAttributeDomainSize",component="MESH")
-        g.wire(end_size,Geometry=post);g.wire(start_size,Geometry=i["geo"])
-        nonempty=g.boolean("Empty source or retained final faces","OR",
-            g.compare("Input island already empty","EQUAL",g.output(start_size,"Face Count"),0,"INT"),
-            g.compare("Output has final faces","GREATER_THAN",g.output(end_size,"Face Count"),0,"INT"))
-        end_valid=and_all(g,"Island end-weld necessary postconditions",no_cross,nonempty)
-        if peeling:
-            born=g.compare("Only proved cut-born edges","GREATER_THAN",read_point(g,"Birth of final edge",EDGE_BIRTH,"INT"),0,"INT")
-            neighbors=g.node("Final seam incident faces","GeometryNodeInputMeshEdgeNeighbors")
-            open_edge=g.compare("Cut-born edge has fewer than two incident faces","LESS_THAN",g.output(neighbors,"Face Count"),2,"INT")
-            seam_stat=g.node("Check all earlier seam welds","GeometryNodeAttributeStatistic",domain="EDGE",data_type="FLOAT")
-            g.wire(seam_stat,Geometry=post,Selection=born,Attribute=g.switch("Open final seam indicator","FLOAT",open_edge,0.,1.))
-            end_valid=and_all(g,"All final cut-born boundaries closed",end_valid,g.compare("No open generated seam edges","EQUAL",g.output(seam_stat,"Max"),0.))
-        passed=and_all(g,"All cuts and final weld valid",passed,g.switch("No-cut plan needs no end validation","BOOLEAN",has_cuts,True,end_valid))
-        out=g.switch("No cuts preserves authored island","GEOMETRY",has_cuts,i["geo"],post)
-    g.put(g.ins(o,"cut"),empty_when(g,"Only valid guarded result" if guard else "Only valid raw plan",passed if guard else i["plan_valid"],out))
+    g.put(g.ins(o,"cut"),empty_when(g,"Only valid guarded result" if guard else "Only valid raw plan",passed if guard else i["plan_valid"],g.output(ro,"Geometry")))
     g.put(g.ins(o,"valid"),passed)
-    g.put(g.ins(o,"cutters"),empty_when(g,"Complete valid cut triangles only",passed,g.output(ro,"Cutters")))
     return g
 
 
@@ -3853,21 +3130,17 @@ def build_section_table(bpy):
     ns=sample("Next distance",s,g.math("Next distance index","ADD",idx,1.),"FLOAT")
     ds=g.math("Next distance gap","SUBTRACT",ns,s)
     bad_local=g.math("Invalid offset section as number","SUBTRACT",1.,offset_ok)
-    # Ordinary scope excludes unresolved zero/full shoulders and reversals;
-    # R42 additionally permits a fully straight two-endpoint wire.
+    # Scope deliberately excludes zero/full shoulders and unresolved reversals.
     # No use of fictitious normal or substitute mode on a singular result.
     offset_valid=g.compare("All local offsets defined","EQUAL",point_stat(g,"Maximum invalid local basis",geo,bad_local),0.)
     good_mode=g.switch("Chosen basis defined","BOOLEAN",use_uniform,offset_valid,uniform_ok)
     finite=g.compare("Finite section magnitude","LESS_EQUAL",point_stat(g,"Maximum basis magnitude",geo,vlength(g,"Basis length",basis)),3.402823e38)
-    two_point_straight=and_all(g,"Exact two-point fully straight result",
-        g.compare("Two endpoints only","EQUAL",count,2,"INT"),g.compare("Shared A B","EQUAL",A,B),
-        g.boolean("Shared at an endpoint","OR",g.compare("Shared at start","EQUAL",A,begin),g.compare("Shared at end","EQUAL",A,finish)))
-    shoulders=and_all(g,"Ordinary two positive shoulders",g.compare("At least three stations","GREATER_EQUAL",count,3,"INT"),
-        g.compare("Positive start shoulder","GREATER_THAN",A,begin),g.compare("Positive end shoulder","GREATER_THAN",finish,B))
     valid=and_all(g,"Valid scoped section table",i["guide_valid"],
-        g.boolean("Ordinary or fully straight endpoint collapse","OR",shoulders,two_point_straight),
+        g.compare("At least two shoulders and bend","GREATER_EQUAL",count,3,"INT"),
         g.compare("Supported mode","GREATER_EQUAL",i["mode"],0,"INT"),
         g.compare("Known mode","LESS_EQUAL",i["mode"],1,"INT"),
+        g.compare("Positive start shoulder","GREATER_THAN",A,begin),
+        g.compare("Positive end shoulder","GREATER_THAN",finish,B),
         g.compare("Ordered bend","GREATER_EQUAL",B,A),
         g.compare("All reference gaps positive","GREATER_THAN",point_stat(g,"Minimum gap",geo,ds,g.boolean("Not last point","NOT",end),"Min"),0.),
         good_mode,finite)
@@ -3934,16 +3207,9 @@ def build_deform_sections(bpy):
     shifted=g.vector_math("Apply cross-section displacement","ADD",base,vscale(g,"Depth times section basis",basis,depth))
     xx,yy,_=g.xyz("Deformed planar coordinates",shifted)
     outpos=g.combine("Preserve source height",xx,yy,z)
-    prepared=i["geo"]
-    if OPT21_DEFORM_CAPTURE:
-        cap=g.node("Compute deformed positions once","GeometryNodeCaptureAttribute",domain="POINT")
-        cap.capture_items.clear()
-        cap.capture_items.new("VECTOR","Deformed position")
-        g.wire(cap,Geometry=prepared,Deformed_position=outpos)
-        prepared=g.output(cap);outpos=g.output(cap,"Deformed position")
-    finite=g.compare("Finite represented output","LESS_EQUAL",point_stat(g,"Max output magnitude",prepared,vlength(g,"Output length",outpos)),3.402823e38)
+    finite=g.compare("Finite represented output","LESS_EQUAL",point_stat(g,"Max output magnitude",i["geo"],vlength(g,"Output length",outpos)),3.402823e38)
     valid=and_all(g,"Valid input and evaluated positions",i["valid"],g.compare("At least two sections","GREATER_EQUAL",g.output(size,"Point Count"),2,"INT"),finite)
-    out=g.set_position("Deform only sliced mesh positions",prepared,outpos)
+    out=g.set_position("Deform only sliced mesh positions",i["geo"],outpos)
     g.put(g.ins(o,"mesh"),empty_when(g,"Only defined deformation",valid,out));g.put(g.ins(o,"deform_valid"),valid)
     return g
 
@@ -4164,29 +3430,21 @@ def build_planar_support_rows(bpy):
     return g
 
 
-def build_planar_support_repeat(bpy,cut, *, birth=None, cleanup=None):
+def build_planar_support_repeat(bpy,cut):
     """Exactly the existing D08 partition/merge routine in Planar mode.
     Caller preserves original island identity before pre-cutting/deformation.
     Cut the polygons themselves so a support adds only the plane intersection.
     A failed partition is reported by the public output.
     No-op only if the physical plane does not strictly cross a single face.
     """
-    experimental=birth is not None and cleanup is not None
-    fields=(("geo","Deformed original island","GEO"),("planes","Validated reference planes","GEO"),("valid_in","Valid input","BOOL"))
-    if experimental:fields+=(("cleanup","Cleanup Cut Vertices","BOOL"),)
-    g,i,o=stage(bpy,"D10 Planar cuts one original island",fields,
+    g,i,o=stage(bpy,"D10 Planar cuts one original island",
+        (("geo","Deformed original island","GEO"),("planes","Validated reference planes","GEO"),("valid_in","Valid input","BOOL")),
         (("mesh","Planar support mesh","GEO"),("valid","Support valid","BOOL")))
     size=g.node("Planar support row count","GeometryNodeAttributeDomainSize",component="MESH");g.wire(size,Geometry=i["planes"])
     count=g.output(size,"Point Count")
     valid=and_all(g,"Validated at most two supports",i["valid_in"],g.compare("No extra support rows","LESS_EQUAL",count,2,"INT"))
     count=g.switch("No iteration of invalid input","INT",valid,0,count)
-    initial=i["geo"]
-    if experimental:
-        marked=store_point(g,"Mark pre-support bend point origins",initial,SUPPORT_BIRTH,"INT",0)
-        marked=store_point(g,"Initial support birth station",marked,SUPPORT_BIRTH_X,"FLOAT",0.)
-        marked=cleanup_store(g,"Mark all pre-support edges as pre-cut",marked,"EDGE","INT",EDGE_BIRTH,0)
-        initial=g.switch("Only mark support point origins if requested","GEOMETRY",i["cleanup"],initial,marked)
-    ri,ro,previous=repeat_geo(g,"Apply requested shoulder planes",count,initial)
+    ri,ro,previous=repeat_geo(g,"Apply requested shoulder planes",count,i["geo"])
     ro.repeat_items.new("BOOLEAN","AllCutsValid")
     g.wire(ri,AllCutsValid=valid)
     idx=g.output(ri,"Iteration")
@@ -4225,19 +3483,12 @@ def build_planar_support_repeat(bpy,cut, *, birth=None, cleanup=None):
     chart_ok=and_all(g,"Valid unfolded partition",g.compare("Has pre-bend positions","GREATER_THAN",has_ref,.5),unfolded["valid"])
     mesh=g.switch("Keep valid physical partition","GEOMETRY",direct["valid"],restored,direct["cut"])
     cut_ok=g.switch("Polygon partition valid","BOOLEAN",direct["valid"],chart_ok,True)
-    if experimental:
-        born=g.call("Mark actual post-restoration support point and edge birth",birth,mesh=mesh,prior=previous,
-                    step=g.math("One-based support step","ADD",idx,1.),station=idx,p=p,n=n)["mesh_out"]
-        clean=g.call("Selective support cut dissolve",cleanup,geo=born,reference=previous,p=p,n=n)["mesh"]
-        mesh=g.switch("Cleanup support intersections only if enabled","GEOMETRY",i["cleanup"],mesh,clean)
     nxt=g.switch("Only cut an actual crossing","GEOMETRY",needed,previous,mesh)
     step_ok=g.switch("No crossing or complete cut","BOOLEAN",needed,True,cut_ok)
     passed=and_all(g,"Keep earlier Planar failure sticky",g.output(ri,"AllCutsValid"),step_ok)
     g.wire(ro,Geometry=empty_when(g,"No geometry after failed Planar partition",passed,nxt),AllCutsValid=passed)
     passed=g.output(ro,"AllCutsValid")
-    output=g.output(ro,"Geometry")
-    if experimental:output=g.switch("No supports preserves exact bend","GEOMETRY",g.compare("Has support rows","GREATER_THAN",count,0,"INT"),i["geo"],output)
-    g.put(g.ins(o,"mesh"),empty_when(g,"Only valid support result",passed,output))
+    g.put(g.ins(o,"mesh"),empty_when(g,"Only valid support result",passed,g.output(ro,"Geometry")))
     g.put(g.ins(o,"valid"),passed)
     return g
 
@@ -4403,9 +3654,7 @@ def build_island_slicing(bpy,plan,repeat, *, follow=False, post=None, canonical=
         fields=(("geo","Prepared selected mesh","GEO"),("rows","Canonical finalized cut rows","GEO"),
             ("knots","Mapping knots","GEO"),("sections","Section table","GEO"),("valid_in","Validated finalized rows","BOOL"))
     elif follow:fields+=(("support_rows","Support rows","GEO"),("support_valid","Supports valid","BOOL"))
-    fields+=(("collect","Collect actual cutters","BOOL"),)
-    if "cleanup" in repeat.io:fields+=(("cleanup","Cleanup Cut Vertices","BOOL"),)
-    outputs=(("cut","All original sliced islands","GEO"),("valid","All plans valid","BOOL"),("cutters","All pre-bend cutters","GEO"))
+    outputs=(("cut","All original sliced islands","GEO"),("valid","All plans valid","BOOL"))
     if post:
         fields+=(("planes","Post-deform planes","GEO"),("planes_valid","Planes valid","BOOL"),("angle","Angle","ANGLE"),("depth","Curve Depth","DIST"))
         outputs+=(("mesh","All original deformed islands with Planar supports","GEO"),("final_valid","Final islands valid","BOOL"),
@@ -4419,7 +3668,6 @@ def build_island_slicing(bpy,plan,repeat, *, follow=False, post=None, canonical=
     ro=g.node("Original islands output","GeometryNodeRepeatOutput")
     ri.pair_with_output(ro)
     ro.repeat_items.new("BOOLEAN","AllValid")
-    ro.repeat_items.new("GEOMETRY","Cutters")
     if post:
         ro.repeat_items.new("GEOMETRY","FinalMesh")
         ro.repeat_items.new("BOOLEAN","AllFinalValid")
@@ -4441,14 +3689,12 @@ def build_island_slicing(bpy,plan,repeat, *, follow=False, post=None, canonical=
         extra={k:i[k] for k in ("support_rows","support_valid")} if follow else {}
         p=g.call("Plan restricted to this original island",plan,stations=i["stations"],knots=i["knots"],
             sections=i["sections"],valid_in=i["valid_in"],min_x=lo,max_x=hi,optimize=i["optimize"],**extra)
-    cleanup_args={"cleanup":i["cleanup"]} if "cleanup" in repeat.io else {}
-    sliced=g.call("Slice only this island",repeat,geo=component,plan=p["plan"],plan_valid=p["valid"],collect=i["collect"],**cleanup_args)
+    sliced=g.call("Slice only this island",repeat,geo=component,plan=p["plan"],plan_valid=p["valid"])
     island_valid=and_all(g,"Actual plan and partition checks",p["valid"],sliced["valid"])
     result=empty_when(g,"Discard invalid island output",island_valid,sliced["cut"])
     valid=g.boolean("Accumulate every island validity","AND",g.output(ri,"AllValid"),island_valid)
     joined=g.join("Accumulate without cross-island welding",g.output(ri),result)
-    collected=g.join("Accumulate per-island actual cutters",g.output(ri,"Cutters"),sliced["cutters"])
-    g.wire(ro,Geometry=joined,AllValid=valid,Cutters=collected)
+    g.wire(ro,Geometry=joined,AllValid=valid)
     if post:
         paired,deform,planar_repeat=post
         pos=g.output(g.node("Sliced component vertex","GeometryNodeInputPosition"),"Position")
@@ -4466,7 +3712,7 @@ def build_island_slicing(bpy,plan,repeat, *, follow=False, post=None, canonical=
         bent_join=g.join("Keep complete bend before Planar supports",g.output(ri,"BentMesh"),D["mesh"])
         g.wire(ro,BentMesh=bent_join,AllDeformValid=bent_all)
         post_ok=and_all(g,"All upstream island stages valid",d_ok,i["planes_valid"])
-        F=g.call("Post-deform cut original island",planar_repeat,geo=D["mesh"],planes=i["planes"],valid_in=post_ok,**(cleanup_args if "cleanup" in planar_repeat.io else {}))
+        F=g.call("Post-deform cut original island",planar_repeat,geo=D["mesh"],planes=i["planes"],valid_in=post_ok)
         final_valid=g.boolean("Accumulate original island final validity","AND",g.output(ri,"AllFinalValid"),F["valid"])
         final_join=g.join("No weld between original islands",g.output(ri,"FinalMesh"),F["mesh"])
         g.wire(ro,FinalMesh=final_join,AllFinalValid=final_valid)
@@ -4479,7 +3725,6 @@ def build_island_slicing(bpy,plan,repeat, *, follow=False, post=None, canonical=
     valid=g.output(ro,"AllValid")
     g.put(g.ins(o,"cut"),empty_when(g,"Refuse partial selected result",valid,g.output(ro)))
     g.put(g.ins(o,"valid"),valid)
-    g.put(g.ins(o,"cutters"),empty_when(g,"Complete per-island cutters only",valid,g.output(ro,"Cutters")))
     return g
 
 
@@ -4539,11 +3784,7 @@ def build_paired_deform_pipeline(bpy,sections,plan,islands,paired,deform, *, sup
         # The public modifier consumes the per-island cuts. The whole-bounds
         # probe and its reporting sockets belong to the isolated stage fixture.
         fields=tuple(f for f in fields if f[0] not in {"knots","stations","mapping_valid"})+(("map","Mapping","BUNDLE"),)
-        fields+=(("collect","Collect actual cutters","BOOL"),)
-        outputs=tuple(f for f in outputs if f[0] in {"mesh","sliced","flat"})+(("checks","Cut checks","BUNDLE"),("cutters","Actual pre-bend cutters","GEO"))
-        if OPT21_DIRECT_PREVIEW_CHECKS:
-            outputs+=(("preview_flat_valid","Flat preview valid","BOOL"),("preview_slicing_valid","Slice preview valid","BOOL"))
-    if "cleanup" in islands.io:fields+=(("cleanup","Cleanup Cut Vertices","BOOL"),)
+        outputs=tuple(f for f in outputs if f[0] in {"mesh","sliced","flat"})+(("checks","Cut checks","BUNDLE"),)
     g,i,o=stage(bpy,"D06 D10 Support candidate" if planar else "D06 D09 Follow Profile candidate" if supports else "D06 D09 Paired mapping to actual selected mesh",fields,outputs)
     if support_guides:
         mapped=g.unpack("Mapping",MAP_ITEMS,i["map"])
@@ -4584,8 +3825,7 @@ def build_paired_deform_pipeline(bpy,sections,plan,islands,paired,deform, *, sup
         whole=g.call("Whole-bounds diagnostic plan",plan,min_x=lo,max_x=hi,**common)
         slice_args=common
     post_args=dict(planes=plane["planes"],planes_valid=plane["valid"],angle=i["angle"],depth=i["depth"]) if planar else {}
-    collect_args={"collect":i["collect"]} if support_guides else {}
-    sliced=g.call("Cut each island",islands,geo=i["geo"],**slice_args,**post_args,**collect_args,**({"cleanup":i["cleanup"]} if "cleanup" in islands.io else {}))
+    sliced=g.call("Cut each island",islands,geo=i["geo"],**slice_args,**post_args)
     if planar:
         geometry=sliced["mesh"];valid=sliced["final_valid"]
         if recover:
@@ -4597,14 +3837,8 @@ def build_paired_deform_pipeline(bpy,sections,plan,islands,paired,deform, *, sup
                 checks=dict(sections=ok,stations=routed["stations_valid"],flat=full["valid"],
                             slicing=sliced["valid"],bend=valid,planar=sliced["final_valid"])
                 g.put(g.ins(o,"checks"),g.pack("Cut checks",CUT_CHECKS,checks))
-                if OPT21_DIRECT_PREVIEW_CHECKS:
-                    # The Bundle is needed for full result error precedence,
-                    # not to ask whether an earlier standalone preview is valid.
-                    g.put(g.ins(o,"preview_flat_valid"),full["valid"])
-                    g.put(g.ins(o,"preview_slicing_valid"),sliced["valid"])
                 g.put(g.ins(o,"mesh"),geometry)
                 g.put(g.ins(o,"sliced"),sliced["cut"])
-                g.put(g.ins(o,"cutters"),sliced["cutters"])
                 return g
             g.put(g.ins(o,"planar_valid"),sliced["final_valid"])
         for k,v in (("mesh",geometry),("sliced",sliced["cut"]),("plan",whole["plan"]),
@@ -4810,213 +4044,10 @@ def build_quad_cycle_witness(bpy):
     return g
 
 
-def build_quad_cycle_indexed(bpy):
-    """D11 production broad phase over immutable quad minimum source X.
-
-    All exact both-space tests and ambiguous match multiplicities remain.
-    If corners match, their represented minima match within the source
-    tolerance (each reflected corner has one corresponding source corner).
-    For the product tolerance 1e-5, 2*tol is a conservative float32 search
-    radius, NOT a changed final match tolerance. Unusual tolerances or
-    nonfinite keys use the complete compact candidate range. No mesh edits.
-    """
-    g,i,o=stage(bpy,"D11 Indexed quad cycle witness",
-        (("geo","Post-support mesh","GEO"),("source_sum","Source interval a+b","FLOAT"),
-         ("origin","Independent final reflection origin","VECTOR"),("normal","Independent final reflection normal","VECTOR"),
-         ("tol","Diagnostic match distance","FLOAT")),
-        (("mesh","Actual FACE cycle evidence","GEO"),))
-    src=i["geo"]
-    size=g.node("Number of actual faces","GeometryNodeAttributeDomainSize",component="MESH");g.wire(size,Geometry=src)
-    face_idx=g.output(g.node("Current FACE index","GeometryNodeInputIndex"),"Index")
-    count=g.output(g.node("Actual face count field","GeometryNodeInputMeshFaceNeighbors"),"Vertex Count")
-    a_quad=g.compare("Current face is quad","EQUAL",count,4,"INT")
-    ref=g.node("Read preserved source corner vector","GeometryNodeInputNamedAttribute",data_type="FLOAT_VECTOR")
-    g.wire(ref,Name=TRI_SOURCE)
-    refpos=g.output(ref,"Attribute")
-    finalpos=g.output(g.node("Actual final corners Position","GeometryNodeInputPosition"),"Position")
-    normal_len=vlength(g,"Final plane normal length",i["normal"])
-    N=g.node("Normalize actual plane normal","ShaderNodeVectorMath",operation="NORMALIZE");g.put(N.inputs[0],i["normal"])
-    unit=g.output(N,"Vector")
-    valid=and_all(g,"Witness input validity",g.compare("Nonzero normal","GREATER_THAN",normal_len,0.),
-        g.compare("Nonnegative diagnostic tolerance","GREATER_EQUAL",i["tol"],0.))
-    def sample(domain,key,value,index,kind):
-        n=g.node(key,"GeometryNodeSampleIndex",data_type=kind,domain=domain,clamp=False)
-        g.wire(n,Geometry=src,Value=value,Index=index);return g.output(n,"Value")
-    def corner(key,index,j):
-        # Mesh loops are contiguous per face. Sorting on actual CORNER index
-        # rather than equal weights makes the native cyclic origin explicit.
-        n=g.node(key+" read corner","GeometryNodeCornersOfFace")
-        g.wire(n,Face_Index=index,Weights=face_idx,Sort_Index=j)
-        c=g.output(n,"Corner Index")
-        return (sample("CORNER",key+" source",refpos,c,"FLOAT_VECTOR"),sample("CORNER",key+" final",finalpos,c,"FLOAT_VECTOR"))
-    ac=[corner("A"+str(j),face_idx,j) for j in range(4)]
-    reflected=[]
-    for j,(a,p) in enumerate(ac):
-        tag="A"+str(j)
-        x,y,zz=g.xyz(tag+" source vector",a)
-        r=g.combine(tag+" source reflection",g.math(tag+" mirror X","SUBTRACT",i["source_sum"],x),y,zz)
-        rel=g.vector_math(tag+" plane relative","SUBTRACT",p,i["origin"])
-        d=vdot(g,tag+" signed distance",rel,unit)
-        offset=vscale(g,tag+" double normal offset",unit,g.math(tag+" twice distance","MULTIPLY",d,2.))
-        q=g.vector_math(tag+" final reflection","SUBTRACT",p,offset)
-        reflected.append((r,q))
-    # Capture reflected corners and both keys once. Use the same source
-    # and final vector expressions as the exhaustive matcher.
-    def minx(key,vs):
-        x=[g.xyz(key+str(j),v)[0] for j,v in enumerate(vs)]
-        return g.math(key+" minimum","MINIMUM",g.math(key+" pair 01","MINIMUM",x[0],x[1]),
-                      g.math(key+" pair 23","MINIMUM",x[2],x[3]))
-    source_key=minx("Source corner X",[a for a,p in ac])
-    query_key=minx("Reflected corner X",[a for a,p in reflected])
-    cap=g.node("Capture immutable query fields once","GeometryNodeCaptureAttribute",domain="FACE")
-    cap.capture_items.clear()
-    # Attribute Capture item type names are the same used for existing PCR state.
-    for j in range(4):
-        cap.capture_items.new("VECTOR","Reflected source "+str(j))
-        cap.capture_items.new("VECTOR","Reflected final "+str(j))
-    cap.capture_items.new("FLOAT","Query X")
-    cap.capture_items.new("FLOAT","Source X")
-    g.wire(cap,Geometry=src)
-    for j,(a,p) in enumerate(reflected):
-        g.put(socket(cap.inputs,"Reflected source "+str(j)),a)
-        g.put(socket(cap.inputs,"Reflected final "+str(j)),p)
-    g.put(socket(cap.inputs,"Query X"),query_key);g.put(socket(cap.inputs,"Source X"),source_key)
-    cached=g.output(cap)
-    reflected=[(g.output(cap,"Reflected source "+str(j)),g.output(cap,"Reflected final "+str(j))) for j in range(4)]
-    query_key=g.output(cap,"Query X");source_key=g.output(cap,"Source X")
-    # One row per actual quad, carrying its original FACE index. Sort only
-    # the private table, not the authored mesh.
-    addr="Z_Bend_QuadSearchFace"
-    m=store_face(g,"Preserve actual quad address",cached,addr,face_idx)
-    table_node=g.node("One private row per actual quad","GeometryNodeMeshToPoints",mode="FACES")
-    g.wire(table_node,Mesh=m,Selection=a_quad,Position=g.combine("Index coordinate",source_key,0.,0.))
-    verts=g.node("Private queryable mesh vertices","GeometryNodePointsToVertices")
-    g.wire(verts,Points=g.output(table_node,"Points"))
-    table=g.output(verts,"Mesh")
-    px=g.xyz("Table key coordinate",g.output(g.node("Table point position","GeometryNodeInputPosition"),"Position"))[0]
-    sort=g.node("Sort private quad rows","GeometryNodeSortElements",domain="POINT");g.wire(sort,Geometry=table,Sort_Weight=px)
-    table=g.output(sort)
-    rows=g.node("Private quad count","GeometryNodeAttributeDomainSize",component="MESH")
-    g.wire(rows,Geometry=table);Nrows=g.output(rows,"Point Count")
-    def tab(key,val,index,kind):
-        n=g.node(key,"GeometryNodeSampleIndex",domain="POINT",data_type=kind,clamp=True)
-        g.wire(n,Geometry=table,Value=val,Index=index);return g.output(n,"Value")
-    def im(key,op,a,b):
-        n=g.node(key,"FunctionNodeIntegerMath",operation=op);g.put(n.inputs[0],a);g.put(n.inputs[1],b)
-        return n.outputs[0]
-    # Exact integer binary search. The extra round handles powers of two.
-    rounds=g.math("Conservative logarithmic search rounds","ADD",
-        g.math("Search round ceiling","CEIL",g.math("Logarithm of private count","LOGARITHM",g.math("At least one record","MAXIMUM",Nrows,1.),2.)),1.)
-    radius=g.math("Conservative broadphase radius only","MULTIPLY",i["tol"],2.)
-    finite=lambda key,v:g.compare(key,"LESS_EQUAL",g.math(key+" absolute","ABSOLUTE",v),3.4028234663852886e38)
-    finite_stat=g.node("Any invalid scalar search key","GeometryNodeAttributeStatistic",domain="FACE",data_type="FLOAT")
-    g.wire(finite_stat,Geometry=cached,Selection=a_quad,Attribute=g.boolean("Invalid source or query key","NOT",
-        and_all(g,"Both search keys finite",finite("Finite source key",source_key),finite("Finite query key",query_key))))
-    use_index=and_all(g,"Only conservatively bounded product float32 search",
-        g.compare("Exact product match tolerance","EQUAL",i["tol"],TRI_MATCH_EPS),
-        g.compare("All actual quad keys finite","EQUAL",g.output(finite_stat,"Max"),0.))
-    # Low/high bounds for each query stored as integer attributes. Capture
-    # both updated values simultaneously before either is written.
-    def bound(key,geo,upper):
-        low_attr="Z_Bend_QuadSearchLow"+key;high_attr="Z_Bend_QuadSearchHigh"+key
-        geo=store_face(g,key+" initial low",geo,low_attr,0)
-        geo=store_face(g,key+" initial high",geo,high_attr,Nrows)
-        ri,ro,prior=repeat_geo(g,key+" binary range bound",g.switch(key+" indexed range","INT",use_index,0,rounds),geo)
-        low=read_point(g,key+" read low",low_attr,"INT");high=read_point(g,key+" read high",high_attr,"INT")
-        mid=im(key+" middle","ADD",low,im(key+" half width","DIVIDE",im(key+" width","SUBTRACT",high,low),2))
-        k=tab(key+" sorted middle key",px,mid,"FLOAT")
-        # Compare the actual rounded coordinate difference, not q +/- tol
-        # (which can round inward for large coordinates).
-        dx=g.math(key+" rounded key difference","SUBTRACT",k,query_key)
-        before=g.compare(key+" key before lower bound","LESS_THAN",dx,g.math(key+" negative radius","MULTIPLY",radius,-1.))
-        if upper:before=g.compare(key+" key at or below upper bound","LESS_EQUAL",dx,radius)
-        active=g.compare(key+" unfinished interval","LESS_THAN",low,high,"INT")
-        nl=g.switch(key+" update low","INT",and_all(g,key+" advance",active,before),low,im(key+" past middle","ADD",mid,1))
-        nh=g.switch(key+" update high","INT",and_all(g,key+" contract",active,g.boolean(key+" not before","NOT",before)),high,mid)
-        cap2=g.node(key+" simultaneous bound update","GeometryNodeCaptureAttribute",domain="FACE")
-        cap2.capture_items.clear();cap2.capture_items.new("INT","Low");cap2.capture_items.new("INT","High")
-        g.wire(cap2,Geometry=prior,Low=nl,High=nh)
-        nxt=store_face(g,key+" store low",g.output(cap2),low_attr,g.output(cap2,"Low"))
-        nxt=store_face(g,key+" store high",nxt,high_attr,g.output(cap2,"High"))
-        g.wire(ro,Geometry=nxt)
-        result=g.output(ro,"Geometry")
-        return result,read_point(g,key+" finished bound",low_attr if not upper else high_attr,"INT")
-    ranges,lo=bound("Lower",cached,False)
-    ranges,hi=bound("Upper",ranges,True)
-    width=im("Actual candidate range length","SUBTRACT",hi,lo)
-    widest=g.node("Maximum local candidate count","GeometryNodeAttributeStatistic",domain="FACE",data_type="FLOAT")
-    g.wire(widest,Geometry=ranges,Selection=a_quad,Attribute=width)
-    initial=ranges
-    for attr,v in ((TRI_MATCH_COUNT,0),(TRI_MATCH_FACE,-1),(TRI_MATCH_SHIFT,-1)):
-        initial=store_face(g,"Initialize "+attr,initial,attr,v)
-    ri,ro,previous=repeat_geo(g,"Only candidates in local mirror ranges",g.output(widest,"Max"),initial)
-    j=g.output(ri,"Iteration")
-    in_range=g.compare("Candidate exists for this quad","LESS_THAN",j,width,"INT")
-    B=tab("Actual original FACE address",read_point(g,"Table original FACE",addr,"INT"),im("Local sorted record index","ADD",lo,j),"INT")
-    b_quad=in_range
-    bc=[corner("B"+str(j),B,j) for j in range(4)]
-    pair_tests={}
-    for j,(a,p) in enumerate(reflected):
-        for k,(b,q) in enumerate(bc):
-            tag=f"Joint A{j} B{k}"
-            source_ok=g.compare(tag+" source match","LESS_EQUAL",vdist(g,tag+" source error",a,b),i["tol"])
-            final_ok=g.compare(tag+" final match","LESS_EQUAL",vdist(g,tag+" final error",p,q),i["tol"])
-            pair_tests[j,k]=g.boolean(tag+" both spaces","AND",source_ok,final_ok)
-    shifts=[]
-    for shift in range(4):
-        shifts.append(and_all(g,"Reverse cyclic shift "+str(shift),valid,a_quad,b_quad,g.output(ref,"Exists"),
-            *(pair_tests[j,(shift-j)%4] for j in range(4))))
-    # Accumulate all face+shift hits rather than selecting first/nearest.
-    match_n=0;match_shift=-1
-    for j,hit in enumerate(shifts):
-        match_n=g.math("Number of matching shifts "+str(j),"ADD",match_n,hit)
-        match_shift=g.switch("Latest matching shift "+str(j),"INT",hit,match_shift,j)
-    hit=g.compare("Any shift matches","GREATER_THAN",match_n,0.)
-    old_n=read_point(g,"Read previous count",TRI_MATCH_COUNT,"INT")
-    old_face=read_point(g,"Read previous face",TRI_MATCH_FACE,"INT")
-    old_shift=read_point(g,"Read previous shift",TRI_MATCH_SHIFT,"INT")
-    new_n=g.math("Accumulate all matching face shifts","ADD",old_n,match_n)
-    latest=and_all(g,"Original exhaustive order last hit",hit,g.compare("Greater actual original FACE address","GREATER_EQUAL",B,old_face,"INT"))
-    new_face=g.switch("Remember candidate index","INT",latest,old_face,B)
-    new_shift=g.switch("Remember reversal shift","INT",latest,old_shift,match_shift)
-    # Write all independent updated values to the same immutable topology.
-    update=g.node("Capture exact three next match fields once","GeometryNodeCaptureAttribute",domain="FACE")
-    update.capture_items.clear()
-    for k in ("Count","Mate","Shift"):update.capture_items.new("INT",k)
-    g.wire(update,Geometry=previous,Count=new_n,Mate=new_face,Shift=new_shift)
-    out=g.output(update)
-    for k,attr in (("Count",TRI_MATCH_COUNT),("Mate",TRI_MATCH_FACE),("Shift",TRI_MATCH_SHIFT)):
-        n=g.node("Update local "+k+" only","GeometryNodeStoreNamedAttribute",domain="FACE",data_type="INT")
-        g.wire(n,Geometry=out,Selection=and_all(g,"Local active "+k,a_quad,in_range),Name=attr,Value=g.output(update,k))
-        out=g.output(n)
-    g.wire(ro,Geometry=out)
-    all_hits=g.output(ro,"Geometry")
-    a_n=read_point(g,"Read completed match count",TRI_MATCH_COUNT,"INT")
-    a_match=read_point(g,"Read completed candidate",TRI_MATCH_FACE,"INT")
-    a_shift=read_point(g,"Read completed shift",TRI_MATCH_SHIFT,"INT")
-    def other(key,value):
-        node=g.node(key,"GeometryNodeSampleIndex",data_type="INT",domain="FACE",clamp=False)
-        g.wire(node,Geometry=all_hits,Value=value,Index=a_match)
-        return g.output(node,"Value")
-    reciprocal=and_all(g,"Unique reciprocal face and same reversal",g.compare("Current unique","EQUAL",a_n,1,"INT"),
-        g.compare("Other unique","EQUAL",other("Other count",a_n),1,"INT"),
-        g.compare("Other points back","EQUAL",other("Other reciprocal face",a_match),face_idx,"INT"),
-        g.compare("Inverse is same reversal shift","EQUAL",other("Other inverse shift",a_shift),a_shift,"INT"))
-    final=store_face(g,"Mark only reciprocal unique quad cycles",all_hits,TRI_MATCH_RECIPROCAL,reciprocal)
-    # One wildcard covers only the reserved quad-search scratch namespace.
-    # Unlike four exact-name removals, this emits no missing-attribute
-    # warning on a face-less input after an unresolved polygon certificate.
-    r=g.node("Remove private quad search attributes","GeometryNodeRemoveAttribute")
-    set_menu(r,"Pattern Mode","WILDCARD","Wildcard")
-    g.wire(r,Geometry=final,Name="Z_Bend_QuadSearch*");final=g.output(r)
-    g.put(g.ins(o,"mesh"),final)
-    return g
-
-
 TRI_GENERAL_SCOPE = "Z_Bend_GeneralCycleScope"
 
 
-def build_general_cycle_witness(bpy, *, runtime=False):
+def build_general_cycle_witness(bpy):
     """Exhaustive actual native polygon cycles, variable boundary length.
 
     Read actual CORNER-domain positions and source reference, match complete
@@ -5068,21 +4099,8 @@ def build_general_cycle_witness(bpy, *, runtime=False):
     for attr,v in ((TRI_MATCH_COUNT,0),(TRI_MATCH_FACE,-1),(TRI_MATCH_SHIFT,-1)):
         initial=store_face(g,"Initialize "+attr,initial,attr,v)
     initial=store_face(g,"Distinguish scoped unmatched from unresolved",initial,TRI_GENERAL_SCOPE,face_scope)
-    candidate_count=F
-    if runtime:
-        address="Z_Bend_NgonCandidateFace"
-        records=store_face(g,"Private original n-gon address",src,address,ix)
-        n=g.node("Only actual n-gon candidates","GeometryNodeMeshToPoints",mode="FACES")
-        g.wire(n,Mesh=records,Selection=g.compare("Candidate has five or more corners","GREATER_EQUAL",count,5,"INT"))
-        v=g.node("Private n-gon candidate vertices","GeometryNodePointsToVertices")
-        g.wire(v,Points=g.output(n,"Points"))
-        table=g.output(v,"Mesh")
-        size_n=g.node("Actual n-gon candidate count","GeometryNodeAttributeDomainSize",component="MESH")
-        g.wire(size_n,Geometry=table);candidate_count=g.output(size_n,"Point Count")
-    ri,ro,p=repeat_geo(g,"Every actual candidate polygon",g.switch("Candidate repeat only in supported range","INT",context,0,candidate_count),initial)
+    ri,ro,p=repeat_geo(g,"Every actual candidate polygon",g.switch("Candidate repeat only in supported range","INT",context,0,F),initial)
     B=g.output(ri,"Iteration")
-    if runtime:
-        B=sample("Actual n-gon source FACE address",table,"POINT","INT",read_point(g,"Private n-gon address",address,"INT"),B)
     b_count=src_sample("Candidate actual boundary size","FACE","INT",count,B)
     # Sample first corner address from candidate FACE field, so index
     # evaluation remains in the correct actual FACE/CORNER domains.
@@ -5284,7 +4302,7 @@ def build_general_simple_witness(bpy):
 TRI_NGON_COMMON_FEASIBLE = "Z_Bend_NgonCommonFeasible"
 
 
-def build_ngon_common_feasibility(bpy, *, runtime=False):
+def build_ngon_common_feasibility(bpy):
     """Scoped interval DP of common planar triangulation existence.
 
     Each private table cell (i,j) stores existence for the subchain i..j.
@@ -5316,28 +4334,8 @@ def build_ngon_common_feasibility(bpy, *, runtime=False):
     size=g.node("Actual source mesh domain size","GeometryNodeAttributeDomainSize",component="MESH");g.wire(size,Geometry=src)
     F=g.output(size,"Face Count")
     init=store_face(g,"Initialize unknown actual common feasibility",src,TRI_NGON_COMMON_FEASIBLE,-1)
-    if runtime:
-        # If the actual native child set is accepted, or the polygon is
-        # unmatched, feasibility cannot affect the public class. Avoid DP.
-        need=and_all(g,"Only unresolved paired n-gons need common feasibility",
-            g.compare("Actual n-gon","GREATER_EQUAL",Nface,5,"INT"),
-            read_point(g,"Actual general scope",TRI_GENERAL_SCOPE,"INT"),
-            read_point(g,"Actual pair",TRI_MATCH_RECIPROCAL,"INT"),
-            g.compare("Distinct polygon","NOT_EQUAL",mate_field,ix,"INT"),
-            read_point(g,"Actual native emission",TRI_NGON_EMITTED,"INT"),
-            g.compare("Native compatibility not certified","NOT_EQUAL",read_point(g,"Actual native compatibility",TRI_NGON_NATIVE_OK,"INT"),1,"INT"))
-        address="Z_Bend_FeasibilityFace"
-        candidate=store_face(g,"Original pending FACE identity",src,address,ix)
-        n=g.node("One record per required proof","GeometryNodeMeshToPoints",mode="FACES")
-        g.wire(n,Mesh=candidate,Selection=need)
-        v=g.node("Private feasibility records","GeometryNodePointsToVertices");g.wire(v,Points=g.output(n,"Points"))
-        candidate=g.output(v,"Mesh")
-        size_n=g.node("Required common proof count","GeometryNodeAttributeDomainSize",component="MESH")
-        g.wire(size_n,Geometry=candidate);F=g.output(size_n,"Point Count")
     ri,ro,prev=repeat_geo(g,"Solve each actual polygon correspondence",F,init)
     j=g.output(ri,"Iteration")
-    if runtime:
-        j=sample("Actual pending FACE identity",candidate,"POINT","INT",read_point(g,"Pending FACE address",address,"INT"),j)
     mate=read("Current actual reciprocal FACE","FACE","INT",mate_field,j)
     shift=read("Current actual reversal shift","FACE","INT",shift_field,j)
     n=read("Current actual boundary count","FACE","INT",Nface,j)
@@ -5347,7 +4345,7 @@ def build_ngon_common_feasibility(bpy, *, runtime=False):
     B_N=read("Actual mate oriented normal","FACE","FLOAT_VECTOR",normal,mate)
     simple=read_point(g,"Actual simple planar scope",TRI_SIMPLE_SCOPE,"INT")
     context=and_all(g,"Distinct certified reciprocal simple polygons in diagnostic table range",
-        read("Current actual correspondence certificate","FACE","INT",read_point(g,"Current general scope certificate",TRI_GENERAL_SCOPE,"INT"),j),
+        read("Current actual correspondence certificate","FACE","INT",read_point(g,"Actual general scope",TRI_GENERAL_SCOPE,"INT"),j),
         read("Current actual reciprocal certificate","FACE","INT",read_point(g,"Actual reciprocal",TRI_MATCH_RECIPROCAL,"INT"),j),
         read("Current polygon is actual simple","FACE","INT",simple,j),
         read("Mate polygon is actual simple","FACE","INT",simple,mate),
@@ -5678,90 +4676,7 @@ TRI_NGON_CHILD_HITS = "Z_Bend_NgonChildHits"
 TRI_NGON_CHILD_SCOPE = "Z_Bend_NgonChildScope"
 
 
-TRI_FAN_ORIGINAL = "Z_Bend_FanOriginalPosition"
-
-
-def build_convex_pair_fan_pose(bpy):
-    """Candidate only: a strict convex reciprocal pair with isolated vertices.
-
-    Every non-root proxy point lies on a convex parabola above the fan root.
-    The interior is below that chain; non-root nonboundary diagonals lie
-    outside the proxy polygon. Native CLIP must choose a fan. We still check
-    the actual reflected child sets and restore exact carried POINT positions.
-    No proxy is applied to shared vertices, unmatched, central or concave faces.
-    """
-    g,i,o=stage(bpy,"D11 Isolated convex reciprocal fan pose",(("geo","Certified original polygons","GEO"),),
-                 (("mesh","Private posed native input","GEO"),))
-    src=i["geo"]
-    ix=g.output(g.node("Original domain index","GeometryNodeInputIndex"),"Index")
-    pos=g.output(g.node("Original point position","GeometryNodeInputPosition"),"Position")
-    count=g.output(g.node("Original polygon boundary count","GeometryNodeInputMeshFaceNeighbors"),"Vertex Count")
-    fc=g.node("Original corner face and ordinal","GeometryNodeFaceOfCorner");g.wire(fc,Corner_Index=ix)
-    face=g.output(fc,"Face Index");ordinal=g.output(fc,"Index in Face")
-    vc=g.node("Corner incident point","GeometryNodeVertexOfCorner");g.wire(vc,Corner_Index=ix)
-    neighbors=g.node("Original point face incidence","GeometryNodeInputMeshVertexNeighbors")
-    def sample(key,domain,kind,value,address):
-        n=g.node(key,"GeometryNodeSampleIndex",domain=domain,data_type=kind,clamp=False)
-        g.wire(n,Geometry=src,Value=value,Index=address);return g.output(n,"Value")
-    def corner(key,f,weight):
-        n=g.node(key,"GeometryNodeCornersOfFace");g.wire(n,Face_Index=f,Weights=weight,Sort_Index=0)
-        return g.output(n,"Corner Index")
-    first=corner("Original first corner",ix,ix)
-    incidence=sample("Original corner point face incidence","POINT","INT",g.output(neighbors,"Face Count"),g.output(vc,"Vertex Index"))
-    bad=g.compare("Shared corner point","NOT_EQUAL",incidence,1,"INT")
-    acc=g.node("Count shared points per face","GeometryNodeAccumulateField",data_type="INT",domain="CORNER")
-    g.wire(acc,Value=bad,Group_ID=face)
-    isolated=g.compare("Original face has only isolated points","EQUAL",sample("Original face shared point count","CORNER","INT",g.output(acc,"Total"),first),0,"INT")
-    mate=read_point(g,"Reciprocal original face address",TRI_MATCH_FACE,"INT")
-    pair=read_point(g,"Original unique reciprocal cycle",TRI_MATCH_RECIPROCAL,"INT")
-    convex=read_point(g,"Original strict convex certificate",TRI_CONVEX_SCOPE,"INT")
-    eligible=and_all(g,"Both distinct convex faces have isolated points",pair,convex,isolated,
-        g.compare("At least five original corners","GREATER_EQUAL",count,5,"INT"),
-        g.compare("Distinct reciprocal polygons","NOT_EQUAL",mate,ix,"INT"),
-        sample("Reciprocal polygon convex certificate","FACE","INT",convex,mate),
-        sample("Reciprocal polygon isolated vertices","FACE","BOOLEAN",isolated,mate))
-    # Choose the master on the smaller source-X side so the fan root is
-    # geometrically stable under FACE/POINT indexing permutations.
-    sx,sy,sz=g.xyz("Original source corner coordinate",read_point(g,"Source lineage position",TRI_SOURCE,"FLOAT_VECTOR"))
-    remote_x=sample("Mirror face source center X","FACE","FLOAT",sx,mate)
-    choose_own=g.compare("Source center on canonical smaller X side","LESS_THAN",sx,remote_x)
-    different=g.compare("Distinct source center X","NOT_EQUAL",sx,remote_x)
-    master=g.switch("Canonical master face","INT",choose_own,mate,ix)
-    # Rank using source X, then Z, then Y, with other candidates excluded.
-    min_x=sample("Actual least X on this corner's face","CORNER","FLOAT",sx,corner("Least source X corner",face,sx))
-    x_ok=g.compare("Source X tied with actual minimum","EQUAL",sx,min_x)
-    z_weight=g.switch("Only source X minima compete on Z","FLOAT",x_ok,3.402823e38,sz)
-    min_z=sample("Actual least Z among X minima","CORNER","FLOAT",sz,corner("Least source Z among X minima",face,z_weight))
-    xz_ok=and_all(g,"X and Z minima",x_ok,g.compare("Source Z tied with minimum","EQUAL",sz,min_z))
-    y_weight=g.switch("Only source XZ minima compete on Y","FLOAT",xz_ok,3.402823e38,sy)
-    root_corner=corner("Canonical master geometric root",master,y_weight)
-    root=sample("Master root boundary ordinal","CORNER","INT",ordinal,root_corner)
-    shift=read_point(g,"Reversal correspondence",TRI_MATCH_SHIFT,"INT")
-    safe_count=g.math("Safe polygon corner count","MAXIMUM",count,3.)
-    reversed_root=g.math("Reflected master ordinal","MODULO",g.math("Positive reverse root","SUBTRACT",g.math("Count plus shift","ADD",count,shift),root),safe_count)
-    face_root=g.switch("Matched actual root ordinal","INT",choose_own,reversed_root,root)
-    good=and_all(g,"Safe isolated strict convex pair",eligible,different)
-    # Read the only incident face and corner explicitly in POINT context.
-    cv=g.node("Point's unique incident corner","GeometryNodeCornersOfVertex")
-    g.wire(cv,Vertex_Index=ix,Weights=0.,Sort_Index=0)
-    c=g.output(cv,"Corner Index")
-    f=sample("Point's original face","CORNER","INT",face,c)
-    k=sample("Point's original ordinal","CORNER","INT",ordinal,c)
-    n=sample("Point's original face corner count","FACE","INT",count,f)
-    r=sample("Point's face matched root","FACE","INT",face_root,f)
-    use=and_all(g,"Pose only original isolated points of eligible face",
-        g.compare("Point has exactly one incident face","EQUAL",g.output(neighbors,"Face Count"),1,"INT"),
-        sample("Original face eligibility","FACE","BOOLEAN",good,f))
-    t=g.math("Cyclic ordinal from fan root","MODULO",g.math("Positive cyclic offset","SUBTRACT",g.math("Ordinal plus count","ADD",k,n),r),g.math("Safe point polygon count","MAXIMUM",n,3.))
-    x=g.math("Parabola X","SUBTRACT",g.math("Scale parabola to [-1,1]","MULTIPLY",2.,g.math("Normalized non-root ordinal","DIVIDE",g.math("Exclude root ordinal","SUBTRACT",t,1.),g.math("Safe n minus two","MAXIMUM",g.math("Non-root span","SUBTRACT",n,2.),1.))),1.)
-    y=g.math("Parabola height","MULTIPLY",x,x)
-    proxy=g.switch("Fan root or unique parabola chain","VECTOR",g.compare("Fan root","EQUAL",t,0.),g.combine("Parabola proxy",x,y,0.),(0.,-2.,0.))
-    snapshot=store_point(g,"Capture original position exactly",src,TRI_FAN_ORIGINAL,"FLOAT_VECTOR",pos)
-    posed=g.set_position("Pose isolated certified convex pair only",snapshot,g.switch("Keep every other point","VECTOR",use,pos,proxy))
-    g.put(g.ins(o,"mesh"),posed);return g
-
-
-def build_ngon_native_witness(bpy, *, ngon_method="BEAUTY", only_ngons=False, runtime=False, fan_pose=None):
+def build_ngon_native_witness(bpy, *, ngon_method="BEAUTY", only_ngons=False, runtime=False):
     """Actual reflected native n-gon triangles on certified convex domain.
 
     Record original FACE and CORNER identities prior to native operation.
@@ -5770,7 +4685,7 @@ def build_ngon_native_witness(bpy, *, ngon_method="BEAUTY", only_ngons=False, ru
     Verify counts n-2 and complete child evidence on both parents.
     Native incompatibility is not a proof of impossible triangulation.
     """
-    g,i,o=stage(bpy,"D11 Actual n-gon "+ngon_method+(" fan" if fan_pose else "")+" compatibility witness",
+    g,i,o=stage(bpy,"D11 Actual n-gon "+ngon_method+" compatibility witness",
         (("geo","Actual general cycles and convex certificates","GEO"),),
         (("mesh","Original FACE with native compatibility evidence","GEO"),("native","Actual diagnostic triangles","GEO")))
     src=i["geo"];ix=g.output(g.node("Actual domain index","GeometryNodeInputIndex"),"Index")
@@ -5783,12 +4698,7 @@ def build_ngon_native_witness(bpy, *, ngon_method="BEAUTY", only_ngons=False, ru
     n=g.node("Capture actual cyclic CORNER ordinal","GeometryNodeStoreNamedAttribute",domain="CORNER",data_type="INT")
     marked=g.output(g.wire(n,Geometry=parent,Name=TRI_BEAUTY_CORNER,Value=ordinal))
     polygon=g.compare("Only requested nontriangle polygons","GREATER_EQUAL",count,5 if only_ngons else 4,"INT")
-    if fan_pose:
-        marked=g.call("Private isolated convex fan pose",fan_pose,geo=marked)["mesh"]
     native=triangulate_native(g,"Actual native "+ngon_method,marked,polygon,"BEAUTY",ngon_method=ngon_method)
-    if fan_pose:
-        native=g.set_position("Exact original positions from native POINT lineage",native,
-            read_point(g,"Carried unposed point position",TRI_FAN_ORIGINAL,"FLOAT_VECTOR"))
     size=g.node("Actual triangulated mesh sizes","GeometryNodeAttributeDomainSize",component="MESH");g.wire(size,Geometry=native)
     F=g.output(size,"Face Count")
     def sample(key,geo,domain,kind,value,address):
@@ -5816,26 +4726,8 @@ def build_ngon_native_witness(bpy, *, ngon_method="BEAUTY", only_ngons=False, ru
        for k,a in enumerate(A)]
     initial=store_face(g,"Initialize native child hit count",native,TRI_NGON_CHILD_HITS,0)
     initial=store_face(g,"Record actual child ordinal certification",initial,TRI_NGON_CHILD_SCOPE,valid_child)
-    def private_addresses(key,mesh,selection):
-        attr="Z_Bend_NgonNativeAddress"
-        marked=store_face(g,key+" original actual FACE address",mesh,attr,ix)
-        points=g.node(key+" selected FACE records","GeometryNodeMeshToPoints",mode="FACES")
-        g.wire(points,Mesh=marked,Selection=selection)
-        v=g.node(key+" private address vertices","GeometryNodePointsToVertices")
-        g.wire(v,Points=g.output(points,"Points"))
-        table=g.output(v,"Mesh")
-        size=g.node(key+" address count","GeometryNodeAttributeDomainSize",component="MESH")
-        g.wire(size,Geometry=table)
-        return table,g.output(size,"Point Count"),read_point(g,key+" actual address",attr,"INT")
-    if runtime and only_ngons:
-        children,F,child_address=private_addresses("Actual n-gon children",native,
-            and_all(g,"Only child triangles of a five-plus parent",
-                g.compare("Native child triangle","EQUAL",count,3,"INT"),
-                g.compare("Native child n-gon parent","GREATER_EQUAL",n_original,5,"INT")))
     ri,ro,prev=repeat_geo(g,"Every actual native triangle candidate",F,initial)
     B=g.output(ri,"Iteration")
-    if runtime and only_ngons:
-        B=sample("Actual n-gon child FACE",children,"POINT","INT",child_address,B)
     candidate_parent=sample("Actual candidate original FACE",native,"FACE","INT",own_parent,B)
     candidate_count=sample("Actual candidate boundary count",native,"FACE","INT",count,B)
     Q=[corner("Actual candidate B "+str(k),B,k) for k in range(3)]
@@ -5854,14 +4746,8 @@ def build_ngon_native_witness(bpy, *, ngon_method="BEAUTY", only_ngons=False, ru
     orig_size=g.node("Actual original FACE count","GeometryNodeAttributeDomainSize",component="MESH");g.wire(orig_size,Geometry=src)
     initial=store_face(g,"Initialize original native compatible evidence",src,TRI_NGON_NATIVE_OK,0)
     initial=store_face(g,"Initialize actual emission evidence",initial,TRI_NGON_EMITTED,0)
-    parent_count=g.output(orig_size,"Face Count")
-    if runtime and only_ngons:
-        parents,parent_count,parent_address=private_addresses("Actual n-gon parents",src,
-            g.compare("Only original n-gon parent","GREATER_EQUAL",count,5,"INT"))
-    ri,ro,prev=repeat_geo(g,"Verify actual native children per original FACE",parent_count,initial)
+    ri,ro,prev=repeat_geo(g,"Verify actual native children per original FACE",g.output(orig_size,"Face Count"),initial)
     j=g.output(ri,"Iteration")
-    if runtime and only_ngons:
-        j=sample("Actual n-gon parent FACE",parents,"POINT","INT",parent_address,j)
     own=read_point(g,"Actual native child parent identity",TRI_BEAUTY_PARENT,"INT")
     selection=g.compare("Child of current original FACE","EQUAL",own,j,"INT")
     ok=and_all(g,"Actual child origin and unique reflected match",read_point(g,"Actual child scope",TRI_NGON_CHILD_SCOPE,"INT"),
@@ -6515,27 +5401,6 @@ def build_strip_components_witness(bpy):
     return g
 
 
-def grouped_min(g,key,domain,kind,value,group):
-    n=g.node(key,"GeometryNodeFieldMinAndMax",data_type=kind,domain=domain)
-    g.wire(n,Value=value,Group_ID=group)
-    return g.output(n,"Min")
-
-
-def build_strip_components_grouped(bpy):
-    """Exact class-1 components; canonical representative is minimum FACE ID."""
-    g,i,o=stage(bpy,"D11 Native longitudinal groups",(("geo","Actual regular FACE and EDGE records","GEO"),),
-                (("mesh","Actual mesh with strip membership","GEO"),))
-    ix=g.output(g.node("Original FACE identity","GeometryNodeInputIndex"),"Index")
-    eligible=read_point(g,"Original eligible FACE",ALT_ELIGIBLE,"INT")
-    kind=read_point(g,"Actual certified edge class",ALT_ADJ_TYPE,"INT")
-    groups=g.node("Group only longitudinal adjacency","GeometryNodeEdgesToFaceGroups")
-    g.wire(groups,Boundary_Edges=g.compare("Every other edge is a boundary","NOT_EQUAL",kind,1,"INT"))
-    representative=grouped_min(g,"Minimum actual FACE identity","FACE","INT",ix,g.output(groups,"Face Group ID"))
-    g.put(g.ins(o,"mesh"),store_face(g,"Canonical strip representative",i["geo"],ALT_STRIP_ID,
-        g.switch("Ineligible FACE stays outside strip","INT",eligible,-1,representative)))
-    return g
-
-
 ALT_GRAPH_LABEL = "Z_Bend_AltGraphLabel"
 ALT_GRAPH_LO = "Z_Bend_AltGraphLo"
 ALT_GRAPH_HI = "Z_Bend_AltGraphHi"
@@ -6663,24 +5528,6 @@ def build_strip_root_witness(bpy, *, runtime=False):
     return g
 
 
-def build_strip_roots_grouped(bpy):
-    """Two native grouped reductions; retain ALL exactly tied roots."""
-    g,i,o=stage(bpy,"D11 Grouped actual graph roots",(("geo","Private strip graph","GEO"),),
-                (("mesh","Graph with actual nearest-station roots","GEO"),))
-    cid=g.output(g.node("Actual graph components","GeometryNodeInputMeshIsland"),"Island Index")
-    lo=read_point(g,"Actual lower station",ALT_GRAPH_LO,"FLOAT")
-    hi=read_point(g,"Actual upper station",ALT_GRAPH_HI,"FLOAT")
-    low=grouped_min(g,"Minimum actual lower station","POINT","FLOAT",lo,cid)
-    tied=g.compare("All exact lower station ties","EQUAL",lo,low)
-    # Mask non-minimal candidates with the maximum finite float.
-    # Even an actual max-finite upper tie passes only with tied=True.
-    masked=g.switch("Only minimum lower stations compete on upper","FLOAT",tied,3.4028234663852886e38,hi)
-    upper=grouped_min(g,"Minimum upper among tied lower","POINT","FLOAT",masked,cid)
-    root=and_all(g,"Actual lexicographic minima",tied,g.compare("All exact upper ties","EQUAL",hi,upper))
-    g.put(g.ins(o,"mesh"),store_point(g,"Root flag",i["geo"],ALT_ROOT,"BOOLEAN",root))
-    return g
-
-
 ALT_TRANSFER_STATUS = "Z_Bend_AltTransferStatus"
 
 
@@ -6797,7 +5644,7 @@ def build_alt_transfer_witness(bpy, *, runtime=False):
     return g
 
 
-def build_ngon_topology(bpy,cycles,convex,simple,feasibility,native, *, alternate_native=None, fan_native=None):
+def build_ngon_topology(bpy,cycles,convex,simple,feasibility,native, *, alternate_native=None):
     """D11 consume the actual witnessed n-gon triangulation, not a replay.
 
     Existing triangles and quads remain unchanged. Accept an n-gon only
@@ -6821,9 +5668,9 @@ def build_ngon_topology(bpy,cycles,convex,simple,feasibility,native, *, alternat
     C=g.call("Actual mirrored source and final cycles",cycles,geo=src,
         source_sum=i["source_sum"],origin=i["origin"],normal=i["normal"],tol=i["match_tol"])
     P=g.call("Actual convex certificates",convex,geo=C["mesh"],tol=i["plane_tol"])
-    S=g.call("Single immutable parent simplicity",simple,geo=P["mesh"],tol=i["plane_tol"])
-    B=g.call("Native n-gon output and actual child evidence",native,geo=S["mesh"])
-    F=g.call("Actual common planar feasibility",feasibility,geo=B["mesh"])
+    B=g.call("Native n-gon output and actual child evidence",native,geo=P["mesh"])
+    S=g.call("Actual simple polygon certificates",simple,geo=B["mesh"],tol=i["plane_tol"])
+    F=g.call("Actual common planar feasibility",feasibility,geo=S["mesh"])
     scope=read_point(g,"Certified general cycle domain",TRI_GENERAL_SCOPE,"INT")
     pair=read_point(g,"Unique reciprocal pair",TRI_MATCH_RECIPROCAL,"INT")
     compatible=g.compare("Native actual child sets mirror each other","EQUAL",read_point(g,"Actual reciprocal native class",TRI_NGON_NATIVE_OK,"INT"),1,"INT")
@@ -6839,23 +5686,15 @@ def build_ngon_topology(bpy,cycles,convex,simple,feasibility,native, *, alternat
         # Native CLIP is a second candidate, NOT a substitution for symmetry.
         # It is only accepted when the actual triangle sets mirror across
         # every paired n-gon (or the same explicit R105/106 exceptions hold).
-        K=g.call("Second actual native n-gon candidate",alternate_native,geo=S["mesh"])
-        K_common=g.call("Second candidate common feasibility",feasibility,geo=K["mesh"])
+        K=g.call("Second actual native n-gon candidate",alternate_native,geo=P["mesh"])
+        K_simple=g.call("Second candidate simplicity and no-common evidence",simple,geo=K["mesh"],tol=i["plane_tol"])
+        K_common=g.call("Second candidate common feasibility",feasibility,geo=K_simple["mesh"])
         test=g.node("Reject unresolved second n-gon candidate","GeometryNodeAttributeStatistic",domain="FACE",data_type="FLOAT")
         g.wire(test,Geometry=K_common["mesh"],Selection=ngon,Attribute=g.switch("Second unresolved n-gon indicator","FLOAT",allowed,1.,0.))
         alt_valid=and_all(g,"Second candidate actually certified",i["valid_in"],
             g.compare("No unresolved second n-gon","EQUAL",g.output(test,"Max"),0.))
         native_result=g.switch("Only accepted actual n-gon candidate","GEOMETRY",valid,K["native"],B["native"])
         valid=g.switch("First candidate or independently certified second","BOOLEAN",valid,alt_valid,True)
-    if fan_native is not None:
-        J=g.call("Third actual certified convex pair candidate",fan_native,geo=S["mesh"])
-        J_common=g.call("Third candidate common feasibility",feasibility,geo=J["mesh"])
-        test=g.node("Reject unresolved third n-gon candidate","GeometryNodeAttributeStatistic",domain="FACE",data_type="FLOAT")
-        g.wire(test,Geometry=J_common["mesh"],Selection=ngon,Attribute=g.switch("Third unresolved n-gon indicator","FLOAT",allowed,1.,0.))
-        fan_valid=and_all(g,"Third actual candidate certified",i["valid_in"],
-            g.compare("No unresolved third n-gon","EQUAL",g.output(test,"Max"),0.))
-        native_result=g.switch("Preserve accepted native topology or actual certified fan","GEOMETRY",valid,J["native"],native_result)
-        valid=g.switch("Existing candidate or actual certified fan","BOOLEAN",valid,fan_valid,True)
     complete=g.switch("No n-gons needs no planning","BOOLEAN",has_ngons,i["valid_in"],valid)
     # Consume the actual witnessed native geometry, never replay it.
     out=g.switch("Leave triangles and quads alone when no n-gons","GEOMETRY",has_ngons,src,native_result)
@@ -6878,14 +5717,8 @@ def build_symmetric_topology(bpy,ordinary,strip,membership,graph,roots,solve,tra
         ("match_tol","Diagnostic match distance","FLOAT"),("plane_tol","Diagnostic plane distance","FLOAT"))
     g,i,o=stage(bpy,"D11 Requested native topology",fields,
         (("mesh","Triangulated candidate","GEO"),("valid","Triangulation valid","BOOL"),("plan","Requested FACE plan","GEO")))
-    count=g.output(g.node("Actual face corner count","GeometryNodeInputMeshFaceNeighbors"),"Vertex Count")
-    mark=g.node("Identify faces to triangulate","GeometryNodeCaptureAttribute",domain="FACE")
-    mark.capture_items.clear()
-    mark.capture_items.new("BOOLEAN","From polygon")
-    g.wire(mark,Geometry=i["geo"],From_polygon=g.compare("Has more than three corners","GREATER_THAN",count,3,"INT"))
-    marked_input=g.output(mark)
     ctx=and_all(g,"Upstream and exact reflection context",i["valid_in"],i["context"])
-    source=marked_input
+    source=i["geo"]
     if ngons:
         N=g.call("Resolve actual n-gons before quad planning",ngons,geo=source,valid_in=ctx,
             **{k:i[k] for k in ("source_sum","origin","normal","match_tol","plane_tol")})
@@ -6903,18 +5736,19 @@ def build_symmetric_topology(bpy,ordinary,strip,membership,graph,roots,solve,tra
     alt=g.compare("Alternate explicitly requested","EQUAL",i["method"],2,"INT")
     plan=g.switch("Choose only requested symmetric plan","GEOMETRY",alt,P["mesh"],B["mesh"])
     valid=g.switch("Requested symmetric plan validity","BOOLEAN",alt,P["valid"],B["valid"])
-    plan=g.switch("No correspondence work outside certified context","GEOMETRY",ctx,marked_input,plan)
+    plan=g.switch("No correspondence work outside certified context","GEOMETRY",ctx,i["geo"],plan)
     valid=g.switch("No certified plan outside context","BOOLEAN",ctx,False,valid)
     beauty=g.compare("Beauty explicitly requested","EQUAL",i["method"],0,"INT")
     bypass=g.boolean("Beauty or triangulate disabled","OR",beauty,g.boolean("Triangulate disabled","NOT",i["enabled"]))
-    geo=g.switch("No diagnostic planning on Beauty or disabled","GEOMETRY",bypass,plan,marked_input)
+    geo=g.switch("No diagnostic planning on Beauty or disabled","GEOMETRY",bypass,plan,i["geo"])
     # Existing triangles already satisfy every mode without reflection or
     # topology edits. This is not a fallback for failed nontriangle plans.
+    count=g.output(g.node("Actual face corner count","GeometryNodeInputMeshFaceNeighbors"),"Vertex Count")
     stat=g.node("Any nontriangle face","GeometryNodeAttributeStatistic",domain="FACE",data_type="FLOAT")
     g.wire(stat,Geometry=i["geo"],Attribute=g.switch("Nontriangle indicator","FLOAT",
         g.compare("Already triangle","EQUAL",count,3,"INT"),1.,0.))
     all_triangles=g.compare("All faces already triangles","EQUAL",g.output(stat,"Max"),0.)
-    identity=store_face(g,"Existing triangle plan",marked_input,TRI_PLAN,0)
+    identity=store_face(g,"Existing triangle plan",i["geo"],TRI_PLAN,0)
     needs_identity=and_all(g,"Triangular input needs identity only for requested symmetric mode",all_triangles,g.boolean("Symmetric requested","NOT",bypass))
     geo=g.switch("Already triangular needs no correspondence","GEOMETRY",needs_identity,geo,identity)
     valid=g.switch("Already triangles need no computed plan","BOOLEAN",all_triangles,valid,True)
@@ -6924,14 +5758,8 @@ def build_symmetric_topology(bpy,ordinary,strip,membership,graph,roots,solve,tra
     # triangles. Verify the complete native topology, including n-gon children.
     final_count=g.node("Verify emitted face corner count","GeometryNodeInputMeshFaceNeighbors")
     final_bad=g.node("Check every emitted face is triangular","GeometryNodeAttributeStatistic",domain="FACE",data_type="FLOAT")
-    triangle=g.compare("Emitted exactly three corners","EQUAL",g.output(final_count,"Vertex Count"),3,"INT")
-    area=g.output(g.node("Emitted face area","GeometryNodeInputMeshFaceArea"),"Area")
-    # Do not reject authored triangles, including degenerate ones. A newly
-    # emitted zero-area triangle cannot cover any of its parent polygon.
-    usable=g.boolean("Keep authored or positive area","OR",g.boolean("Authored triangle","NOT",g.output(mark,"From polygon")),
-                     g.compare("Positive triangle area","GREATER_THAN",area,0.))
-    g.wire(final_bad,Geometry=E["mesh"],Attribute=g.switch("Invalid emitted face","FLOAT",
-        g.boolean("Valid triangle","AND",triangle,usable),1.,0.))
+    g.wire(final_bad,Geometry=E["mesh"],Attribute=g.switch("Emitted nontriangle flag","FLOAT",
+        g.compare("Emitted exactly three corners","EQUAL",g.output(final_count,"Vertex Count"),3,"INT"),1.,0.))
     expected=g.node("Expected actual n minus two triangles","GeometryNodeAttributeStatistic",domain="FACE",data_type="FLOAT")
     g.wire(expected,Geometry=i["geo"],Attribute=g.math("Triangles per input polygon","SUBTRACT",count,2.))
     before=g.node("Before triangulation domain size","GeometryNodeAttributeDomainSize",component="MESH");g.wire(before,Geometry=i["geo"])
@@ -7010,11 +5838,7 @@ def build_mapping_choice(bpy,automatic,unsnapped,fit_snap,fixed_snap):
 
 
 def build_origin_anchor(bpy):
-    """Translate only the supplied branch using the guide before Straight Margins.
-
-    Public Result supplies restored selected geometry, never its bypass.
-    Bent Guide supplies its standalone preview.
-    """
+    """Translate the complete local-space output using the guide before Straight Margins."""
     fields=(("geo","Finished geometry","GEO"),("active","Place output","BOOL"),("guide","Original guide","GEO"),
             ("mode","Anchor","INT"),("before","Length before","DIST"),("axis","Bend axis","INT"),
             ("invert","Invert bend","BOOL"),("offset","Local offset","VECTOR"))
@@ -7094,7 +5918,7 @@ def build_preview_candidate(bpy):
     The separate Bounds setup is handled by the root, not this selector.
     Flat Guide remains the actual finalized stage output.
     """
-    modes=("result","bent","flat","prepared","sliced","cutters")
+    modes=("result","bent","flat","prepared","sliced")
     fields=(("mode","Preview index","INT"),("axis","Working axis","INT"),
             ("invert","Invert Bend","BOOL"),("radius","Guide point radius","DIST"))
     for k in modes:
@@ -7114,7 +5938,7 @@ def build_preview_candidate(bpy):
         selected_valid=g.switch("Validity "+k,"BOOLEAN",active,selected_valid,i[k+"_valid"])
         if j>1:nonresult=g.switch("Select "+k,"GEOMETRY",active,nonresult,i[k])
     recognized=and_all(g,"Known Preview index",g.compare("Preview lower","GREATER_EQUAL",i["mode"],0,"INT"),
-                  g.compare("Preview upper","LESS_EQUAL",i["mode"],len(modes)-1,"INT"))
+                  g.compare("Preview upper","LESS_EQUAL",i["mode"],4,"INT"))
     axis_ok=and_all(g,"Known working axis",g.compare("Axis lower","GREATER_EQUAL",i["axis"],0,"INT"),
                   g.compare("Axis upper","LESS_EQUAL",i["axis"],2,"INT"))
     guide=g.boolean("Guide display mode","OR",is_bent,g.compare("Flat Guide selected","EQUAL",i["mode"],2,"INT"))
@@ -7234,17 +6058,10 @@ def build_public_output(bpy):
         message=g.switch(label+" message","STRING",i[key],
                          label+" could not be calculated. Showing the original mesh.",message)
         valid=g.boolean(label+" valid","AND",i[key],valid)
-    if OPT21_LAZY_MESSAGES:
-        result_error=g.switch("Only requested result checks stages","BOOLEAN",result,False,g.boolean("Invalid bend stages","NOT",valid))
-        preview_mode=and_all(g,"Requested non-result preview",normal,g.boolean("Preview selected","NOT",i["is_result"]))
-        preview_error=g.switch("Only requested preview validity","BOOLEAN",preview_mode,False,g.boolean("Preview unavailable","NOT",i["preview"]))
-        bounds_error=g.switch("Only displayed bounds validity","BOOLEAN",i["setup_active"],False,g.boolean("Bounds unavailable","NOT",i["bounds"]))
-        message=g.switch("Only a failed result needs stage details","STRING",result_error,"",message)
-    else:
-        result_error=and_all(g,"Required stage failed",result,g.boolean("Invalid bend stages","NOT",valid))
-        preview_error=and_all(g,"Preview failed",normal,g.boolean("Preview selected","NOT",i["is_result"]),
-                              g.boolean("Preview unavailable","NOT",i["preview"]))
-        bounds_error=and_all(g,"Bounds failed",i["setup_active"],g.boolean("Bounds unavailable","NOT",i["bounds"]))
+    result_error=and_all(g,"Required stage failed",result,g.boolean("Invalid bend stages","NOT",valid))
+    preview_error=and_all(g,"Preview failed",normal,g.boolean("Preview selected","NOT",i["is_result"]),
+                          g.boolean("Preview unavailable","NOT",i["preview"]))
+    bounds_error=and_all(g,"Bounds failed",i["setup_active"],g.boolean("Bounds unavailable","NOT",i["bounds"]))
     message=g.switch("Requested preview message","STRING",preview_error,message,
                      "Requested preview unavailable. Showing the original mesh.")
     message=g.switch("Bounds message","STRING",bounds_error,message,
@@ -7252,16 +6069,10 @@ def build_public_output(bpy):
     g.put(g.ins(o,"reason"),message)
     g.put(g.ins(o,"failed"),g.boolean("Output failed","OR",result_error,
                                       g.boolean("Preview or bounds failed","OR",preview_error,bounds_error)))
-    if OPT21_LAZY_MESSAGES:
-        recovered=g.switch("Only requested result needs complete bend","BOOLEAN",result,False,i["bend"])
-        g.put(g.ins(o,"planar_failed"),g.switch("Check Planar only for complete displayed bend","BOOLEAN",recovered,False,g.boolean("Invalid Planar","NOT",i["planar"])))
-        need_tri=and_all(g,"Enabled triangulation of complete bend",recovered,i["tri_enabled"])
-        g.put(g.ins(o,"tri_failed"),g.switch("Check triangles only for requested triangulation","BOOLEAN",need_tri,False,g.boolean("Invalid triangles","NOT",i["tri_valid"])))
-    else:
-        recovered=and_all(g,"Complete bend available",result,i["bend"])
-        g.put(g.ins(o,"planar_failed"),and_all(g,"Skipped Planar",recovered,g.boolean("Invalid Planar","NOT",i["planar"])))
-        g.put(g.ins(o,"tri_failed"),and_all(g,"Skipped triangulation",recovered,i["tri_enabled"],
-                                            g.boolean("Invalid triangles","NOT",i["tri_valid"])))
+    recovered=and_all(g,"Complete bend available",result,i["bend"])
+    g.put(g.ins(o,"planar_failed"),and_all(g,"Skipped Planar",recovered,g.boolean("Invalid Planar","NOT",i["planar"])))
+    g.put(g.ins(o,"tri_failed"),and_all(g,"Skipped triangulation",recovered,i["tri_enabled"],
+                                        g.boolean("Invalid triangles","NOT",i["tri_valid"])))
     g.put(g.ins(o,"large_angle"),and_all(g,"Large bend angle",normal,i["selected"],
         g.compare("Over 120 degrees","GREATER_THAN",g.math("Absolute angle","ABSOLUTE",i["angle"]),2*pi/3)))
     return g
@@ -7274,7 +6085,7 @@ def modifier_messages(root, status):
         ("planar_failed","Planar supports","ERROR",
          "Planar supports skipped. Showing the complete bend without these cuts. Check folded faces or use Follow Profile."),
         ("tri_failed","Triangulation","ERROR",
-         "Requested triangulation skipped. Showing the polygons before triangulation. Check for collapsed faces or change Method."),
+         "Requested triangulation skipped. Showing the polygons before triangulation. Try Beauty or inspect the bent faces."),
         ("large_angle","Angle","WARNING","Bend angles beyond 120 degrees can produce folded faces."),
     ):
         warning=root.node(label+" message","GeometryNodeWarning",warning_type=severity)
@@ -7282,7 +6093,7 @@ def modifier_messages(root, status):
 
 
 def generate(obj=None):
-    """Build a NEW independent Z-Bend modifier. Returns (modifier, report).
+    """Build a NEW independent TEST modifier. Returns (modifier, report).
     No data mutation before target/object checks. Preserve disabled partial
     graphs on failure. Success means assembled, not native-verified.
     """
@@ -7291,21 +6102,21 @@ def generate(obj=None):
     if obj is None:obj=bpy.context.view_layer.objects.active
     if obj is None or obj.type!="MESH":raise BuildError("Active mesh object required")
     if obj.mode!="OBJECT":raise BuildError("Run Z-Bend in Object Mode")
-    t=time.monotonic();groups=[];report={"checkpoint":CHECKPOINT,"release_version":VERSION,"test_build":VERSION,
+    t=time.monotonic();groups=[];report={"checkpoint":CHECKPOINT,"test_build":TEST_BUILD,
         "version":list(bpy.app.version),"status":"BUILDING","ready_for_manual_test":False,
-        "manual_qa_ready":False,"native_validation":"SEE_RELEASE_VALIDATION_REPORT",
+        "manual_qa_ready":False,"native_validation":"SEE_BRANCH_NATIVE_REPORT",
         "open":INCOMPLETE,"stages":[],"errors":[]}
     mod=None;root=None
     try:
-        mod=obj.modifiers.new(f"Z-Bend [{VERSION} - building]","NODES")
+        mod=obj.modifiers.new(f"Z-Bend [{TEST_BUILD} - building]","NODES")
         mod.show_viewport=False;mod.show_render=False
-        root=Graph(bpy,f"Z-Bend | {VERSION}","ROOT")
+        root=Graph(bpy,f"Z-Bend | {TEST_BUILD} {CHECKPOINT}","ROOT")
         groups.append(root)
         # Do not bind an empty interface; construction changes its menu definitions and defaults.
-        root.tree.description=f"Z-Bend {VERSION}. Reserved attributes Z_Bend_*. Preview replaces Result (Render/Apply)."
+        root.tree.description=f"{TEST_BUILD}. Reserved attributes Z_Bend_*. Preview replaces Result (Render/Apply)."
         root.interface("geo","Geometry","GEO")
         panels={}
-        for p in (p for p in PARAMS if p.panel!="Final Position" and p.key not in ("cleanup_cuts","only_selective")):
+        for p in (p for p in PARAMS if p.panel!="Final Position"):
             # Create panels lazily so Geometry and Selective precede all panels.
             if p.panel and p.panel not in panels:
                 panel=root.tree.interface.new_panel(name=p.panel,default_closed=dict(PANELS)[p.panel])
@@ -7326,15 +6137,6 @@ def generate(obj=None):
                        panel=final_panel,description=offset_param.description)
         # Move the existing panel after allocating every stable socket ID.
         root.tree.interface.move(final_panel,panels["Orientation"].position)
-        cleanup_param=BY_KEY["cleanup_cuts"]
-        cleanup_item=root.interface(cleanup_param.key,cleanup_param.label,cleanup_param.kind,
-            default=cleanup_param.default,panel=panels["Topology"],description=cleanup_param.description)
-        root.tree.interface.move_to_parent(cleanup_item,panels["Topology"],0)
-        # Allocate only after all TEST22 sockets, preserving Modifier Link IDs.
-        only_param=BY_KEY["only_selective"]
-        only_item=root.interface(only_param.key,only_param.label,only_param.kind,
-            default=only_param.default,panel=panels["Advanced"],description=only_param.description)
-        root.tree.interface.move_to_parent(only_item,panels["Advanced"],root.io["preview"].position+1)
         i=root.inputs();o=root.outputs()
         # Keep a panel's inputs near their consumers.
         local_inputs={name:root.node(name+" inputs","NodeGroupInput") for name in panels}
@@ -7397,18 +6199,8 @@ def generate(obj=None):
             f0=pairs["freeze"][0],f1=pairs["freeze"][1],snap=values["snap_freeze"],rule=values["snap_rule"],
             manual=values["manual"],width=values["width"],bias=values["bias"])["map"]
 
-        uv_check=build_cleanup_uv_witness(bpy);groups.append(uv_check)
-        dissolve_one=build_cleanup_one(bpy,uv_check);groups.append(dissolve_one)
-        slice_birth=build_cut_birth(bpy);groups.append(slice_birth)
-        slice_cleanup=build_cleanup_slice_vertices(bpy,dissolve_one);groups.append(slice_cleanup)
-        support_birth=build_cut_birth(bpy,planar=True);groups.append(support_birth)
-        support_cleanup=build_cleanup_slice_vertices(bpy,dissolve_one,planar=True);groups.append(support_cleanup)
         cut=build_axis_cut(bpy);groups.append(cut)
-        boundary_agreement=build_cut_boundary_agreement(bpy);groups.append(boundary_agreement)
-        paired_cleanup=build_peel_pair(bpy,slice_cleanup,boundary_agreement,runtime=True);groups.append(paired_cleanup)
-        legacy_repeat=build_axis_repeat(bpy,cut,guard=True);groups.append(legacy_repeat)
-        peel_repeat=build_axis_repeat(bpy,cut,guard=True,birth=slice_birth,cleanup=slice_cleanup,pair=paired_cleanup);groups.append(peel_repeat)
-        repeat=build_repeat_choice(bpy,legacy_repeat,peel_repeat);groups.append(repeat)
+        repeat=build_axis_repeat(bpy,cut,guard=True);groups.append(repeat)
         sections=build_section_table(bpy);groups.append(sections)
         deform=build_deform_sections(bpy);groups.append(deform)
         plan=build_cut_plan(bpy);groups.append(plan)
@@ -7420,7 +6212,7 @@ def generate(obj=None):
         planar_rows=build_planar_support_rows(bpy);groups.append(planar_rows)
         support_guides=build_support_guides(bpy,support_stations,planar_rows);groups.append(support_guides)
         planar_cut=build_axis_cut(bpy,planar=True);groups.append(planar_cut)
-        planar_repeat=build_planar_support_repeat(bpy,planar_cut,birth=support_birth,cleanup=support_cleanup);groups.append(planar_repeat)
+        planar_repeat=build_planar_support_repeat(bpy,planar_cut);groups.append(planar_repeat)
         islands=build_island_slicing(bpy,filter_plan,repeat,canonical=True,post=(paired_field,deform,planar_repeat));groups.append(islands)
         paired_pipeline=build_paired_deform_pipeline(bpy,sections,filter_plan,islands,paired_field,deform,
             supports=support_stations,planar=planar_rows,finalized=finalized,recover=True,support_guides=support_guides);groups.append(paired_pipeline)
@@ -7428,30 +6220,27 @@ def generate(obj=None):
             g0=pairs["support_gap"][0],g1=pairs["support_gap"][1])
         candidate=root.call("D06 D10 Requested selected pipeline",paired_pipeline,
             geo=prepared["geo_out"],guide=after["bent"],guide_valid=after["valid"],map=mapping,bend_mode=values["bend_mode"],
-            angle=values["angle"],depth=values["curve_depth"],optimize=values["optimize"],
-            collect=root.compare("Slicing Cutters selected","EQUAL",values["preview"],5,"INT"),cleanup=values["cleanup_cuts"],**support_args)
+            angle=values["angle"],depth=values["curve_depth"],optimize=values["optimize"],**support_args)
         checks=root.unpack("Cut checks",CUT_CHECKS,candidate["checks"])
         tri=build_triangulation(bpy);groups.append(tri)
         reflection=build_reflection_witness(bpy,sections,paired_field,deform);groups.append(reflection)
-        pairing=build_quad_cycle_indexed(bpy);groups.append(pairing)
+        pairing=build_quad_cycle_witness(bpy);groups.append(pairing)
         feasibility=build_quad_diagonal_witness(bpy,runtime=True);groups.append(feasibility)
         order=build_coordinate_order(bpy);groups.append(order)
         ordinary=build_quad_symmetry_plan(bpy,pairing,feasibility,runtime=True,order=order);groups.append(ordinary)
         strip=build_regular_strip_witness(bpy,runtime=True);groups.append(strip)
-        membership=build_strip_components_grouped(bpy);groups.append(membership)
+        membership=build_strip_components_witness(bpy);groups.append(membership)
         graph=build_strip_graph_witness(bpy);groups.append(graph)
-        roots=build_strip_roots_grouped(bpy);groups.append(roots)
+        roots=build_strip_root_witness(bpy,runtime=True);groups.append(roots)
         solve=build_alternate_parity_witness(bpy);groups.append(solve)
         transfer=build_alt_transfer_witness(bpy,runtime=True);groups.append(transfer)
-        cycles=build_general_cycle_witness(bpy,runtime=True);groups.append(cycles)
+        cycles=build_general_cycle_witness(bpy);groups.append(cycles)
         convex=build_general_convex_witness(bpy);groups.append(convex)
         simple=build_general_simple_witness(bpy);groups.append(simple)
-        common=build_ngon_common_feasibility(bpy,runtime=True);groups.append(common)
+        common=build_ngon_common_feasibility(bpy);groups.append(common)
         native_ngons=build_ngon_native_witness(bpy,only_ngons=True,runtime=True);groups.append(native_ngons)
         clip_ngons=build_ngon_native_witness(bpy,ngon_method="CLIP",only_ngons=True,runtime=True);groups.append(clip_ngons)
-        fan_pose=build_convex_pair_fan_pose(bpy);groups.append(fan_pose)
-        fan_native=build_ngon_native_witness(bpy,ngon_method="CLIP",only_ngons=True,runtime=True,fan_pose=fan_pose);groups.append(fan_native)
-        ngons=build_ngon_topology(bpy,cycles,convex,simple,common,native_ngons,alternate_native=clip_ngons,fan_native=fan_native);groups.append(ngons)
+        ngons=build_ngon_topology(bpy,cycles,convex,simple,common,native_ngons,alternate_native=clip_ngons);groups.append(ngons)
         topology=build_symmetric_topology(bpy,ordinary,strip,membership,graph,roots,solve,transfer,tri,ngons=ngons);groups.append(topology)
         triangulate=build_final_topology(bpy,reflection,topology);groups.append(triangulate)
         triangulated=root.call("Triangulate",triangulate,mesh=candidate["mesh"],map=mapping,guide=after["bent"],
@@ -7462,81 +6251,36 @@ def generate(obj=None):
         # of a valid bend. Keep the last complete valid stage with a warning.
         # If no complete bend is available, the PUBLIC output returns the
         # unchanged incoming geometry (not a partially generated mesh).
-        if OPT21_LAZY_ROOT:
-            selected_ok=root.switch("Only selected faces need deformation validity","BOOLEAN",split["has_faces"],False,checks["bend"])
-        else:
-            selected_ok=and_all(root,"Valid bent selected branch only",split["has_faces"],checks["bend"])
+        selected_ok=and_all(root,"Valid bent selected branch only",split["has_faces"],checks["bend"])
         finished=root.call("D12 Restore selected and preserve bypass",finish,
             geo=empty_when(root,"Invalid selected geometry is empty",selected_ok,triangulated["result"]),bypass=split["bypass"],
             has_faces=selected_ok,axis=values["axis"],invert=values["invert"])
-        if OPT21_LAZY_ROOT:
-            result_valid=root.switch("All-False needs no cut or deformation","BOOLEAN",split["has_faces"],True,checks["bend"])
-        else:
-            result_valid=root.boolean("Exact all-False or valid bent candidate","OR",
-                root.boolean("No selected faces","NOT",split["has_faces"]),checks["bend"])
-        # R02 / author correction after TEST20: Final Position belongs to
-        # the selected branch. Use the existing D12 restored selected output
-        # (not its joined result) and preserve the bypass verbatim.
-        anchor=build_origin_anchor(bpy);groups.append(anchor)
-        anchor_args=dict(guide=unified_out["bent"],mode=values["origin_anchor"],before=lengths[0],
-                         axis=values["axis"],invert=values["invert"],offset=values["anchor_offset"])
-        placed_selected=root.call("Final position",anchor,geo=finished["selected"],active=selected_ok,**anchor_args)["result"]
-        joined=root.join("Join positioned selection and untouched bypass",placed_selected,split["bypass"])
-        positioned_result=root.switch("Exact all-False final bypass","GEOMETRY",selected_ok,split["bypass"],joined)
-        # Only Selective changes the output route, not processing or selection.
-        positioned_result=root.switch("Only selective Result","GEOMETRY",values["only_selective"],positioned_result,placed_selected)
+        result_valid=root.boolean("Exact all-False or valid bent candidate","OR",
+            root.boolean("No selected faces","NOT",split["has_faces"]),checks["bend"])
         bounds=build_bounds_preview(bpy);groups.append(bounds)
         bound_preview=root.call("D13 Bounds setup on incoming source",bounds,geo=root.outs(i,"geo"),
             min=prepared["design_min"],max=prepared["design_max"],
             defined=root.boolean("Custom or actual selected bounds","OR",use_custom,split["has_faces"]),
             axis=values["axis"],mx=values["mirror_x"],my=values["mirror_y"],mz=values["mirror_z"])
         preview=build_preview_candidate(bpy);groups.append(preview)
-        if OPT21_ISOLATED_PREVIEW:
-            # One independently demanded geometry route per preview. The
-            # dynamic group accepting all six stage inputs was observed to
-            # evaluate the complete bend while displaying Prepared Mesh.
-            # Fixed-mode copies share the same D13 node tree; no duplication
-            # of its implementation or change of coordinate/validity rules.
-            preview_inputs=(
-                ("bent",after["bent"],after["valid"]),
-                ("flat",candidate["flat"],candidate["preview_flat_valid"] if OPT21_DIRECT_PREVIEW_CHECKS else checks["flat"]),
-                ("prepared",prepared["geo_out"],split["has_faces"]),
-                ("sliced",candidate["sliced"],candidate["preview_slicing_valid"] if OPT21_DIRECT_PREVIEW_CHECKS else checks["slicing"]),
-                ("cutters",root.join("Prepared mesh and actual slicing cutters",prepared["geo_out"],candidate["cutters"]),
-                 root.boolean("Prepared mesh and complete cutters valid","AND",split["has_faces"],candidate["preview_slicing_valid"] if OPT21_DIRECT_PREVIEW_CHECKS else checks["slicing"])),
-            )
-            chosen_geo=None
-            chosen_valid=False
-            for mode,(key,mesh,valid) in enumerate(preview_inputs,1):
-                branch=root.call("D13 isolated "+key,preview,mode=mode,
-                    axis=values["axis"],invert=values["invert"],radius=values["point_size"],
-                    **{key:mesh,key+"_valid":valid})
-                use=root.compare("Request only "+key,"EQUAL",values["preview"],mode,"INT")
-                chosen_geo=root.switch("Dispatch "+key,"GEOMETRY",use,chosen_geo,branch["preview"])
-                chosen_valid=root.switch("Validity of requested "+key,"BOOLEAN",use,chosen_valid,branch["valid"])
-            preview_out={"preview":chosen_geo,"valid":chosen_valid}
-        else:
-            preview_out=root.call("D13 Requested preview",preview,mode=values["preview"],
-                axis=values["axis"],invert=values["invert"],radius=values["point_size"],
-                result=positioned_result,result_valid=result_valid,
-                bent=after["bent"],bent_valid=after["valid"],flat=candidate["flat"],flat_valid=checks["flat"],
-                prepared=prepared["geo_out"],prepared_valid=split["has_faces"],
-                sliced=candidate["sliced"],sliced_valid=checks["slicing"],
-                cutters=root.join("Prepared mesh and actual slicing cutters",prepared["geo_out"],candidate["cutters"]),
-                cutters_valid=root.boolean("Prepared mesh and complete cutters valid","AND",split["has_faces"],checks["slicing"]))
+        preview_out=root.call("D13 Requested preview",preview,mode=values["preview"],
+            axis=values["axis"],invert=values["invert"],radius=values["point_size"],
+            result=finished["result"],result_valid=result_valid,
+            bent=after["bent"],bent_valid=after["valid"],flat=candidate["flat"],flat_valid=checks["flat"],
+            prepared=prepared["geo_out"],prepared_valid=split["has_faces"],
+            sliced=candidate["sliced"],sliced_valid=checks["slicing"])
         # Normal Advanced preview behavior is unchanged. Show Bounds is a
         # separate viewport-only setup override, so no cut/deform is needed
         # to see the raw mesh and its design bounds.
         is_result=root.compare("Public Result selected","EQUAL",values["preview"],0,"INT")
+        normal_output=root.switch("Public Result or requested Preview","GEOMETRY",is_result,preview_out["preview"],finished["result"])
         output_valid=root.switch("Requested public output valid","BOOLEAN",is_result,preview_out["valid"],result_valid)
-        bent_preview=root.compare("Bent preview","EQUAL",values["preview"],1,"INT")
-        bent_position=root.call("Bent Guide final position",anchor,geo=preview_out["preview"],active=True,**anchor_args)["result"]
-        preview_position=root.switch("Position only Bent Guide preview","GEOMETRY",bent_preview,preview_out["preview"],bent_position)
-        # Join after restoring coordinates, cleaning preview attributes and
-        # positioning Bent Guide. The bypass is never transformed or welded.
-        preview_joined=root.join("Join preview and untouched bypass",preview_position,split["bypass"])
-        preview_display=root.switch("Only selective preview","GEOMETRY",values["only_selective"],preview_joined,preview_position)
-        normal_output=root.switch("Positioned Result or preview with bypass","GEOMETRY",is_result,preview_display,positioned_result)
+        anchor=build_origin_anchor(bpy);groups.append(anchor)
+        place_output=root.boolean("Place result or bent guide","OR",root.boolean("Processed result","AND",is_result,selected_ok),
+                                  root.compare("Bent preview","EQUAL",values["preview"],1,"INT"))
+        normal_output=root.call("Final position",anchor,geo=normal_output,active=place_output,guide=unified_out["bent"],
+                                mode=values["origin_anchor"],before=lengths[0],axis=values["axis"],
+                                invert=values["invert"],offset=values["anchor_offset"])["result"]
         normal_output=root.switch("Invalid stage shows exact incoming geometry","GEOMETRY",output_valid,root.outs(i,"geo"),normal_output)
         viewport=root.output(root.node("Is viewport setup","GeometryNodeIsViewport"),"Is Viewport")
         setup_active=and_all(root,"Show Bounds in viewport only",values["show_bounds"],viewport)
@@ -7565,15 +6309,15 @@ def generate(obj=None):
         report["modifier_inputs"]=initialize_modifier_inputs(mod,ids)
         report["modifier_inputs_verified"]=len(report["modifier_inputs"])
         obj.update_tag()
-        mod.name=f"Z-Bend [{VERSION}]"
+        mod.name=f"Z-Bend [{TEST_BUILD}]"
         mod.show_render=True;mod.show_viewport=True
-        report["status"]="ASSEMBLED_UNVERIFIED";report["ready_for_manual_test"]=True
+        report["status"]="TEST_ASSEMBLED_UNVERIFIED";report["ready_for_manual_test"]=True
     except Exception as exc:
         report["status"]="BUILD_ERROR";report["ready_for_manual_test"]=False
         report["errors"].append(f"{type(exc).__name__}: {exc}")
         report["traceback"]=traceback.format_exc()
         if mod is not None:
-            mod.show_viewport=False;mod.show_render=False;mod.name=f"Z-Bend [{VERSION} - BUILD ERROR]"
+            mod.show_viewport=False;mod.show_render=False;mod.name=f"Z-Bend [{TEST_BUILD} - BUILD ERROR]"
             if root is not None and mod.node_group is None:
                 try:
                     mod.node_group=root.tree
@@ -7583,7 +6327,7 @@ def generate(obj=None):
     if root is not None:root.tree["Z_Bend_BuildReport"]=json.dumps(report,ensure_ascii=False,allow_nan=False)
     print("ZB_BUILD_REPORT "+json.dumps(report,ensure_ascii=False,allow_nan=False),flush=True)
     if report["ready_for_manual_test"]:
-        print(f"Z-Bend {VERSION} assembled. See the release validation report for known cases. Preview replaces Render/Apply output.",flush=True)
+        print(f"Z-Bend {TEST_BUILD} assembled. See the branch test report for known cases. Preview replaces Render/Apply output.",flush=True)
     else:
         print(report.get("traceback","Z-Bend build failed"),flush=True)
     return mod,report

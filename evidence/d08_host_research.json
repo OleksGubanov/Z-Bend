@@ -1,0 +1,70 @@
+{
+  "status": "HOST_ONLY_PASS_NATIVE_BLOCKED",
+  "baseline": {
+    "commit": "367aacffa24b4267b82b87262c35d538a687687f",
+    "source_blob_sha": "1b972f313b8d2697274e28d194aad6d59c8f344c",
+    "source_sha256": "6d3e6e5122c33e85e7137d3737670e8dc9b7a4b4a9393431203f37d74dace5c5",
+    "asset": "z_bend.py",
+    "bytes": 545888
+  },
+  "host": {
+    "python": "3.13.5",
+    "command": "python3 -m unittest discover -s tests -v",
+    "passed": 36,
+    "failed": 0,
+    "skipped": 0,
+    "py_compile": "PASS"
+  },
+  "native": {
+    "required": "Blender 5.3.0 build 02f0899d78e3",
+    "path": "/workspace/scratch/121b05e79115/runtime/blender-5.3.0-linux-x64/blender",
+    "executable": false,
+    "native_tests": "NOT RUN",
+    "geometry_rerun": "BLOCKED",
+    "gui_layout": "NOT RUN",
+    "performance": "NOT RUN"
+  },
+  "fixture_manifest": {
+    "path": "research/d08_fixture_manifest.json",
+    "sha256": "8a097fc489779c900809fa057076716a531686a24c8574964e1e4c9978f846ae",
+    "cases": 40,
+    "islands": [
+      1,
+      4,
+      8,
+      16
+    ],
+    "cuts": [
+      1,
+      4,
+      8,
+      12,
+      24
+    ],
+    "status": "PLANNED_NOT_EXECUTED"
+  },
+  "historical": {
+    "geometry_scopes": 26,
+    "corrected_editing": "115/115",
+    "pre5_ab": "132/132",
+    "test17_ab": "132/132",
+    "generator": "57/57",
+    "final_position": "57/57",
+    "selective_stack": "10/10",
+    "preview": "28/28",
+    "r42": "30/30",
+    "host": "36/36",
+    "test13_non_strict": "11 OBSERVED_DEFECT; not PASS",
+    "gui": "OPEN",
+    "performance": "OPEN",
+    "universal_v01_v16": false
+  },
+  "workflow_audit": {
+    "native_push_ignores_impl": true,
+    "nightly_push_branch": "qa/nightly-stabilization-5.3",
+    "test20_pr_target": "impl/test17-fast-cleanup",
+    "pr_created": false,
+    "actions_invoked": false,
+    "skip_ci": true
+  }
+}

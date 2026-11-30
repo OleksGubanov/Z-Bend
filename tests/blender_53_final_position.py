@@ -126,17 +126,9 @@ def main(path):
     assert len(unplaced["faces"]) > 2 and not mod.node_warnings
     assert sum(len(face) == 4 for face in unplaced["faces"]) == 1
     settings(origin_anchor="Corner", anchor_offset=OFFSET)
-    placed = result("Result")
-    assert placed["faces"] == unplaced["faces"] and placed["edges"] == unplaced["edges"]
-    assert placed["uv"] == unplaced["uv"] and placed["materials"] == unplaced["materials"]
-    excluded = [k for k, v in enumerate(unplaced["vertices"]) if v[0] >= 5.]
-    selected = [k for k in range(len(unplaced["vertices"])) if k not in excluded]
-    assert len(excluded) == 4 and selected
-    assert all(placed["vertices"][k] == unplaced["vertices"][k] for k in excluded)
-    delta = Vector((1.5,0.,0.)) - Vector(OFFSET)
-    mixed_error = max((Vector(unplaced["vertices"][k]) - Vector(placed["vertices"][k]) - delta).length for k in selected)
+    mixed_error = qa.translated(unplaced, result("Result"), Vector((1.5,0.,0.)) - Vector(OFFSET))
     assert mixed_error < EPS
-    record("mixed_selective/selected_only", mesh_error=mixed_error, bypass_error=0., faces=len(unplaced["faces"]))
+    record("mixed_selective/whole_result", mesh_error=mixed_error, faces=len(unplaced["faces"]))
     mask.type = "VALUE"
     settings(selective=False)
     raw = qa.snapshot(fixture)
