@@ -47,3 +47,13 @@ Batch only independently provable redundant points in the same current half. Pre
 The exact author's production blend remains unavailable as mesh and must be tested manually before adopting the optimization. No stable promotion.
 
 **Full public root A/B completed: [120/120 exact canonical matches](diagnostics/results/test-17/pre5-equivalence.json)** (raw/sliced, final triangulated, three source topology variants, five other fixtures). No differing domains, counts, or warnings. Root process exited normally. This is a regression certificate against pre.5 for these fixtures, not universal production acceptance.
+
+## 30.11.2026 — ручное подтверждение автора
+
+Автор прямо утвердил TEST 17 / G3-69 как рабочее решение после проверки Blender 5.3.0 на сложной текстурированной раме `SM_Buildings_B_Window_02.004` в производственной сцене `SM_Buildings_Small_33.blend` с предыдущими модификаторами. Offset Bend, Z, 90°, Length X 1.5 m, Setback X 0.5 m, Profile 0.5, Segments 8, Optimize Cuts, Auto Bounds, Fit Guide, Symmetric triangulation. Сравнение на четырёх скриншотах:
+- Cleanup ON: 406 вершин, 1088 рёбер, 684 треугольника.
+- Cleanup OFF: 411 вершин, 1103 рёбер, 694 треугольника.
+- ON устраняет 5 лишних вершин и 10 треугольников; автор подтвердил отсутствие проблем в своём рабочем сценарии с различными предыдущими модификаторами.
+- Симметричная триангуляция работает, но автор отметил значительное замедление.
+
+Считать TEST17 принятой оптимизационной основой, сохранить её **неизменный** исходник с SHA-256 выше, а pre.5 — предыдущим опубликованным эталоном. Автор не просил публиковать новый релиз в этом сообщении; main не менять. Новые оптимизации — в отдельной ветке от TEST17. Не переносить более медленные TEST18/19 автоматически. Отделять проверки, определяющие результат/безопасность и предупреждения, от диагностических повторных проверок; последние переносить в native A/B тесты там, где эквивалентность доказана. Сохранять solver, EPS, geometry, UV/attributes, normals, sharp/seam, actual triangles, режимы, предупреждения. Приоритет D11, затем остальные потенциальные варианты из ALTERNATIVE_ALGORITHMS_RESEARCH.md. Новая версия не допускается к ручной проверке до полного native gate 5.3.0. 
