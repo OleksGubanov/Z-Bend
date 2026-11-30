@@ -30,6 +30,14 @@ class LocalPipelineTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             folder=Path(d);p.write_json(folder/"pipeline.json",{"mode":"host","manual_qa_ready":True,"steps":[]})
             with self.assertRaises(ValueError):draft.verify_evidence(folder)
+    def test_headless_cannot_prepare_draft(self):
+        self.assertNotIn("layout",p.HEADLESS_STEPS)
+        self.assertNotIn("layout_narrow",p.HEADLESS_STEPS)
+        self.assertTrue(all(x in p.HEADLESS_STEPS for x in p.PERF))
+        self.assertEqual(set(p.FULL_STEPS)-set(p.HEADLESS_STEPS),{"layout","layout_narrow"})
+        with tempfile.TemporaryDirectory() as d:
+            folder=Path(d);p.write_json(folder/"pipeline.json",{"mode":"headless","manual_qa_ready":True,"headless_native_pass":True,"steps":[]})
+            with self.assertRaises(ValueError):draft.verify_evidence(folder)
     def test_native_report_rejects_missing_or_bad_cases(self):
         with tempfile.TemporaryDirectory() as d:
             path=Path(d)/"report.json"
