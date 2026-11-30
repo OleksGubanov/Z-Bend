@@ -178,7 +178,7 @@ This is still a host-only adjacency proof for the research prefilter, not the fr
 
 ## D08 island-isolation oracle addendum (30.11.2026)
 
-The independent linear-oracle suite now also exercises overlapping seam coordinates across 1/4/8/16 original islands. Each island is certified separately: identical local seams remain a single local match, while pooling them would create a complete cross-island adjacency graph. A deliberately broken island remains invalid regardless of its position; forward and reverse sticky-validity accumulation both remain false.
+The independent linear-oracle suite now also exercises overlapping seam coordinates across 1/4/8/16 original islands. Each island adjacency is evaluated separately: identical local seams remain a single local match, while pooling them would create a complete cross-island adjacency graph. A deliberately broken island produces an empty adjacency row; a host-level Boolean fold remains false in forward and reverse order (not the GN accumulator).
 
 Updated host results:
 - 4/4 test methods PASS, 0 FAIL/ERROR/SKIP.
@@ -191,3 +191,16 @@ Updated host results:
 - Candidate source remains unchanged at SHA-256 34c0e6b3fd388467743ff1cd283cd0feedd8a88579d53b85ba8db037c4f51910.
 
 Successful final-code timings were 9.707 s / 10.58 s and 9.313 s / 10.00 s (test suite / process). CPython 3.13.5; py_compile PASS. This remains host-only research; no Blender or product geometry was evaluated.
+
+
+## D08 evidence precision note (30.11.2026)
+
+The fourth test is named test_04_overlapping_island_adjacency_is_not_pooled. It compares adjacency independently per original island and demonstrates why pooling overlapping islands would create cross-island ambiguity. Its sticky-validity assertion is a host-level Boolean fold only; it is not the Geometry Nodes island accumulator. The test does not call the unique perfect-matching certificate.
+
+Local scratch harness note: the unchanged spatial-index module imports has_unique_perfect_matching, so the scratch harness supplied a minimal stub for that unused symbol. The tested adjacency functions do not invoke it. The committed repository test will run with the real unchanged certificate module. This distinction is included to avoid presenting the host adjacency check as full seam certification.
+
+Final artifact SHA-256:
+- Test: 058e1ef2cc6fa4707cb79a33983ee08d2bdd4d010a6d16760e4a60397410988b
+- Manifest: 304a6102f1e7e9b12dfaad0cbd7f691f1715bceff5ea37a12099b35ca1462669
+- Evidence JSON: ee0f1ed9bb403d4e2651abbf1eea11a92775eb221b73f649c4349d00f5af48c7
+- Evidence log: 54190cfa0f398c8e984dabd998d80ec2a812a024ebf98d40cbee63fec8161c66

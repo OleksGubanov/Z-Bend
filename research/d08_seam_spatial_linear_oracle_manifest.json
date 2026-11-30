@@ -15,7 +15,7 @@
   },
   "test": {
     "path": "tests/test_d08_seam_spatial_linear_oracle.py",
-    "sha256": "5f5831db1d9866cf5f5e5add6fe40516cfbac4dc516b1d3a5fd6378823450a40",
+    "sha256": "058e1ef2cc6fa4707cb79a33983ee08d2bdd4d010a6d16760e4a60397410988b",
     "oracle": "seam_adjacency_linear from the unchanged research spatial-index module",
     "compared_candidates": [
       "seam_adjacency_spatial",
@@ -81,8 +81,8 @@
     "python": "3.13.5",
     "implementation": "CPython",
     "platform": "Linux-6.18.57-x86_64-with-glibc2.41",
-    "test_elapsed_seconds": 9.313,
-    "process_elapsed_seconds": 10.0,
+    "test_elapsed_seconds": 10.012,
+    "process_elapsed_seconds": 10.83,
     "timer": "unittest wall clock and /usr/bin/time"
   },
   "native": {
@@ -90,5 +90,6 @@
     "status": "BLOCKED_NOT_RUN",
     "binary_path": "/workspace/scratch/121b05e79115/runtime/blender-5.3.0-linux-x64/blender"
   },
-  "development_note": "An initial adversarial draft used a radial 1.05*EPS displacement at a large X coordinate and incorrectly assumed the represented float displacement must remain >EPS. Quantization invalidated that fixture expectation; it was replaced by exact ULP-stepped positive/negative cases. This was a fixture-design failure, not a candidate/oracle mismatch, and the draft is not counted in final results."
+  "development_note": "An initial adversarial draft used a radial 1.05*EPS displacement at a large X coordinate and incorrectly assumed the represented float displacement must remain >EPS. Quantization invalidated that fixture expectation; it was replaced by exact ULP-stepped positive/negative cases. This was a fixture-design failure, not a candidate/oracle mismatch, and the draft is not counted in final results.",
+  "host_harness_note": "The scratch harness supplied a minimal stub only for the imported has_unique_perfect_matching symbol; adjacency tests never invoke it. The exact spatial-index and streaming source files match their repository blobs. The committed repository test imports the real unchanged certificate module. Unique matching itself is not certified by this test."
 }

@@ -184,3 +184,10 @@ Final host result: 4/4 tests PASS, 0 FAIL/ERROR/SKIP; 29 island-local pairs, fou
 Updated SHA-256: test 5f5831db1d9866cf5f5e5add6fe40516cfbac4dc516b1d3a5fd6378823450a40; manifest 4f2209fec475f206d35ce30d86e2a908ccd701662490df98d4d7e29e318135c7; evidence JSON b2da56d3d5c63b45a7396e56cb741b2f547c0180ed1ea1fabe6c861d73d45ee8; log aedd893f572964a302a94b481aa4474945153c2a91f737d19c08b0fddbc8394d.
 
 Native Blender 5.3.0 remains unavailable; all native geometry, product A/B and GUI gates remain NOT RUN. No product source, public socket, release asset or historical test reference changed.
+
+
+## D08 evidence precision note (30.11.2026)
+
+The island test validates per-island adjacency and a host-level sticky Boolean fold only. It does not execute the unique perfect-matching certificate or the actual Geometry Nodes island accumulator. The local scratch harness stubbed only the unused has_unique_perfect_matching import; the committed repository test uses the unchanged real certificate module.
+
+Final test source was renamed to test_04_overlapping_island_adjacency_is_not_pooled. Final-code run: 4/4 PASS, 10.012 s test suite / 10.83 s process, py_compile PASS. SHA-256: test 058e1ef2cc6fa4707cb79a33983ee08d2bdd4d010a6d16760e4a60397410988b; manifest 304a6102f1e7e9b12dfaad0cbd7f691f1715bceff5ea37a12099b35ca1462669; evidence JSON ee0f1ed9bb403d4e2651abbf1eea11a92775eb221b73f649c4349d00f5af48c7; log 54190cfa0f398c8e984dabd998d80ec2a812a024ebf98d40cbee63fec8161c66.

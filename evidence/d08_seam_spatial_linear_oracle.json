@@ -6,8 +6,8 @@
     "spatial_index_blob": "dbaf82f842fbe0e768a6e1926d13e91d6cee5c3d"
   },
   "artifacts": {
-    "manifest_sha256": "4f2209fec475f206d35ce30d86e2a908ccd701662490df98d4d7e29e318135c7",
-    "test_sha256": "5f5831db1d9866cf5f5e5add6fe40516cfbac4dc516b1d3a5fd6378823450a40",
+    "manifest_sha256": "304a6102f1e7e9b12dfaad0cbd7f691f1715bceff5ea37a12099b35ca1462669",
+    "test_sha256": "058e1ef2cc6fa4707cb79a33983ee08d2bdd4d010a6d16760e4a60397410988b",
     "candidate_sha256": "34c0e6b3fd388467743ff1cd283cd0feedd8a88579d53b85ba8db037c4f51910"
   },
   "runtime": {
@@ -23,15 +23,13 @@
       "streaming seam_adjacency_spatial_streaming"
     ],
     "test_methods": 4,
-    "test_elapsed_seconds": 9.313,
-    "process_elapsed_seconds": 10.0,
+    "test_elapsed_seconds": 10.012,
+    "process_elapsed_seconds": 10.83,
     "successful_run_test_seconds": [
-      9.707,
-      9.313
+      10.012
     ],
     "successful_run_process_seconds": [
-      10.58,
-      10.0
+      10.83
     ]
   },
   "results": {
@@ -77,6 +75,9 @@
     "This is a pure-Python exact adjacency test, not Blender FLOAT output or Geometry Nodes.",
     "The linear oracle is a host research predicate, not the frozen product seam implementation.",
     "No geometry, topology, UV, materials, normals, attributes, warnings, public sockets or modifier behavior were exercised.",
-    "Native 5.3.0 A/B, 40-case geometry rerun, 1/4/8/16 native timings and GUI layout remain NOT RUN."
+    "Native 5.3.0 A/B, 40-case geometry rerun, 1/4/8/16 native timings and GUI layout remain NOT RUN.",
+    "The local scratch harness stubbed only the unused has_unique_perfect_matching import; the adjacency test never calls unique matching. The committed repository test will use the unchanged real certificate module.",
+    "The sticky-validity check is a host boolean fold, not the actual Geometry Nodes island accumulator.",
+    "Unique perfect-matching certification is not exercised by this test; it checks adjacency only."
   ]
 }

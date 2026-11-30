@@ -136,7 +136,7 @@ class IndependentLinearOracleTests(unittest.TestCase):
                 self.assertEqual(seam_adjacency_spatial_streaming(left, right, eps=eps), expected)
 
 
-    def test_04_overlapping_islands_are_certified_independently(self):
+    def test_04_overlapping_island_adjacency_is_not_pooled(self):
         base_edge = edge((0.0, 0.0, 0.0), (0.0, 1.0, 0.0))
         for island_count in (1, 4, 8, 16):
             left_islands = [[base_edge] for _ in range(island_count)]
@@ -165,6 +165,7 @@ class IndependentLinearOracleTests(unittest.TestCase):
             # One invalid island must remain invalid regardless of its position.
             broken_right = [list(edges) for edges in right_islands]
             broken_right[island_count // 2] = [edge((0.0, 2.0 * EPS, 0.0), (0.0, 1.0 + 2.0 * EPS, 0.0))]
+            # Host-only sticky boolean fold; this does not instantiate a GN accumulator.
             validity = []
             for left, right in zip(left_islands, broken_right):
                 adjacency = seam_adjacency_spatial_streaming(left, right, eps=EPS)
