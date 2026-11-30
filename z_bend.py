@@ -5245,7 +5245,7 @@ def build_ngon_common_feasibility(bpy, *, runtime=False):
     B_N=read("Actual mate oriented normal","FACE","FLOAT_VECTOR",normal,mate)
     simple=read_point(g,"Actual simple planar scope",TRI_SIMPLE_SCOPE,"INT")
     context=and_all(g,"Distinct certified reciprocal simple polygons in diagnostic table range",
-        read("Current actual correspondence certificate","FACE","INT",read_point(g,"Actual general scope",TRI_GENERAL_SCOPE,"INT"),j),
+        read("Current actual correspondence certificate","FACE","INT",read_point(g,"Current general scope certificate",TRI_GENERAL_SCOPE,"INT"),j),
         read("Current actual reciprocal certificate","FACE","INT",read_point(g,"Actual reciprocal",TRI_MATCH_RECIPROCAL,"INT"),j),
         read("Current polygon is actual simple","FACE","INT",simple,j),
         read("Mate polygon is actual simple","FACE","INT",simple,mate),
