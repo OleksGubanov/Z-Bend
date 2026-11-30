@@ -11,7 +11,7 @@ This supersedes the historical CI and draft-packaging instructions in AGENTS.
 ## Approved reference and current work
 
 - Published pre.5 (TEST16) and approved TEST17 source remain immutable.
-- TEST20 is an experimental D11 optimization, NOT ready for manual QA.
+- TEST20 was published as an explicitly authorized manual prerelease; author confirmed it is viable while identifying a Selective/Final Position defect. TEST22 candidate is not yet cleared for manual QA.
 - Source branches and release rules remain unchanged; do not merge/publish
   without explicit acceptance. No changes to geometry algorithms for this
   infrastructure migration.
@@ -52,7 +52,7 @@ git commits, or supplied by `--pre5 PATH --test17 PATH`; SHA-256 must match.
    Scope is all planned TEST20 gate suites: native symmetry/isolated islands,
    all 57 generator checks (3 shards), 132 whole-root cases against each
    of pre.5 and TEST17, cleanup/peel/cutters/end-weld, editing, support warning
-   regression, architecture, anchors, final positioning, layout and
+   regression, architecture, anchors, final positioning, independent Selective stack (10 cases), layout and
    paired dirty evaluation for 6/8/12 segments and OFF/Beauty/Symmetric/
    Alternate on window, support-dissolve and 4-island fixtures. Historical
    non-strict end-weld stress observations remain explicitly diagnostic;
@@ -129,3 +129,7 @@ Evidence: [native progress](diagnostics/test20-local-native-progress.json),
 Linux X server cannot create the required local Unix socket. Both GUI layout
 checks remain blocked; do not waive them without author authorization.
 No Actions or paid compute used.
+
+
+## TEST22 targeted geometry gate
+`python tools/run_local_pipeline.py --mode geometry --blender "C:/Blender53/blender.exe" --out evidence/local-geometry-001` runs every native geometry suite, including the independent Selective stack; skips GUI and performance explicitly. `geometry_native_pass` is not `manual_qa_ready`. Only mode `full` authorizes preparation for manual QA. All steps remain mandatory for the full gate. [TEST22](TEST22_SELECTIVE_POSITION.md).
