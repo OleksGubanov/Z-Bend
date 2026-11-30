@@ -1,4 +1,4 @@
-"""Z-Bend TEST 20 (G3-72; symmetric performance candidate), Blender 5.3.x ONLY.
+"""Z-Bend TEST 21 (G3-73; runtime work scheduling candidate), Blender 5.3.x ONLY.
 
 Run Script on an active mesh in Object Mode. Builds a NEW independent GN
 modifier; enables it only after graph assembly and link checks succeed.
@@ -18,8 +18,15 @@ import json
 import time
 import traceback
 
-CHECKPOINT = "G3-72"
-TEST_BUILD = "TEST 20"
+CHECKPOINT = "G3-73"
+TEST_BUILD = "TEST 21"
+# Independent compile-time trials; not public sockets.
+OPT21_SHARED_BIRTH = True
+OPT21_FACE_WITNESS = True
+OPT21_DEFORM_CAPTURE = True
+OPT21_LAZY_MESSAGES = True
+OPT21_RUNTIME_CLASS = True
+OPT21_LAZY_ROOT = True
 EPS_MERGE = 1e-6
 EPS_GUIDE = 1e-5
 # Private correspondence only; no weld or geometric drift.
@@ -3012,25 +3019,48 @@ def build_axis_cut(bpy, *, diagnostic_local_x=False, diagnostic_right_triangle=F
     # positions in CORNER context at the same plane and EPS as R26. A retained
     # face whose corners straddle the plane outside EPS proves a missed or
     # drifted cut. This never changes geometry, the cutter, or merge selection.
-    corner=g.output(g.node("Actual post-merge corner index","GeometryNodeInputIndex"),"Index")
-    face_of=g.node("Actual post-merge face of corner","GeometryNodeFaceOfCorner")
-    g.wire(face_of,Corner_Index=corner);face=g.output(face_of,"Face Index")
-    def crossing_side(key,op,bound):
-        n=g.node(key+" corner count","GeometryNodeAccumulateField",data_type="INT",domain="CORNER")
-        g.wire(n,Value=g.compare(key+" outside R26 plane",op,signed,bound),Group_ID=face)
-        return g.compare(key+" has corners","GREATER_THAN",g.output(n,"Total"),0,"INT")
-    crosses=and_all(g,"Retained face straddles actual cut",
-        crossing_side("Negative side","LESS_THAN",-EPS_MERGE),
-        crossing_side("Positive side","GREATER_THAN",EPS_MERGE))
-    cross_stat=g.node("Any surviving crossed face","GeometryNodeAttributeStatistic",data_type="FLOAT",domain="CORNER")
-    g.wire(cross_stat,Geometry=out,Attribute=g.switch("Crossed face indicator","FLOAT",crosses,0.,1.))
-    no_cross=g.compare("All retained faces lie within one halfspace","EQUAL",g.output(cross_stat,"Max"),0.)
-    lineage=g.node("Post-merge source provenance","GeometryNodeInputNamedAttribute",data_type="INT");g.wire(lineage,Name=mark)
-    source_face=and_all(g,"Retained face is known source",g.output(lineage,"Exists"),
-        g.compare("Retained source face mark","EQUAL",g.output(lineage,"Attribute"),1,"INT"))
-    face_stat=g.node("Any ambiguous or retained cutter face","GeometryNodeAttributeStatistic",data_type="FLOAT",domain="FACE")
-    g.wire(face_stat,Geometry=out,Attribute=g.switch("Unknown origin indicator","FLOAT",source_face,1.,0.))
-    known=g.compare("No retained unknown face","EQUAL",g.output(face_stat,"Max"),0.)
+    if OPT21_FACE_WITNESS and batch_x:
+        # Each face's minimum and maximum signed corner distance suffice;
+        # no need to count every positive/negative corner twice. Compare
+        # the actual signed extrema against the original +/- EPS.
+        fi=g.output(g.node("Current cut output face index","GeometryNodeInputIndex"),"Index")
+        def extreme(key,weight):
+            c=g.node(key+" corner","GeometryNodeCornersOfFace")
+            g.wire(c,Face_Index=fi,Weights=weight,Sort_Index=0)
+            return cleanup_at(g,key+" actual signed distance","CORNER","FLOAT",signed,g.output(c,"Corner Index"))
+        low=extreme("Minimum cut face",signed)
+        high=extreme("Maximum cut face",g.math("Descending signed distance","MULTIPLY",signed,-1.))
+        crosses=and_all(g,"Retained face straddles actual cut",
+            g.compare("Face min outside plane","LESS_THAN",low,-EPS_MERGE),
+            g.compare("Face max outside plane","GREATER_THAN",high,EPS_MERGE))
+        lineage=g.node("Post-merge source provenance","GeometryNodeInputNamedAttribute",data_type="INT");g.wire(lineage,Name=mark)
+        source_face=and_all(g,"Retained face is known source",g.output(lineage,"Exists"),
+            g.compare("Retained source face mark","EQUAL",g.output(lineage,"Attribute"),1,"INT"))
+        bad=g.boolean("Crossed or unknown source face","OR",crosses,g.boolean("Unknown source face","NOT",source_face))
+        stat=g.node("One postcondition scan of actual faces","GeometryNodeAttributeStatistic",data_type="FLOAT",domain="FACE")
+        g.wire(stat,Geometry=out,Attribute=g.switch("Invalid face indicator","FLOAT",bad,0.,1.))
+        no_cross=g.compare("Every retained face partitioned and known","EQUAL",g.output(stat,"Max"),0.)
+        known=True
+    else:
+        corner=g.output(g.node("Actual post-merge corner index","GeometryNodeInputIndex"),"Index")
+        face_of=g.node("Actual post-merge face of corner","GeometryNodeFaceOfCorner")
+        g.wire(face_of,Corner_Index=corner);face=g.output(face_of,"Face Index")
+        def crossing_side(key,op,bound):
+            n=g.node(key+" corner count","GeometryNodeAccumulateField",data_type="INT",domain="CORNER")
+            g.wire(n,Value=g.compare(key+" outside R26 plane",op,signed,bound),Group_ID=face)
+            return g.compare(key+" has corners","GREATER_THAN",g.output(n,"Total"),0,"INT")
+        crosses=and_all(g,"Retained face straddles actual cut",
+            crossing_side("Negative side","LESS_THAN",-EPS_MERGE),
+            crossing_side("Positive side","GREATER_THAN",EPS_MERGE))
+        cross_stat=g.node("Any surviving crossed face","GeometryNodeAttributeStatistic",data_type="FLOAT",domain="CORNER")
+        g.wire(cross_stat,Geometry=out,Attribute=g.switch("Crossed face indicator","FLOAT",crosses,0.,1.))
+        no_cross=g.compare("All retained faces lie within one halfspace","EQUAL",g.output(cross_stat,"Max"),0.)
+        lineage=g.node("Post-merge source provenance","GeometryNodeInputNamedAttribute",data_type="INT");g.wire(lineage,Name=mark)
+        source_face=and_all(g,"Retained face is known source",g.output(lineage,"Exists"),
+            g.compare("Retained source face mark","EQUAL",g.output(lineage,"Attribute"),1,"INT"))
+        face_stat=g.node("Any ambiguous or retained cutter face","GeometryNodeAttributeStatistic",data_type="FLOAT",domain="FACE")
+        g.wire(face_stat,Geometry=out,Attribute=g.switch("Unknown origin indicator","FLOAT",source_face,1.,0.))
+        known=g.compare("No retained unknown face","EQUAL",g.output(face_stat,"Max"),0.)
     # Complete loss of a nonempty source is also an explicit failure.
     src_size=g.node("Count original source faces","GeometryNodeAttributeDomainSize",component="MESH");g.wire(src_size,Geometry=source)
     out_size=g.node("Count retained output faces","GeometryNodeAttributeDomainSize",component="MESH");g.wire(out_size,Geometry=out)
@@ -3117,7 +3147,17 @@ def build_cut_birth(bpy, *, planar=False):
     born=g.switch("Only proven newly created cut point","INT",on,-1,i["step"])
     birth=g.switch("Retain previous point birth","INT",same,born,old)
     stage_x=g.switch("Retain previous plane coordinate","FLOAT",same,i["station"],old_x)
-    mesh=store_point(g,"Write actual point birth",i["mesh"],attr,"INT",birth)
+    mesh=i["mesh"]
+    if OPT21_SHARED_BIRTH:
+        # Evaluate the shared nearest-predecessor field once. Independent
+        # Store Named Attribute nodes otherwise materialize it twice.
+        cap=g.node("Capture both proven point birth fields","GeometryNodeCaptureAttribute",domain="POINT")
+        cap.capture_items.clear()
+        cap.capture_items.new("INT","Birth ID")
+        cap.capture_items.new("FLOAT","Birth station")
+        g.wire(cap,Geometry=mesh,Birth_ID=birth,Birth_station=stage_x)
+        mesh=g.output(cap);birth=g.output(cap,"Birth ID");stage_x=g.output(cap,"Birth station")
+    mesh=store_point(g,"Write actual point birth",mesh,attr,"INT",birth)
     mesh=store_point(g,"Write birth station",mesh,position,"FLOAT",stage_x)
     # Edge IDs are reconstructed from actual geometry, not integer
     # interpolation by Boolean. A split piece of any previous edge keeps
@@ -3491,7 +3531,7 @@ def build_cut_boundary_agreement(bpy):
     return g
 
 
-def build_peel_pair(bpy,cleanup,agreement):
+def build_peel_pair(bpy,cleanup,agreement, *, runtime=False):
     """The current Boolean's two unwelded parts are cleaned independently.
     Commit both only when the resulting new boundary edges agree exactly.
     Reject unsafe cleanup (not an alternate slicing solver). If even the
@@ -3525,8 +3565,13 @@ def build_peel_pair(bpy,cleanup,agreement):
         # exact pre.5 classifier. Otherwise no same-cut degree-two point
         # implies every current point is class 1, previous points class 0.
         have=g.compare(key+" any possible cut point or unknown ID","GREATER_THAN",point_stat(g,key+" cheap candidate count",raw,needs_proof,selection=selected,output="Sum"),0.)
-        no_candidates=store_point(g,key+" mark known noncandidate or previous point",raw,CLEAN_CLASS,"INT",g.switch(key+" known current noncandidate","INT",current,0,1))
-        no_candidates=store_point(g,key+" retain actual birth for diagnostics",no_candidates,CLEAN_BIRTH,"INT",birth)
+        # These two debug records are not inputs to any later cut decision.
+        # The full classifier always rewrites them from actual SLICE_BIRTH.
+        # Isolated diagnostic stages keep their original complete reporting.
+        no_candidates=raw
+        if not (runtime and OPT21_RUNTIME_CLASS):
+            no_candidates=store_point(g,key+" mark known noncandidate or previous point",raw,CLEAN_CLASS,"INT",g.switch(key+" known current noncandidate","INT",current,0,1))
+            no_candidates=store_point(g,key+" retain actual birth for diagnostics",no_candidates,CLEAN_BIRTH,"INT",birth)
         full=g.call(key+" full pre.5 procedure only when needed",cleanup,geo=raw,reference=i["reference"],plan=i["plan"])["mesh"]
         return g.switch(key+" skip certification on no possible point","GEOMETRY",have,no_candidates,full)
     clean_l=maybe_clean("Negative half",raw_l)
@@ -3848,9 +3893,16 @@ def build_deform_sections(bpy):
     shifted=g.vector_math("Apply cross-section displacement","ADD",base,vscale(g,"Depth times section basis",basis,depth))
     xx,yy,_=g.xyz("Deformed planar coordinates",shifted)
     outpos=g.combine("Preserve source height",xx,yy,z)
-    finite=g.compare("Finite represented output","LESS_EQUAL",point_stat(g,"Max output magnitude",i["geo"],vlength(g,"Output length",outpos)),3.402823e38)
+    prepared=i["geo"]
+    if OPT21_DEFORM_CAPTURE:
+        cap=g.node("Compute deformed positions once","GeometryNodeCaptureAttribute",domain="POINT")
+        cap.capture_items.clear()
+        cap.capture_items.new("VECTOR","Deformed position")
+        g.wire(cap,Geometry=prepared,Deformed_position=outpos)
+        prepared=g.output(cap);outpos=g.output(cap,"Deformed position")
+    finite=g.compare("Finite represented output","LESS_EQUAL",point_stat(g,"Max output magnitude",prepared,vlength(g,"Output length",outpos)),3.402823e38)
     valid=and_all(g,"Valid input and evaluated positions",i["valid"],g.compare("At least two sections","GREATER_EQUAL",g.output(size,"Point Count"),2,"INT"),finite)
-    out=g.set_position("Deform only sliced mesh positions",i["geo"],outpos)
+    out=g.set_position("Deform only sliced mesh positions",prepared,outpos)
     g.put(g.ins(o,"mesh"),empty_when(g,"Only defined deformation",valid,out));g.put(g.ins(o,"deform_valid"),valid)
     return g
 
@@ -7130,10 +7182,17 @@ def build_public_output(bpy):
         message=g.switch(label+" message","STRING",i[key],
                          label+" could not be calculated. Showing the original mesh.",message)
         valid=g.boolean(label+" valid","AND",i[key],valid)
-    result_error=and_all(g,"Required stage failed",result,g.boolean("Invalid bend stages","NOT",valid))
-    preview_error=and_all(g,"Preview failed",normal,g.boolean("Preview selected","NOT",i["is_result"]),
-                          g.boolean("Preview unavailable","NOT",i["preview"]))
-    bounds_error=and_all(g,"Bounds failed",i["setup_active"],g.boolean("Bounds unavailable","NOT",i["bounds"]))
+    if OPT21_LAZY_MESSAGES:
+        result_error=g.switch("Only requested result checks stages","BOOLEAN",result,False,g.boolean("Invalid bend stages","NOT",valid))
+        preview_mode=and_all(g,"Requested non-result preview",normal,g.boolean("Preview selected","NOT",i["is_result"]))
+        preview_error=g.switch("Only requested preview validity","BOOLEAN",preview_mode,False,g.boolean("Preview unavailable","NOT",i["preview"]))
+        bounds_error=g.switch("Only displayed bounds validity","BOOLEAN",i["setup_active"],False,g.boolean("Bounds unavailable","NOT",i["bounds"]))
+        message=g.switch("Only a failed result needs stage details","STRING",result_error,"",message)
+    else:
+        result_error=and_all(g,"Required stage failed",result,g.boolean("Invalid bend stages","NOT",valid))
+        preview_error=and_all(g,"Preview failed",normal,g.boolean("Preview selected","NOT",i["is_result"]),
+                              g.boolean("Preview unavailable","NOT",i["preview"]))
+        bounds_error=and_all(g,"Bounds failed",i["setup_active"],g.boolean("Bounds unavailable","NOT",i["bounds"]))
     message=g.switch("Requested preview message","STRING",preview_error,message,
                      "Requested preview unavailable. Showing the original mesh.")
     message=g.switch("Bounds message","STRING",bounds_error,message,
@@ -7141,10 +7200,16 @@ def build_public_output(bpy):
     g.put(g.ins(o,"reason"),message)
     g.put(g.ins(o,"failed"),g.boolean("Output failed","OR",result_error,
                                       g.boolean("Preview or bounds failed","OR",preview_error,bounds_error)))
-    recovered=and_all(g,"Complete bend available",result,i["bend"])
-    g.put(g.ins(o,"planar_failed"),and_all(g,"Skipped Planar",recovered,g.boolean("Invalid Planar","NOT",i["planar"])))
-    g.put(g.ins(o,"tri_failed"),and_all(g,"Skipped triangulation",recovered,i["tri_enabled"],
-                                        g.boolean("Invalid triangles","NOT",i["tri_valid"])))
+    if OPT21_LAZY_MESSAGES:
+        recovered=g.switch("Only requested result needs complete bend","BOOLEAN",result,False,i["bend"])
+        g.put(g.ins(o,"planar_failed"),g.switch("Check Planar only for complete displayed bend","BOOLEAN",recovered,False,g.boolean("Invalid Planar","NOT",i["planar"])))
+        need_tri=and_all(g,"Enabled triangulation of complete bend",recovered,i["tri_enabled"])
+        g.put(g.ins(o,"tri_failed"),g.switch("Check triangles only for requested triangulation","BOOLEAN",need_tri,False,g.boolean("Invalid triangles","NOT",i["tri_valid"])))
+    else:
+        recovered=and_all(g,"Complete bend available",result,i["bend"])
+        g.put(g.ins(o,"planar_failed"),and_all(g,"Skipped Planar",recovered,g.boolean("Invalid Planar","NOT",i["planar"])))
+        g.put(g.ins(o,"tri_failed"),and_all(g,"Skipped triangulation",recovered,i["tri_enabled"],
+                                            g.boolean("Invalid triangles","NOT",i["tri_valid"])))
     g.put(g.ins(o,"large_angle"),and_all(g,"Large bend angle",normal,i["selected"],
         g.compare("Over 120 degrees","GREATER_THAN",g.math("Absolute angle","ABSOLUTE",i["angle"]),2*pi/3)))
     return g
@@ -7283,7 +7348,7 @@ def generate(obj=None):
         support_cleanup=build_cleanup_slice_vertices(bpy,dissolve_one,planar=True);groups.append(support_cleanup)
         cut=build_axis_cut(bpy);groups.append(cut)
         boundary_agreement=build_cut_boundary_agreement(bpy);groups.append(boundary_agreement)
-        paired_cleanup=build_peel_pair(bpy,slice_cleanup,boundary_agreement);groups.append(paired_cleanup)
+        paired_cleanup=build_peel_pair(bpy,slice_cleanup,boundary_agreement,runtime=True);groups.append(paired_cleanup)
         legacy_repeat=build_axis_repeat(bpy,cut,guard=True);groups.append(legacy_repeat)
         peel_repeat=build_axis_repeat(bpy,cut,guard=True,birth=slice_birth,cleanup=slice_cleanup,pair=paired_cleanup);groups.append(peel_repeat)
         repeat=build_repeat_choice(bpy,legacy_repeat,peel_repeat);groups.append(repeat)
@@ -7340,12 +7405,18 @@ def generate(obj=None):
         # of a valid bend. Keep the last complete valid stage with a warning.
         # If no complete bend is available, the PUBLIC output returns the
         # unchanged incoming geometry (not a partially generated mesh).
-        selected_ok=and_all(root,"Valid bent selected branch only",split["has_faces"],checks["bend"])
+        if OPT21_LAZY_ROOT:
+            selected_ok=root.switch("Only selected faces need deformation validity","BOOLEAN",split["has_faces"],False,checks["bend"])
+        else:
+            selected_ok=and_all(root,"Valid bent selected branch only",split["has_faces"],checks["bend"])
         finished=root.call("D12 Restore selected and preserve bypass",finish,
             geo=empty_when(root,"Invalid selected geometry is empty",selected_ok,triangulated["result"]),bypass=split["bypass"],
             has_faces=selected_ok,axis=values["axis"],invert=values["invert"])
-        result_valid=root.boolean("Exact all-False or valid bent candidate","OR",
-            root.boolean("No selected faces","NOT",split["has_faces"]),checks["bend"])
+        if OPT21_LAZY_ROOT:
+            result_valid=root.switch("All-False needs no cut or deformation","BOOLEAN",split["has_faces"],True,checks["bend"])
+        else:
+            result_valid=root.boolean("Exact all-False or valid bent candidate","OR",
+                root.boolean("No selected faces","NOT",split["has_faces"]),checks["bend"])
         bounds=build_bounds_preview(bpy);groups.append(bounds)
         bound_preview=root.call("D13 Bounds setup on incoming source",bounds,geo=root.outs(i,"geo"),
             min=prepared["design_min"],max=prepared["design_max"],
@@ -7367,8 +7438,14 @@ def generate(obj=None):
         normal_output=root.switch("Public Result or requested Preview","GEOMETRY",is_result,preview_out["preview"],finished["result"])
         output_valid=root.switch("Requested public output valid","BOOLEAN",is_result,preview_out["valid"],result_valid)
         anchor=build_origin_anchor(bpy);groups.append(anchor)
-        place_output=root.boolean("Place result or bent guide","OR",root.boolean("Processed result","AND",is_result,selected_ok),
-                                  root.compare("Bent preview","EQUAL",values["preview"],1,"INT"))
+        bent_preview=root.compare("Bent preview","EQUAL",values["preview"],1,"INT")
+        if OPT21_LAZY_ROOT:
+            # Unlike a Boolean Math AND, a scalar Switch does not demand
+            # the selected result's slicing/deformation certificate while
+            # previewing the guide, input mesh or cutters.
+            place_output=root.switch("Only a result or bent guide needs positioning","BOOLEAN",is_result,bent_preview,selected_ok)
+        else:
+            place_output=root.boolean("Place result or bent guide","OR",root.boolean("Processed result","AND",is_result,selected_ok),bent_preview)
         normal_output=root.call("Final position",anchor,geo=normal_output,active=place_output,guide=unified_out["bent"],
                                 mode=values["origin_anchor"],before=lengths[0],axis=values["axis"],
                                 invert=values["invert"],offset=values["anchor_offset"])["result"]
