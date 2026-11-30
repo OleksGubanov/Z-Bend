@@ -85,7 +85,7 @@ for module in (old,z):
     assert not report["errors"],report["errors"]
     ids=json.loads(mod.node_group["Z_Bend_public_socket_ids"])
     objects.append((obj,mod,ids))
-assert objects[0][2]==objects[1][2],"Public socket IDs changed"
+assert objects[0][2]=={k:objects[1][2][k] for k in objects[0][2]},"Existing public socket IDs changed"
 rows=[]
 def record(label,settings,src):
     results=[];warnings=[];stats=[]
