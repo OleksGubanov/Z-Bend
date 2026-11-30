@@ -1,6 +1,8 @@
 # Z-Bend
 
-> **30.11.2026 — разработка без GitHub Actions.** Actions отключены в настройках репозитория по решению автора. Не включать и не использовать платные сервисы. [Локальный pipeline проверки и упаковки](https://github.com/OleksGubanov/Z-Bend/blob/impl/test20-symmetry/docs/LOCAL_PIPELINE.md) заменяет исторические CI-инструкции ниже; TEST17/pre.5 остаются неизменными, TEST20 — эксперимент до native PASS.
+> **TEST22 / G3-74 (30.11.2026).** Cleanup Cut Vertices — принятая функция; Final Position применяется только к Selective, FALSE не перемещается. Независимый стек Bend_1/Bend_2. [Контракт и доказательства](docs/TEST22_SELECTIVE_POSITION.md). Ветка разработки, не новый релиз; pre.5 и TEST20 неизменны.
+
+> **30.11.2026 — разработка без GitHub Actions.** Actions отключены в настройках репозитория по решению автора. Не включать и не использовать платные сервисы. [Локальный pipeline проверки и упаковки](https://github.com/OleksGubanov/Z-Bend/blob/impl/test20-symmetry/docs/LOCAL_PIPELINE.md) заменяет исторические CI-инструкции ниже; TEST17/pre.5 остаются неизменными, TEST20 — опубликованный manual prerelease, автор подтвердил жизнеспособность; TEST22 — отдельный кандидат с исправлением Selective, до полного native gate.
 
 
 **Z-Bend 0.1.0-pre.5 для Blender 5.3.0.** Автор принял TEST 16 (G3-68) на производственной оконной раме с 6/7/8 сегментами и сложной формой с Planar Supports: паразитных вершин не обнаружено. Cleanup Cut Vertices ON (по умолчанию) использует локальную последовательную нарезку, парную очистку и финальную сварку исходного острова. Это принятый эталон качества для последующей оптимизации. [Скачать z_bend.py](https://github.com/OleksGubanov/Z-Bend/releases/download/v0.1.0-pre.5/z_bend.py) · [Предыдущий предрелиз](https://github.com/OleksGubanov/Z-Bend/releases/tag/v0.1.0-pre.4) · [Контракт и native evidence](docs/LOCAL_PEEL_SLICING.md) · [План оптимизации](docs/OPTIMIZATION_ROADMAP.md)
