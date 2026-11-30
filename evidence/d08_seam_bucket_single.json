@@ -17,14 +17,150 @@
       "release_source_sha256": "6d3e6e5122c33e85e7137d3737670e8dc9b7a4b4a9393431203f37d74dace5c5"
     },
     "cases": [
-      {"baseline_median_ms":1.18863,"baseline_vs_bucket_sort_paired_speedup":1.0162600930907002,"baseline_vs_direct_fastpath_paired_speedup":1.1364859725290597,"baseline_vs_single_fastpath_paired_speedup":1.0511863211704566,"bucket_sort_median_ms":1.129572,"bucket_sort_vs_direct_fastpath_paired_speedup":1.1369355090863025,"bucket_sort_vs_single_fastpath_paired_speedup":1.0310142144369863,"direct_fastpath_median_ms":0.995255,"edges_per_island":128,"fixture":"sparse","islands":1,"measured_interleaved_quads":5,"single_fastpath_median_ms":1.0528,"single_vs_direct_fastpath_paired_speedup":1.094015957170439,"total_edges":128,"warmup_quads":2},
-      {"baseline_median_ms":4.746707,"baseline_vs_bucket_sort_paired_speedup":1.0933888957096898,"baseline_vs_direct_fastpath_paired_speedup":1.202357521192191,"baseline_vs_single_fastpath_paired_speedup":1.0901043038282765,"bucket_sort_median_ms":4.368621,"bucket_sort_vs_direct_fastpath_paired_speedup":1.1167128426828783,"bucket_sort_vs_single_fastpath_paired_speedup":1.026540090584925,"direct_fastpath_median_ms":3.951797,"edges_per_island":128,"fixture":"sparse","islands":4,"measured_interleaved_quads":5,"single_fastpath_median_ms":4.244548,"single_vs_direct_fastpath_paired_speedup":1.1200776087186282,"total_edges":512,"warmup_quads":2},
-      {"baseline_median_ms":9.187394,"baseline_vs_bucket_sort_paired_speedup":1.0264157656913886,"baseline_vs_direct_fastpath_paired_speedup":1.1652031304182995,"baseline_vs_single_fastpath_paired_speedup":1.097237437755099,"bucket_sort_median_ms":8.754947,"bucket_sort_vs_direct_fastpath_paired_speedup":1.1352155426348352,"bucket_sort_vs_single_fastpath_paired_speedup":1.0538925766992873,"direct_fastpath_median_ms":7.811869,"edges_per_island":128,"fixture":"sparse","islands":8,"measured_interleaved_quads":5,"single_fastpath_median_ms":8.370362,"single_vs_direct_fastpath_paired_speedup":1.07185681173097,"total_edges":1024,"warmup_quads":2},
-      {"baseline_median_ms":18.557497,"baseline_vs_bucket_sort_paired_speedup":1.0403375206960348,"baseline_vs_direct_fastpath_paired_speedup":1.1622109841032333,"baseline_vs_single_fastpath_paired_speedup":1.0580035163977601,"bucket_sort_median_ms":17.837958,"bucket_sort_vs_direct_fastpath_paired_speedup":1.1045922389812737,"bucket_sort_vs_single_fastpath_paired_speedup":1.0169810233220329,"direct_fastpath_median_ms":15.886753,"edges_per_island":128,"fixture":"sparse","islands":16,"measured_interleaved_quads":5,"single_fastpath_median_ms":17.599857,"single_vs_direct_fastpath_paired_speedup":1.1090278170750183,"total_edges":2048,"warmup_quads":2},
-      {"baseline_median_ms":77.070568,"baseline_vs_bucket_sort_paired_speedup":1.0683611290008668,"baseline_vs_direct_fastpath_paired_speedup":1.2025296285097646,"baseline_vs_single_fastpath_paired_speedup":1.063977337097102,"bucket_sort_median_ms":72.317925,"bucket_sort_vs_direct_fastpath_paired_speedup":1.1468345440989152,"bucket_sort_vs_single_fastpath_paired_speedup":1.0211977384165118,"direct_fastpath_median_ms":63.203106,"edges_per_island":512,"fixture":"sparse","islands":16,"measured_interleaved_quads":5,"single_fastpath_median_ms":71.430169,"single_vs_direct_fastpath_paired_speedup":1.1230288718394716,"total_edges":8192,"warmup_quads":2},
-      {"baseline_median_ms":1.395002,"baseline_vs_bucket_sort_paired_speedup":0.9992686366915159,"baseline_vs_direct_fastpath_paired_speedup":1.0154841086064157,"baseline_vs_single_fastpath_paired_speedup":1.02657538621624,"bucket_sort_median_ms":1.396023,"bucket_sort_vs_direct_fastpath_paired_speedup":1.0162273399959671,"bucket_sort_vs_single_fastpath_paired_speedup":1.0273267352962605,"direct_fastpath_median_ms":1.373731,"edges_per_island":32,"fixture":"dense_same_midpoint_cell","islands":1,"measured_interleaved_quads":3,"single_fastpath_median_ms":1.359219,"single_vs_direct_fastpath_paired_speedup":1.024711238569978,"total_edges":32,"warmup_quads":2},
-      {"baseline_median_ms":5.480743,"baseline_vs_bucket_sort_paired_speedup":1.0006424139575445,"baseline_vs_direct_fastpath_paired_speedup":1.0017538834937123,"baseline_vs_single_fastpath_paired_speedup":0.9130916077979386,"bucket_sort_median_ms":5.612838,"bucket_sort_vs_direct_fastpath_paired_speedup":1.009940748075231,"bucket_sort_vs_single_fastpath_paired_speedup":0.9199146370624687,"direct_fastpath_median_ms":5.527932,"edges_per_island":64,"fixture":"dense_same_midpoint_cell","islands":1,"measured_interleaved_quads":3,"single_fastpath_median_ms":5.945007,"single_vs_direct_fastpath_paired_speedup":1.0971011834284585,"total_edges":64,"warmup_quads":2},
-      {"baseline_median_ms":20.996089,"baseline_vs_bucket_sort_paired_speedup":1.0441364196222613,"baseline_vs_direct_fastpath_paired_speedup":1.0087814997124454,"baseline_vs_single_fastpath_paired_speedup":1.0463816831951844,"bucket_sort_median_ms":20.114002,"bucket_sort_vs_direct_fastpath_paired_speedup":0.9661395587344741,"bucket_sort_vs_single_fastpath_paired_speedup":1.0304664860968238,"direct_fastpath_median_ms":20.329369,"edges_per_island":128,"fixture":"dense_same_midpoint_cell","islands":1,"measured_interleaved_quads":3,"single_fastpath_median_ms":20.065421,"single_vs_direct_fastpath_paired_speedup":0.9870164194471556,"total_edges":128,"warmup_quads":2}
+      {
+        "baseline_median_ms": 1.18863,
+        "baseline_vs_bucket_sort_paired_speedup": 1.0162600930907002,
+        "baseline_vs_direct_fastpath_paired_speedup": 1.1364859725290597,
+        "baseline_vs_single_fastpath_paired_speedup": 1.0511863211704566,
+        "bucket_sort_median_ms": 1.129572,
+        "bucket_sort_vs_direct_fastpath_paired_speedup": 1.1369355090863025,
+        "bucket_sort_vs_single_fastpath_paired_speedup": 1.0310142144369863,
+        "direct_fastpath_median_ms": 0.995255,
+        "edges_per_island": 128,
+        "fixture": "sparse",
+        "islands": 1,
+        "measured_interleaved_quads": 5,
+        "single_fastpath_median_ms": 1.0528,
+        "single_vs_direct_fastpath_paired_speedup": 1.094015957170439,
+        "total_edges": 128,
+        "warmup_quads": 2
+      },
+      {
+        "baseline_median_ms": 4.746707,
+        "baseline_vs_bucket_sort_paired_speedup": 1.0933888957096898,
+        "baseline_vs_direct_fastpath_paired_speedup": 1.202357521192191,
+        "baseline_vs_single_fastpath_paired_speedup": 1.0901043038282765,
+        "bucket_sort_median_ms": 4.368621,
+        "bucket_sort_vs_direct_fastpath_paired_speedup": 1.1167128426828783,
+        "bucket_sort_vs_single_fastpath_paired_speedup": 1.026540090584925,
+        "direct_fastpath_median_ms": 3.951797,
+        "edges_per_island": 128,
+        "fixture": "sparse",
+        "islands": 4,
+        "measured_interleaved_quads": 5,
+        "single_fastpath_median_ms": 4.244548,
+        "single_vs_direct_fastpath_paired_speedup": 1.1200776087186282,
+        "total_edges": 512,
+        "warmup_quads": 2
+      },
+      {
+        "baseline_median_ms": 9.187394,
+        "baseline_vs_bucket_sort_paired_speedup": 1.0264157656913886,
+        "baseline_vs_direct_fastpath_paired_speedup": 1.1652031304182995,
+        "baseline_vs_single_fastpath_paired_speedup": 1.097237437755099,
+        "bucket_sort_median_ms": 8.754947,
+        "bucket_sort_vs_direct_fastpath_paired_speedup": 1.1352155426348352,
+        "bucket_sort_vs_single_fastpath_paired_speedup": 1.0538925766992873,
+        "direct_fastpath_median_ms": 7.811869,
+        "edges_per_island": 128,
+        "fixture": "sparse",
+        "islands": 8,
+        "measured_interleaved_quads": 5,
+        "single_fastpath_median_ms": 8.370362,
+        "single_vs_direct_fastpath_paired_speedup": 1.07185681173097,
+        "total_edges": 1024,
+        "warmup_quads": 2
+      },
+      {
+        "baseline_median_ms": 18.557497,
+        "baseline_vs_bucket_sort_paired_speedup": 1.0403375206960348,
+        "baseline_vs_direct_fastpath_paired_speedup": 1.1622109841032333,
+        "baseline_vs_single_fastpath_paired_speedup": 1.0580035163977601,
+        "bucket_sort_median_ms": 17.837958,
+        "bucket_sort_vs_direct_fastpath_paired_speedup": 1.1045922389812737,
+        "bucket_sort_vs_single_fastpath_paired_speedup": 1.0169810233220329,
+        "direct_fastpath_median_ms": 15.886753,
+        "edges_per_island": 128,
+        "fixture": "sparse",
+        "islands": 16,
+        "measured_interleaved_quads": 5,
+        "single_fastpath_median_ms": 17.599857,
+        "single_vs_direct_fastpath_paired_speedup": 1.1090278170750183,
+        "total_edges": 2048,
+        "warmup_quads": 2
+      },
+      {
+        "baseline_median_ms": 77.070568,
+        "baseline_vs_bucket_sort_paired_speedup": 1.0683611290008668,
+        "baseline_vs_direct_fastpath_paired_speedup": 1.2025296285097646,
+        "baseline_vs_single_fastpath_paired_speedup": 1.063977337097102,
+        "bucket_sort_median_ms": 72.317925,
+        "bucket_sort_vs_direct_fastpath_paired_speedup": 1.1468345440989152,
+        "bucket_sort_vs_single_fastpath_paired_speedup": 1.0211977384165118,
+        "direct_fastpath_median_ms": 63.203106,
+        "edges_per_island": 512,
+        "fixture": "sparse",
+        "islands": 16,
+        "measured_interleaved_quads": 5,
+        "single_fastpath_median_ms": 71.430169,
+        "single_vs_direct_fastpath_paired_speedup": 1.1230288718394716,
+        "total_edges": 8192,
+        "warmup_quads": 2
+      },
+      {
+        "baseline_median_ms": 1.395002,
+        "baseline_vs_bucket_sort_paired_speedup": 0.9992686366915159,
+        "baseline_vs_direct_fastpath_paired_speedup": 1.0154841086064157,
+        "baseline_vs_single_fastpath_paired_speedup": 1.02657538621624,
+        "bucket_sort_median_ms": 1.396023,
+        "bucket_sort_vs_direct_fastpath_paired_speedup": 1.0162273399959671,
+        "bucket_sort_vs_single_fastpath_paired_speedup": 1.0273267352962605,
+        "direct_fastpath_median_ms": 1.373731,
+        "edges_per_island": 32,
+        "fixture": "dense_same_midpoint_cell",
+        "islands": 1,
+        "measured_interleaved_quads": 3,
+        "single_fastpath_median_ms": 1.359219,
+        "single_vs_direct_fastpath_paired_speedup": 1.024711238569978,
+        "total_edges": 32,
+        "warmup_quads": 2
+      },
+      {
+        "baseline_median_ms": 5.480743,
+        "baseline_vs_bucket_sort_paired_speedup": 1.0006424139575445,
+        "baseline_vs_direct_fastpath_paired_speedup": 1.0017538834937123,
+        "baseline_vs_single_fastpath_paired_speedup": 0.9130916077979386,
+        "bucket_sort_median_ms": 5.612838,
+        "bucket_sort_vs_direct_fastpath_paired_speedup": 1.009940748075231,
+        "bucket_sort_vs_single_fastpath_paired_speedup": 0.9199146370624687,
+        "direct_fastpath_median_ms": 5.527932,
+        "edges_per_island": 64,
+        "fixture": "dense_same_midpoint_cell",
+        "islands": 1,
+        "measured_interleaved_quads": 3,
+        "single_fastpath_median_ms": 5.945007,
+        "single_vs_direct_fastpath_paired_speedup": 1.0971011834284585,
+        "total_edges": 64,
+        "warmup_quads": 2
+      },
+      {
+        "baseline_median_ms": 20.996089,
+        "baseline_vs_bucket_sort_paired_speedup": 1.0441364196222613,
+        "baseline_vs_direct_fastpath_paired_speedup": 1.0087814997124454,
+        "baseline_vs_single_fastpath_paired_speedup": 1.0463816831951844,
+        "bucket_sort_median_ms": 20.114002,
+        "bucket_sort_vs_direct_fastpath_paired_speedup": 0.9661395587344741,
+        "bucket_sort_vs_single_fastpath_paired_speedup": 1.0304664860968238,
+        "direct_fastpath_median_ms": 20.329369,
+        "edges_per_island": 128,
+        "fixture": "dense_same_midpoint_cell",
+        "islands": 1,
+        "measured_interleaved_quads": 3,
+        "single_fastpath_median_ms": 20.065421,
+        "single_vs_direct_fastpath_paired_speedup": 0.9870164194471556,
+        "total_edges": 128,
+        "warmup_quads": 2
+      }
     ],
     "limitations": [
       "CPython adjacency microbenchmark only; not Blender or Geometry Nodes.",
@@ -33,20 +169,82 @@
       "No topology, UV, materials, normals, attributes, warnings, sockets, R42, or GUI tested."
     ],
     "memory_16_islands_512_edges_each": {
-      "bucket_list_sort": {"adjacency_pairs":8192,"edge_count":8192,"peak_bytes":1161656,"retained_output_bytes":1035648,"temporary_peak_above_retained_bytes":126008},
-      "direct_single_bucket_fastpath": {"adjacency_pairs":8192,"edge_count":8192,"peak_bytes":1161256,"retained_output_bytes":1035648,"temporary_peak_above_retained_bytes":125608},
-      "single_bucket_fastpath": {"adjacency_pairs":8192,"edge_count":8192,"peak_bytes":1161528,"retained_output_bytes":1035648,"temporary_peak_above_retained_bytes":125880},
-      "streaming_set_sorted": {"adjacency_pairs":8192,"edge_count":8192,"peak_bytes":1161840,"retained_output_bytes":1035640,"temporary_peak_above_retained_bytes":126200}
+      "bucket_list_sort": {
+        "adjacency_pairs": 8192,
+        "edge_count": 8192,
+        "peak_bytes": 1161656,
+        "retained_output_bytes": 1035648,
+        "temporary_peak_above_retained_bytes": 126008
+      },
+      "direct_single_bucket_fastpath": {
+        "adjacency_pairs": 8192,
+        "edge_count": 8192,
+        "peak_bytes": 1161256,
+        "retained_output_bytes": 1035648,
+        "temporary_peak_above_retained_bytes": 125608
+      },
+      "single_bucket_fastpath": {
+        "adjacency_pairs": 8192,
+        "edge_count": 8192,
+        "peak_bytes": 1161528,
+        "retained_output_bytes": 1035648,
+        "temporary_peak_above_retained_bytes": 125880
+      },
+      "streaming_set_sorted": {
+        "adjacency_pairs": 8192,
+        "edge_count": 8192,
+        "peak_bytes": 1161840,
+        "retained_output_bytes": 1035640,
+        "temporary_peak_above_retained_bytes": 126200
+      }
     },
-    "protocol": {"measured_interleaved_quads":5,"pair_order":"rotating baseline/bucket-sort/tuple-fastpath/direct-fastpath","warmup_quads":2},
-    "runtime": {"implementation":"CPython","machine":"x86_64","platform":"Linux-6.18.57-x86_64-with-glibc2.41","python":"3.13.5"},
-    "status":"HOST_ONLY_RESEARCH_PASS_NATIVE_BLOCKED",
-    "summary": {"case_count":8,"dense_case_count":3,"direct_fastpath_faster_than_bucket_sort_cases":7,"direct_fastpath_slower_than_bucket_sort_cases":1,"median_baseline_vs_bucket_sort":1.0333766431937117,"median_baseline_vs_single_fastpath":1.0545949187841084,"median_bucket_sort_vs_direct_fastpath":1.110652540832076,"median_bucket_sort_vs_single_fastpath":1.0269334129405927,"median_single_vs_direct_fastpath":1.0955585702994488,"single_fastpath_faster_than_bucket_sort_cases":7,"single_fastpath_slower_than_bucket_sort_cases":1,"sparse_case_count":5}
+    "protocol": {
+      "measured_interleaved_quads": 5,
+      "pair_order": "rotating baseline/bucket-sort/tuple-fastpath/direct-fastpath",
+      "warmup_quads": 2
+    },
+    "runtime": {
+      "implementation": "CPython",
+      "machine": "x86_64",
+      "platform": "Linux-6.18.57-x86_64-with-glibc2.41",
+      "python": "3.13.5"
+    },
+    "status": "HOST_ONLY_RESEARCH_PASS_NATIVE_BLOCKED",
+    "summary": {
+      "case_count": 8,
+      "dense_case_count": 3,
+      "direct_fastpath_faster_than_bucket_sort_cases": 7,
+      "direct_fastpath_slower_than_bucket_sort_cases": 1,
+      "median_baseline_vs_bucket_sort": 1.0333766431937117,
+      "median_baseline_vs_single_fastpath": 1.0545949187841084,
+      "median_bucket_sort_vs_direct_fastpath": 1.110652540832076,
+      "median_bucket_sort_vs_single_fastpath": 1.0269334129405927,
+      "median_single_vs_direct_fastpath": 1.0955585702994488,
+      "single_fastpath_faster_than_bucket_sort_cases": 7,
+      "single_fastpath_slower_than_bucket_sort_cases": 1,
+      "sparse_case_count": 5
+    }
   },
   "host_tests": {
     "combined_tests": "17/17 across two separate test processes; a combined process attempt exceeded the execution cap and is not counted.",
-    "existing_bucket_order": {"elapsed_seconds":22.005,"errors":0,"failed":0,"passed":8,"skipped":0,"source_git_blob":"5a4ec9b8e05c5e1bf12592397f68517e8df99d3a"},
-    "single_bucket_fastpath": {"elapsed_seconds":25.494,"errors":0,"failed":0,"island_cut_matrix_cases":20,"passed":9,"py_compile":"PASS","randomized_cases":20000,"skipped":0}
+    "existing_bucket_order": {
+      "elapsed_seconds": 22.005,
+      "errors": 0,
+      "failed": 0,
+      "passed": 8,
+      "skipped": 0,
+      "source_git_blob": "5a4ec9b8e05c5e1bf12592397f68517e8df99d3a"
+    },
+    "single_bucket_fastpath": {
+      "elapsed_seconds": 25.494,
+      "errors": 0,
+      "failed": 0,
+      "island_cut_matrix_cases": 20,
+      "passed": 9,
+      "py_compile": "PASS",
+      "randomized_cases": 20000,
+      "skipped": 0
+    }
   },
   "limitations": [
     "Pure-Python host adjacency microbenchmark only; not Blender Geometry Nodes, Boolean FLOAT output or product modifier timing.",
@@ -55,21 +253,39 @@
     "No actual GN island accumulator, 40-case geometry rerun, native 1/4/8/16 island timing or GUI layout was executed.",
     "Candidate is not copied into z_bend.py and is not proposed for promotion on host timing alone."
   ],
-  "native": {"binary_path":"/workspace/scratch/121b05e79115/runtime/blender-5.3.0-linux-x64/blender","required_blender":"5.3.0 build 02f0899d78e3","status":"BLOCKED_NOT_RUN","workspace_mounted":false},
-  "runtime": {"implementation":"CPython","machine":"x86_64","platform":"Linux-6.18.57-x86_64-with-glibc2.41","python":"3.13.5"},
-  "status":"HOST_ONLY_EXACT_ADJACENCY_PASS_NATIVE_BLOCKED",
+  "native": {
+    "binary_path": "/workspace/scratch/121b05e79115/runtime/blender-5.3.0-linux-x64/blender",
+    "required_blender": "5.3.0 build 02f0899d78e3",
+    "status": "BLOCKED_NOT_RUN",
+    "workspace_mounted": false
+  },
+  "runtime": {
+    "implementation": "CPython",
+    "machine": "x86_64",
+    "platform": "Linux-6.18.57-x86_64-with-glibc2.41",
+    "python": "3.13.5"
+  },
+  "status": "HOST_ONLY_EXACT_ADJACENCY_PASS_NATIVE_BLOCKED",
   "summary": {
-    "baseline_vs_direct_fastpath_faster_cases":8,
-    "baseline_vs_direct_fastpath_range":[1.0017538834937123,1.2025296285097646],
-    "baseline_vs_direct_fastpath_slower_cases":0,
-    "bucket_sort_vs_direct_fastpath_faster_cases":7,
-    "bucket_sort_vs_direct_fastpath_slower_cases":1,
-    "cases":8,
-    "dense_cases":3,
-    "median_baseline_vs_bucket_sort":1.0333766431937117,
-    "median_baseline_vs_direct_fastpath":1.1493484783161465,
-    "median_bucket_sort_vs_direct_fastpath":1.110652540832076,
-    "memory_temp_peak_bytes":{"bucket_list_sort":126008,"direct_single_bucket_fastpath":125608,"single_bucket_fastpath":125880,"streaming_set_sorted":126200},
-    "sparse_cases":5
+    "baseline_vs_direct_fastpath_faster_cases": 8,
+    "baseline_vs_direct_fastpath_range": [
+      1.0017538834937123,
+      1.2025296285097646
+    ],
+    "baseline_vs_direct_fastpath_slower_cases": 0,
+    "bucket_sort_vs_direct_fastpath_faster_cases": 7,
+    "bucket_sort_vs_direct_fastpath_slower_cases": 1,
+    "cases": 8,
+    "dense_cases": 3,
+    "median_baseline_vs_bucket_sort": 1.0333766431937117,
+    "median_baseline_vs_direct_fastpath": 1.1493484783161465,
+    "median_bucket_sort_vs_direct_fastpath": 1.110652540832076,
+    "memory_temp_peak_bytes": {
+      "bucket_list_sort": 126008,
+      "direct_single_bucket_fastpath": 125608,
+      "single_bucket_fastpath": 125880,
+      "streaming_set_sorted": 126200
+    },
+    "sparse_cases": 5
   }
 }
