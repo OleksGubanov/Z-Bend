@@ -59,11 +59,14 @@ def key(v):return tuple(round(x,5) for x in v)
 def public_build():
     o=mesh("Interface fixture",[(0,0,0),(1,0,0),(0,1,0)],[(0,1,2)])
     mod,report=z.generate(o)
-    assert report["status"]=="TEST_ASSEMBLED_UNVERIFIED",report
+    assert report["status"]=="ASSEMBLED_UNVERIFIED",report
     assert report["build_graph"]=="ASSEMBLED_UNVERIFIED",report
     assert report["ready_for_manual_test"] and not report["manual_qa_ready"] and mod.show_viewport and mod.show_render
     assert report["modifier_inputs_verified"]==46,report
     tree=mod.node_group
+    assert z.VERSION=="0.1.0" and report["release_version"]==z.VERSION
+    assert mod.name=="Z-Bend [0.1.0]" and tree.name=="Z-Bend | 0.1.0",(mod.name,tree.name)
+    assert tree.description.startswith("Z-Bend 0.1.0.")
     ids=json.loads(tree["Z_Bend_public_socket_ids"])
     sockets=[s for s in tree.interface.items_tree if s.item_type=="SOCKET" and s.in_out=="INPUT"]
     assert len(sockets)==47,[(s.name,s.identifier) for s in sockets]
@@ -4879,7 +4882,7 @@ def native_automatic_root_candidate():
     for j in src.polygons[0].loop_indices:
         p=V[src.loops[j].vertex_index];uv.data[j].uv=(p[0]/3.,p[1]+.5)
     mod,report=z.generate(obj)
-    assert report["status"]=="TEST_ASSEMBLED_UNVERIFIED" and mod.show_viewport and mod.show_render,report
+    assert report["status"]=="ASSEMBLED_UNVERIFIED" and mod.show_viewport and mod.show_render,report
     assert report["ready_for_manual_test"] and not report["manual_qa_ready"],report
     root=mod.node_group
     h=root
