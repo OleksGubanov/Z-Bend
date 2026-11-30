@@ -1,0 +1,120 @@
+{
+  "status": "HOST_ONLY_PASS_NATIVE_BLOCKED",
+  "baseline": {
+    "asset_bytes": 545888,
+    "commit": "367aacffa24b4267b82b87262c35d538a687687f",
+    "source_git_blob": "1b972f313b8d2697274e28d194aad6d59c8f344c",
+    "source_sha256": "6d3e6e5122c33e85e7137d3737670e8dc9b7a4b4a9393431203f37d74dace5c5"
+  },
+  "host_reference": {
+    "candidate_collection": "set.update across 27 neighbor buckets, then sorted(set)",
+    "git_blob": "f4ae2c372f1b328956d3fa5f4fb656dddda6481e",
+    "path": "research/d08_seam_spatial_streaming.py",
+    "sha256": "34c0e6b3fd388467743ff1cd283cd0feedd8a88579d53b85ba8db037c4f51910"
+  },
+  "artifacts": {
+    "benchmark_source_sha256": "aba8cc6cd2fb61fab4de43e18c1a2716004cb731fc0085ec1012adea8fbfa17b",
+    "candidate_module_sha256": "94f563bc68d0a79425ce94d99f1f3e340b9b0cebc4c9c8020066cd1476a894aa",
+    "fixture_manifest_sha256": "7713f1ee135ddd4ce6fddcb593bf5857b908aea4620742e880b20389719306cc",
+    "test_source_sha256": "d8a681be12b4dc6cb50dc177779b5e207b9b1cc792836fa847eccb4dd7f7f899"
+  },
+  "runtime": {
+    "implementation": "CPython",
+    "machine": "x86_64",
+    "platform": "Linux-6.18.57-x86_64-with-glibc2.41",
+    "python": "3.13.5"
+  },
+  "tests": {
+    "test_file": "tests/test_d08_seam_bucket_order.py",
+    "methods": 8,
+    "passed": 8,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "elapsed_seconds": 23.007,
+    "randomized_exact_adjacency_sets": 20000,
+    "matrix_cases": 20,
+    "py_compile": "PASS"
+  },
+  "benchmark": {
+    "baseline": {
+      "host_algorithm": "existing streaming midpoint hash using set.update + sorted",
+      "release_commit": "367aacffa24b4267b82b87262c35d538a687687f",
+      "release_source_blob": "1b972f313b8d2697274e28d194aad6d59c8f344c",
+      "release_source_sha256": "6d3e6e5122c33e85e7137d3737670e8dc9b7a4b4a9393431203f37d74dace5c5"
+    },
+    "protocol": {
+      "sparse_warmup_pairs": 2,
+      "sparse_measured_interleaved_pairs": 7,
+      "dense_warmup_pairs": 2,
+      "dense_measured_interleaved_pairs": 3,
+      "timer": "time.perf_counter_ns",
+      "pair_order": "alternating baseline/candidate"
+    },
+    "sparse_cases": [
+      {"islands": 1, "edges_per_island": 128, "total_edges": 128, "baseline_median_ms": 1.278247, "candidate_median_ms": 1.166728, "median_paired_speedup": 1.0894668706412713},
+      {"islands": 1, "edges_per_island": 512, "total_edges": 512, "baseline_median_ms": 5.352377, "candidate_median_ms": 5.151194, "median_paired_speedup": 1.0279138065103919},
+      {"islands": 4, "edges_per_island": 128, "total_edges": 512, "baseline_median_ms": 5.281441, "candidate_median_ms": 4.896721, "median_paired_speedup": 1.0785668613751938},
+      {"islands": 4, "edges_per_island": 512, "total_edges": 2048, "baseline_median_ms": 21.934071, "candidate_median_ms": 20.802585, "median_paired_speedup": 1.0548826984723292},
+      {"islands": 8, "edges_per_island": 128, "total_edges": 1024, "baseline_median_ms": 10.598084, "candidate_median_ms": 9.791469, "median_paired_speedup": 1.082379365139184},
+      {"islands": 8, "edges_per_island": 512, "total_edges": 4096, "baseline_median_ms": 43.093225, "candidate_median_ms": 41.109574, "median_paired_speedup": 1.033239477868373},
+      {"islands": 16, "edges_per_island": 128, "total_edges": 2048, "baseline_median_ms": 20.896266, "candidate_median_ms": 20.176091, "median_paired_speedup": 1.0510417503568952},
+      {"islands": 16, "edges_per_island": 512, "total_edges": 8192, "baseline_median_ms": 85.541135, "candidate_median_ms": 80.944367, "median_paired_speedup": 1.0476854155168733}
+    ],
+    "dense_cases": [
+      {"edges_per_island": 64, "baseline_median_ms": 5.219097, "candidate_median_ms": 5.204234, "median_paired_speedup": 1.0185764278199103},
+      {"edges_per_island": 128, "baseline_median_ms": 20.106917, "candidate_median_ms": 19.934467, "median_paired_speedup": 1.0137373417167064}
+    ],
+    "summary": {
+      "sparse_case_count": 8,
+      "median_of_case_paired_speedups": 1.0529622244146122,
+      "min_case_speedup": 1.0279138065103919,
+      "max_case_speedup": 1.0894668706412713,
+      "faster_cases": 8,
+      "slower_cases": 0
+    },
+    "memory_16_islands_512_edges_each": {
+      "baseline_set_sorted": {
+        "retained_output_bytes": 1035640,
+        "peak_bytes": 1161840,
+        "temporary_peak_above_retained_bytes": 126200,
+        "left_edges": 8192,
+        "adjacency_rows": 8192,
+        "adjacency_pairs": 8192
+      },
+      "candidate_list_sort": {
+        "retained_output_bytes": 1035648,
+        "peak_bytes": 1161656,
+        "temporary_peak_above_retained_bytes": 126008,
+        "left_edges": 8192,
+        "adjacency_rows": 8192,
+        "adjacency_pairs": 8192
+      }
+    }
+  },
+  "preliminary_rejected_variant": {
+    "strategy": "heapq.merge of 27 sorted neighbor-bucket lists",
+    "status": "NOT_SELECTED",
+    "pilot_protocol": "2 warmups + 3 measured rotating-order rounds on 8 sparse configurations",
+    "median_of_case_paired_speedups": 0.9698419082953467,
+    "faster_cases": 1,
+    "slower_cases": 7,
+    "note": "Preliminary pilot only; not included in the final selected-candidate benchmark."
+  },
+  "execution_notes": [
+    "Two broader preliminary three-way benchmark attempts exceeded the 60-second execution limit and were not counted.",
+    "The final selected-candidate benchmark completed with a reduced, explicitly recorded matrix."
+  ],
+  "native_gate": {
+    "status": "BLOCKED_NOT_RUN",
+    "required_blender": "5.3.0 build 02f0899d78e3",
+    "binary_path": "/workspace/scratch/121b05e79115/runtime/blender-5.3.0-linux-x64/blender",
+    "workspace_mounted": false
+  },
+  "scope_limits": [
+    "The baseline is the existing host research streaming index, not the frozen product seam implementation.",
+    "The candidate is not a Geometry Nodes implementation.",
+    "No Blender FLOAT Difference/Intersect output was used.",
+    "No geometry, topology, UV, materials, normals, arbitrary user attributes, warnings, 46 public input identifiers, Selective behavior, R42 behavior, modifier evaluation or GUI was tested."
+  ]
+}
