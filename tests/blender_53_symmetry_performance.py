@@ -3,16 +3,23 @@
 Uses the same canonical signature and prepared meshes as public root A/B.
 """
 from pathlib import Path
-import sys,statistics
+import json, math, sys, statistics, time
+from hashlib import sha256
+import bpy
+
 fixture=sys.argv[-2]
-# Reuse fixture and public input preparation. No timing of Python generation
-# or extraction; perform canonical comparison separately from timed evaluation.
+# Execute fixture definitions in a private namespace. The equivalence
+# script itself executes another fixture module; it defines both "source"
+# and "fixture", so sharing globals with the benchmark corrupts its inputs.
 sys.argv[-2:]=[sys.argv[-3],sys.argv[-1]]
-equivalence_source=(Path(__file__).resolve().parent/"blender_53_pre5_equivalence.py").read_text()
-exec(equivalence_source[:equivalence_source.index("rows=[]")])
+equivalence_path=Path(__file__).resolve().parent/"blender_53_pre5_equivalence.py"
+equivalence_source=equivalence_path.read_text()
+qa_ns={"__file__":str(equivalence_path),"__name__":"__main__"}
+exec(compile(equivalence_source[:equivalence_source.index("rows=[]")],str(equivalence_path),"exec"),qa_ns)
+exec(compile(equivalence_source[equivalence_source.index("def defaults():"):equivalence_source.index("for name,data in models.items():")],str(equivalence_path),"exec"),qa_ns)
+baseline,output,ROOT,objects,models,signature,defaults=(qa_ns[k] for k in ("baseline","output","ROOT","objects","models","signature","defaults"))
 assert bpy.app.version==(5,3,0) and bpy.app.build_hash.decode()=="02f0899d78e3"
 assert sha256(baseline.read_bytes()).hexdigest()=="d47851b4b4652bdc153a5d8f7fec256c12faafb3935b03830b862da28a530442"
-exec(equivalence_source[equivalence_source.index("def defaults():"):equivalence_source.index("for name,data in models.items():")])
 src=models[fixture]
 rows=[]
 for ob,mod,ids in objects:ob.data=src.copy()
