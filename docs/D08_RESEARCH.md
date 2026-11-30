@@ -150,3 +150,27 @@ SHA-256:
 - Benchmark: 47ce33f1e529d3dc60ec8b7d1e570dd7bacf634d01c45e94f53c89157e29ee68
 
 This is a Python microbenchmark against the previous host-only midpoint spatial index, not against the frozen product seam implementation. It uses synthetic edge fixtures, not Blender FLOAT output. Keep it research-only until actual Blender 5.3.0 seam edges are compared against exact 0.1.0. Native performance, topology, UV, materials, normals, user attributes, warnings and GUI remain untested.
+
+
+## Independent linear-oracle cross-check of the D08 midpoint preflight (30.11.2026)
+
+The previous streaming preflight tests compared the streaming candidate with the earlier midpoint spatial implementation. This additional check uses the unchanged O(L*R) seam_adjacency_linear as an independent oracle for both the original midpoint spatial index and the streaming candidate.
+
+Evidence:
+- tests/test_d08_seam_spatial_linear_oracle.py: 3/3 PASS, 0 FAIL/ERROR/SKIP.
+- 20,000 seeded randomized edge-set fixtures across EPS, zero/negative/non-finite/tiny tolerances and mixed coordinate scales.
+- 50,000 adversarial fixtures near the maximum accepted scaled coordinate: 25,000 guaranteed positive and 25,000 guaranteed negative represented endpoint matches, with direct/reversed endpoint order.
+- 25 EPS-axis boundary pairs including nextafter on both sides.
+- 70,025 fixture sets; both spatial candidates compared with the linear oracle (140,050 exact adjacency-result comparisons).
+- CPython 3.13.5, Linux x86_64; test time 9.552 s, process time 10.33 s; py_compile PASS.
+
+Fixture correction recorded: an initial draft assumed a requested radial 1.05*EPS offset at a very large X coordinate must remain greater than EPS after float representation. Quantization made that expectation invalid. The final fixture uses exact nextafter ULP steps plus a small Y offset to guarantee represented positive/negative cases. This was a fixture-design failure, not a product or oracle mismatch; the rejected draft is not counted in PASS totals.
+
+SHA-256:
+- Test: 536e0829c41d7c56a721de66cbb670250656eb61028a1f5a0b79cf725fad856e
+- Manifest: e1adcae41641cca405b627c92a69d8f803ade8598d9ad9a080cfbd9dc82889d8
+- Evidence JSON: 59951ef92d34a76b9a97dcd210ba0835866a7016391ffeec1a7b1bf4d960aa61
+- Evidence log: fb78bfaa16c1d064722e56da97a50982f4e1762a73b2da669b98828a019fc23d
+- Candidate module remains 34c0e6b3fd388467743ff1cd283cd0feedd8a88579d53b85ba8db037c4f51910; unchanged spatial-index blob dbaf82f842fbe0e768a6e1926d13e91d6cee5c3d.
+
+This is still a host-only adjacency proof for the research prefilter, not the frozen product seam algorithm and not Blender FLOAT/Geometry Nodes. Native geometry, topology, UV, materials, normals, arbitrary attributes, warnings, 46 public socket IDs and GUI remain NOT RUN. Keep all candidates research-only.

@@ -1,0 +1,62 @@
+{
+  "status": "HOST_ONLY_INDEPENDENT_LINEAR_ORACLE_PASS_NATIVE_BLOCKED",
+  "baseline": {
+    "release_commit": "367aacffa24b4267b82b87262c35d538a687687f",
+    "release_source_sha256": "6d3e6e5122c33e85e7137d3737670e8dc9b7a4b4a9393431203f37d74dace5c5",
+    "spatial_index_blob": "dbaf82f842fbe0e768a6e1926d13e91d6cee5c3d"
+  },
+  "artifacts": {
+    "manifest_sha256": "e1adcae41641cca405b627c92a69d8f803ade8598d9ad9a080cfbd9dc82889d8",
+    "test_sha256": "536e0829c41d7c56a721de66cbb670250656eb61028a1f5a0b79cf725fad856e",
+    "candidate_sha256": "34c0e6b3fd388467743ff1cd283cd0feedd8a88579d53b85ba8db037c4f51910"
+  },
+  "runtime": {
+    "python": "3.13.5",
+    "implementation": "CPython",
+    "platform": "Linux-6.18.57-x86_64-with-glibc2.41",
+    "machine": "x86_64"
+  },
+  "protocol": {
+    "oracle": "unchanged seam_adjacency_linear",
+    "candidates": [
+      "unchanged seam_adjacency_spatial",
+      "streaming seam_adjacency_spatial_streaming"
+    ],
+    "test_methods": 3,
+    "test_elapsed_seconds": 9.552,
+    "process_elapsed_seconds": 10.33
+  },
+  "results": {
+    "status": "PASS",
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "random_fixture_sets": 20000,
+    "near_scaled_limit_fixture_sets": 50000,
+    "near_scaled_limit_positive": 25000,
+    "near_scaled_limit_negative": 25000,
+    "axis_boundary_fixture_pairs": 25,
+    "total_fixture_sets": 70025,
+    "candidate_vs_linear_result_comparisons": 140050,
+    "all_results_equal": true,
+    "py_compile": "PASS"
+  },
+  "fixture_development": {
+    "initial_draft": "REJECTED_FIXTURE_EXPECTATION",
+    "cause": "At large X, a radial 1.05*EPS requested offset can quantize to an actually represented displacement <= EPS.",
+    "resolution": "Use exact nextafter ULP steps and a small Y offset to guarantee represented positive/negative distances.",
+    "product_oracle_failure": false
+  },
+  "native": {
+    "required_blender": "5.3.0 build 02f0899d78e3",
+    "status": "BLOCKED_NOT_RUN",
+    "binary_path": "/workspace/scratch/121b05e79115/runtime/blender-5.3.0-linux-x64/blender",
+    "workspace_mounted": false
+  },
+  "limitations": [
+    "This is a pure-Python exact adjacency test, not Blender FLOAT output or Geometry Nodes.",
+    "The linear oracle is a host research predicate, not the frozen product seam implementation.",
+    "No geometry, topology, UV, materials, normals, attributes, warnings, public sockets or modifier behavior were exercised.",
+    "Native 5.3.0 A/B, 40-case geometry rerun, 1/4/8/16 native timings and GUI layout remain NOT RUN."
+  ]
+}

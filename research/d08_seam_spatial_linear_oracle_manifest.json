@@ -1,0 +1,81 @@
+{
+  "schema_version": 1,
+  "purpose": "Independent exact linear-oracle regression for the host-only D08 midpoint spatial index and its streaming numeric preflight",
+  "baseline": {
+    "release_commit": "367aacffa24b4267b82b87262c35d538a687687f",
+    "release_source_sha256": "6d3e6e5122c33e85e7137d3737670e8dc9b7a4b4a9393431203f37d74dace5c5",
+    "spatial_index_path": "research/d08_seam_spatial_index.py",
+    "spatial_index_blob": "dbaf82f842fbe0e768a6e1926d13e91d6cee5c3d"
+  },
+  "candidate": {
+    "path": "research/d08_seam_spatial_streaming.py",
+    "sha256": "34c0e6b3fd388467743ff1cd283cd0feedd8a88579d53b85ba8db037c4f51910",
+    "change_scope": "stream only the numeric safety preflight; retain the same midpoint cells, 27-cell search, ordered candidate IDs and exact endpoint witness",
+    "product_source_changed": false
+  },
+  "test": {
+    "path": "tests/test_d08_seam_spatial_linear_oracle.py",
+    "sha256": "536e0829c41d7c56a721de66cbb670250656eb61028a1f5a0b79cf725fad856e",
+    "oracle": "seam_adjacency_linear from the unchanged research spatial-index module",
+    "compared_candidates": [
+      "seam_adjacency_spatial",
+      "seam_adjacency_spatial_streaming"
+    ]
+  },
+  "invariants": {
+    "eps_default": 1e-6,
+    "endpoint_match": "both endpoint Euclidean distances <= EPS, direct or reversed",
+    "scaled_coordinate_limit": 1125899906842624,
+    "unsafe_numeric_behavior": "same linear fallback as the original spatial index",
+    "candidate_order": "ascending right-edge index",
+    "island_partition": "original islands remain independent"
+  },
+  "fixtures": {
+    "random_cases": 20000,
+    "random_seed": "0xD08B2026",
+    "random_edge_count_per_side": "0..17",
+    "random_scale_exponents_base10": "-12..4",
+    "eps_values": [
+      "1e-6",
+      "1e-12",
+      "1e-4",
+      "1e-9",
+      "0",
+      "-1e-6",
+      "NaN",
+      "Infinity",
+      "1e-320"
+    ],
+    "near_scaled_limit_cases": 50000,
+    "near_scaled_limit_seed": "0x53A11",
+    "near_scaled_limit_positive_cases": 25000,
+    "near_scaled_limit_negative_cases": 25000,
+    "near_scaled_limit_eps": 1e-6,
+    "near_scaled_limit_coordinate_margin": "1e-4..1e-2 BU below 2*EPS*2^50",
+    "near_scaled_limit_positive_offsets": "1 or 2 exact nextafter ULP steps in X plus 0.1*EPS in Y; guaranteed <= EPS",
+    "near_scaled_limit_negative_offsets": "3 or 4 exact nextafter ULP steps in X plus 0.1*EPS in Y; guaranteed > EPS",
+    "endpoint_orientation": "direct and reversed, alternating deterministically",
+    "axis_boundary_pairs": 25,
+    "axis_boundary_values": [
+      "-EPS",
+      "nextafter(-EPS,-Infinity)",
+      "0",
+      "EPS",
+      "nextafter(EPS,+Infinity)"
+    ]
+  },
+  "measurement": {
+    "python": "3.13.5",
+    "implementation": "CPython",
+    "platform": "Linux-6.18.57-x86_64-with-glibc2.41",
+    "test_elapsed_seconds": 9.552,
+    "process_elapsed_seconds": 10.33,
+    "timer": "unittest wall clock and /usr/bin/time"
+  },
+  "native": {
+    "required_blender": "5.3.0 build 02f0899d78e3",
+    "status": "BLOCKED_NOT_RUN",
+    "binary_path": "/workspace/scratch/121b05e79115/runtime/blender-5.3.0-linux-x64/blender"
+  },
+  "development_note": "An initial adversarial draft used a radial 1.05*EPS displacement at a large X coordinate and incorrectly assumed the represented float displacement must remain >EPS. Quantization invalidated that fixture expectation; it was replaced by exact ULP-stepped positive/negative cases. This was a fixture-design failure, not a candidate/oracle mismatch, and the draft is not counted in final results."
+}

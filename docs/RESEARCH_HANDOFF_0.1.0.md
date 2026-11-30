@@ -145,3 +145,31 @@ Workflow preflight immediately before write:
 - All three workflow blobs are identical between main and target. This commit uses [skip ci]; no Actions/CI was dispatched. Branch search found no PR for this research branch. Existing PRs #1–3 and active D11 work were not modified.
 
 Next concrete step: when the exact pinned Blender 5.3.0 build is available, run the unchanged 40-case 0.1.0 baseline and corrected geometry pipeline first. Then feed actual D08 Boolean seam edges into the old and streaming host index adapters, compare exact adjacency witnesses and unique seam validity for 1/4/8/16 islands, and only then consider a native GN implementation experiment. Keep this candidate out of z_bend.py; no merge, release, promotion or manual handoff.
+
+
+## Independent D08 linear-oracle checkpoint (30.11.2026)
+
+Expected branch parent before write: 241a22965de8e0945653174c3ee53e06d02a1542. Frozen baseline remains main/v0.1.0 367aacffa24b4267b82b87262c35d538a687687f; released source SHA-256 6d3e6e5122c33e85e7137d3737670e8dc9b7a4b4a9393431203f37d74dace5c5.
+
+Added tests/test_d08_seam_spatial_linear_oracle.py and a deterministic fixture manifest plus JSON/log evidence. The test compares both the unchanged midpoint spatial index and the streaming preflight candidate directly against the unchanged linear adjacency oracle:
+- 3/3 test methods PASS; 0 FAIL/ERROR/SKIP.
+- 20,000 seeded randomized fixtures.
+- 50,000 near-scaled-limit adversarial fixtures (25,000 positive, 25,000 negative), with exact ULP-stepped offsets and direct/reversed endpoints.
+- 25 EPS-axis boundary pairs.
+- 70,025 fixture sets and 140,050 candidate-vs-linear result comparisons.
+- CPython 3.13.5; test 9.552 s, process 10.33 s; py_compile PASS.
+- Test SHA-256 536e0829c41d7c56a721de66cbb670250656eb61028a1f5a0b79cf725fad856e; manifest SHA-256 e1adcae41641cca405b627c92a69d8f803ade8598d9ad9a080cfbd9dc82889d8; evidence JSON SHA-256 59951ef92d34a76b9a97dcd210ba0835866a7016391ffeec1a7b1bf4d960aa61; log SHA-256 fb78bfaa16c1d064722e56da97a50982f4e1762a73b2da669b98828a019fc23d.
+
+One initial fixture draft had an invalid expected result: a requested radial 1.05*EPS offset at large X was rounded to a represented displacement <=EPS. The draft was rejected and replaced with exact ULP-stepped positive/negative fixtures. This was not a candidate/oracle mismatch and is excluded from final counts.
+
+No z_bend.py, public socket, product geometry, modifier behavior, release asset, pre.5 or historical TEST20/22/23/24 was changed. This evidence does not certify actual Blender FLOAT seams or product output.
+
+Native blocker rechecked in this run: exact Blender 5.3.0 build 02f0899d78e3 executable is absent at /workspace/scratch/121b05e79115/runtime/blender-5.3.0-linux-x64/blender; /workspace is not mounted. Native geometry rerun, 40-case D08 matrix, product A/B and GUI layout remain NOT RUN.
+
+Workflow preflight immediately before write:
+- blender-5_3-native.yml: main/target blob 4f13b96ed6227e347e80a6e243297bb8201df65c; push ignores impl/**; PR targets only main and qa/blender-5.3-modular-meshes; workflow_dispatch not invoked.
+- nightly-local-runtime.yml: main/target blob 35617e3d9c406dc9aa77cf5155efbf0183bcef6e; push is scoped to qa/nightly-stabilization-5.3 and its workflow path.
+- test20-symmetry.yml: main/target blob 51f4969774fb5e0775411e9f5f6245fe1e0c1256; PR targets only impl/test17-fast-cleanup; workflow_dispatch not invoked.
+- All three workflow blobs are identical between main and target. No PR exists for this research branch. Commit message uses [skip ci]; no Actions, CI, runner or paid service was used.
+
+Next step: when the exact pinned Blender 5.3.0 build is available, run the unchanged 40-case 0.1.0 baseline and corrected full geometry pipeline first. Then feed actual FLOAT Boolean seam edges into both host index adapters and compare them against the linear oracle for 1/4/8/16 islands. Keep the streaming candidate out of product source until native A/B proves complete geometry and attribute equivalence.
