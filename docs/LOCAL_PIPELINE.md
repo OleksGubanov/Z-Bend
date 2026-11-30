@@ -84,23 +84,48 @@ release upload route is available, preserve the local bundle and state the
 blocker; never substitute a published release or use Actions. Final publication
 still requires author approval.
 
+## Local headless and parallel geometry checks
+
+The Linux shell does not have a usable display. In this case run
+`--mode headless` for the same native geometry suites and paired timing
+without the two GUI layout checks. This records `headless_native_pass`, not
+`manual_qa_ready`; the packager still requires full mode. On a graphical
+machine use full mode. No silent PASS for an omitted GUI test.
+
+Optional `--jobs 3 --threads 2` executes independent geometry suites in
+three separate Blender processes (six evaluation threads). Keep the run
+alone for timing; once geometry processes exit, performance and GUI steps
+run sequentially. Host tests cover stable evidence order and rejection of
+headless packaging. A failure does not authorize packaging.
+
 ## Current environment status (local Blender provided by author)
 
 Author supplied `blender-5.3.0-linux-x64.tar(1).xz`, SHA-256
 `dacb8264197a3f7fda6001285a5a506fc97ee943881261c2c3bd63c882f22e05`.
 Extract into a transient local runtime directory, never commit/re-upload the
 binary. Executable verified as **Blender 5.3.0 build 02f0899d78e3**.
-Host pipeline, 11 native symmetry cases, 8 island isolation cases and
-all 57 generator cases passed on corrected TEST20 source SHA-256
-`5be482f793e89a7ff209a5607d81f8d32fe07d76d84d142a986dd7f5d88bc247`.
-Focused full-root equivalence to TEST17: 17/17. Initial full-window timed
-A/B: 12/12 exact geometry/attributes/warnings; provisional 2.93–3.82x
-ordinary Symmetric speedup, 3.05–3.61x Alternate. These timings were collected
-alongside native regression jobs and must be rerun alone for performance gate.
+
+Prior TEST20 source `d551593beca40e5e64f5fef38ef33e63025165ce`,
+SHA-256 `5be482f793e89a7ff209a5607d81f8d32fe07d76d84d142a986dd7f5d88bc247`:
+11 native symmetry cases, 8 island isolation cases, all 57 generator cases,
+all 10 independent native geometry suites and 17 focused root A/B cases passed.
+Full-window 12/12 paired times were provisional (concurrent test jobs):
+2.93–3.82× ordinary Symmetric; 3.05–3.61× Alternate. The extended regression
+showed identical meshes but extra exact-name removal warnings in five
+all-planar Beauty cases. No manual gate was granted.
+
+Current corrected TEST20 source `515a517aa9024e6762baf1db1af95086a24c64d1`,
+SHA-256 `b2b187700cd044cfed8bee4abb6b38256c077be2e0217c31ef773c22c2d42c91`:
+one reserved-prefix wildcard replaces four exact-name attribute removal nodes.
+13/13 native symmetry checks (now including empty and loose-only input),
+8/8 island checks and 10/10 focused root cases passed, including all five
+previous warning mismatches. All 35 host tests passed after pipeline fixes.
+Run the full headless or full graphical gate against this exact source;
+prior source reports are evidence of development, not current release PASS.
+
 Evidence: [native progress](diagnostics/test20-local-native-progress.json),
-[window timing](diagnostics/test20-local-window-timing.json).
-The full geometry regression remains in progress. Current Linux shell has no
-display and local X server cannot create the required Unix socket. Therefore
-both GUI layout checks are blocked in this environment; do not mark them PASS
-or waive them without author authorization. Full packaging and manual QA
-admission remain closed. No Actions or paid compute used.
+[window timing](diagnostics/test20-local-window-timing.json),
+[warning correction](diagnostics/test20-quad-cleanup-warning-recheck.json).
+Linux X server cannot create the required local Unix socket. Both GUI layout
+checks remain blocked; do not waive them without author authorization.
+No Actions or paid compute used.
