@@ -6,8 +6,8 @@
     "spatial_index_blob": "dbaf82f842fbe0e768a6e1926d13e91d6cee5c3d"
   },
   "artifacts": {
-    "manifest_sha256": "e1adcae41641cca405b627c92a69d8f803ade8598d9ad9a080cfbd9dc82889d8",
-    "test_sha256": "536e0829c41d7c56a721de66cbb670250656eb61028a1f5a0b79cf725fad856e",
+    "manifest_sha256": "4f2209fec475f206d35ce30d86e2a908ccd701662490df98d4d7e29e318135c7",
+    "test_sha256": "5f5831db1d9866cf5f5e5add6fe40516cfbac4dc516b1d3a5fd6378823450a40",
     "candidate_sha256": "34c0e6b3fd388467743ff1cd283cd0feedd8a88579d53b85ba8db037c4f51910"
   },
   "runtime": {
@@ -22,9 +22,17 @@
       "unchanged seam_adjacency_spatial",
       "streaming seam_adjacency_spatial_streaming"
     ],
-    "test_methods": 3,
-    "test_elapsed_seconds": 9.552,
-    "process_elapsed_seconds": 10.33
+    "test_methods": 4,
+    "test_elapsed_seconds": 9.313,
+    "process_elapsed_seconds": 10.0,
+    "successful_run_test_seconds": [
+      9.707,
+      9.313
+    ],
+    "successful_run_process_seconds": [
+      10.58,
+      10.0
+    ]
   },
   "results": {
     "status": "PASS",
@@ -36,8 +44,20 @@
     "near_scaled_limit_positive": 25000,
     "near_scaled_limit_negative": 25000,
     "axis_boundary_fixture_pairs": 25,
-    "total_fixture_sets": 70025,
-    "candidate_vs_linear_result_comparisons": 140050,
+    "island_partition_counts": [
+      1,
+      4,
+      8,
+      16
+    ],
+    "island_local_edge_pairs": 29,
+    "pooled_overlap_configurations": 4,
+    "broken_island_configurations": 4,
+    "sticky_validity_orders_checked": [
+      "forward",
+      "reverse"
+    ],
+    "candidate_vs_linear_result_comparisons": 140137,
     "all_results_equal": true,
     "py_compile": "PASS"
   },

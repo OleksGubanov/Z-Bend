@@ -173,3 +173,14 @@ Workflow preflight immediately before write:
 - All three workflow blobs are identical between main and target. No PR exists for this research branch. Commit message uses [skip ci]; no Actions, CI, runner or paid service was used.
 
 Next step: when the exact pinned Blender 5.3.0 build is available, run the unchanged 40-case 0.1.0 baseline and corrected full geometry pipeline first. Then feed actual FLOAT Boolean seam edges into both host index adapters and compare them against the linear oracle for 1/4/8/16 islands. Keep the streaming candidate out of product source until native A/B proves complete geometry and attribute equivalence.
+
+
+## D08 island-isolation oracle addendum (30.11.2026)
+
+Extended the independent linear-oracle suite with overlapping identical seam coordinates across 1/4/8/16 original islands. Per-island checks remain one-to-one; a pooled graph would create cross-island ambiguity. One deliberately broken island remains invalid in both forward and reverse sticky-validity accumulation.
+
+Final host result: 4/4 tests PASS, 0 FAIL/ERROR/SKIP; 29 island-local pairs, four pooled-overlap configurations, four broken-island configurations; 140,137 candidate-vs-linear adjacency comparisons. Successful final-code runs: 9.707 s / 10.58 s and 9.313 s / 10.00 s. py_compile PASS.
+
+Updated SHA-256: test 5f5831db1d9866cf5f5e5add6fe40516cfbac4dc516b1d3a5fd6378823450a40; manifest 4f2209fec475f206d35ce30d86e2a908ccd701662490df98d4d7e29e318135c7; evidence JSON b2da56d3d5c63b45a7396e56cb741b2f547c0180ed1ea1fabe6c861d73d45ee8; log aedd893f572964a302a94b481aa4474945153c2a91f737d19c08b0fddbc8394d.
+
+Native Blender 5.3.0 remains unavailable; all native geometry, product A/B and GUI gates remain NOT RUN. No product source, public socket, release asset or historical test reference changed.

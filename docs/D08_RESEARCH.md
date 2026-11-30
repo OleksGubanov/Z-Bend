@@ -174,3 +174,20 @@ SHA-256:
 - Candidate module remains 34c0e6b3fd388467743ff1cd283cd0feedd8a88579d53b85ba8db037c4f51910; unchanged spatial-index blob dbaf82f842fbe0e768a6e1926d13e91d6cee5c3d.
 
 This is still a host-only adjacency proof for the research prefilter, not the frozen product seam algorithm and not Blender FLOAT/Geometry Nodes. Native geometry, topology, UV, materials, normals, arbitrary attributes, warnings, 46 public socket IDs and GUI remain NOT RUN. Keep all candidates research-only.
+
+
+## D08 island-isolation oracle addendum (30.11.2026)
+
+The independent linear-oracle suite now also exercises overlapping seam coordinates across 1/4/8/16 original islands. Each island is certified separately: identical local seams remain a single local match, while pooling them would create a complete cross-island adjacency graph. A deliberately broken island remains invalid regardless of its position; forward and reverse sticky-validity accumulation both remain false.
+
+Updated host results:
+- 4/4 test methods PASS, 0 FAIL/ERROR/SKIP.
+- Added 29 island-local edge-pair checks across 1/4/8/16 islands, four pooled-overlap configurations and four broken-island configurations.
+- Total candidate-vs-linear adjacency comparisons: 140,137.
+- Test SHA-256: 5f5831db1d9866cf5f5e5add6fe40516cfbac4dc516b1d3a5fd6378823450a40
+- Manifest SHA-256: 4f2209fec475f206d35ce30d86e2a908ccd701662490df98d4d7e29e318135c7
+- Evidence JSON SHA-256: b2da56d3d5c63b45a7396e56cb741b2f547c0180ed1ea1fabe6c861d73d45ee8
+- Evidence log SHA-256: aedd893f572964a302a94b481aa4474945153c2a91f737d19c08b0fddbc8394d
+- Candidate source remains unchanged at SHA-256 34c0e6b3fd388467743ff1cd283cd0feedd8a88579d53b85ba8db037c4f51910.
+
+Successful final-code timings were 9.707 s / 10.58 s and 9.313 s / 10.00 s (test suite / process). CPython 3.13.5; py_compile PASS. This remains host-only research; no Blender or product geometry was evaluated.

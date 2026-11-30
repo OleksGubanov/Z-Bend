@@ -2,14 +2,16 @@ Z-Bend D08 independent linear-oracle check — host-only
 Release baseline: 367aacffa24b4267b82b87262c35d538a687687f / 6d3e6e5122c33e85e7137d3737670e8dc9b7a4b4a9393431203f37d74dace5c5
 Spatial-index baseline blob: dbaf82f842fbe0e768a6e1926d13e91d6cee5c3d
 Streaming candidate SHA-256: 34c0e6b3fd388467743ff1cd283cd0feedd8a88579d53b85ba8db037c4f51910
-Test SHA-256: 536e0829c41d7c56a721de66cbb670250656eb61028a1f5a0b79cf725fad856e
-Manifest SHA-256: e1adcae41641cca405b627c92a69d8f803ade8598d9ad9a080cfbd9dc82889d8
+Test SHA-256: 5f5831db1d9866cf5f5e5add6fe40516cfbac4dc516b1d3a5fd6378823450a40
+Manifest SHA-256: 4f2209fec475f206d35ce30d86e2a908ccd701662490df98d4d7e29e318135c7
+Evidence JSON SHA-256: b2da56d3d5c63b45a7396e56cb741b2f547c0180ed1ea1fabe6c861d73d45ee8
 Runtime: CPython 3.13.5 / Linux-6.18.57-x86_64-with-glibc2.41
-Tests: 3/3 PASS, 0 FAIL, 0 ERROR, 0 SKIP
+Tests: 4/4 PASS, 0 FAIL, 0 ERROR, 0 SKIP
 Fixtures: 20,000 seeded random + 50,000 near-limit adversarial + 25 EPS-axis boundary pairs
-Comparisons: 70,025 fixture sets × 2 candidates = 140,050 exact adjacency comparisons against seam_adjacency_linear
+Comparisons: 140,137 exact candidate-vs-linear adjacency results
+Island partition: 1/4/8/16 overlapping islands, 29 island-local edge pairs, 4 pooled-overlap configurations, 4 broken-island configurations; sticky validity checked in both orders
 Near-limit cases: 25,000 guaranteed positive + 25,000 guaranteed negative; direct and reversed endpoint order
-Test elapsed: 9.552 s; process elapsed: 10.33 s
+Successful runs: 9.707 s / 10.58 s and 9.313 s / 10.00 s (test / process); final evidence refresh uses the latter
 py_compile: PASS
 Initial fixture draft: rejected because requested radial 1.05*EPS at large X was quantized to an actual <=EPS represented displacement; corrected using exact nextafter ULP steps. No product/oracle failure.
 Blender 5.3.0 build 02f0899d78e3: NOT RUN — required binary absent and /workspace not mounted.

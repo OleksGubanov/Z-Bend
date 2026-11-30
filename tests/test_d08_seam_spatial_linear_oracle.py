@@ -136,5 +136,44 @@ class IndependentLinearOracleTests(unittest.TestCase):
                 self.assertEqual(seam_adjacency_spatial_streaming(left, right, eps=eps), expected)
 
 
+    def test_04_overlapping_islands_are_certified_independently(self):
+        base_edge = edge((0.0, 0.0, 0.0), (0.0, 1.0, 0.0))
+        for island_count in (1, 4, 8, 16):
+            left_islands = [[base_edge] for _ in range(island_count)]
+            right_islands = [[base_edge] for _ in range(island_count)]
+
+            per_island = []
+            for left, right in zip(left_islands, right_islands):
+                expected = seam_adjacency_linear(left, right, eps=EPS)
+                spatial = seam_adjacency_spatial(left, right, eps=EPS)
+                streamed = seam_adjacency_spatial_streaming(left, right, eps=EPS)
+                self.assertEqual(spatial, expected)
+                self.assertEqual(streamed, expected)
+                per_island.append(streamed)
+            self.assertEqual(per_island, [[[0]] for _ in range(island_count)])
+
+            # If identical island-local seams were incorrectly pooled, every
+            # left edge would match every right edge across island boundaries.
+            pooled = seam_adjacency_linear(
+                [base_edge for _ in range(island_count)],
+                [base_edge for _ in range(island_count)],
+                eps=EPS,
+            )
+            if island_count > 1:
+                self.assertEqual(pooled, [list(range(island_count)) for _ in range(island_count)])
+
+            # One invalid island must remain invalid regardless of its position.
+            broken_right = [list(edges) for edges in right_islands]
+            broken_right[island_count // 2] = [edge((0.0, 2.0 * EPS, 0.0), (0.0, 1.0 + 2.0 * EPS, 0.0))]
+            validity = []
+            for left, right in zip(left_islands, broken_right):
+                adjacency = seam_adjacency_spatial_streaming(left, right, eps=EPS)
+                self.assertEqual(adjacency, seam_adjacency_linear(left, right, eps=EPS))
+                validity.append(adjacency is not None and all(bool(row) for row in adjacency))
+            self.assertEqual(sum(validity), island_count - 1)
+            self.assertFalse(all(validity))
+            self.assertFalse(all(reversed(validity)))
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
