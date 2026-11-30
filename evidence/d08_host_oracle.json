@@ -1,0 +1,39 @@
+{
+  "status": "HOST_ONLY_PASS",
+  "runtime": {
+    "python": "3.13.5",
+    "blender_required": "5.3.0 build 02f0899d78e3",
+    "blender_executable": "MISSING"
+  },
+  "baseline": {
+    "commit": "367aacffa24b4267b82b87262c35d538a687687f",
+    "source_blob_sha": "1b972f313b8d2697274e28d194aad6d59c8f344c",
+    "source_sha256": "6d3e6e5122c33e85e7137d3737670e8dc9b7a4b4a9393431203f37d74dace5c5",
+    "release_asset": "z_bend.py",
+    "release_asset_bytes": 545888
+  },
+  "fixture_manifest": {
+    "schema": 2,
+    "status": "PLANNED_NOT_EXECUTED",
+    "cases": 40,
+    "sha256": "35b690afd9a0214fe986ac68e589537a48809b78d6785d56a6cde8b1dcc5447c"
+  },
+  "tests": {
+    "passed": 47,
+    "failed": 0,
+    "skipped": 0,
+    "log_sha256": "a971d9960fdbcb47d788068bf824e40cce4b006fb30415bee832ae56b5a52c08"
+  },
+  "py_compile": "PASS",
+  "artifact_sha256": {
+    "research/d08_host_oracle.py": "81a4ccc1848b7ce27ff3128ab35df2b3960e57d775e5046ee4bd86b8d8887268",
+    "tests/test_d08_host_oracle.py": "63bdfbdfc2fd090a10162f549279c78e19238d833a15ec0c850e79457f7c5a35",
+    "research/d08_fixture_manifest.json": "35b690afd9a0214fe986ac68e589537a48809b78d6785d56a6cde8b1dcc5447c",
+    "evidence/d08_host_tests.log": "a971d9960fdbcb47d788068bf824e40cce4b006fb30415bee832ae56b5a52c08"
+  },
+  "limitations": [
+    "No Blender process was started: exact pinned executable absent.",
+    "Host tests validate conservative mathematical/identity models only.",
+    "No native FLOAT, Geometry Nodes, depsgraph, GUI layout, or performance result is claimed."
+  ]
+}

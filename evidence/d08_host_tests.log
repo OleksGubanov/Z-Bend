@@ -1,0 +1,52 @@
+test_29_disjoint_closed_one_rings_are_eligible (test_d08_host_oracle.BatchTests.test_29_disjoint_closed_one_rings_are_eligible) ... ok
+test_30_shared_point_one_ring_is_rejected (test_d08_host_oracle.BatchTests.test_30_shared_point_one_ring_is_rejected) ... ok
+test_31_shared_edge_one_ring_is_rejected (test_d08_host_oracle.BatchTests.test_31_shared_edge_one_ring_is_rejected) ... ok
+test_32_shared_face_one_ring_is_rejected (test_d08_host_oracle.BatchTests.test_32_shared_face_one_ring_is_rejected) ... ok
+test_33_shared_corner_one_ring_is_rejected (test_d08_host_oracle.BatchTests.test_33_shared_corner_one_ring_is_rejected) ... ok
+test_34_open_one_ring_is_rejected (test_d08_host_oracle.BatchTests.test_34_open_one_ring_is_rejected) ... ok
+test_35_shared_destination_is_rejected (test_d08_host_oracle.BatchTests.test_35_shared_destination_is_rejected) ... ok
+test_36_duplicate_source_index_is_rejected (test_d08_host_oracle.BatchTests.test_36_duplicate_source_index_is_rejected) ... ok
+test_37_shared_retained_edge_target_is_rejected (test_d08_host_oracle.BatchTests.test_37_shared_retained_edge_target_is_rejected) ... ok
+test_38_candidate_point_inside_another_one_ring_is_rejected (test_d08_host_oracle.BatchTests.test_38_candidate_point_inside_another_one_ring_is_rejected) ... ok
+test_15_exact_degree_two_same_positive_birth (test_d08_host_oracle.CandidateTests.test_15_exact_degree_two_same_positive_birth) ... ok
+test_16_zero_birth_is_protected (test_d08_host_oracle.CandidateTests.test_16_zero_birth_is_protected) ... ok
+test_17_unknown_birth_is_protected (test_d08_host_oracle.CandidateTests.test_17_unknown_birth_is_protected) ... ok
+test_18_mixed_edge_births_are_protected (test_d08_host_oracle.CandidateTests.test_18_mixed_edge_births_are_protected) ... ok
+test_19_degree_three_is_protected (test_d08_host_oracle.CandidateTests.test_19_degree_three_is_protected) ... ok
+test_20_degree_one_is_protected (test_d08_host_oracle.CandidateTests.test_20_degree_one_is_protected) ... ok
+test_06_full_old_edge_inherits_birth (test_d08_host_oracle.EdgeBirthTests.test_06_full_old_edge_inherits_birth) ... ok
+test_07_split_old_edge_inherits_birth (test_d08_host_oracle.EdgeBirthTests.test_07_split_old_edge_inherits_birth) ... ok
+test_08_new_edge_on_cut_plane_gets_current_step (test_d08_host_oracle.EdgeBirthTests.test_08_new_edge_on_cut_plane_gets_current_step) ... ok
+test_09_edge_off_plane_is_unknown (test_d08_host_oracle.EdgeBirthTests.test_09_edge_off_plane_is_unknown) ... ok
+test_10_midpoint_on_old_segment_blocks_new_birth (test_d08_host_oracle.EdgeBirthTests.test_10_midpoint_on_old_segment_blocks_new_birth) ... ok
+test_11_no_previous_edges_stays_unknown (test_d08_host_oracle.EdgeBirthTests.test_11_no_previous_edges_stays_unknown) ... ok
+test_12_inherited_unknown_id_remains_unknown (test_d08_host_oracle.EdgeBirthTests.test_12_inherited_unknown_id_remains_unknown) ... ok
+test_13_nearest_edge_tie_is_unknown (test_d08_host_oracle.EdgeBirthTests.test_13_nearest_edge_tie_is_unknown) ... ok
+test_14_degenerate_predecessor_is_unknown (test_d08_host_oracle.EdgeBirthTests.test_14_degenerate_predecessor_is_unknown) ... ok
+test_43_exact_frozen_baseline_identity (test_d08_host_oracle.FixtureManifestTests.test_43_exact_frozen_baseline_identity) ... ok
+test_44_runtime_is_exact_pinned_build (test_d08_host_oracle.FixtureManifestTests.test_44_runtime_is_exact_pinned_build) ... ok
+test_45_fixture_matrix_has_40_unique_cases (test_d08_host_oracle.FixtureManifestTests.test_45_fixture_matrix_has_40_unique_cases) ... ok
+test_46_cut_stations_are_interior_ordered_and_clear_of_grid_columns (test_d08_host_oracle.FixtureManifestTests.test_46_cut_stations_are_interior_ordered_and_clear_of_grid_columns) ... ok
+test_47_timing_and_comparison_contract_are_explicit (test_d08_host_oracle.FixtureManifestTests.test_47_timing_and_comparison_contract_are_explicit) ... ok
+test_39_valid_islands_preserve_original_order_and_payload_identity (test_d08_host_oracle.IslandTests.test_39_valid_islands_preserve_original_order_and_payload_identity) ... ok
+test_40_one_invalid_island_keeps_validity_sticky_and_discards_partial_output (test_d08_host_oracle.IslandTests.test_40_one_invalid_island_keeps_validity_sticky_and_discards_partial_output) ... ok
+test_41_duplicate_original_island_index_is_rejected (test_d08_host_oracle.IslandTests.test_41_duplicate_original_island_index_is_rejected) ... ok
+test_42_empty_island_sequence_is_valid_empty_output (test_d08_host_oracle.IslandTests.test_42_empty_island_sequence_is_valid_empty_output) ... ok
+test_01_exact_previous_coordinate_retains_birth_and_station (test_d08_host_oracle.PointBirthTests.test_01_exact_previous_coordinate_retains_birth_and_station) ... ok
+test_02_new_point_on_current_plane_gets_current_step (test_d08_host_oracle.PointBirthTests.test_02_new_point_on_current_plane_gets_current_step) ... ok
+test_03_unrelated_point_is_unknown (test_d08_host_oracle.PointBirthTests.test_03_unrelated_point_is_unknown) ... ok
+test_04_nearest_tie_is_conservatively_unknown (test_d08_host_oracle.PointBirthTests.test_04_nearest_tie_is_conservatively_unknown) ... ok
+test_05_explicit_nearest_index_reuses_prior_birth (test_d08_host_oracle.PointBirthTests.test_05_explicit_nearest_index_reuses_prior_birth) ... ok
+test_21_identical_single_edge_matches (test_d08_host_oracle.SeamTests.test_21_identical_single_edge_matches) ... ok
+test_22_reversed_endpoint_order_matches (test_d08_host_oracle.SeamTests.test_22_reversed_endpoint_order_matches) ... ok
+test_23_edge_order_permutation_matches (test_d08_host_oracle.SeamTests.test_23_edge_order_permutation_matches) ... ok
+test_24_empty_seams_match (test_d08_host_oracle.SeamTests.test_24_empty_seams_match) ... ok
+test_25_count_mismatch_fails (test_d08_host_oracle.SeamTests.test_25_count_mismatch_fails) ... ok
+test_26_endpoint_outside_eps_fails (test_d08_host_oracle.SeamTests.test_26_endpoint_outside_eps_fails) ... ok
+test_27_ambiguous_many_to_one_correspondence_fails (test_d08_host_oracle.SeamTests.test_27_ambiguous_many_to_one_correspondence_fails) ... ok
+test_28_exact_eps_boundary_is_accepted (test_d08_host_oracle.SeamTests.test_28_exact_eps_boundary_is_accepted) ... ok
+
+----------------------------------------------------------------------
+Ran 47 tests in 0.002s
+
+OK
