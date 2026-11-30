@@ -27,6 +27,7 @@ OPT21_DEFORM_CAPTURE = True
 OPT21_LAZY_MESSAGES = True
 OPT21_RUNTIME_CLASS = True
 OPT21_LAZY_ROOT = True
+OPT21_ISOLATED_PREVIEW = True
 EPS_MERGE = 1e-6
 EPS_GUIDE = 1e-5
 # Private correspondence only; no weld or geometric drift.
@@ -7423,14 +7424,39 @@ def generate(obj=None):
             defined=root.boolean("Custom or actual selected bounds","OR",use_custom,split["has_faces"]),
             axis=values["axis"],mx=values["mirror_x"],my=values["mirror_y"],mz=values["mirror_z"])
         preview=build_preview_candidate(bpy);groups.append(preview)
-        preview_out=root.call("D13 Requested preview",preview,mode=values["preview"],
-            axis=values["axis"],invert=values["invert"],radius=values["point_size"],
-            result=finished["result"],result_valid=result_valid,
-            bent=after["bent"],bent_valid=after["valid"],flat=candidate["flat"],flat_valid=checks["flat"],
-            prepared=prepared["geo_out"],prepared_valid=split["has_faces"],
-            sliced=candidate["sliced"],sliced_valid=checks["slicing"],
-            cutters=root.join("Prepared mesh and actual slicing cutters",prepared["geo_out"],candidate["cutters"]),
-            cutters_valid=root.boolean("Prepared mesh and complete cutters valid","AND",split["has_faces"],checks["slicing"]))
+        if OPT21_ISOLATED_PREVIEW:
+            # One independently demanded geometry route per preview. The
+            # dynamic group accepting all six stage inputs was observed to
+            # evaluate the complete bend while displaying Prepared Mesh.
+            # Fixed-mode copies share the same D13 node tree; no duplication
+            # of its implementation or change of coordinate/validity rules.
+            preview_inputs=(
+                ("bent",after["bent"],after["valid"]),
+                ("flat",candidate["flat"],checks["flat"]),
+                ("prepared",prepared["geo_out"],split["has_faces"]),
+                ("sliced",candidate["sliced"],checks["slicing"]),
+                ("cutters",root.join("Prepared mesh and actual slicing cutters",prepared["geo_out"],candidate["cutters"]),
+                 root.boolean("Prepared mesh and complete cutters valid","AND",split["has_faces"],checks["slicing"])),
+            )
+            chosen_geo=None
+            chosen_valid=False
+            for mode,(key,mesh,valid) in enumerate(preview_inputs,1):
+                branch=root.call("D13 isolated "+key,preview,mode=mode,
+                    axis=values["axis"],invert=values["invert"],radius=values["point_size"],
+                    **{key:mesh,key+"_valid":valid})
+                use=root.compare("Request only "+key,"EQUAL",values["preview"],mode,"INT")
+                chosen_geo=root.switch("Dispatch "+key,"GEOMETRY",use,chosen_geo,branch["preview"])
+                chosen_valid=root.switch("Validity of requested "+key,"BOOLEAN",use,chosen_valid,branch["valid"])
+            preview_out={"preview":chosen_geo,"valid":chosen_valid}
+        else:
+            preview_out=root.call("D13 Requested preview",preview,mode=values["preview"],
+                axis=values["axis"],invert=values["invert"],radius=values["point_size"],
+                result=finished["result"],result_valid=result_valid,
+                bent=after["bent"],bent_valid=after["valid"],flat=candidate["flat"],flat_valid=checks["flat"],
+                prepared=prepared["geo_out"],prepared_valid=split["has_faces"],
+                sliced=candidate["sliced"],sliced_valid=checks["slicing"],
+                cutters=root.join("Prepared mesh and actual slicing cutters",prepared["geo_out"],candidate["cutters"]),
+                cutters_valid=root.boolean("Prepared mesh and complete cutters valid","AND",split["has_faces"],checks["slicing"]))
         # Normal Advanced preview behavior is unchanged. Show Bounds is a
         # separate viewport-only setup override, so no cut/deform is needed
         # to see the raw mesh and its design bounds.
