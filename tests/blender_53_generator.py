@@ -62,11 +62,11 @@ def public_build():
     assert report["status"]=="TEST_ASSEMBLED_UNVERIFIED",report
     assert report["build_graph"]=="ASSEMBLED_UNVERIFIED",report
     assert report["ready_for_manual_test"] and not report["manual_qa_ready"] and mod.show_viewport and mod.show_render
-    assert report["modifier_inputs_verified"]==45,report
+    assert report["modifier_inputs_verified"]==46,report
     tree=mod.node_group
     ids=json.loads(tree["Z_Bend_public_socket_ids"])
     sockets=[s for s in tree.interface.items_tree if s.item_type=="SOCKET" and s.in_out=="INPUT"]
-    assert len(sockets)==46,[(s.name,s.identifier) for s in sockets]
+    assert len(sockets)==47,[(s.name,s.identifier) for s in sockets]
     assert ids["origin_anchor"]=="Socket_53" and ids["placement"]=="Socket_29",ids
     panel_order=[s.name for s in tree.interface.items_tree if s.item_type=="PANEL"]
     assert panel_order[:2]==["Final Position","Orientation"],panel_order
