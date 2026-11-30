@@ -1,5 +1,8 @@
 # Z-Bend
 
+> **30.11.2026 — разработка без GitHub Actions.** Actions отключены в настройках репозитория по решению автора. Не включать и не использовать платные сервисы. [Локальный pipeline проверки и упаковки](https://github.com/OleksGubanov/Z-Bend/blob/impl/test20-symmetry/docs/LOCAL_PIPELINE.md) заменяет исторические CI-инструкции ниже; TEST17/pre.5 остаются неизменными, TEST20 — эксперимент до native PASS.
+
+
 **Z-Bend 0.1.0-pre.5 для Blender 5.3.0.** Автор принял TEST 16 (G3-68) на производственной оконной раме с 6/7/8 сегментами и сложной формой с Planar Supports: паразитных вершин не обнаружено. Cleanup Cut Vertices ON (по умолчанию) использует локальную последовательную нарезку, парную очистку и финальную сварку исходного острова. Это принятый эталон качества для последующей оптимизации. [Скачать z_bend.py](https://github.com/OleksGubanov/Z-Bend/releases/download/v0.1.0-pre.5/z_bend.py) · [Предыдущий предрелиз](https://github.com/OleksGubanov/Z-Bend/releases/tag/v0.1.0-pre.4) · [Контракт и native evidence](docs/LOCAL_PEEL_SLICING.md) · [План оптимизации](docs/OPTIMIZATION_ROADMAP.md)
 
 Скачайте приложенный к нужной версии `z_bend.py`, выберите меш в Object Mode, откройте скрипт в Text Editor и нажмите **Run Script**. Каждый запуск создаёт отдельный модификатор. Для сравнения двух версий включайте по одному Z-Bend на одном и том же меше.
