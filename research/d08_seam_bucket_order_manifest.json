@@ -1,0 +1,72 @@
+{
+  "candidate": {
+    "benchmark_path": "research/bench_d08_seam_bucket_sort.py",
+    "benchmark_sha256": "aba8cc6cd2fb61fab4de43e18c1a2716004cb731fc0085ec1012adea8fbfa17b",
+    "exploratory_strategy": "heapq.merge of the 27 individually sorted bucket lists; exact but not selected after pilot timing",
+    "path": "research/d08_seam_bucket_order.py",
+    "product_changes": false,
+    "selected_strategy": "extend all disjoint neighbor bucket lists into one list; in-place sort once; exact endpoint predicate unchanged",
+    "sha256": "94f563bc68d0a79425ce94d99f1f3e340b9b0cebc4c9c8020066cd1476a894aa",
+    "test_path": "tests/test_d08_seam_bucket_order.py",
+    "test_sha256": "d8a681be12b4dc6cb50dc177779b5e207b9b1cc792836fa847eccb4dd7f7f899"
+  },
+  "fixtures": {
+    "candidate_id_property_counts": [1, 4, 16, 64, 256],
+    "coordinate_scales": "10**k, k in [-12, 12]",
+    "cut_counts": [1, 4, 8, 12, 24],
+    "dense_single_cell_edge_counts": [192],
+    "deterministic_repeat_calls": 5,
+    "eps_values": ["1e-6", "1e-12", "1e-4", "0", "-1e-6", "NaN", "Infinity", "1e-320"],
+    "island_counts": [1, 4, 8, 16],
+    "island_cut_matrix_cases": 20,
+    "negative_cell_coordinates": [-4e-06, -2e-06, -1e-06, -0.0, 0.0, 1e-06, 2e-06, 4e-06],
+    "nextafter_boundary_pairs": 25,
+    "random_seed": "0xB0C0D08",
+    "randomized_cases": 20000,
+    "unsafe_coordinate_values": ["NaN", "Infinity", "-Infinity", "1e300"],
+    "unsafe_eps_values": ["0", "-1e-6", "NaN", "Infinity", "1e-320"]
+  },
+  "host_reference": {
+    "candidate_collection": "set.update across 27 neighbor buckets, then sorted(set)",
+    "git_blob": "f4ae2c372f1b328956d3fa5f4fb656dddda6481e",
+    "path": "research/d08_seam_spatial_streaming.py",
+    "sha256": "34c0e6b3fd388467743ff1cd283cd0feedd8a88579d53b85ba8db037c4f51910"
+  },
+  "native": {
+    "binary_path": "/workspace/scratch/121b05e79115/runtime/blender-5.3.0-linux-x64/blender",
+    "required": "Blender 5.3.0 build 02f0899d78e3",
+    "status": "BLOCKED_NOT_RUN"
+  },
+  "proof_obligations": {
+    "bucket_order": "Bucket IDs are ascending because right edges are enumerated in ascending index order",
+    "candidate_id_uniqueness": "Disjoint buckets and unique offsets imply no right index can be emitted twice",
+    "final_witness": "The unchanged direct/reversed endpoint predicate remains the only adjacency acceptance test",
+    "island_scope": "Each original island is processed independently",
+    "neighbor_offsets": "The 27 cell offsets are unique",
+    "numeric_preflight": "Unchanged streaming preflight and unchanged linear fallback",
+    "output_order": "In-place list sort restores the same ascending right-index order as sorted(set)",
+    "right_edge_insertions": "Each right edge is enumerated once and appended to exactly one midpoint bucket"
+  },
+  "purpose": "D08 host-only candidate for replacing set+sorted neighbor candidate collection with list extension plus in-place sort",
+  "release_baseline": {
+    "asset_bytes": 545888,
+    "commit": "367aacffa24b4267b82b87262c35d538a687687f",
+    "source_git_blob": "1b972f313b8d2697274e28d194aad6d59c8f344c",
+    "source_sha256": "6d3e6e5122c33e85e7137d3737670e8dc9b7a4b4a9393431203f37d74dace5c5"
+  },
+  "schema_version": 1,
+  "supporting_research_sources": {
+    "research/d08_seam_certificate.py": {
+      "git_blob": "1b211440ec9d515573322555d4e133f2e69d4e06",
+      "sha256": "7750687d8a5eb2d1567d72ab33b406df7e364d41e1625fa6e77fad560a8acfb9"
+    },
+    "research/d08_seam_spatial_index.py": {
+      "git_blob": "dbaf82f842fbe0e768a6e1926d13e91d6cee5c3d",
+      "sha256": "99b48ee1a1ecb1c54f6ccecca6601eb2bc1ca8bcfb3e157f7194daf97c2741c9"
+    },
+    "research/d08_seam_spatial_streaming.py": {
+      "git_blob": "f4ae2c372f1b328956d3fa5f4fb656dddda6481e",
+      "sha256": "34c0e6b3fd388467743ff1cd283cd0feedd8a88579d53b85ba8db037c4f51910"
+    }
+  }
+}
