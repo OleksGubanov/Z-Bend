@@ -1,4 +1,4 @@
-"""Z-Bend TEST 21 (G3-73; runtime work scheduling candidate), Blender 5.3.x ONLY.
+"""Z-Bend TEST 22 (G3-74; selective final placement and runtime candidate), Blender 5.3.x ONLY.
 
 Run Script on an active mesh in Object Mode. Builds a NEW independent GN
 modifier; enables it only after graph assembly and link checks succeed.
@@ -18,8 +18,8 @@ import json
 import time
 import traceback
 
-CHECKPOINT = "G3-73"
-TEST_BUILD = "TEST 21"
+CHECKPOINT = "G3-74"
+TEST_BUILD = "TEST 22"
 # Independent compile-time trials; not public sockets.
 OPT21_SHARED_BIRTH = True
 OPT21_FACE_WITNESS = True
@@ -104,7 +104,7 @@ PARAMS = (
     P("support_end","Supports","End","BOOL",False),
     P("support_gap","Supports","Gap","PAIR",(.02,0.),(0.,None),description="Second value 0 inherits first; toggles independent."),
     P("support_placement","Supports","Placement","MENU","Planar",entries=("Planar","Follow Profile")),
-    P("cleanup_cuts","Topology","Cleanup Cut Vertices","BOOL",True,description="Experimental: remove only certified newly-created collinear points inside cut edges. Preserve original points and source-edge intersections. OFF uses the pre.4 cut topology."),
+    P("cleanup_cuts","Topology","Cleanup Cut Vertices","BOOL",True,description="Remove redundant collinear vertices created by Z-Bend cuts before triangulation. Preserve input vertices, input-edge intersections and protected topology. Disable to retain the uncleaned cut topology."),
     P("triangulate","Topology","Triangulate","BOOL",False),
     P("tri_method","Topology","Method","MENU","Symmetric",entries=("Beauty","Symmetric","Symmetric Alternate")),
     P("snap_rule","Advanced","Snap Rule","MENU","Nearest",entries=("Previous","Nearest","Next")),
@@ -3080,7 +3080,7 @@ def build_axis_cut(bpy, *, diagnostic_local_x=False, diagnostic_right_triangle=F
     return g
 
 
-# G3-66 experimental cleanup. A Boolean interpolates arbitrary vertex
+# Provenance-aware cut cleanup (author-approved TEST16/17). A Boolean interpolates arbitrary vertex
 # attributes: a copied Boolean flag is not provenance. Compare coordinates
 # to the immutable original island and to the immediately preceding mesh.
 SLICE_BIRTH="Z_Bend_SliceBirth"
@@ -3598,7 +3598,7 @@ def build_repeat_choice(bpy,legacy,peel):
     """Explicit switch, not an automatic failure fallback. OFF is pre.4."""
     g,i,o=stage(bpy,"D08 Local peel or pre.4 comparison",
         (("geo","Original island","GEO"),("plan","Validated ordered cut plan","GEO"),
-         ("plan_valid","Cut plan valid","BOOL"),("collect","Collect actual cutters","BOOL"),("cleanup","Experimental cleanup","BOOL")),
+         ("plan_valid","Cut plan valid","BOOL"),("collect","Collect actual cutters","BOOL"),("cleanup","Cleanup Cut Vertices","BOOL")),
         (("cut","Sliced island","GEO"),("valid","All partition checks pass","BOOL"),("cutters","Applied X cutters","GEO")))
     args={k:i[k] for k in ("geo","plan","plan_valid","collect")}
     old=g.call("OFF pre.4 center-out repeat",legacy,**args)
@@ -3623,7 +3623,7 @@ def build_axis_repeat(bpy,cut, *, guard=False, birth=None, cleanup=None, pair=No
     if peeling and (not experimental or "defer_weld" not in cut.io):raise ValueError("Peel requires guarded X cut and provenance")
     fields=(("geo","Original island","GEO"),("plan","Validated ordered cut plan","GEO"),
          ("plan_valid","Cut plan valid","BOOL"),("collect","Collect actual cutters","BOOL"))
-    if experimental:fields+=(("cleanup","Experimental cleanup","BOOL"),)
+    if experimental:fields+=(("cleanup","Cleanup Cut Vertices","BOOL"),)
     g,i,o=stage(bpy,("D08 Local ascending peel" if peeling else "D08 Single Island X Repeat")+(" guarded" if guard else ""),fields,
         (("cut","Sliced island","GEO"),("valid","All partition checks pass","BOOL"),("cutters","Applied X cutters","GEO")))
     size=g.node("Count cut plan points","GeometryNodeAttributeDomainSize",component="MESH")
@@ -3634,7 +3634,7 @@ def build_axis_repeat(bpy,cut, *, guard=False, birth=None, cleanup=None, pair=No
         marked=store_point(g,"Mark all user source points before any Boolean",initial,SLICE_BIRTH,"INT",0)
         marked=store_point(g,"Initial non-cut source station",marked,SLICE_BIRTH_X,"FLOAT",0.)
         marked=cleanup_store(g,"Mark all input edges as pre-cut",marked,"EDGE","INT",EDGE_BIRTH,0)
-        initial=g.switch("Only mark for experimental cleanup","GEOMETRY",i["cleanup"],initial,marked)
+        initial=g.switch("Only mark cut provenance when cleanup is enabled","GEOMETRY",i["cleanup"],initial,marked)
     ri,ro,previous=repeat_geo(g,"Apply each cut in order",count,initial)
     ro.repeat_items.new("BOOLEAN","AllCutsValid")
     ro.repeat_items.new("GEOMETRY","Cutters")
@@ -4134,7 +4134,7 @@ def build_planar_support_repeat(bpy,cut, *, birth=None, cleanup=None):
     """
     experimental=birth is not None and cleanup is not None
     fields=(("geo","Deformed original island","GEO"),("planes","Validated reference planes","GEO"),("valid_in","Valid input","BOOL"))
-    if experimental:fields+=(("cleanup","Experimental cleanup","BOOL"),)
+    if experimental:fields+=(("cleanup","Cleanup Cut Vertices","BOOL"),)
     g,i,o=stage(bpy,"D10 Planar cuts one original island",fields,
         (("mesh","Planar support mesh","GEO"),("valid","Support valid","BOOL")))
     size=g.node("Planar support row count","GeometryNodeAttributeDomainSize",component="MESH");g.wire(size,Geometry=i["planes"])
@@ -4365,7 +4365,7 @@ def build_island_slicing(bpy,plan,repeat, *, follow=False, post=None, canonical=
             ("knots","Mapping knots","GEO"),("sections","Section table","GEO"),("valid_in","Validated finalized rows","BOOL"))
     elif follow:fields+=(("support_rows","Support rows","GEO"),("support_valid","Supports valid","BOOL"))
     fields+=(("collect","Collect actual cutters","BOOL"),)
-    if "cleanup" in repeat.io:fields+=(("cleanup","Experimental cleanup","BOOL"),)
+    if "cleanup" in repeat.io:fields+=(("cleanup","Cleanup Cut Vertices","BOOL"),)
     outputs=(("cut","All original sliced islands","GEO"),("valid","All plans valid","BOOL"),("cutters","All pre-bend cutters","GEO"))
     if post:
         fields+=(("planes","Post-deform planes","GEO"),("planes_valid","Planes valid","BOOL"),("angle","Angle","ANGLE"),("depth","Curve Depth","DIST"))
@@ -4504,7 +4504,7 @@ def build_paired_deform_pipeline(bpy,sections,plan,islands,paired,deform, *, sup
         outputs=tuple(f for f in outputs if f[0] in {"mesh","sliced","flat"})+(("checks","Cut checks","BUNDLE"),("cutters","Actual pre-bend cutters","GEO"))
         if OPT21_DIRECT_PREVIEW_CHECKS:
             outputs+=(("preview_flat_valid","Flat preview valid","BOOL"),("preview_slicing_valid","Slice preview valid","BOOL"))
-    if "cleanup" in islands.io:fields+=(("cleanup","Experimental cleanup","BOOL"),)
+    if "cleanup" in islands.io:fields+=(("cleanup","Cleanup Cut Vertices","BOOL"),)
     g,i,o=stage(bpy,"D06 D10 Support candidate" if planar else "D06 D09 Follow Profile candidate" if supports else "D06 D09 Paired mapping to actual selected mesh",fields,outputs)
     if support_guides:
         mapped=g.unpack("Mapping",MAP_ITEMS,i["map"])
@@ -6971,7 +6971,11 @@ def build_mapping_choice(bpy,automatic,unsnapped,fit_snap,fixed_snap):
 
 
 def build_origin_anchor(bpy):
-    """Translate the complete local-space output using the guide before Straight Margins."""
+    """Translate only the supplied branch using the guide before Straight Margins.
+
+    Public Result supplies restored selected geometry, never its bypass.
+    Bent Guide supplies its standalone preview.
+    """
     fields=(("geo","Finished geometry","GEO"),("active","Place output","BOOL"),("guide","Original guide","GEO"),
             ("mode","Anchor","INT"),("before","Length before","DIST"),("axis","Bend axis","INT"),
             ("invert","Invert bend","BOOL"),("offset","Local offset","VECTOR"))
@@ -7426,6 +7430,15 @@ def generate(obj=None):
         else:
             result_valid=root.boolean("Exact all-False or valid bent candidate","OR",
                 root.boolean("No selected faces","NOT",split["has_faces"]),checks["bend"])
+        # R02 / author correction after TEST20: Final Position belongs to
+        # the selected branch. Use the existing D12 restored selected output
+        # (not its joined result) and preserve the bypass verbatim.
+        anchor=build_origin_anchor(bpy);groups.append(anchor)
+        anchor_args=dict(guide=unified_out["bent"],mode=values["origin_anchor"],before=lengths[0],
+                         axis=values["axis"],invert=values["invert"],offset=values["anchor_offset"])
+        placed_selected=root.call("Final position",anchor,geo=finished["selected"],active=selected_ok,**anchor_args)["result"]
+        joined=root.join("Join positioned selection and untouched bypass",placed_selected,split["bypass"])
+        positioned_result=root.switch("Exact all-False final bypass","GEOMETRY",selected_ok,split["bypass"],joined)
         bounds=build_bounds_preview(bpy);groups.append(bounds)
         bound_preview=root.call("D13 Bounds setup on incoming source",bounds,geo=root.outs(i,"geo"),
             min=prepared["design_min"],max=prepared["design_max"],
@@ -7459,7 +7472,7 @@ def generate(obj=None):
         else:
             preview_out=root.call("D13 Requested preview",preview,mode=values["preview"],
                 axis=values["axis"],invert=values["invert"],radius=values["point_size"],
-                result=finished["result"],result_valid=result_valid,
+                result=positioned_result,result_valid=result_valid,
                 bent=after["bent"],bent_valid=after["valid"],flat=candidate["flat"],flat_valid=checks["flat"],
                 prepared=prepared["geo_out"],prepared_valid=split["has_faces"],
                 sliced=candidate["sliced"],sliced_valid=checks["slicing"],
@@ -7469,26 +7482,11 @@ def generate(obj=None):
         # separate viewport-only setup override, so no cut/deform is needed
         # to see the raw mesh and its design bounds.
         is_result=root.compare("Public Result selected","EQUAL",values["preview"],0,"INT")
-        normal_output=root.switch("Public Result or requested Preview","GEOMETRY",is_result,preview_out["preview"],finished["result"])
         output_valid=root.switch("Requested public output valid","BOOLEAN",is_result,preview_out["valid"],result_valid)
-        anchor=build_origin_anchor(bpy);groups.append(anchor)
         bent_preview=root.compare("Bent preview","EQUAL",values["preview"],1,"INT")
-        if OPT21_LAZY_ROOT:
-            # Unlike a Boolean Math AND, a scalar Switch does not demand
-            # the selected result's slicing/deformation certificate while
-            # previewing the guide, input mesh or cutters.
-            place_output=root.switch("Only a result or bent guide needs positioning","BOOLEAN",is_result,bent_preview,selected_ok)
-        else:
-            place_output=root.boolean("Place result or bent guide","OR",root.boolean("Processed result","AND",is_result,selected_ok),bent_preview)
-        anchor_args=dict(guide=unified_out["bent"],mode=values["origin_anchor"],before=lengths[0],
-                         axis=values["axis"],invert=values["invert"],offset=values["anchor_offset"])
-        if OPT21_DIRECT_PREVIEW_CHECKS and OPT21_ISOLATED_PREVIEW:
-            result_position=root.call("Final position",anchor,geo=finished["result"],active=selected_ok,**anchor_args)["result"]
-            bent_position=root.call("Bent Guide final position",anchor,geo=preview_out["preview"],active=True,**anchor_args)["result"]
-            preview_position=root.switch("Position only Bent Guide preview","GEOMETRY",bent_preview,preview_out["preview"],bent_position)
-            normal_output=root.switch("Isolated positioned result or preview","GEOMETRY",is_result,preview_position,result_position)
-        else:
-            normal_output=root.call("Final position",anchor,geo=normal_output,active=place_output,**anchor_args)["result"]
+        bent_position=root.call("Bent Guide final position",anchor,geo=preview_out["preview"],active=True,**anchor_args)["result"]
+        preview_position=root.switch("Position only Bent Guide preview","GEOMETRY",bent_preview,preview_out["preview"],bent_position)
+        normal_output=root.switch("Positioned selection plus bypass or standalone preview","GEOMETRY",is_result,preview_position,positioned_result)
         normal_output=root.switch("Invalid stage shows exact incoming geometry","GEOMETRY",output_valid,root.outs(i,"geo"),normal_output)
         viewport=root.output(root.node("Is viewport setup","GeometryNodeIsViewport"),"Is Viewport")
         setup_active=and_all(root,"Show Bounds in viewport only",values["show_bounds"],viewport)
