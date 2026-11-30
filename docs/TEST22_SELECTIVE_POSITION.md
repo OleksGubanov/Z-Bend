@@ -59,3 +59,43 @@ GitHub Actions, paid runners, or automatic publication. All suites,
 both baseline comparisons and timing must finish; verify report/source
 hashes. A headless pass cannot authorize packaging. Author's explicit
 approval is required before publishing or promoting the release.
+
+### Connected stack regression
+
+[Script](qa/blender_53_selective_connected_stack.py) and
+[report](qa/test22-connected-stack.json): **10/10 PASS** on the exact same
+candidate. Unlike the disconnected original fixture, the two bending regions
+share an authored edge; the second also shares an edge with a third excluded
+region. Both modifier orders match independent evaluation of the two parts,
+while the third region and loose wire/point remain unchanged. All four anchors,
+both all-False cases and both invalid-second cases pass. Exact per-region
+coordinates, topology, UVs, normals, material, seam/sharp and all four named
+attribute domains are compared. The two new tests are supplemental to the
+existing native gate, which remains mandatory. Earlier [57 placement and 10
+independent stack reports](qa/test22-targeted-reports.json) are preserved.
+
+Reproduce the connected stack case from repository root:
+```sh
+/path/to/blender-5.3.0/blender --background --factory-startup --disable-autoexec --threads 1 --python-exit-code 17 --python docs/qa/blender_53_selective_connected_stack.py -- --source z_bend.py /tmp/test22-connected-stack.json
+```
+
+## Author manual QA checklist (after gate and authorization)
+
+1. Existing real window fixture, Cleanup Cut Vertices ON/OFF; compare with
+   accepted TEST17 and published TEST20. Tooltip must describe an accepted
+   feature without the Experimental label.
+2. Create two FACE Boolean attributes (e.g. Bend_A and Bend_B) on independent
+   regions. Two Z-Bend modifiers, one attribute per modifier, different
+   angles, anchor modes and nonzero offsets. Disable/enable only the second:
+   the first result and unselected region must remain stationary.
+3. Reverse modifier order; repeat on adjacent regions sharing a boundary.
+   A moving selected portion can detach at a shared edge, but the original
+   excluded portion must not move or lose its authored data.
+4. Set the second mask to False and then trigger a known invalid bend:
+   preceding valid stack geometry stays intact, with the correct warning.
+5. Check editing with Modifier Link and multi-module scenes; compare real
+   dirty evaluation with the measured baseline, not Python graph assembly.
+   Desired Result evaluation 16–32 ms remains a target, not a certified result.
+
+No stable promotion or replacement of the TEST20 asset without the owner's
+separate decision.
