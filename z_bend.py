@@ -4903,10 +4903,12 @@ def build_quad_cycle_indexed(bpy):
         g.compare("Other points back","EQUAL",other("Other reciprocal face",a_match),face_idx,"INT"),
         g.compare("Inverse is same reversal shift","EQUAL",other("Other inverse shift",a_shift),a_shift,"INT"))
     final=store_face(g,"Mark only reciprocal unique quad cycles",all_hits,TRI_MATCH_RECIPROCAL,reciprocal)
-    for key in ("Lower","Upper"):
-        for prefix in ("Low","High"):
-            r=g.node("Remove private "+key+prefix,"GeometryNodeRemoveAttribute")
-            g.wire(r,Geometry=final,Name="Z_Bend_QuadSearch"+prefix+key);final=g.output(r)
+    # One wildcard covers only the reserved quad-search scratch namespace.
+    # Unlike four exact-name removals, this emits no missing-attribute
+    # warning on a face-less input after an unresolved polygon certificate.
+    r=g.node("Remove private quad search attributes","GeometryNodeRemoveAttribute")
+    set_menu(r,"Pattern Mode","WILDCARD","Wildcard")
+    g.wire(r,Geometry=final,Name="Z_Bend_QuadSearch*");final=g.output(r)
     g.put(g.ins(o,"mesh"),final)
     return g
 
