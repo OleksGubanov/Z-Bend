@@ -58,7 +58,7 @@
   "supporting_research_sources": {
     "research/d08_seam_certificate.py": {
       "git_blob": "1b211440ec9d515573322555d4e133f2e69d4e06",
-      "sha256": "7750687d8a5eb2d1567d72ab33b406df7e364d41e1625fa6e77fad560a8acfb9"
+      "sha256": "9cd770b98014b96fd35a3b815ceefe68157345ceebf9644b0e92e36c35f76f7b"
     },
     "research/d08_seam_spatial_index.py": {
       "git_blob": "dbaf82f842fbe0e768a6e1926d13e91d6cee5c3d",
