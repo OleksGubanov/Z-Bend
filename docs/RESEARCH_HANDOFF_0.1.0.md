@@ -66,8 +66,8 @@ The existing research oracle `research/d08_seam_certificate.py` was tested again
 - `py_compile`: PASS.
 - Exact research module Git blob: `1b211440ec9d515573322555d4e133f2e69d4e06`.
 - Test SHA-256: `59cffd5d6120e7601b2bba2dd65856a1da8cc54a6faa982f35b81082e0ce14ce`; Git blob `f1365c305cf146db1ff77b4bbf9c72805562fce5`.
-- Fixture manifest SHA-256: `a54b81602234ba3ccbb180024dbc86a508de96e2fb43f1b3161be9d36c5feb93`.
-- Evidence: `evidence/d08_seam_certificate_host.json`, SHA-256 `4b43317375cb6f5b5aa04f5d095f7e1eaae3d2692964b5c672006dbffb5aef00`.
+- Fixture manifest SHA-256: `7cfd7c0c89f6400c3f3dc896b48960739887522925bef4614cd354f85a62638e`.
+- Evidence: `evidence/d08_seam_certificate_host.json`, SHA-256 `eba2ec5a1c814087d692dc93a8e5c780a925416f79fb227154dd43214b32578c`.
 
 Research note: [D08_SEAM_CERTIFICATE_RESEARCH.md](D08_SEAM_CERTIFICATE_RESEARCH.md). It records the static source lines, counterexample, exact test/fixture evidence and unresolved owner choice. A unique correspondence check can reject ambiguous duplicates even when both seam multisets are geometrically equal; do not promote it to product behavior without an explicit decision.
 
@@ -84,3 +84,5 @@ Open owner decision: for future seam acceptance, require a unique one-to-one EDG
 This turn rechecked the exact pinned binary path; `/workspace` is not mounted and Blender 5.3.0 build `02f0899d78e3` is unavailable. No other Blender version was used. The corrected 40-case geometry rerun, actual FLOAT Boolean seam fixtures, POINT/EDGE birth verification, paired cleanup/seam certification, native island accumulator and 1/4/8/16 timing, and GUI layout remain NOT RUN.
 
 Next: when the exact binary is present, verify its version/build hash, run the unchanged 40-case 0.1.0 baseline, then execute native duplicate/overlap and near-coincident seam fixtures against both the current membership predicate and the strict research oracle. Capture full geometry/data/warning evidence. Do not change product semantics, main, v0.1.0, release assets, pre.5, TEST17 or historical TEST20/22/23/24. Keep the separate `r2` branch untouched.
+
+Digest correction: manifest SHA-256 is `7cfd7c0c89f6400c3f3dc896b48960739887522925bef4614cd354f85a62638e` (3740 bytes, no trailing newline); corrected evidence SHA-256 is `eba2ec5a1c814087d692dc93a8e5c780a925416f79fb227154dd43214b32578c` (2995 bytes). Correction commit: [2fdce94](https://github.com/OleksGubanov/Z-Bend/commit/2fdce94efddf3a825ecb1db8d29efcc712e0577f).
