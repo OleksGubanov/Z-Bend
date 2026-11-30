@@ -53,8 +53,8 @@ SHA-256:
 - Candidate `research/d08_float32_birth_audit.py`: `1980a89fcdf6ad88e06c1975b894472f262bb0653ccb224b3ec114b9ad7872b4`
 - Tests `tests/test_d08_float32_birth_audit.py`: `1234807d2e8f7f9920319d2651af04561497abc32f8d64c8aa44d76b2779cf36`
 - Runner `research/run_d08_float32_birth_audit.py`: `3db5f30cbe988136165447ea1dc4bdf69fd9b457563a0d7625b9e0eae59d0e26`
-- Fixture manifest `research/d08_float32_birth_audit_manifest.json`: `cd142cc3f75cafcb50c8b40f3a733108786874545e164a14ce7265f04ce703f5`
-- Evidence JSON `evidence/d08_float32_birth_audit.json`: `bfb6d1301b7f145eadae1dce96201d8b4ff9449e7c64fdcde75942c21a275a0c`
+- Fixture manifest `research/d08_float32_birth_audit_manifest.json`: `05857a510d0d0049f0e965159f2e8fdcacb7fef8a75a3ba1f0e9bbc15af56968`
+- Evidence JSON `evidence/d08_float32_birth_audit.json`: `b4b873c6dc89e72714eaab546beb750f80e843f9c7846f1b0888202fc4002a1e`
 
 Artifact commits:
 - Candidate: [c8ce76c](https://github.com/OleksGubanov/Z-Bend/commit/c8ce76c7b4a38dc4eddea43fe54f7baa7d08e914)
