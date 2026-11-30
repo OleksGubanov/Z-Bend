@@ -1,4 +1,4 @@
-Z-Bend D08 bucket-order candidate — host-only evidence
+Z-Bend D08 bucket-order candidate — host-only evidence (final exact-source rerun)
 Release baseline: 367aacffa24b4267b82b87262c35d538a687687f
 Release source SHA-256: 6d3e6e5122c33e85e7137d3737670e8dc9b7a4b4a9393431203f37d74dace5c5
 Host reference blob: f4ae2c372f1b328956d3fa5f4fb656dddda6481e
@@ -6,13 +6,13 @@ Candidate SHA-256: 94f563bc68d0a79425ce94d99f1f3e340b9b0cebc4c9c8020066cd1476a89
 Test SHA-256: d8a681be12b4dc6cb50dc177779b5e207b9b1cc792836fa847eccb4dd7f7f899
 Benchmark SHA-256: aba8cc6cd2fb61fab4de43e18c1a2716004cb731fc0085ec1012adea8fbfa17b
 Manifest SHA-256: 2cb40763294f1ddf835f9f8625c6f62d12dd3d07bfb9bb9007781e4dcf015679
-Evidence SHA-256: 7d6e47c863993f45c1c2b8fc662716a4983ea98170c4e5e1bb4874aab03ee596
+Evidence SHA-256: 002884efd428c4dd69eccf09cb33fc5c17ea9792255deee6550bac1c66143450
 Runtime: CPython 3.13.5 / Linux-6.18.57-x86_64-with-glibc2.41
-Tests: 8/8 PASS, 0 FAIL, 0 ERROR, 0 SKIP; py_compile PASS; 20,000 randomized oracle comparisons.
-Benchmark: 8 sparse cases, 2 warmups + 7 interleaved pairs; 8/8 faster.
-Median of per-case paired speedups: 1.052962x.
-Range: 1.027914x .. 1.089467x.
-Dense same-cell stress: 64 and 128 edges; 2 warmups + 3 interleaved pairs.
-Memory check: 16 islands x 512 edges; no material memory reduction (peak difference 184 bytes).
+Tests: 8/8 PASS, 0 FAIL, 0 ERROR, 0 SKIP; py_compile PASS; 20,000 randomized oracle comparisons; 22.857s.
+Benchmark elapsed: 6.436s.
+Sparse benchmark: 8 cases, 2 warmups + 7 interleaved pairs; median per-case paired speedup 1.043140x.
+Sparse range: 0.985897x .. 1.074231x; 7/8 faster, 1/8 slower.
+Dense same-cell stress: 64 and 128 edges; 2 warmups + 3 measured pairs (small sample, not conclusive).
+Memory check: 16 islands x 512 edges; peak difference 184 bytes, no material memory reduction.
 Heap merge pilot: not selected (1/8 faster, 7/8 slower).
 Native Blender 5.3.0 / Geometry Nodes / full geometry / GUI: NOT RUN (binary unavailable).
