@@ -36,7 +36,11 @@
       "short_or_degenerate": 600
     },
     "count": 3000,
-    "dot_orders": ["left", "right", "exact_then_round"],
+    "dot_orders": [
+      "left",
+      "right",
+      "exact_then_round"
+    ],
     "seed": 2026120104
   },
   "native_runtime": {
