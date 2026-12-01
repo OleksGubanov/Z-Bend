@@ -1,0 +1,30 @@
+{
+  "schema": "z-bend-d08-birth-correspondence-validation-v1",
+  "host_status": "PASS",
+  "unit_tests": {
+    "passed": 32,
+    "failed": 0,
+    "total": 32
+  },
+  "py_compile": {
+    "passed": 4,
+    "failed": 0,
+    "files": [
+      "research/d08_birth_correspondence.py",
+      "research/run_d08_birth_correspondence.py",
+      "tests/test_d08_birth_correspondence.py",
+      "docs/diagnostics/d08_birth_correspondence_blender.py"
+    ]
+  },
+  "native_status": "NOT_RUN",
+  "host_runner_seconds": 0.03858193799999299,
+  "native_pass": false,
+  "manual_qa_ready": false,
+  "product_changed": false,
+  "runtime": "CPython 3.13.5 / Linux x86_64",
+  "notes": [
+    "All test cases are exact host-side fixtures; no bpy or Blender process was used.",
+    "The native probe remains unverified until exact Blender 5.3.0 build 02f0899d78e3 is available.",
+    "No product, release, historical reference or workflow was changed."
+  ]
+}

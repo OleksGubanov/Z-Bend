@@ -1,0 +1,72 @@
+{
+  "schema": "z-bend-d08-point-edge-birth-manifest-v1",
+  "baseline": {
+    "commit": "367aacffa24b4267b82b87262c35d538a687687f",
+    "tag": "v0.1.0",
+    "source_path": "z_bend.py",
+    "source_bytes": 545888,
+    "source_sha256": "6d3e6e5122c33e85e7137d3737670e8dc9b7a4b4a9393431203f37d74dace5c5",
+    "source_blob_sha1": "1b972f313b8d2697274e28d194aad6d59c8f344c"
+  },
+  "scope": {
+    "product_changed": false,
+    "reviewed_product_region": "build_cut_birth, approximately lines 3164-3239",
+    "public_input_ids_changed": false,
+    "epsilon_decimal": "1e-6",
+    "epsilon_binary32_bits": "0x358637bd",
+    "epsilon_exact_fraction": "8796093/8796093022208",
+    "native_probe_is_product_graph": false
+  },
+  "host": {
+    "python": "3.13.5",
+    "platform": "Linux x86_64",
+    "stdlib_only": true,
+    "fixture_count": 256,
+    "seed": 2026120114,
+    "fixture_sha256": "4950f980193891ba413b5fb10654f8d7ed2e8e49094717d96b2d086bd021ac3e",
+    "fixture_categories": {
+      "split_edge_piece": 64,
+      "new_cut_seam": 64,
+      "coincident_point_birth_conflict": 64,
+      "coincident_cross_island_point": 64
+    },
+    "oracle_class_counts": {
+      "AMBIGUOUS_POINT_BIRTH": 64,
+      "CURRENT_CUT_CANDIDATE": 64,
+      "INHERIT_STABLE": 128
+    },
+    "unit_tests": "32/32 PASS",
+    "py_compile": "4/4 PASS",
+    "elapsed_seconds": 0.03858193799999299,
+    "native_status": "NOT_RUN",
+    "native_pass": false,
+    "manual_qa_ready": false
+  },
+  "directed_witness": {
+    "true_pair_ancestor": "long",
+    "output_edge": [
+      [
+        -99,
+        0,
+        0
+      ],
+      [
+        -97,
+        0,
+        0
+      ]
+    ],
+    "unrelated_nearest_center_edge": "short",
+    "center_exact_classification": "NEAREST_MISSES_PAIR_ANCESTOR",
+    "center_f32_add_scale_classification": "NEAREST_MISSES_PAIR_ANCESTOR",
+    "finite_segment_classification": "PAIR_ANCESTOR_INCLUDED",
+    "is_blender_observation": false,
+    "is_product_defect_finding": false
+  },
+  "next_gate": [
+    "unchanged 40-case geometry baseline on exact Blender 5.3.0 build 02f0899d78e3",
+    "native Sample Nearest POINT and EDGE observations",
+    "compare sampled indices/endpoints to exact pair oracle on identical Boolean outputs",
+    "paired cleanup/seam and existing topology/attribute guards"
+  ]
+}

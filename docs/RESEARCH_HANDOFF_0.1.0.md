@@ -450,3 +450,31 @@ Next: when the exact build is available, verify its version/build, run the uncha
 - The direct branch runbook and host-evidence files were aligned to the exact archive-member bytes so the published SHA256SUMS paths are unambiguous.
 - Verified Git blob SHA-1 for runbook: `02bd9b22e675f9bb6db29fe1ae18a3986bb03c58`; manifest: `4e1fbdf0b6261d5c96b1ce4263f70f462258a60c`; host evidence: `a7deb3beffd2c492d88dd7e48dcdc9a64df00e6e`; checksum list: `e92051c3ac3ea2b8946458f44f8181dbbe01b8a6`. These match the locally calculated Git blob IDs; the SHA-256 list remains the archive-member checksum list.
 - The runbook’s final blob was re-fetched and matched the expected local Git blob ID exactly after normalizing transport escaping. The three archive chunks were independently re-fetched and matched their expected lengths and Git blob IDs.
+
+
+### 2026-12-01 — D08 POINT/EDGE birth correspondence oracle (host-only)
+
+#### Preflight and immutability
+- Current research branch head before this checkpoint: `c98696c8c75b1981d0774ccefd0fb95d3a45da22`; 74 commits ahead / 0 behind frozen baseline. No open PR targets this branch.
+- Re-read `docs/RELEASE_0.1.0.md`, `AGENTS.md`, `docs/REQUIREMENTS.md` R40–R43, `docs/OPTIMIZATION_ROADMAP.md`, `docs/LOCAL_PIPELINE.md`, the current handoff and the prior EDGE-domain audit.
+- Main and `v0.1.0` still resolve to `367aacffa24b4267b82b87262c35d538a687687f`. Released source SHA-256 remains `6d3e6e5122c33e85e7137d3737670e8dc9b7a4b4a9393431203f37d74dace5c5` (545888 bytes).
+- R42 unchanged: 0.02 only proportionally normalizes two conflicting positive public inputs before conversion/Freeze allocation; a zero opposite input does not trigger it; no reserve is applied to geometry, Snap or Mapping; no new incompatible-Freeze policy.
+- Workflow blobs match main/target: native `4f13b96ed6227e347e80a6e243297bb8201df65c`, nightly `35617e3d9c406dc9aa77cf5155efbf0183bcef6e`, TEST20 `51f4969774fb5e0775411e9f5f6245fe1e0c1256`. Native push ignores `impl/**`; nightly is QA-branch-only; TEST20 PR trigger is TEST17-only. No PR was created and no workflow was dispatched.
+- The exact Blender binary `/workspace/scratch/121b05e79115/runtime/blender-5.3.0-linux-x64/blender` is absent; `/workspace` is not mounted. Blender 4.3.2 was not used.
+
+#### Scope and result
+- Reviewed frozen `build_cut_birth` around lines 3164–3239. Product source and GN graph were not changed.
+- Added an exact-rational POINT/EDGE birth oracle. It enumerates exact nearest POINT ties, requires both output EDGE endpoints to share one predecessor segment, preserves reversed endpoint order, distinguishes same-birth identity ambiguity from different-birth ambiguity, and provides a conservative all-predecessor midpoint witness for new cut edges.
+- Added paired seam certification (one unique unordered endpoint pair per current-birth boundary edge), exact two-edge cleanup candidacy checks, index/edge-order permutation tests, deterministic fixtures and a pinned Blender 5.3.0 reference Boolean/Sample Nearest observational probe.
+- CPython 3.13.5, standard library only: 256 fixtures, seed `2026120114`, digest `4950f980193891ba413b5fb10654f8d7ed2e8e49094717d96b2d086bd021ac3e`; 32/32 unit tests PASS; 4/4 py_compile PASS; host runner 0.038582 s.
+- Fixture classes: 128 `INHERIT_STABLE`, 64 `CURRENT_CUT_CANDIDATE`, 64 `AMBIGUOUS_POINT_BIRTH`; zero expected-class mismatches. All 64 generated split-edge fixtures survived edge-order permutations and endpoint reversal.
+- Directed host witness: the exact pair ancestor is a long edge, while both edge-center hypotheses select an unrelated short edge; finite-segment distance selects the true pair ancestor. This is not a Blender observation and is not an established product defect. Native Sample Nearest behavior remains unknown.
+
+#### Native blocker and package
+- Native probe NOT RUN; no substitute runtime used. The probe is a reference cube-minus-half-space Boolean graph, not the private Z-Bend `build_cut_birth` graph. It records actual Sample Nearest POINT/EDGE indices, sampled birth IDs, predecessor endpoints and output endpoints, then compares them with host hypotheses. It reports observations only, never PASS.
+- Full source/test/probe package attachment: `ZBend_D08_POINT_EDGE_BIRTH_2026-12-01.tar.xz`, 44472 bytes, SHA-256 `bedd04e62d0a181f690f7c6c8a5734657eb328e4f36615b0c4c21932491ab968`. The archive-member SHA256SUMS list is included. The archive itself is not a GitHub binary asset.
+- Branch records: `docs/D08_POINT_EDGE_BIRTH_CHECKPOINT.md`, `research/d08_birth_correspondence_manifest.json`, `evidence/d08_birth_correspondence_host.json`, `evidence/d08_birth_correspondence_validation.json`, `evidence/D08_BIRTH_CORRESPONDENCE_SHA256SUMS.txt`, and `research/D08_BIRTH_CORRESPONDENCE_ARCHIVE_REFERENCE.md`.
+
+#### Next step
+- When exact Blender 5.3.0 build `02f0899d78e3` is available, run the unchanged 40-case geometry baseline against exact 0.1.0 first. Then run the POINT/EDGE probe on that same build and compare sampled indices/endpoints against the exact pair oracle on identical Boolean outputs. Only then proceed to paired cleanup/seam certification and existing topology/attribute guards.
+- No product change, main/tag/release asset change, merge, release, promotion, Actions, CI, cloud or paid compute. pre.5, TEST17 and historical TEST20/22/23/24 remain unchanged.
