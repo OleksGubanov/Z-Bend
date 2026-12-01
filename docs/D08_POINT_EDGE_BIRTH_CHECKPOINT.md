@@ -28,6 +28,6 @@ The exact Blender 5.3.0 build 02f0899d78e3 binary is absent at /workspace/scratc
 
 Next: run the unchanged 40-case 0.1.0 geometry baseline first when the pinned binary is available; then run the POINT/EDGE probe on the same build and compare actual indices/endpoints to the exact pair oracle before paired cleanup/seam certification.
 
-The full source/test/native-probe package is attached as ZBend_D08_POINT_EDGE_BIRTH_2026-12-01.tar.xz (44,472 bytes, SHA-256 bedd04e62d0a181f690f7c6c8a5734657eb328e4f36615b0c4c21932491ab968). The archive-member SHA256SUMS file is included in the package; the source files are not duplicated as GitHub blobs in this checkpoint.
+The full source/test/native-probe package is attached as ZBend_D08_POINT_EDGE_BIRTH_2026-12-01.tar.xz (16,504 bytes, SHA-256 bedd04e62d0a181f690f7c6c8a5734657eb328e4f36615b0c4c21932491ab968). The archive-member SHA256SUMS file is included in the package; the source files are not duplicated as GitHub blobs in this checkpoint.
 
 No changes to z_bend.py, the GN product graph, 46 public IDs, Selective/Only Selective, warnings, R40–R43/R42, main, v0.1.0, release asset, pre.5, TEST17 or historical TEST20/22/23/24. No Actions, CI, release, merge or promotion.

@@ -472,7 +472,7 @@ Next: when the exact build is available, verify its version/build, run the uncha
 
 #### Native blocker and package
 - Native probe NOT RUN; no substitute runtime used. The probe is a reference cube-minus-half-space Boolean graph, not the private Z-Bend `build_cut_birth` graph. It records actual Sample Nearest POINT/EDGE indices, sampled birth IDs, predecessor endpoints and output endpoints, then compares them with host hypotheses. It reports observations only, never PASS.
-- Full source/test/probe package attachment: `ZBend_D08_POINT_EDGE_BIRTH_2026-12-01.tar.xz`, 44472 bytes, SHA-256 `bedd04e62d0a181f690f7c6c8a5734657eb328e4f36615b0c4c21932491ab968`. The archive-member SHA256SUMS list is included. The archive itself is not a GitHub binary asset.
+- Full source/test/probe package attachment: `ZBend_D08_POINT_EDGE_BIRTH_2026-12-01.tar.xz`, 16504 bytes, SHA-256 `bedd04e62d0a181f690f7c6c8a5734657eb328e4f36615b0c4c21932491ab968`. The archive-member SHA256SUMS list is included. The archive itself is not a GitHub binary asset.
 - Branch records: `docs/D08_POINT_EDGE_BIRTH_CHECKPOINT.md`, `research/d08_birth_correspondence_manifest.json`, `evidence/d08_birth_correspondence_host.json`, `evidence/d08_birth_correspondence_validation.json`, `evidence/D08_BIRTH_CORRESPONDENCE_SHA256SUMS.txt`, and `research/D08_BIRTH_CORRESPONDENCE_ARCHIVE_REFERENCE.md`.
 
 #### Next step
