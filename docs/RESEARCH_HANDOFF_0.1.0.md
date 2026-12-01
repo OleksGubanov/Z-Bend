@@ -107,3 +107,54 @@ Combined: 17/17 host unit tests PASS; six Python files compile. No performance b
 The exact /workspace/scratch/121b05e79115/runtime/blender-5.3.0-linux-x64/blender binary is unavailable and /workspace is absent. No Blender 4.3.2 or other version was used. The corrected 40-case geometry rerun, native Boolean birth correspondence, paired cleanup/seam certification, island accumulator 1/4/8/16, GUI layout and V01-V16 certification remain unrun.
 
 Next: when the exact Blender 5.3.0 build 02f0899d78e3 is available, first run the unchanged 40-case 0.1.0 geometry baseline. Then instrument actual D08 predecessor indices, projection intermediates, midpoint/plane residuals and birth IDs on the same Boolean output. Compare reconstructed, local-residual and cross-interval diagnostics without changing the frozen result. Investigate provenance-selective restoration only after exact POINT/EDGE correspondence is established; validate geometry, topology, UV, materials, normals, all user attributes, warnings, Selective/Only Selective and all 46 public input IDs.
+
+## 2026-12-01 — Exact dyadic D08 birth-proximity oracle checkpoint
+
+### Baseline and safety
+
+- Research branch: impl/research-0.1.0-d08-f32-birth. Expected branch head before this write: 9db8866a0557a3da8c0c72243db1f4db0c467fb3 (16 commits ahead of the frozen baseline, 0 behind).
+- main and v0.1.0 remain at 367aacffa24b4267b82b87262c35d538a687687f. The z_bend.py blob remains 1b972f313b8d2697274e28d194aad6d59c8f344c; released source SHA-256 remains 6d3e6e5122c33e85e7137d3737670e8dc9b7a4b4a9393431203f37d74dace5c5 (545888 bytes).
+- Re-read the release document, AGENTS.md, requirements R40-R43, roadmap, local pipeline, Blender 5.3 gate and current handoff. The frozen product source was inspected but not edited.
+- Workflow preflight from main and target remains byte-identical for all three inspected workflows. All new commits use [skip ci]. No PR, Actions, CI, runner, cloud or paid resource was invoked. Existing unrelated open PRs were not touched. No merge, release or promotion.
+
+### Host-only result
+
+Built an exact fixed-segment point-to-edge proximity oracle for binary32 inputs:
+
+- Convert each finite coordinate and EPS=1e-6 to its exact dyadic integer representation at a common power-of-two scale.
+- Use integer dot/cross comparisons and squared distances; no floating projection, division or square root.
+- Handle degenerate segments and endpoint projection regions explicitly.
+- Add a residual-aware outward binary64 interval certificate using TwoSum/FMA; if the projection region or EPS comparison is ambiguous, fall back to the exact integer oracle.
+
+CPython 3.13.5, Linux x86_64:
+- Unit tests: 16/16 PASS; py_compile: 3/3 PASS.
+- Exact dyadic oracle vs independent Fraction oracle: 80,000 fixtures, 0 mismatches.
+- Directed-rounding enclosure self-check: 600,000 operations, 0 enclosure failures over 200,000 seeded operand pairs.
+- Interval filter: 23,054 inside + 55,239 outside certified; 1,707 threshold-ambiguous exact fallbacks; 97.86625% certified; 0 false certificates including hybrid.
+- Categories: 25,000 generic; 25,000 threshold-neighbor; 15,000 endpoint/degenerate; 15,000 large-origin/one-ULP.
+- Host microbenchmark, 12,000 fixtures x 7 repetitions: Fraction exact median 0.405064 s; dyadic integer exact 0.109754 s; interval+fallback 0.312425 s. Integer oracle 3.69x faster than Fraction; interval hybrid 2.85x slower than integer oracle. These are oracle timings only, not Blender or modifier performance.
+
+The dyadic integer predicate is the preferred host oracle. The interval hybrid is retained only as a certificate experiment; it is not a product or performance candidate. Neither reproduces GeometryNodeSampleNearest selection/ties or Blender's per-node FLOAT evaluation order. The full 80k fixture runner was executed locally; the committed fixture manifest/evidence and 16-test source are retained, but the full runner source was not committed in this checkpoint.
+
+### Committed artifacts and SHA-256
+
+- Candidate research/d08_dyadic_exact_oracle.py — e469d55e73f2fb95a7369c8de6132b8012db42d3017484f4acdae533e11471e8
+- Tests tests/test_d08_dyadic_exact_oracle.py — c3f689da66a912df79fde3f2791fd086653ab85d8a20a5e7c48a5edca8caaa18
+- Fixture manifest research/d08_dyadic_exact_oracle_manifest.json — 771d2a751231721b599ac3adde3974f72aa623854f0f4f03f1dddeefe876c7bb
+- Evidence evidence/d08_dyadic_exact_oracle.json — 6b63878b430f808fdabc9a9f2e08dcdb2a74cfbd9312397b20cd075cacaaba16
+- Report docs/D08_DYADIC_EXACT_ORACLE.md — c4152d0f06d0a56afcbbb7d0726444d9405fee41812927d4daa1fd7c3ba2da33
+- SHA-256 list evidence/D08_DYADIC_EXACT_ORACLE_SHA256SUMS.txt — a1a6729d023dae35d56ed1860e7c9132fd31df88b12a4317168a44e0b3351d41
+
+Commits:
+- Candidate 9d129a3540cd4be0835d94477b509d6edc1995ed
+- Tests f765b6f93686a12bc87c528d91fb0c38550198a5
+- Manifest 3dff8114795f6be0937c9407a1dccf609f00f244
+- Evidence 77a0bf2ef187a53569a7390716d0da6384de130a
+- Report 2d95a917a0b8089125689ad2180ad01520cec815
+- Checksums 9db8866a0557a3da8c0c72243db1f4db0c467fb3
+
+### Native blocker and next action
+
+The required /workspace/scratch/121b05e79115/runtime/blender-5.3.0-linux-x64/blender is absent and /workspace is not mounted. No Blender 4.3.2 or other substitute was used. The corrected 40-case geometry rerun, actual Boolean birth correspondence, paired cleanup/seam certification, island accumulator 1/4/8/16, dedicated performance benchmarks and GUI layout remain NOT RUN.
+
+Next: when the exact Blender 5.3.0 build 02f0899d78e3 is available, run the unchanged 40-case 0.1.0 baseline first. Then instrument the existing D08 graph to capture the actual predecessor EDGE index and binary32 span/dot/parameter/closest-point/residual values on the same Boolean output. Feed those values into the exact fixed-segment oracle, while keeping Sample Nearest identity/ties as a separate test. Only then continue full POINT/EDGE birth correspondence and paired cleanup/seam certification.
