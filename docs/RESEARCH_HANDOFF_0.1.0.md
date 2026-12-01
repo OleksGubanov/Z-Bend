@@ -231,3 +231,53 @@ Pre-write lease and immutable baseline rechecked:
 
 ### Next concrete step
 When the exact Blender 5.3.0 build becomes available, verify its version/build and run the unchanged 40-case 0.1.0 geometry baseline first. Then run native POINT/EDGE birth correspondence on actual Boolean output, paired cleanup/seam certificates, FLOAT partition and 1/4/8/16 island accumulator/performance. Keep the seam uniqueness question open until the owner decides. Host-only incidence/layout checkpoints are complete; native track remains blocked. The existing hourly schedule is unchanged.
+
+
+## 2026-12-02 — D08 high-valence / non-manifold host stress
+
+Pre-write expected branch head: `a0b0177c496da3e5bf3c4fecef447366a5801e70`; compare to research branch was identical. Immutable release baseline rechecked: main and v0.1.0 both remain exactly at `367aacffa24b4267b82b87262c35d538a687687f` (0 ahead / 0 behind). Released z_bend.py remains 545888 bytes, blob `1b972f313b8d2697274e28d194aad6d59c8f344c`, SHA-256 `6d3e6e5122c33e85e7137d3737670e8dc9b7a4b4a9393431203f37d74dace5c5`.
+
+### High-valence / non-manifold / degenerate topology
+
+- Added an isolated CPython host study extending the POINT→EDGE/FACE incidence index; product source and GN graph are unchanged.
+- Benchmark matrix: 60 fixtures, hub valence 8/32/128/512/2048, face multiplicity 1/3, valid candidate counts 1/8/16/24/32/64; 2 warmups + 9 interleaved paired repetitions.
+- Adversarial manifest: 540 fixtures (20 positive high-valence candidates, 5 duplicate-face cases, 3 non-manifold/degenerate cases, 12 coincident-island cases, 500 deterministic randomized topology cases).
+- Combined existing + new host suites: **61/61 PASS**; Python compilation **11/11 PASS**; 500 randomized seeds; exact Candidate result/exception parity with the scan oracle; zero mismatches; no source mesh mutation.
+- POINT→EDGE and POINT→FACE membership maps matched the independent scan on all enumerated high-valence stress meshes.
+- Benchmark fixture manifest SHA-256: `dc9103d3ca517bcddef7e6ba9747f97d1c38ad69c5b0279f68115dd923765332`.
+- Adversarial fixture manifest SHA-256: `d9a9b63b20f3f557439a455b77a8a115e276cf8496f2ecbe47b2d4348764b3ec`.
+- Full archive SHA-256: `583c72dd908e01b609d47ad21fd72b1c2ee144e69312ca52085f4c99df5d60df`; report `docs/D08_HIGH_VALENCE_2026-12-02.md`; compact evidence `evidence/d08_high_valence_checkpoint.json`; archive pointer `research/archives/D08_HIGH_VALENCE_2026-12-02.tar.xz.sha256`.
+
+### Paired host timing (full index build + certification)
+
+| Candidates | Scan median | Build index + certify median | Index wins |
+|---:|---:|---:|---:|
+| 1 | 0.0439 ms | 0.3036 ms | 0/10 |
+| 8 | 0.3908 ms | 0.5953 ms | 0/10 |
+| 16 | 1.0818 ms | 0.9952 ms | 6/10 |
+| 24 | 1.7778 ms | 1.3216 ms | 10/10 |
+| 32 | 2.5284 ms | 1.7003 ms | 10/10 |
+| 64 | 7.4705 ms | 3.2996 ms | 10/10 |
+
+The index loses consistently at 1–8, is mixed at 16, and wins all ten fixtures at 24/32/64 in this synthetic matrix. The roadmap's typical 1–12 workload therefore remains on the scan path in any future design; no product threshold or code change is justified by this host benchmark.
+
+### Oracle boundary discovered — no semantic change
+
+- A positive candidate with >2 incident edges is rejected by the existing predicate; a two-edge candidate with >1 incident face is also rejected.
+- A candidate can still certify when a different edge in its closed one-ring is shared by four faces; the current host oracle does not enforce global manifoldness or edge→face multiplicity.
+- A candidate can certify on a zero-area face if its own source segment passes the existing collinearity test; whole-face area is not checked by the host oracle.
+- Repeated loop-vertex behavior remains exactly that of the existing oracle.
+
+These are parity observations, not production-safety claims. Open semantic boundary recorded as **D08-ORACLE-MANIFOLD-SCOPE**: whether any future approved candidate contract should additionally reject non-manifold edge multiplicity or degenerate incident face loops. No policy change is assumed; continue only diagnostic research until owner approval.
+
+### Native blocker and preservation
+
+The required binary `/workspace/scratch/121b05e79115/runtime/blender-5.3.0-linux-x64/blender` is absent and `/workspace` is not mounted. Blender 5.3.0 build `02f0899d78e3` was not launched. Corrected 40-case geometry rerun, native FLOAT partition, actual Boolean POINT/EDGE correspondence, paired cleanup/seam certification, native 1/4/8/16 island accumulator/performance and GUI layout remain NOT RUN.
+
+Workflow preflight: native workflow blob `4f13b96ed6227e347e80a6e243297bb8201df65c`, nightly `35617e3d9c406dc9aa77cf5155efbf0183bcef6e`, TEST20 `51f4969774fb5e0775411e9f5f6245fe1e0c1256` are identical between main and research branch. Native push ignores `impl/**`; nightly is qa-only; TEST20 PR trigger targets only `impl/test17-fast-cleanup`. No open PR targets this research branch. All writes use `[skip ci]`; no Actions, CI, paid compute, release, merge or promotion.
+
+Main, v0.1.0, release asset, pre.5, TEST17, historical TEST20/22/23/24, 46 public sockets, R40–R43 and Z UV Pack were not changed.
+
+### Next concrete step
+
+Continue safe host-only diagnostics by building an optional edge→face incidence counter and reporting non-manifold multiplicity in candidate closed one-rings without changing Candidate acceptance. When the exact Blender 5.3.0 build is restored, first verify version/build and run the unchanged 40-case 0.1.0 geometry baseline; only then proceed to native D08 probes. The existing hourly schedule is unchanged.
