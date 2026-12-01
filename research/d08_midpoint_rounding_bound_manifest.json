@@ -1,5 +1,12 @@
 {
   "schema": "d08-midpoint-rounding-bound-manifest-v1",
+  "artifacts": {
+    "candidate": "research/d08_midpoint_rounding_bound.py",
+    "tests": "tests/test_d08_midpoint_rounding_bound.py",
+    "runner": "research/run_d08_midpoint_rounding_bound.py",
+    "evidence": "evidence/d08_midpoint_rounding_bound.json",
+    "report": "docs/D08_MIDPOINT_ROUNDING_BOUND.md"
+  },
   "baseline": {
     "commit": "367aacffa24b4267b82b87262c35d538a687687f",
     "tag": "v0.1.0",
@@ -63,8 +70,11 @@
     "subnormal_add_outputs": 1986,
     "bound_violations": 0,
     "max_actual_over_bound": 0.4998606831694562,
-    "elapsed_seconds": 16.902909256999976,
-    "tie_fixture_branch_outcomes": [17, 17],
+    "elapsed_seconds": 16.983138551000025,
+    "tie_fixture_branch_outcomes": [
+      17,
+      17
+    ],
     "tie_fixture_equal_predecessor_distance": true,
     "near_eps_guard_rejected": true
   },
@@ -81,13 +91,6 @@
     ".github/workflows/test20-symmetry.yml": "51f4969774fb5e0775411e9f5f6245fe1e0c1256",
     "main_target_blobs_identical": true,
     "no_actions_or_pr": true
-  },
-  "artifacts": {
-    "candidate": "research/d08_midpoint_rounding_bound.py",
-    "tests": "tests/test_d08_midpoint_rounding_bound.py",
-    "runner": "research/run_d08_midpoint_rounding_bound.py",
-    "evidence": "evidence/d08_midpoint_rounding_bound.json",
-    "report": "docs/D08_MIDPOINT_ROUNDING_BOUND.md"
   },
   "limitations": [
     "No Blender 5.3.0 native execution",
