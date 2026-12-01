@@ -27,7 +27,7 @@ Retained modeled POINT/EDGE/FACE/CORNER payloads are compared exactly. Removed g
 - Coincident-coordinate 1/4/8/16 island fixtures: zero cross-island edges; batch result equals sequential.
 - 200 randomized seeds with candidate counts 1–16 and shuffled sequential order: zero model mismatches.
 - At 16 candidates, the model uses one global certificate and one topology rebuild versus 16 sequential rebuilds/certificates.
-- CPython model median at 16 candidates: 7.660 ms batch vs 116.674 ms sequential (15.23x in this Python model only). This is not a Blender or product performance result.
+- Final CPython medians (batch/sequential): 1 candidate 0.404/0.387 ms (0.96x, batch slightly slower); 4 candidates 1.490/1.870 ms (1.26x); 8 candidates 3.099/4.718 ms (1.52x); 16 candidates 6.199/13.613 ms (2.20x). The sequential reference performs one initial copy, then in-place per-candidate re-certification/rebuild. An earlier timing with a full copy at every sequential step was discarded as biased. These are host-model timings only.
 
 ## Limitations and blocker
 

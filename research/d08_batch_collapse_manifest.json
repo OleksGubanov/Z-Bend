@@ -11,12 +11,14 @@
   },
   "source_bundle": {
     "attachment": "ZBend_D08_BATCH_COLLAPSE_2026-12-01.tar.xz",
-    "archive_sha256": "bd425224357584615b539b977c4c6b4395ee82f74dfa75efe43abba4b9f2ccbc",
-    "entries": {
-      "research/d08_batch_collapse.py": "d48ab7a1e6063c080ef28319b08cc22eb4c7acf14a5ac8db6c0d92d94608834c",
-      "research/run_d08_batch_collapse.py": "138a86a361b240e4976f9729b2c72c236f2bc6e25016f91cb1aedd0bc6e129f8",
+    "archive_sha256": "91781f67a186e8eb0b741b1460ad9aac4f3f46d5bf8b00d833fd19d37ac45dd8",
+    "entries_sha256": {
+      "research/d08_batch_collapse.py": "b200df0b87cc211d62212906cdef9bdea2f6837cc87e760e4b9096ac03585d11",
+      "research/run_d08_batch_collapse.py": "5b280f2e2035de23f9a0654474ecdbd53c5cc4b8354f954f2c92e7729e9cf8c6",
       "tests/test_d08_batch_collapse.py": "8a245dee0f44c0e783c7dfc6463c9a76b7fecc73fd6af519098df90976d57086",
-      "evidence/d08_batch_collapse_host.json": "898d1d71d12cb6749874282ad630abe8af5956d56951294d4ecb3ab83b1315a4"
+      "evidence/d08_batch_collapse_host.json": "6546e43029f3ac936f978da1fc39674f5fb110b9822e8e68ad2c3c0ec1b2804b",
+      "evidence/d08_batch_collapse_unittest.log": "08afa72f814d994dcbbf5ceb33f5a90402c3832c1ede4531fd80e48dcee3011b",
+      "evidence/d08_batch_collapse_pycompile.log": "6053106829667afb6f16dc3c11a30d0de9b4f7c9aabbb34bbebb4b41accc3309"
     }
   },
   "contract": {
@@ -41,6 +43,7 @@
     "native_blender": "NOT_RUN",
     "product_performance": "NOT_MEASURED"
   },
+  "benchmark_method": "in-place sequential reference with one initial copy; preliminary repeated-copy timing discarded",
   "prohibitions": {
     "product_source_change": true,
     "Actions_or_CI": true,

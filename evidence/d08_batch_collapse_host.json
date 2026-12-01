@@ -20,11 +20,12 @@
   ],
   "randomized_commutativity": {"seeds": 200, "candidate_counts": "1..16", "sequential_order_shuffled": true, "mismatches": 0},
   "cp_python_microbenchmark_medians": [
-    {"candidates": 1, "batch_ms": 0.515, "sequential_ms": 0.903, "model_speedup": 1.75},
-    {"candidates": 4, "batch_ms": 1.818, "sequential_ms": 7.773, "model_speedup": 4.28},
-    {"candidates": 8, "batch_ms": 3.406, "sequential_ms": 27.971, "model_speedup": 8.21},
-    {"candidates": 16, "batch_ms": 7.660, "sequential_ms": 116.674, "model_speedup": 15.23}
+    {"candidates": 1, "batch_ms": 0.404, "sequential_ms": 0.387, "model_speedup": 0.96},
+    {"candidates": 4, "batch_ms": 1.490, "sequential_ms": 1.870, "model_speedup": 1.26},
+    {"candidates": 8, "batch_ms": 3.099, "sequential_ms": 4.718, "model_speedup": 1.52},
+    {"candidates": 16, "batch_ms": 6.199, "sequential_ms": 13.613, "model_speedup": 2.20}
   ],
+  "benchmark_method": "one initial copy for each algorithm; sequential applies each candidate in place with a local re-certification and topology rebuild; prior repeated-copy sequential timing discarded",
   "limitations": [
     "No Blender Boolean or Geometry Nodes evaluation.",
     "No Sample Nearest, FLOAT order or tie behavior.",

@@ -15,7 +15,7 @@ Observed heads:
 - `impl/research-0.1.0-d08-bucket-order`: `a2856b11b72f3ce0b6dc74b430c80e69a9464ddd`.
 - `impl/research-0.1.0-d08-f32-birth`: `9a97049f9089082b56a284bdabf0739be4c40d0b`.
 - `impl/research-0.1.0-d08-evidence-map`: `0265e1979759146ca276226806eabad8436e6af8`.
-- Current independent study: `impl/research-0.1.0-d08-batch-collapse`, created directly from frozen baseline. It adds only research code, fixtures, tests, evidence and documentation.
+- Current independent study: `impl/research-0.1.0-d08-batch-collapse`, created directly from frozen baseline. It adds only isolated research artifacts; the full source/test/runner bundle is attached to the conversation.
 
 The seam-policy question remains OPEN: require unique one-to-one EDGE correspondence, or accept any perfect matching/equal edge multiplicities. No product semantic choice has been made.
 
@@ -23,9 +23,9 @@ The seam-policy question remains OPEN: require unique one-to-one EDGE correspond
 
 See `docs/D08_BATCH_COLLAPSE_CHECKPOINT.md`, `research/d08_batch_collapse_manifest.json` and `evidence/d08_batch_collapse_host.json`.
 
-Host-only results: 18/18 unit tests PASS, 3/3 py_compile PASS, 200 randomized commutativity seeds, disjoint 1/4/8/16 candidate fixtures, overlapping-ring rejection and coincident-coordinate 1/4/8/16 island fixtures. Canonical modeled outputs match sequential execution. The Python microbenchmark is reference-model timing only, not Blender/modifier performance.
+Host evidence (CPython 3.13.5, Linux x86_64): 18/18 unit tests PASS; 3/3 py_compile PASS; 200 randomized commutativity seeds; disjoint 1/4/8/16 candidate fixtures; overlapping-ring rejection; coincident-coordinate 1/4/8/16 island fixtures with zero cross-island edges. Canonical model outputs match sequential execution. Final CPython medians (batch/sequential): 0.404/0.387 ms at 1 candidate, 1.490/1.870 ms at 4, 3.099/4.718 ms at 8, 6.199/13.613 ms at 16. A preliminary timing that copied the full mesh at every sequential step was discarded as biased. These timings are strictly reference-model results, not Blender or modifier timing.
 
-The complete source/test/runner/fixture package is attached to this conversation as `ZBend_D08_BATCH_COLLAPSE_2026-12-01.tar.xz`; archive SHA-256: `bd425224357584615b539b977c4c6b4395ee82f74dfa75efe43abba4b9f2ccbc`.
+The complete source/test/runner/fixture package is attached as `ZBend_D08_BATCH_COLLAPSE_2026-12-01.tar.xz`; archive SHA-256: `91781f67a186e8eb0b741b1460ad9aac4f3f46d5bf8b00d833fd19d37ac45dd8`.
 
 ## Native gate and write safety
 
