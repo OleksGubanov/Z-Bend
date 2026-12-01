@@ -1,0 +1,27 @@
+{
+  "baseline_commit": "367aacffa24b4267b82b87262c35d538a687687f",
+  "baseline_source_sha256": "6d3e6e5122c33e85e7137d3737670e8dc9b7a4b4a9393431203f37d74dace5c5",
+  "research_branch": "impl/research-0.1.0-d08-batch-collapse",
+  "runtime": "CPython 3.13.5 / Linux x86_64",
+  "high_valence_suite": "11/11 PASS",
+  "edge_face_diagnostic_suite": "11/11 PASS",
+  "combined_suite": "72/72 PASS",
+  "py_compile": "14/14 PASS",
+  "high_valence_adversarial_fixtures": 540,
+  "high_valence_benchmark_fixtures": 60,
+  "high_valence_randomized_seeds": 500,
+  "edge_face_diagnostic_fixtures": 120,
+  "edge_face_fixture_manifest_sha256": "672cd9634f75d24ed361ee0e5059bf80628ff0a6bb2d48f2dac06be951df9ab7",
+  "edge_face_map_scan_parity": "120/120 exact",
+  "edge_face_randomized_seeds": 100,
+  "candidate_rings_flagged_nonmanifold": 3,
+  "flagged_edge_face_multiplicity": 4,
+  "candidate_acceptance_changed": false,
+  "native_status": "BLOCKED_NOT_RUN",
+  "archive": {
+    "name": "ZBend_D08_TOPOLOGY_DIAGNOSTICS_2026-12-02.tar.xz",
+    "sha256": "587f987cfd94ffc942eb03ceba2b76f830528b0fdccae0cf89b450c2add58035"
+  },
+  "product_change": false,
+  "release_merge_or_promotion": false
+}
