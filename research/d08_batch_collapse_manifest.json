@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "study": "D08_BATCH_COLLAPSE_CLOSED_ONE_RING_COMMUTATIVITY",
+  "scope": "HOST_ONLY_PRESCRIBED_TOPOLOGY_MODEL",
+  "baseline": {
+    "commit": "367aacffa24b4267b82b87262c35d538a687687f",
+    "tag": "v0.1.0",
+    "source_bytes": 545888,
+    "source_git_blob": "1b972f313b8d2697274e28d194aad6d59c8f344c",
+    "source_sha256": "6d3e6e5122c33e85e7137d3737670e8dc9b7a4b4a9393431203f37d74dace5c5"
+  },
+  "source_bundle": {
+    "attachment": "ZBend_D08_BATCH_COLLAPSE_2026-12-01.tar.xz",
+    "archive_sha256": "bd425224357584615b539b977c4c6b4395ee82f74dfa75efe43abba4b9f2ccbc",
+    "entries": {
+      "research/d08_batch_collapse.py": "d48ab7a1e6063c080ef28319b08cc22eb4c7acf14a5ac8db6c0d92d94608834c",
+      "research/run_d08_batch_collapse.py": "138a86a361b240e4976f9729b2c72c236f2bc6e25016f91cb1aedd0bc6e129f8",
+      "tests/test_d08_batch_collapse.py": "8a245dee0f44c0e783c7dfc6463c9a76b7fecc73fd6af519098df90976d57086",
+      "evidence/d08_batch_collapse_host.json": "898d1d71d12cb6749874282ad630abe8af5956d56951294d4ecb3ab83b1315a4"
+    }
+  },
+  "contract": {
+    "eps": 1e-6,
+    "candidate": "positive POINT birth; exactly two incident EDGE records with matching birth; exactly one incident face in this model; strictly interior collinearity within EPS; source EDGE payloads equal",
+    "batch": "pairwise-disjoint closed one-rings across POINT/EDGE/FACE domains and unique replacement edges",
+    "conflicts": "reject a conflicting single batch and deterministically first-fit color into separate batches",
+    "attributes": "compare retained modeled payloads exactly; preserve removed generated POINT/CORNER payloads in an audit ledger; do not claim Blender transfer equivalence",
+    "r42": "input-only 0.02 normalization unchanged; no geometry/Snap/Mapping reserve"
+  },
+  "fixtures": {
+    "seed": 20261201,
+    "batch_sizes": [1, 4, 8, 16],
+    "coincident_island_counts": [1, 4, 8, 16],
+    "randomized_commutativity_seeds": 200,
+    "overlap_case": "two adjacent boundary candidates sharing a point and edge in their closed one-rings"
+  },
+  "validation": {
+    "unit_tests": "18/18 PASS",
+    "py_compile": "3/3 PASS",
+    "canonical_batch_vs_sequential": "PASS for all recorded fixtures",
+    "native_blender": "NOT_RUN",
+    "product_performance": "NOT_MEASURED"
+  },
+  "prohibitions": {
+    "product_source_change": true,
+    "Actions_or_CI": true,
+    "paid_compute": true,
+    "release_merge_promotion": true
+  }
+}

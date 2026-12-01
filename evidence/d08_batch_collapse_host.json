@@ -1,0 +1,38 @@
+{
+  "scope": "HOST_ONLY_PRESCRIBED_TOPOLOGY_MODEL",
+  "baseline_commit": "367aacffa24b4267b82b87262c35d538a687687f",
+  "baseline_source_sha256": "6d3e6e5122c33e85e7137d3737670e8dc9b7a4b4a9393431203f37d74dace5c5",
+  "runtime": "CPython 3.13.5, Linux x86_64",
+  "eps": 1e-6,
+  "validation": {"unit_tests": "18/18 PASS", "py_compile": "3/3 PASS"},
+  "disjoint_batch_matrix": [
+    {"candidates": 1, "batches": 1, "batch_rebuilds": 1, "sequential_rebuilds": 1, "local_certificates": 1, "global_batch_certificates": 1, "canonical_equal": true},
+    {"candidates": 4, "batches": 1, "batch_rebuilds": 1, "sequential_rebuilds": 4, "local_certificates": 4, "global_batch_certificates": 1, "canonical_equal": true},
+    {"candidates": 8, "batches": 1, "batch_rebuilds": 1, "sequential_rebuilds": 8, "local_certificates": 8, "global_batch_certificates": 1, "canonical_equal": true},
+    {"candidates": 16, "batches": 1, "batch_rebuilds": 1, "sequential_rebuilds": 16, "local_certificates": 16, "global_batch_certificates": 1, "canonical_equal": true}
+  ],
+  "overlap_fixture": {"candidates": 2, "colored_batch_sizes": [1, 1], "single_batch_rejected": true, "staged_equals_sequential": true},
+  "coincident_islands": [
+    {"islands": 1, "cross_island_edges": 0, "batch_equals_sequential": true},
+    {"islands": 4, "cross_island_edges": 0, "batch_equals_sequential": true},
+    {"islands": 8, "cross_island_edges": 0, "batch_equals_sequential": true},
+    {"islands": 16, "cross_island_edges": 0, "batch_equals_sequential": true}
+  ],
+  "randomized_commutativity": {"seeds": 200, "candidate_counts": "1..16", "sequential_order_shuffled": true, "mismatches": 0},
+  "cp_python_microbenchmark_medians": [
+    {"candidates": 1, "batch_ms": 0.515, "sequential_ms": 0.903, "model_speedup": 1.75},
+    {"candidates": 4, "batch_ms": 1.818, "sequential_ms": 7.773, "model_speedup": 4.28},
+    {"candidates": 8, "batch_ms": 3.406, "sequential_ms": 27.971, "model_speedup": 8.21},
+    {"candidates": 16, "batch_ms": 7.660, "sequential_ms": 116.674, "model_speedup": 15.23}
+  ],
+  "limitations": [
+    "No Blender Boolean or Geometry Nodes evaluation.",
+    "No Sample Nearest, FLOAT order or tie behavior.",
+    "The one-face boundary model is narrower than production mesh configurations.",
+    "The audit ledger is not Blender attribute interpolation/transfer.",
+    "No UV, normals, materials, arbitrary attributes, final triangulation or product equivalence claim.",
+    "All timings are CPython model timings, not Blender or modifier performance."
+  ],
+  "native_status": "NOT_RUN",
+  "product_change": false
+}
