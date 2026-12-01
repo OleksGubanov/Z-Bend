@@ -244,3 +244,40 @@ CPython 3.13.5, Linux x86_64:
 The exact /workspace/scratch/121b05e79115/runtime/blender-5.3.0-linux-x64/blender is absent and /workspace is not mounted. No substitute Blender was used. The corrected 40-case geometry rerun, actual Boolean birth correspondence, paired cleanup/seam certification, 1/4/8/16 island tests, dedicated performance benchmarks and GUI layout remain NOT RUN.
 
 Next: once exact Blender 5.3.0 is locally available, run the unchanged 40-case baseline, instrument actual midpoint/nearest index/endpoint and seam fields on the same Boolean output, validate the FLOAT midpoint rounding bound, then prototype a second-nearest witness only if native feasibility and cost justify it. Keep the candidate isolated and compare against exact 0.1.0.
+
+
+## 2026-12-01 — D08 FLOAT midpoint-rounding bound (host-only)
+
+### Baseline and preflight
+- Frozen main/tag remain \`367aacffa24b4267b82b87262c35d538a687687f\` / \`v0.1.0\`; source blob \`1b972f313b8d2697274e28d194aad6d59c8f344c\`, SHA-256 \`6d3e6e5122c33e85e7137d3737670e8dc9b7a4b4a9393431203f37d74dace5c5\`, 545888 bytes. Main and tag source blobs were equal.
+- Branch head before this checkpoint's first write: \`53a698283f799d82ee55858873bc3e04b63b835d\`; verified identical immediately before writing. Artifact commits are sequential and each write was guarded by an expected-head comparison. Artifact head before this handoff update: \`3dbc980b1fc38e78ed23081121913d9732cc7a17\`.
+- Read exact blobs: RELEASE_0.1.0 \`c8ba974e1f1b0e4d1bfcdcbca06efabab5d68cce\`; AGENTS \`b93282ea001a8249f0b56781f28411f31f03b549\`; REQUIREMENTS \`3801b83e6b647e15080abad241bf621d3913cadc\`; roadmap \`fdaea168d03ff338f4b464b0b1dfccc62f717399\`; local pipeline \`22503fe21610d4d8bfab142584b7334ea9726912\`; Blender 5.3 gate \`40a7e3cbbe197bd7cfbbfea89101cf8325346f63\`.
+- Three workflows are byte-identical in main and target: native \`4f13b96ed6227e347e80a6e243297bb8201df65c\`, local-runtime \`35617e3d9c406dc9aa77cf5155efbf0183bcef6e\`, TEST20 \`51f4969774fb5e0775411e9f5f6245fe1e0c1256\`. No open PR targets this branch. No Actions, CI, runner, cloud or paid resource invoked. All commits use \`[skip ci]\`.
+
+### Host-only result — exact committed source/tests/runner
+- CPython 3.13.5, Linux x86_64.
+- 10/10 unit tests PASS; 3/3 py_compile PASS.
+- 120,000 random 3D fixtures / 360,000 scalar components; zero midpoint-bound violations.
+- 1,077,311 directed scalar pairs checked; 3,177 overflow pairs rejected fail-closed; 1,986 subnormal ADD outputs.
+- Maximum observed exact L1 midpoint error / bound: 0.4998606831694562.
+- Exact tied-segment fixture with different birth IDs and nonzero midpoint rounding displacement: both away certificates PASS and both modeled outcomes are fresh birth ID 17. Midpoint-on-segment fixture rejected.
+- Runner elapsed 16.983138551 s (host arithmetic only, not Blender performance).
+
+### Critical limitation
+The proof covers only midpoint construction \`ADD -> SCALE(0.5)\`. It does not bound the \`on_ancestor\` DOT/DIVIDE/clamp/SCALE/ADD/DISTANCE chain that computes \`mid_in\`, nor Sample Nearest tie-breaking or actual Boolean output. It is not a production-safe GN tie guard; no product graph or source changed.
+
+### Artifacts and checksums
+- \`research/d08_midpoint_rounding_bound.py\`
+- \`tests/test_d08_midpoint_rounding_bound.py\`
+- \`research/run_d08_midpoint_rounding_bound.py\`
+- \`research/d08_midpoint_rounding_bound_manifest.json\`
+- \`evidence/d08_midpoint_rounding_bound.json\`
+- \`docs/D08_MIDPOINT_ROUNDING_BOUND.md\`
+- \`evidence/D08_MIDPOINT_ROUNDING_BOUND_SHA256SUMS.txt\`
+
+SHA-256 values are recorded in the sums file for the six substantive artifacts. The compact committed source/test/runner were rerun locally after writing; evidence and manifest were refreshed to the exact runner time. Product source, 46 public IDs, R40–R43, warnings, release asset, pre.5 and historical TEST20/22/23/24 remain unchanged.
+
+### Blocker and next step
+The required Blender 5.3.0 build \`02f0899d78e3\` is unavailable at the specified path; \`/workspace\` is not mounted. No substitute version was used. Corrected 40-case geometry rerun, native tie verification, paired cleanup/seam certification, 1/4/8/16 islands, dedicated performance and GUI layout remain NOT RUN.
+
+Next: derive a conservative bound for the full \`on_ancestor\` projection/residual chain or reject the pre-gate if a cheap rigorous bound is infeasible. When the exact runtime is available, first run the unchanged 40-case 0.1.0 baseline, then instrument actual midpoint, predecessor index, \`mid_in\`, endpoint classifications, EDGE_BIRTH and downstream seam certificates on identical Boolean outputs. No D08 change before native A/B proves equivalence.
