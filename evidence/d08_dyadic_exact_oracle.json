@@ -1,0 +1,110 @@
+{
+  "schema": "z-bend-d08-dyadic-exact-oracle-v1",
+  "baseline": {
+    "commit": "367aacffa24b4267b82b87262c35d538a687687f",
+    "tag": "v0.1.0",
+    "source_blob": "1b972f313b8d2697274e28d194aad6d59c8f344c",
+    "source_sha256": "6d3e6e5122c33e85e7137d3737670e8dc9b7a4b4a9393431203f37d74dace5c5",
+    "source_bytes": 545888
+  },
+  "runtime": {
+    "python": "3.13.5",
+    "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "machine": "x86_64",
+    "eps_float32": 9.999999974752427e-7,
+    "elapsed_seconds": 16.969666861000064
+  },
+  "scope": {
+    "fixture_count": 80000,
+    "seed": 20261201,
+    "categories": {
+      "generic": 25000,
+      "threshold": 25000,
+      "endpoint_or_degenerate": 15000,
+      "large_origin": 15000
+    },
+    "coordinate_input": "p/a/b and EPS quantized to IEEE-754 binary32",
+    "predecessor": "fixed explicit segment; Sample Nearest selection/tie behavior not modeled"
+  },
+  "exact_oracle": {
+    "method": "common-power-of-two integer scaling of binary32 dyadics; exact integer dot/cross comparisons; no floating projection, division or square root",
+    "fraction_crosscheck_mismatches": 0
+  },
+  "interval_filter": {
+    "method": "outward binary64 intervals; TwoSum residual for add/subtract; FMA residual for multiply/divide; cross-product squared-distance bound; exact dyadic fallback on ambiguity",
+    "certified_inside": 23054,
+    "certified_outside": 55239,
+    "exact_fallbacks": 1707,
+    "fallback_reasons": {
+      "threshold_ambiguous": 1707
+    },
+    "certified_fraction": 0.9786625,
+    "false_certificates_including_hybrid": 0,
+    "per_category": {
+      "generic": {
+        "total": 25000,
+        "certified": 25000,
+        "fallback": 0
+      },
+      "threshold": {
+        "total": 25000,
+        "certified": 23775,
+        "fallback": 1225
+      },
+      "endpoint_or_degenerate": {
+        "total": 15000,
+        "certified": 14518,
+        "fallback": 482
+      },
+      "large_origin": {
+        "total": 15000,
+        "certified": 15000,
+        "fallback": 0
+      }
+    }
+  },
+  "directed_rounding_selfcheck": {
+    "iterations": 200000,
+    "operations_checked": 600000,
+    "enclosure_failures": 0,
+    "zero_residual_but_inexact_divisions": 0,
+    "seed": 991
+  },
+  "benchmark": {
+    "fixture_count": 12000,
+    "repetitions": 7,
+    "timings": {
+      "fraction_exact": {
+        "median_s": 0.4050644540000121,
+        "min_s": 0.39229572700003246,
+        "max_s": 0.442487261999986
+      },
+      "dyadic_integer_exact": {
+        "median_s": 0.10975413599999229,
+        "min_s": 0.10471498300000803,
+        "max_s": 0.11379788500005361
+      },
+      "interval_plus_dyadic_fallback": {
+        "median_s": 0.3124245819999487,
+        "min_s": 0.3021374799999421,
+        "max_s": 0.3264826570000423
+      }
+    },
+    "note": "Host-only predicate/oracle timing; not Blender, Geometry Nodes, or full modifier timing"
+  },
+  "limitations": [
+    "Does not reproduce GeometryNodeSampleNearest predecessor selection or tie behavior.",
+    "Does not reproduce Blender Geometry Nodes node-by-node FLOAT evaluation.",
+    "Exact predicate is a test oracle for fixed binary32 endpoints, not a Geometry Nodes implementation candidate.",
+    "Interval filter plus fallback is slower than dyadic integer oracle in this host benchmark; retain only as certificate experiment.",
+    "No product geometry, topology, UV, materials, normals, attributes, warnings, sockets or R42 behavior was changed or certified.",
+    "No Blender 5.3.0 native test or GUI test was run."
+  ],
+  "result": {
+    "host_unit_tests": "16/16 PASS",
+    "py_compile": "3/3 PASS",
+    "product_change": false,
+    "native_gate": "NOT_RUN",
+    "promotion": "PROHIBITED"
+  }
+}
