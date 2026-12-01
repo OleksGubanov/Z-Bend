@@ -339,3 +339,35 @@ The host result supports the prior interval model's three-term DOT_PRODUCT sub-b
 The exact `/workspace/scratch/121b05e79115/runtime/blender-5.3.0-linux-x64/blender` remains absent because `/workspace` is not mounted. Blender 5.3.0 build `02f0899d78e3` was not run; no other version was substituted. The corrected 40-case geometry rerun, native `on_ancestor` trace, Sample Nearest tie verification, paired cleanup/seam certification, 1/4/8/16 native island accumulator, dedicated performance benchmarks and GUI layout remain NOT RUN.
 
 Next: when the exact build is available, verify its version/build, run the unchanged 40-case 0.1.0 baseline, then capture actual `span/span2/rel/projected/t/clamped/q/residual/distance` and predecessor EDGE/birth values on identical Boolean outputs. Verify every actual DOT and full-classifier result against the complete host enclosure before considering a separate candidate. No merge, release or promotion.
+
+### 2026-12-01 — D08 FMA-only gamma_3 bound (host-only)
+
+#### Baseline and preflight
+- Frozen main/tag reverified: `367aacffa24b4267b82b87262c35d538a687687f` / `v0.1.0`; main and tag both resolve to that commit. Release asset `z_bend.py` remains 545888 bytes; source blob `1b972f313b8d2697274e28d194aad6d59c8f344c`, recorded source SHA-256 `6d3e6e5122c33e85e7137d3737670e8dc9b7a4b4a9393431203f37d74dace5c5`.
+- Research branch expected head before this write: `2377fdbfc795072348ccdffe72151db9bfc06653` (55 ahead / 0 behind). Artifact commit: `fb127c27f3b7ffd9fb7ceae40e6646886eebe323`; archive blob `c54d1cc163626cf1937a6424058d4f9da1cb5580`.
+- Archive: `research/d08_fma_gamma3_bound_checkpoint.tar.xz`, 9,592 bytes, SHA-256 `bfdf2f36d08232536b9e4ccd394cc3a86bba9e68ef7a868c4bc481a2abe2e6c1`. It contains the exact source, 9 unit tests, runner, manifest, evidence, report and SHA256SUMS. All six SHA256SUMS entries were verified against extracted archive bytes.
+- Inner SHA-256: source `fadeee91cfcafada81975d5743670d9789736017f922e24e0dacf9b936c32c81`; tests `da3232cfdab5689162372d8e90e0211005b20d179fa682960ef018f12a947713`; runner `551d4296a5d5566c8a46e17c49c16a81124fa36e7462f7eaebc6a08d45c03b4f`; manifest `8245a9cabe54af88f775e3cd0e307299ef8a2ff1ac51125bd3feda428df6559a`; evidence `8cd958846356cbe98f0010c374e727a8a363d44acee0444b218790fc74c65223`; report `79b43512c9b0ca5b8dc2c4da4e8fccf6ab186e218cfdefbc7db8b2a8a2a72a88`; sums `02209a56828d257b90c761c09d2845534298f9b38de5bb45599c2f36c1f987d5`.
+
+#### Bound and derivation
+- Scope is exactly one separately rounded binary32 product followed by two fused multiply-add operations, each with one final binary32 rounding. All six permutations of the three terms were checked.
+- With `u=2^-24`, `eta=2^-149`, `S=sum(abs(x_i*y_i))`, the derived enclosure is `gamma_3*S + 2*eta`, where `gamma_3=3u/(1-3u)=3/16777213`.
+- Recurrence coefficients are `3u+3u^2+u^3`, `2u+u^2`, and `u`; all are bounded by gamma_3. The aggregate underflow term is `(3+3u+u^2)*eta/2 < 2*eta`.
+- This is tighter than the prior `gamma_5*S + 5*eta` model (`gamma_5=5/16777211`). Observed fixture bound ratio gamma3/gamma5 ranged 0.4–0.5999999285, mean 0.5139346624.
+- Assumptions: IEEE binary32 round-to-nearest ties-to-even, gradual underflow, and finite rounded intermediates/output. FTZ/DAZ is excluded.
+
+#### Host-only evidence
+- CPython 3.13.5, Linux x86_64, standard library only; exact Fraction oracle over decoded binary32 bit patterns and integer RN-even conversion.
+- 9/9 unit tests PASS; 0 failures/errors/skips. 3/3 py_compile PASS.
+- 25,000 deterministic fixtures, seed `2026120108`, five categories ×5,000; six FMA-chain permutations each (150,000 attempted traces).
+- 139,548 finite traces checked; 10,452 non-finite traces rejected fail-closed; 23,258 fixtures had all six traces finite; 1,742 had at least one overflow trace.
+- Zero gamma3-bound violations. Maximum observed error/bound 0.8175968069; p95 fixture-maximum ratio 0.1592525148. 2,440 initial products were nonzero subnormals; 268 intermediate FMA outputs were nonzero subnormals; 120,202 exact-nonzero FMA results rounded to signed zero.
+- Exact archive runner replay: exit 0, 7.580380964 s. Host arithmetic only; not Blender/modifier performance.
+
+#### Interpretation and limitations
+- The narrower bound is valid for the specified one-MUL/two-FMA model. It does not prove Blender 5.3 lowers `DOT_PRODUCT` to that sequence, does not establish FMA contraction or denormal mode, and does not certify the full `on_ancestor` classifier, Sample Nearest ties, Boolean birth correspondence or seam output.
+- Do not replace gamma5 in the existing interval model until actual native Blender traces prove the operation sequence and gradual-underflow assumptions. No Geometry Nodes or product changes were made.
+
+#### Workflow/concurrency and native blocker
+- Three workflows are identical in main and target: native `4f13b96ed6227e347e80a6e243297bb8201df65c` (push ignores `impl/**`; PR bases main/qa only), nightly `35617e3d9c406dc9aa77cf5155efbf0183bcef6e` (qa-only), TEST20 `51f4969774fb5e0775411e9f5f6245fe1e0c1256` (PR base TEST17 only). Three open draft PRs were inspected; their bases are qa, impl/test19-local-topology and impl/test17-fast-cleanup, not this branch. Other D08 research branches were left untouched. Both commits use `[skip ci]`; no Actions, CI, PR, runner or paid resource invoked.
+- Exact Blender path `/workspace/scratch/121b05e79115/runtime/blender-5.3.0-linux-x64/blender` is absent because `/workspace` is not mounted. No substitute Blender used. Native 40-case rerun, actual DOT/FMA trace, paired seam, 1/4/8/16 islands, performance benchmarks and GUI remain NOT RUN.
+- Next: with the exact 5.3.0 build, first run the unchanged 40-case 0.1.0 baseline, then instrument actual DOT operation order, FMA contraction and denormal handling on identical inputs. Only then consider the narrower interval bound as a separate A/B candidate. No merge, release or promotion.
