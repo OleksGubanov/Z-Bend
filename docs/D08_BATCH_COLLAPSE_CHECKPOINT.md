@@ -40,3 +40,8 @@ The model does not certify Blender's UV, normal, material, seam/sharp, arbitrary
 ## Next native step
 
 When the exact Blender 5.3.0 build is available, run the unchanged 40-case 0.1.0 geometry baseline first. Then instrument the accepted cleanup on identical Boolean outputs. Consider batching only if actual closed one-rings are disjoint and native A/B preserves topology, UV, normals, materials, sharp/seam flags, arbitrary attributes, warnings, Selective/Only Selective, all 46 public input IDs and final triangulation. Otherwise keep sequential cleanup.
+
+
+## D08 conflict-index follow-up — 2026-12-01
+
+The host-only comparison of pairwise, exact bitset-only and spatial+bitset conflict graph builders is documented in docs/D08_CONFLICT_INDEX_2026-12-01.md. Exact fixture hashes are in research/d08_conflict_index_fixture_hashes.txt. Pairwise remains faster for the usual 1–12 candidates; spatial bucketing adds overhead over bitset-only. No product code was changed or promoted.
