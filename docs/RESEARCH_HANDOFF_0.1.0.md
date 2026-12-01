@@ -281,3 +281,23 @@ Main, v0.1.0, release asset, pre.5, TEST17, historical TEST20/22/23/24, 46 publi
 ### Next concrete step
 
 Continue safe host-only diagnostics by building an optional edge→face incidence counter and reporting non-manifold multiplicity in candidate closed one-rings without changing Candidate acceptance. When the exact Blender 5.3.0 build is restored, first verify version/build and run the unchanged 40-case 0.1.0 geometry baseline; only then proceed to native D08 probes. The existing hourly schedule is unchanged.
+
+
+## 2026-12-02 — diagnostic-only EDGE→FACE incidence
+
+Pre-write expected branch head: `b1350888c026fa156794bb6577594603ae62aa6c`; branch lease was identical. Main and v0.1.0 remain exactly at `367aacffa24b4267b82b87262c35d538a687687f`; released source SHA-256 remains `6d3e6e5122c33e85e7137d3737670e8dc9b7a4b4a9393431203f37d74dace5c5`.
+
+- Added a separate optional EDGE→FACE incidence diagnostic. It reports boundary/manifold/non-manifold/loose/missing-domain edges in a certified candidate's closed one-ring. It does not alter Candidate acceptance, repair topology or modify product source.
+- 120 deterministic fixtures; exact edge→face map parity with the independent scan on 120/120. Manifest SHA-256: `672cd9634f75d24ed361ee0e5059bf80628ff0a6bb2d48f2dac06be951df9ab7`.
+- New edge-face tests: 11/11 PASS; combined D08 host suites: **72/72 PASS**; Python compile **14/14 PASS**; 100 randomized small-topology seeds. The companion high-valence suite retains 500 randomized seeds, 540 adversarial fixtures and 60 paired benchmark fixtures.
+- Three intentionally constructed candidate rings were flagged with one non-manifold edge shared by four faces; the unchanged Candidate oracle still certified them. A consecutive repeated vertex makes the diagnostic unsupported and returns no partial map. These are diagnostic observations only.
+- Report: [D08 EDGE→FACE diagnostic](D08_EDGE_FACE_DIAGNOSTIC_2026-12-02.md). Checkpoint: `evidence/d08_topology_diagnostic_checkpoint.json`.
+- Full package SHA-256: `587f987cfd94ffc942eb03ceba2b76f830528b0fdccae0cf89b450c2add58035`; archive pointer: `research/archives/D08_TOPOLOGY_DIAGNOSTICS_2026-12-02.tar.xz.sha256`.
+
+The open semantic boundary remains **D08-ORACLE-MANIFOLD-SCOPE**. No stricter topology policy is assumed. Any change to Candidate eligibility for non-manifold edges or degenerate incident faces requires explicit owner approval.
+
+Native Blender remains blocked: the exact 5.3.0 build `02f0899d78e3` is absent at the required local path and `/workspace` is not mounted. No native Boolean/GN, corrected 40-case geometry rerun, FLOAT partition, actual POINT/EDGE correspondence, paired seam certification, native island accumulator/performance or GUI layout was run.
+
+Workflow preflight remains unchanged: native workflow ignores pushes to `impl/**`, nightly is qa-only, TEST20 PR trigger targets only `impl/test17-fast-cleanup`; the three workflow blobs match main. No open PR targets this branch. All writes use `[skip ci]`; no Actions, CI, paid compute, release, merge or promotion. Main/tag, release asset, pre.5, TEST17, TEST20/22/23/24, 46 public sockets, R40–R43 and Z UV Pack remain untouched.
+
+Next: when the pinned Blender 5.3.0 build is restored, verify its version/build and run the unchanged 40-case 0.1.0 geometry baseline first. Then apply the diagnostic-only edge→face counter to real Boolean output and proceed with native D08 probes; do not promote the diagnostic into candidate rejection without owner approval.
