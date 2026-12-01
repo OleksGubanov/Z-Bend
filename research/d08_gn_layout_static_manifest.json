@@ -1,0 +1,53 @@
+{
+  "artifacts": {
+    "research/d08_layout_static_audit.py": "0d059db1966975fe5ee5be44dae4073ee06ceaf92f23a983b395ee56c9790b09",
+    "research/run_d08_layout_static_audit.py": "ffcfb797917e0a08572ff6ca43ab0451bb326af48e95687b8512ffeb067a781d",
+    "tests/test_d08_layout_static_audit.py": "653d7189487afc79ce83ebe52810d0a88950703920f8b0c5c859e4e0c37aaba5"
+  },
+  "baseline": {
+    "commit": "367aacffa24b4267b82b87262c35d538a687687f",
+    "source_blob_sha1": "1b972f313b8d2697274e28d194aad6d59c8f344c",
+    "source_bytes": 545888,
+    "source_sha256": "6d3e6e5122c33e85e7137d3737670e8dc9b7a4b4a9393431203f37d74dace5c5",
+    "tag": "v0.1.0"
+  },
+  "fixtures": {
+    "dag_count": 3000,
+    "dag_edges": 546031,
+    "dag_max_nodes": 128,
+    "dag_seed": 2026120117,
+    "frame_lane_order_cases": 1000,
+    "frame_lane_seed": 2026120119,
+    "frame_placement_cases": 600,
+    "frame_placement_seed": 2026120121,
+    "group_input_routes": 12000,
+    "group_input_seed": 2026120120,
+    "layout_output_sha256": "6b3fca030f534555d25fe5e6934c7bc21e9fd47560b14baff594fabce3d46c92",
+    "repeat_zone_counts": [1, 2, 4, 8, 12, 16, 24],
+    "wire_clearance_cases": 1000,
+    "wire_clearance_seed": 2026120118
+  },
+  "runtime": {
+    "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "python": "3.13.5",
+    "runner_internal_seconds": 5.903467481000007,
+    "runner_process_wall_seconds": 10.748945,
+    "unit_test_internal_seconds": 6.796,
+    "unit_test_process_wall_seconds": 10.93725
+  },
+  "schema": "z-bend-gn-layout-static-audit-manifest-v1",
+  "scope": "Host-only static port of the frozen 0.1.0 Graph layout helpers; no bpy or Blender UI.",
+  "source_scope": {
+    "clear_wire_lanes": "337-402",
+    "file": "z_bend.py",
+    "finish": "641-684",
+    "fit_wire_column": "303-334",
+    "layout_centers": "230-269",
+    "layout_columns": "180-227",
+    "localize_inputs": "565-592",
+    "order_frame_lanes": "272-300",
+    "place_frames": "594-639",
+    "source_line_count": 7596,
+    "top_level_function_count": 131
+  }
+}

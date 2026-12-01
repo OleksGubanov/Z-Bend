@@ -1,0 +1,93 @@
+{
+  "environment": {
+    "alternate_blender_used": false,
+    "artifact_tool_startup_warning": "A spreadsheet warmup RemoteError was printed on subprocess startup; unittest and runner returned exit code 0 and all assertions completed.",
+    "binary_available": false,
+    "binary_path": "/workspace/scratch/121b05e79115/runtime/blender-5.3.0-linux-x64/blender",
+    "required_blender": "5.3.0 build 02f0899d78e3",
+    "workspace_mounted": false
+  },
+  "frame_lane_order": {
+    "cases": 1000,
+    "membership_preserved": true
+  },
+  "frame_placement": {
+    "cases": 600,
+    "inter_band_gap_points": 200,
+    "intra_band_gap_points": 64,
+    "non_overlapping_lanes": true
+  },
+  "group_input_localization": {
+    "copies": 4,
+    "multi_input_routes": 1091,
+    "multi_input_routes_unchanged": true,
+    "rewritten_routes": 8729,
+    "route_count_preserved": true,
+    "routes_after": 12000,
+    "routes_before": 12000,
+    "target_and_socket_identifiers_preserved": true
+  },
+  "gui_status": "NOT_RUN",
+  "limitations": [
+    "This is a CPython port of source algorithms, not an import or execution of the Blender Graph class.",
+    "Synthetic DAGs do not instantiate real node sockets or actual Repeat Zones.",
+    "Node heights, widths and wire bodies are estimates from frozen source heuristics, not measured UI geometry.",
+    "No display, viewport, zoom, collapsed-group or actual Node Editor layout was tested.",
+    "No geometry, D08, modifier performance, UV, topology, attributes, warnings or public inputs were evaluated."
+  ],
+  "manual_qa_ready": false,
+  "native_status": "NOT_RUN",
+  "product_changed": false,
+  "random_dags": {
+    "all_edges_strictly_left_to_right": true,
+    "center_spacing": "PASS",
+    "count": 3000,
+    "deterministic_replay": true,
+    "edges": 546031,
+    "layout_output_sha256": "6b3fca030f534555d25fe5e6934c7bc21e9fd47560b14baff594fabce3d46c92",
+    "max_nodes": 128,
+    "no_negative_depth": true,
+    "seed": 2026120117
+  },
+  "repeat_zone_pairs": {
+    "1": {"columns": 6, "edges": 6, "nodes": 6, "pair_edges_left_to_right": true},
+    "2": {"columns": 10, "edges": 11, "nodes": 10, "pair_edges_left_to_right": true},
+    "4": {"columns": 18, "edges": 21, "nodes": 18, "pair_edges_left_to_right": true},
+    "8": {"columns": 34, "edges": 41, "nodes": 34, "pair_edges_left_to_right": true},
+    "12": {"columns": 50, "edges": 61, "nodes": 50, "pair_edges_left_to_right": true},
+    "16": {"columns": 66, "edges": 81, "nodes": 66, "pair_edges_left_to_right": true},
+    "24": {"columns": 98, "edges": 121, "nodes": 98, "pair_edges_left_to_right": true}
+  },
+  "runtime": {
+    "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "runner_internal_seconds": 5.903467481000007,
+    "runner_process_wall_seconds": 10.748945,
+    "unit_test_internal_seconds": 6.796,
+    "unit_test_process_wall_seconds": 10.93725
+  },
+  "schema": "z-bend-gn-layout-static-audit-evidence-v1",
+  "source_heuristics": {
+    "center_alignment_passes": 3,
+    "estimated_height": "116 + 25*(visible input sockets + visible output sockets) + 66*unlinked vector/rotation controls",
+    "estimated_node_width_points": {"group_node_or_group_input": 245, "other": 200},
+    "estimated_wire_body_fraction": 0.68,
+    "frame_lane_gap_points": 200,
+    "frame_order_sweeps_max": 6,
+    "group_input_localization_band_columns": 8,
+    "horizontal_column_pitch_points": 345,
+    "intra_column_gap_points": 64,
+    "wire_clearance_sweeps": 4,
+    "wire_shift_options": 11,
+    "wire_shift_step_points": 48
+  },
+  "status": "HOST_PASS",
+  "tests": {"py_compile": 3, "py_compile_status": "PASS", "unit": 8, "unit_status": "PASS"},
+  "wire_clearance": {
+    "cases": 1000,
+    "estimated_blocked_after": 5741,
+    "estimated_blocked_before": 10288,
+    "estimated_reduction_percent": 44.197122861586315,
+    "interpretation": "Synthetic wire/body intersection heuristic only; not Blender UI measurements.",
+    "same_owner_order_and_48pt_spacing": true
+  }
+}

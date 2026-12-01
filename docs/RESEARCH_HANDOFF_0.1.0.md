@@ -504,3 +504,32 @@ Next: when the exact build is available, verify its version/build, run the uncha
 - No Boolean output was generated, no native Sample Nearest tie behavior observed, no UV/attribute/topology transfer certified, and no product performance or GUI layout measured. Near-EPS station cases remain unresolved diagnostics, not production PASS.
 - Next: with the exact build, run the unchanged 40-case 0.1.0 geometry baseline first; then instrument the actual product graph after each Boolean to capture predecessor POINT/EDGE indices, endpoints, birth IDs and station values. Compare identical outputs to the host ledger; only then run paired cleanup/seam and native 1/4/8/16 island checks, followed by warmed interleaved performance measurements.
 - No merge, release, promotion, PR or workflow dispatch.
+
+
+### 2026-12-01 — static Geometry Nodes layout audit (host-only)
+
+#### Baseline and write preflight
+- Frozen main and v0.1.0 tag both resolve to 367aacffa24b4267b82b87262c35d538a687687f. Released source remains 545888 bytes, SHA-256 6d3e6e5122c33e85e7137d3737670e8dc9b7a4b4a9393431203f37d74dace5c5, blob 1b972f313b8d2697274e28d194aad6d59c8f344c.
+- Research branch expected head before write: e96cef8dadd9943e651061d057c7143bc8514ce2; parent tree b1b358f7137b832b5661b60da312ce28d77a52d4. No open PR targets this branch. Existing unrelated draft PRs #1–#3 were inspected and left untouched.
+- Three workflow blobs are byte-identical in main and target: native 4f13b96ed6227e347e80a6e243297bb8201df65c (push ignores impl/**; PR only main/qa), nightly 35617e3d9c406dc9aa77cf5155efbf0183bcef6e (qa/nightly-stabilization-5.3 only), TEST20 51f4969774fb5e0775411e9f5f6245fe1e0c1256 (PR only impl/test17-fast-cleanup). Commit message uses [skip ci]. No Actions or CI run was invoked.
+- Read RELEASE_0.1.0.md, AGENTS.md, REQUIREMENTS R40–R43, OPTIMIZATION_ROADMAP.md, LOCAL_PIPELINE.md, GN_LAYOUT.md, BLENDER_53_TEST_GATE.md and current handoff. Product source was fetched at exact main commit; no product file was changed.
+
+#### Static source findings
+- Audited the frozen Graph layout code in z_bend.py lines 180–684: topological column layering, weighted center alignment, semantic frame lanes, wire-clearance shifts, Group Input localization and final route/link integrity checks.
+- The implementation is a custom constrained DAG heuristic, not a full Sugiyama implementation. Source estimates 345-point horizontal pitch, 64-point intra-column gap, 200-point frame-lane separation and node heights from socket counts. Those are heuristics, not measured UI dimensions.
+
+#### Host evidence
+- CPython 3.13.5 / Linux x86_64; 8/8 unit tests PASS; 3/3 py_compile PASS.
+- 3,000 deterministic DAGs up to 128 nodes, 546,031 edges: no negative depth, every edge left-to-right, deterministic replay and no center-spacing violations. Layout-output digest 6b3fca030f534555d25fe5e6934c7bc21e9fd47560b14baff594fabce3d46c92.
+- Synthetic Repeat Zone pair fixtures at 1/2/4/8/12/16/24 zones all preserve left-to-right pair edges.
+- 1,000 frame-lane order cases and 600 frame-placement cases preserve membership and modeled spacing.
+- 1,000 synthetic wire-clearance cases reduce the heuristic's estimated blocked links from 10,288 to 5,741 (44.197%). This is not a Blender GUI measurement.
+- 12,000 Group Input routes preserve route count and target/socket identifiers; 8,729 are rewritten, 1,091 multi-input routes remain unchanged, four copies are modeled.
+- Runner internal time 5.903467 s; unittest 8 tests in 6.796 s. These are host timings only.
+- Source/test/runner SHA-256 values and all fixture seeds are in the manifest and archive checksum list.
+
+#### Limits and next step
+- Exact Blender 5.3.0 build 02f0899d78e3 remains unavailable at /workspace/scratch/121b05e79115/runtime/blender-5.3.0-linux-x64/blender; /workspace is not mounted. No other Blender was used.
+- This audit does not instantiate bpy nodes or real Repeat Zones and does not measure viewport, zoom, collapsed-group readability, actual node/socket dimensions, or wire intersections. GUI layout remains NOT_RUN. It does not close geometry, D08, performance or V01–V16 gates.
+- Next: when the exact binary is available, run the unchanged 40-case 0.1.0 geometry baseline first; then run native D08 probes. Separately capture the real node tree at normal/narrow viewport widths and readable zoom, including collapsed frames, before considering any layout-only candidate.
+- No product change, main/tag/release asset change, R40–R43 change, merge, release, promotion, PR, Actions, CI, cloud or paid compute.
