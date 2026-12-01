@@ -1,0 +1,26 @@
+{
+  "study": "D08_FULL_PIPELINE_PAIRWISE_VS_BITSET",
+  "scope": "CPython host-only prescribed-topology model; not Blender/GN performance",
+  "baseline": "367aacffa24b4267b82b87262c35d538a687687f",
+  "runtime": "CPython 3.13.5; Linux 6.18.64 x86_64",
+  "fixtures": 162,
+  "matrix": "6 ring sizes (4/8/16/32/64/128) x 9 candidate counts (1/4/8/12/16/24/32/64/128) x 3 patterns (disjoint/chain/clique4)",
+  "correctness": {"graph_equal": true, "coloring_equal": true, "full_pipeline_equal": true, "randomized_full_pipeline_seeds": 200, "candidate_order_permutations": 20, "host_tests": "58/58 PASS", "py_compile": "6/6 PASS"},
+  "aggregate_by_candidate_count": {
+    "1": {"pairwise_ms": 0.0335, "bitset_ms": 0.0541, "pairwise_over_bitset": 0.599, "bitset_wins": "0/18"},
+    "4": {"pairwise_ms": 0.1308, "bitset_ms": 0.1830, "pairwise_over_bitset": 0.730, "bitset_wins": "1/18"},
+    "8": {"pairwise_ms": 0.3327, "bitset_ms": 0.3946, "pairwise_over_bitset": 0.737, "bitset_wins": "1/18"},
+    "12": {"pairwise_ms": 0.5117, "bitset_ms": 0.7055, "pairwise_over_bitset": 0.762, "bitset_wins": "0/18"},
+    "16": {"pairwise_ms": 0.8883, "bitset_ms": 1.0910, "pairwise_over_bitset": 0.812, "bitset_wins": "3/18"},
+    "24": {"pairwise_ms": 1.4277, "bitset_ms": 1.6981, "pairwise_over_bitset": 0.861, "bitset_wins": "3/18"},
+    "32": {"pairwise_ms": 2.2358, "bitset_ms": 2.8292, "pairwise_over_bitset": 0.954, "bitset_wins": "6/18"},
+    "64": {"pairwise_ms": 7.2409, "bitset_ms": 6.5979, "pairwise_over_bitset": 1.086, "bitset_wins": "17/18"},
+    "128": {"pairwise_ms": 24.0238, "bitset_ms": 18.9918, "pairwise_over_bitset": 1.267, "bitset_wins": "18/18"}
+  },
+  "stage_median_ms_at_128": {"discovery": 0.056, "certification": 15.6088, "pairwise_graph": 10.2201, "bitset_graph": 2.9274, "pairwise_coloring": 9.7017, "bitset_coloring": 0.0333},
+  "fixture_manifest_sha256": "630453d8c318beef9dda1304e7d8dc2d0699fc55547232e93988a8ed21bb6658",
+  "fixture_results_csv_sha256": "fc0168f2ba9599c65c6803f1c60e78b34ddc40a637ccef6136044c14d4b46569",
+  "archive_sha256": "03cf8976915bc14152965ad81fef1c288e0362127260bcfad4a78ab3bca885d2",
+  "native_status": "BLOCKED_NOT_RUN",
+  "product_change": false
+}
