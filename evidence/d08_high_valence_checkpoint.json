@@ -1,0 +1,44 @@
+{
+  "baseline_commit": "367aacffa24b4267b82b87262c35d538a687687f",
+  "baseline_source_sha256": "6d3e6e5122c33e85e7137d3737670e8dc9b7a4b4a9393431203f37d74dace5c5",
+  "research_branch": "impl/research-0.1.0-d08-batch-collapse",
+  "runtime": "CPython 3.13.5 / Linux x86_64",
+  "benchmark_fixtures": 60,
+  "benchmark_fixture_manifest_sha256": "dc9103d3ca517bcddef7e6ba9747f97d1c38ad69c5b0279f68115dd923765332",
+  "adversarial_fixtures": 540,
+  "adversarial_fixture_manifest_sha256": "d9a9b63b20f3f557439a455b77a8a115e276cf8496f2ecbe47b2d4348764b3ec",
+  "tests": "61/61 PASS",
+  "py_compile": "11/11 PASS",
+  "randomized_topology_seeds": 500,
+  "candidate_parity_mismatches": 0,
+  "benchmark": {
+    "paired_repetitions": 9,
+    "warmups": 2,
+    "index_wins": 36,
+    "scan_wins": 24,
+    "by_candidate_count": {
+      "1": {"scan_median_ms": 0.043901, "index_median_ms": 0.303620, "index_wins": 0, "fixtures": 10},
+      "8": {"scan_median_ms": 0.390776, "index_median_ms": 0.595322, "index_wins": 0, "fixtures": 10},
+      "16": {"scan_median_ms": 1.081794, "index_median_ms": 0.995186, "index_wins": 6, "fixtures": 10},
+      "24": {"scan_median_ms": 1.777804, "index_median_ms": 1.321593, "index_wins": 10, "fixtures": 10},
+      "32": {"scan_median_ms": 2.528351, "index_median_ms": 1.700292, "index_wins": 10, "fixtures": 10},
+      "64": {"scan_median_ms": 7.470456, "index_median_ms": 3.299585, "index_wins": 10, "fixtures": 10}
+    }
+  },
+  "source_artifacts_sha256": {
+    "research/d08_batch_collapse.py": "b200df0b87cc211d62212906cdef9bdea2f6837cc87e760e4b9096ac03585d11",
+    "research/d08_conflict_index.py": "5166b1304cb7c2cce49b22813c26d9027036a689ad35cdf2376684dfe384b572",
+    "research/d08_incidence_index.py": "ed59e72db8f42915a05e8ee36ed9e10f3d828b9b6fcdc2abb21d9f6552cc59b0",
+    "research/d08_high_valence.py": "761347ab59bc3615d7ad3bae038689e6f2a72ad6f0b8bde22f20a286923057ba",
+    "research/run_d08_high_valence.py": "d4c819eba08d7ecc5631c6f7eef3f478a469ebf6e76db373ecb46c5d8cd640ab",
+    "research/build_d08_high_valence_manifest.py": "1599273f5509edc7bd1ade463f2f4b4406d9a48634e9c61edf8599c724322593",
+    "tests/test_d08_high_valence.py": "c1daa54af241c3a59555e3f8c05cf42256d49964e18dd649eeb02bb9a418f870"
+  },
+  "archive": {
+    "name": "ZBend_D08_HIGH_VALENCE_2026-12-02.tar.xz",
+    "sha256": "583c72dd908e01b609d47ad21fd72b1c2ee144e69312ca52085f4c99df5d60df"
+  },
+  "native_status": "BLOCKED_NOT_RUN",
+  "product_change": false,
+  "release_merge_or_promotion": false
+}
