@@ -1,0 +1,32 @@
+{
+  "baseline_commit": "367aacffa24b4267b82b87262c35d538a687687f",
+  "source_sha256": "6d3e6e5122c33e85e7137d3737670e8dc9b7a4b4a9393431203f37d74dace5c5",
+  "archive_sha256": "b823c795f121090685d437a5397ed3a96122d312b457d15eaaa5e4d9189f0bc4",
+  "runtime": "CPython 3.13.5 / Linux x86_64",
+  "unit_tests": "8/8 PASS",
+  "py_compile": "3/3 PASS",
+  "random_dags": 3000,
+  "random_dag_edges": 546031,
+  "repeat_zone_pairs": [
+    1,
+    2,
+    4,
+    8,
+    12,
+    16,
+    24
+  ],
+  "frame_lane_cases": 1000,
+  "frame_placement_cases": 600,
+  "wire_clearance_cases": 1000,
+  "estimated_blocked_before": 10288,
+  "estimated_blocked_after": 5741,
+  "estimated_reduction_percent": 44.197122861586315,
+  "routes_before": 12000,
+  "routes_after": 12000,
+  "rewritten_routes": 8729,
+  "unchanged_multi_input_routes": 1091,
+  "gui_status": "NOT_RUN",
+  "native_status": "NOT_RUN",
+  "product_changed": false
+}

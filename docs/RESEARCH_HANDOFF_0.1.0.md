@@ -196,3 +196,38 @@ No workflow, Actions setting, product source, public socket, R40–R43 rule, rel
 5. Feed only real Boolean output into the native FLOAT, POINT/EDGE, paired cleanup/seam and 1/4/8/16-island probes. Keep the unique-edge policy unresolved pending owner choice; no product semantics change.
 
 Task status: paused for this runtime because neither the pinned Blender build nor the local research package is available. The existing hourly schedule was not changed.
+
+
+## 2026-12-02 — reusable incidence index and static GN layout revalidation
+
+Pre-write lease and immutable baseline rechecked:
+- Research branch head before this write: `fa08c61c01c7fec38e6466d5c520679045db037d`; branch is directly based on `367aacffa24b4267b82b87262c35d538a687687f`.
+- `main` and `v0.1.0` both remain exactly at `367aacffa24b4267b82b87262c35d538a687687f` (0 ahead / 0 behind).
+- Released `z_bend.py`: blob `1b972f313b8d2697274e28d194aad6d59c8f344c`, 545888 bytes, SHA-256 `6d3e6e5122c33e85e7137d3737670e8dc9b7a4b4a9393431203f37d74dace5c5`; main/tag blob IDs match.
+
+### New D08 incidence-index host study
+- Added isolated POINT→EDGE / POINT→FACE incidence index with exact Candidate payload parity against the scan oracle. Stale or foreign index falls back to the scan oracle; no topology or payload mutation.
+- 45 fixtures: single island 1/4/8/12/16/24/32/64/128 candidates × 0/64/256/1024 background quads, plus coincident 4/8/16-island fixtures with 1/4/8 candidates per island.
+- Exact fixture manifest SHA-256: `be07a51d419c49ff5acb2fa0ce39dd9ea6c69e7d6d5e4cac5b1286d02408587c`; archive SHA-256: `cbfc1540eb08fa98e77ff9cbd4270b23b3e993d8308ed5b1e20646b1d05d2ab5`.
+- Combined host suites: **50/50 PASS** (batch collapse 18/18, conflict index 17/17, incidence index 15/15); `py_compile` **7/7 PASS**. 200 single-island randomized seeds, 100 coincident-island seeds, 30 order shuffles; all 45 fixture Candidate, graph and coloring results matched exactly.
+- Paired CPython full pipeline includes discovery + certification + conflict graph + first-fit. Index build cost dominates at 1–12; 16 is mixed; full index wins all four background fixtures at 24/32/64/128. At 128 candidates, full Pairwise scan/index medians 28.167/8.920 ms; Bitset scan/index 26.411/7.080 ms. Host model only; no product threshold or change recommended.
+- Full report: [D08 incidence index](D08_INCIDENCE_INDEX_2026-12-02.md). The archive includes the source, runner, tests, full 45-row manifest, per-fixture CSV and SHA list.
+
+### Related D08 birth and island host revalidation
+- Re-extracted and re-ran POINT/EDGE correspondence + multi-cut suites: **69/69 PASS**, `py_compile` 6/6. The host ledger covers 48 sequences, 312 cut events, 1,248 generated points, 1,248 seam edges, 1,440 rail pieces and coincident 1/4/8/16 islands. This is not a Blender Sample Nearest observation.
+- Multicut archive SHA-256: `32a5a7c705b4c7ec0dedd2b4fbc78900f0edc4238bbc3a11ddb31044193ea5f6`; point/edge archive SHA-256: `bedd04e62d0a181f690f7c6c8a5734657eb328e4f36615b0c4c21932491ab968`.
+- D08 birth and seam host rules remain observational research only. The unique-edge seam policy remains OPEN; no semantic choice was made.
+
+### Static GN layout audit
+- Re-extracted and re-ran static source-layout audit: **8/8 tests PASS**, 3/3 compile; 3,000 deterministic DAGs, 1,000 wire-clearance cases, 600 frame placements, 12,000 routes conserved; estimated blocked-wire count 10,288→5,741 (44.2%).
+- This is a CPython port of the frozen layout heuristics. It is not actual Blender UI geometry or GUI acceptance.
+- Archive SHA-256: `b823c795f121090685d437a5397ed3a96122d312b457d15eaaa5e4d9189f0bc4`; report: [static GN layout audit](D08_GN_LAYOUT_STATIC_AUDIT_2026-12-01.md).
+
+### Native blocker, workflow preflight and preservation
+- Required Blender binary `/workspace/scratch/121b05e79115/runtime/blender-5.3.0-linux-x64/blender` is absent; `/workspace` is not mounted. Blender 5.3.0 build `02f0899d78e3` was not launched. Corrected 40-case geometry rerun, native FLOAT partition, actual POINT/EDGE correspondence, paired cleanup/seam certification, native island accumulator/performance and GUI layout remain NOT RUN.
+- The three workflow blobs are identical between main and target: native `4f13b96ed6227e347e80a6e243297bb8201df65c` (push ignores `impl/**`; PR bases main/qa only), nightly `35617e3d9c406dc9aa77cf5155efbf0183bcef6e` (qa-only), TEST20 `51f4969774fb5e0775411e9f5f6245fe1e0c1256` (PR base impl/test17 only). Open PRs #1–#3 target other branches.
+- All new commits use `[skip ci]`; no Actions, CI, paid compute, release, merge or promotion.
+- No product source, public socket, R40–R43, main/tag/release asset, pre.5, TEST17 or historical TEST20/22/23/24 changed. Z UV Pack was not touched.
+
+### Next concrete step
+When the exact Blender 5.3.0 build becomes available, verify its version/build and run the unchanged 40-case 0.1.0 geometry baseline first. Then run native POINT/EDGE birth correspondence on actual Boolean output, paired cleanup/seam certificates, FLOAT partition and 1/4/8/16 island accumulator/performance. Keep the seam uniqueness question open until the owner decides. Host-only incidence/layout checkpoints are complete; native track remains blocked. The existing hourly schedule is unchanged.

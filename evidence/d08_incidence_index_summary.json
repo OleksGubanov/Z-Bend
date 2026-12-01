@@ -1,0 +1,144 @@
+{
+  "baseline_commit": "367aacffa24b4267b82b87262c35d538a687687f",
+  "baseline_source_sha256": "6d3e6e5122c33e85e7137d3737670e8dc9b7a4b4a9393431203f37d74dace5c5",
+  "archive_sha256": "cbfc1540eb08fa98e77ff9cbd4270b23b3e993d8308ed5b1e20646b1d05d2ab5",
+  "fixture_count": 45,
+  "fixture_manifest_sha256": "be07a51d419c49ff5acb2fa0ce39dd9ea6c69e7d6d5e4cac5b1286d02408587c",
+  "tests": {
+    "batch_collapse": "18/18 PASS",
+    "conflict_index": "17/17 PASS",
+    "incidence_index": "15/15 PASS",
+    "total": "50/50 PASS",
+    "py_compile": "7/7 PASS"
+  },
+  "randomized": {
+    "single_island_candidate_sets": 200,
+    "coincident_island_candidate_sets": 100,
+    "input_order_shuffles": 30
+  },
+  "single_island": [
+    {
+      "candidates": 1,
+      "scan_cert_ms": 0.0445325,
+      "build_index_cert_ms": 0.4299195,
+      "full_scan_pairwise_ms": 0.0618685,
+      "full_index_pairwise_ms": 0.450671,
+      "full_scan_bitset_ms": 0.0710975,
+      "full_index_bitset_ms": 0.4555585,
+      "index_pairwise_wins": 0,
+      "index_bitset_wins": 0
+    },
+    {
+      "candidates": 4,
+      "scan_cert_ms": 0.189181,
+      "build_index_cert_ms": 0.5812235,
+      "full_scan_pairwise_ms": 0.2033475,
+      "full_index_pairwise_ms": 0.5646885,
+      "full_scan_bitset_ms": 0.2281,
+      "full_index_bitset_ms": 0.586552,
+      "index_pairwise_wins": 0,
+      "index_bitset_wins": 0
+    },
+    {
+      "candidates": 8,
+      "scan_cert_ms": 0.411372,
+      "build_index_cert_ms": 0.665746,
+      "full_scan_pairwise_ms": 0.4470555,
+      "full_index_pairwise_ms": 0.760995,
+      "full_scan_bitset_ms": 0.5448735,
+      "full_index_bitset_ms": 0.744791,
+      "index_pairwise_wins": 0,
+      "index_bitset_wins": 0
+    },
+    {
+      "candidates": 12,
+      "scan_cert_ms": 0.7254465,
+      "build_index_cert_ms": 0.986141,
+      "full_scan_pairwise_ms": 0.7644355,
+      "full_index_pairwise_ms": 1.0767475,
+      "full_scan_bitset_ms": 0.8103595,
+      "full_index_bitset_ms": 0.971303,
+      "index_pairwise_wins": 1,
+      "index_bitset_wins": 0
+    },
+    {
+      "candidates": 16,
+      "scan_cert_ms": 0.9215875,
+      "build_index_cert_ms": 1.013182,
+      "full_scan_pairwise_ms": 1.0601925,
+      "full_index_pairwise_ms": 1.849676,
+      "full_scan_bitset_ms": 1.1405935,
+      "full_index_bitset_ms": 1.195006,
+      "index_pairwise_wins": 1,
+      "index_bitset_wins": 1
+    },
+    {
+      "candidates": 24,
+      "scan_cert_ms": 1.655297,
+      "build_index_cert_ms": 1.2534245,
+      "full_scan_pairwise_ms": 1.756049,
+      "full_index_pairwise_ms": 1.490222,
+      "full_scan_bitset_ms": 1.773105,
+      "full_index_bitset_ms": 1.4227005,
+      "index_pairwise_wins": 4,
+      "index_bitset_wins": 4
+    },
+    {
+      "candidates": 32,
+      "scan_cert_ms": 2.447174,
+      "build_index_cert_ms": 1.5372235,
+      "full_scan_pairwise_ms": 2.7597565,
+      "full_index_pairwise_ms": 1.759795,
+      "full_scan_bitset_ms": 2.6940425,
+      "full_index_bitset_ms": 1.744637,
+      "index_pairwise_wins": 4,
+      "index_bitset_wins": 4
+    },
+    {
+      "candidates": 64,
+      "scan_cert_ms": 7.7591425,
+      "build_index_cert_ms": 3.012528,
+      "full_scan_pairwise_ms": 8.2507005,
+      "full_index_pairwise_ms": 3.761024,
+      "full_scan_bitset_ms": 7.6889865,
+      "full_index_bitset_ms": 3.319362,
+      "index_pairwise_wins": 4,
+      "index_bitset_wins": 4
+    },
+    {
+      "candidates": 128,
+      "scan_cert_ms": 25.401758,
+      "build_index_cert_ms": 5.785389,
+      "full_scan_pairwise_ms": 28.166687,
+      "full_index_pairwise_ms": 8.9202125,
+      "full_scan_bitset_ms": 26.4111635,
+      "full_index_bitset_ms": 7.079991,
+      "index_pairwise_wins": 4,
+      "index_bitset_wins": 4
+    }
+  ],
+  "multi_island": {
+    "island_counts": [
+      4,
+      8,
+      16
+    ],
+    "candidates_per_island": [
+      1,
+      4,
+      8
+    ],
+    "total_candidates": [
+      4,
+      8,
+      16,
+      32,
+      64,
+      128
+    ],
+    "coincident_coordinates": true,
+    "all_graphs_exact": true
+  },
+  "native_status": "BLOCKED_NOT_RUN",
+  "product_change": false
+}
