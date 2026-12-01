@@ -298,3 +298,10 @@ Next: derive a conservative bound for the full \`on_ancestor\` projection/residu
 - Three inspected workflow blobs match main/research; this research branch is `[skip ci]` and all writes were limited to research/evidence/docs. R40–R43/R42, product, main/tag, release asset, pre.5, TEST17 and historical TEST20/22/23/24 remain unchanged.
 - Commits in this checkpoint: `de983682ca082db35ffea4b3845641b03682e4f5` (bundle), `ebd4dfc6c9feb13e1bbf07c6aa93406b7cc4ba49` (report), `2ad778ac82949411869c5fc14f2d3fc7060315e6` (manifest), `60c1bfe1124621e7e5bb362dd7f2d0dfed296cdc` (evidence), `60b58a45b15a25bc4eabffc49739b3726bee78d1` (SHA256SUMS).
 - Next: when the exact runtime is available, run the unchanged 40-case 0.1.0 baseline first, then instrument the actual `on_ancestor` values on identical Boolean outputs and verify interval containment before considering any candidate. No product edit, merge, release or promotion.
+
+
+### 2026-12-01 — exact JSON byte normalization
+- Post-write verification found that the first manifest/evidence commits had semantically equivalent JSON but formatting different from the locally tested files, so their local SHA256SUMS entries did not match the remote Git blobs.
+- Corrected by replacing both files with the exact locally tested UTF-8 bytes. New manifest blob: `797290786ce2ec96f22f30c9a31001cd8c3c9cdf`; new evidence blob: `0e951829ef2592301edb912995323706e340ee6a`. These now match local Git blob IDs and the recorded SHA-256 entries.
+- Bundle, report and SHA256SUMS Git blob IDs were already exact. The tar.xz bundle was decoded locally and all three contained code/test/runner files byte-compared successfully; all seven SHA256SUMS entries pass.
+- Normalization commits: `477fe237dfee99dd18a26f3251bf8fcceb72d542` (manifest), `6d81d3333c947f24eedc90bd737fd0807da217a0` (evidence). No product files or workflows changed; no Actions/CI/PR.
