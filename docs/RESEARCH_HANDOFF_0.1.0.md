@@ -200,49 +200,47 @@ This is a host mathematical counterexample to uniqueness of a single-index witne
 The exact binary /workspace/scratch/121b05e79115/runtime/blender-5.3.0-linux-x64/blender is absent and /workspace is not mounted. No other Blender version was used. The corrected 40-case geometry rerun, actual Boolean birth correspondence, paired cleanup/seam certification, native 1/4/8/16 island accumulator, dedicated performance benchmarks, GUI layout and universal V01-V16 certification remain NOT RUN.
 
 Next: when the exact Blender 5.3.0 build 02f0899d78e3 is available, run the unchanged 40-case 0.1.0 geometry baseline. Then instrument actual D08 predecessor EDGE indices and test native tied/near-tied candidates on identical Boolean output. Compare the frozen single-index branch with a native fail-closed ambiguity candidate, measuring extra evaluation cost and full attribute/topology equivalence. Only then continue paired cleanup/seam and 1/4/8/16 island benchmarks.
-
 ## 2026-12-01 — D08 fail-closed tie-guard design study
 
 ### Baseline, documents and preflight
-- Research branch expected head before this checkpoint: f20646f34a012f2dd6c49f6caf7c72f79fd2a5a2; compare against frozen baseline: 27 ahead, 0 behind.
+- Research branch expected head before this checkpoint: c7e44e5a5e4726e6ff430628ca4ccbc0460533f4; compare against frozen baseline: 28 ahead, 0 behind.
 - main and v0.1.0 remain at 367aacffa24b4267b82b87262c35d538a687687f. Source blob 1b972f313b8d2697274e28d194aad6d59c8f344c; SHA-256 6d3e6e5122c33e85e7137d3737670e8dc9b7a4b4a9393431203f37d74dace5c5; 545888 bytes.
-- Read RELEASE_0.1.0, AGENTS, REQUIREMENTS R40-R43, OPTIMIZATION_ROADMAP, LOCAL_PIPELINE, Blender 5.3 gate and current research handoff. The exact document blob IDs are recorded in research/d08_tie_guard_design_manifest.json.
-- All three workflow blobs are identical in main and target: blender-5_3-native 4f13b96ed6227e347e80a6e243297bb8201df65c; nightly-local-runtime 35617e3d9c406dc9aa77cf5155efbf0183bcef6e; test20-symmetry 51f4969774fb5e0775411e9f5f6245fe1e0c1256. Native push ignores impl/**; its PR target is main/qa. Nightly push is scoped to qa/nightly-stabilization-5.3. TEST20 PR target is impl/test17-fast-cleanup. All new commits use [skip ci].
+- Read RELEASE_0.1.0, AGENTS, REQUIREMENTS R40-R43, OPTIMIZATION_ROADMAP, LOCAL_PIPELINE, Blender 5.3 gate and current handoff. Exact document blob IDs are in research/d08_tie_guard_design_manifest.json.
+- Three workflow blobs are identical in main and target: blender-5_3-native 4f13b96ed6227e347e80a6e243297bb8201df65c; nightly-local-runtime 35617e3d9c406dc9aa77cf5155efbf0183bcef6e; test20-symmetry 51f4969774fb5e0775411e9f5f6245fe1e0c1256. Native push ignores impl/** and PR target is main/qa; nightly push is scoped to qa/nightly-stabilization-5.3; TEST20 PR target is impl/test17-fast-cleanup. All commits use [skip ci].
 - No open PR or open issue targets this research branch. No Actions, CI, runner, cloud or paid resource invoked.
 
 ### Static D08 finding
-- build_cut_birth uses one sampled predecessor EDGE for the output-edge midpoint, then reuses that index for both endpoints and midpoint classification.
-- EDGE_BIRTH is consumed not only by cleanup_cut_candidate, but also by build_cut_boundary_agreement and the final per-island cut-born seam postcondition. A cleanup-only tie guard would not preserve all lineage consumers.
+- build_cut_birth samples one predecessor EDGE at each output-edge midpoint, then reuses that index for endpoint and midpoint classification.
+- EDGE_BIRTH is consumed by cleanup_cut_candidate, build_cut_boundary_agreement and the final per-island cut-born seam postcondition. A cleanup-only tie guard would not preserve all lineage consumers.
 - No product graph or source changed.
 
 ### Host-only results
 CPython 3.13.5, Linux x86_64:
 - 17/17 unit tests PASS; 3/3 Python files compile.
-- 5,120 deterministic fixtures, seed 2026120107; 1,024 per category; runner 3.888056 s.
+- 5,120 deterministic fixtures, seed 2026120107; 1,024 per category; runner 3.814690 s.
 - Parallel exact ties with distinct birth IDs: 1,024/1,024 lineage ambiguity.
 - Parallel exact ties with same birth ID: 1,024/1,024 ties but identical inherited outcome.
 - Crossing exact ties with same birth ID: 1,024/1,024 branch disagreements (inherited birth vs -1).
 - Unique-nearest controls: 1,024/1,024 unique.
 - Midpoint-away ties: 1,024/1,024 branch-invariant fresh outcomes in this host fixture set.
-- Five nearest probes (A, quarter, midpoint, three-quarter, B) missed 2,048/2,048 tested parallel/crossing ties. Endpoint Lipschitz bound passed 1,024 parallel cases while birth IDs still differed. Exact all-candidate second-nearest oracle detected 3,072 ties. A blanket tie rejection would also reject 1,024 outcome-equivalent same-birth ties.
+- Five nearest probes missed 2,048/2,048 tested parallel/crossing ties. Endpoint Lipschitz bound passed 1,024 parallel cases while birth IDs still differed. Exact all-candidate second-nearest oracle detected 3,072 ties. Blanket tie rejection would also reject 1,024 outcome-equivalent same-birth ties.
 
 ### Engineering conclusion
-- Repeated nearest probes are not a uniqueness certificate.
-- Endpoint proximity cannot certify birth identity.
-- In exact arithmetic, if the midpoint is farther than EPS from a selected segment, convexity of distance-to-segment proves that both endpoints cannot both be within EPS of any segment tied at that midpoint; the fresh branch is then tie-independent.
-- This is not yet a Blender invariant: the production midpoint is FLOAT ADD then MULTIPLY by 0.5, so rounding can displace it from the exact endpoint midpoint. Derive a conservative bound for that node order or verify adversarial native fixtures before using the proposed mid_in pre-gate.
-- For mid_in true, a certified tie check appears to need a per-output-edge second-nearest witness or explicit candidate enumeration. No cheap field-only implementation was established. A blanket tie-to-unknown may change seam validation and suppress valid equal-birth cases.
+- Repeated nearest probes are not a uniqueness certificate; endpoint proximity cannot certify birth identity.
+- In exact arithmetic, if the exact midpoint is farther than EPS from a tied predecessor segment, convexity proves that both endpoints cannot both be within EPS of that segment. The fresh branch is then tie-independent.
+- This is not yet a Blender invariant: production midpoint is FLOAT ADD then MULTIPLY by 0.5, so rounding can displace it from the exact endpoint midpoint. Derive a conservative bound for that node order or verify adversarial native fixtures before using the proposed mid_in pre-gate.
+- For mid_in true, a certified tie check appears to need a per-output-edge second-nearest witness or explicit candidate enumeration. No cheap field-only implementation was established. Blanket tie-to-unknown may change seam validation and suppress valid equal-birth cases.
 
-### Artifacts
-- research/d08_tie_guard_design.py — SHA-256 adc07182d38ee7e01fd01f43b34facf0e0db28dca4497afa9b2fe35d8f54f1f4
-- tests/test_d08_tie_guard_design.py — 44e8010209f7d1faec40bbbb5b6f3f31758eba1c9efeb01a44af29b215f3614a
-- research/run_d08_tie_guard_design.py — 6870cfd8b49bfce54219c5df9fc2a800b38c1b95b5cbd076feefd8639584ccfb
-- research/d08_tie_guard_design_manifest.json — 7a7ee72c1b70dc80273b86dcd962ad92522268df2dfea2b2f74b025c408d03bf
-- evidence/d08_tie_guard_design.json — 73adabb28755540394c8626a921f10b40bf3bbe9a7e068f39153a71bfcf9002e
-- docs/D08_TIE_GUARD_DESIGN.md — 29c828cb27440fe2fd8bd4145896bfc4c748f2265398320cb0f4d728e3bf8a9b
-- evidence/D08_TIE_GUARD_DESIGN_SHA256SUMS.txt — records the six preceding file digests.
+### Artifacts and exact SHA-256
+- research/d08_tie_guard_design.py — b76f8fb3518b200fe099710261733c84466b19bb67bdca47860ab53eab5c4c35
+- tests/test_d08_tie_guard_design.py — aa6cd655586bbd9af58bde1499857e7ef415a059c8ed21363e51373641c76b8f
+- research/run_d08_tie_guard_design.py — 38317f425bd75b22d70300aef7988585f49fe335c9fa624cc68059139eed89a1
+- research/d08_tie_guard_design_manifest.json — b765e0b61b2e59347172537a7622a14ff1c02d1890fb6325fffc17f9f76cb107
+- evidence/d08_tie_guard_design.json — 9e729dc794b79d0b848e59194153269e57b64a24d8640c6aed943b9198233a1b
+- docs/D08_TIE_GUARD_DESIGN.md — 3ef2c8da6d8a1fd6f5398bf9a66e92f755d821094c9b2359e9b7746c6b131ec9
+- evidence/D08_TIE_GUARD_DESIGN_SHA256SUMS.txt — contains the six preceding digests.
 
 ### Native blocker and next step
 The exact /workspace/scratch/121b05e79115/runtime/blender-5.3.0-linux-x64/blender is absent and /workspace is not mounted. No substitute Blender was used. The corrected 40-case geometry rerun, actual Boolean birth correspondence, paired cleanup/seam certification, 1/4/8/16 island tests, dedicated performance benchmarks and GUI layout remain NOT RUN.
 
-Next: once the exact 5.3.0 build is locally available, run the unchanged 40-case baseline, instrument actual midpoint/nearest index/endpoint and seam fields on the same Boolean output, validate the FLOAT midpoint rounding bound, then prototype a second-nearest witness only if native feasibility and cost justify it. Keep the candidate isolated and compare against exact 0.1.0.
+Next: once exact Blender 5.3.0 is locally available, run the unchanged 40-case baseline, instrument actual midpoint/nearest index/endpoint and seam fields on the same Boolean output, validate the FLOAT midpoint rounding bound, then prototype a second-nearest witness only if native feasibility and cost justify it. Keep the candidate isolated and compare against exact 0.1.0.

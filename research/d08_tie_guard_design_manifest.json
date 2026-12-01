@@ -33,9 +33,9 @@
     "total_fixtures": 5120
   },
   "research_branch": {
-    "ahead": 27,
+    "ahead": 28,
     "behind": 0,
-    "expected_head_before_commit": "f20646f34a012f2dd6c49f6caf7c72f79fd2a5a2",
+    "expected_head_before_commit": "c7e44e5a5e4726e6ff430628ca4ccbc0460533f4",
     "name": "impl/research-0.1.0-d08-f32-birth"
   },
   "runtime": {

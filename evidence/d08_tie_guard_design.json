@@ -32,7 +32,7 @@
     "docs/REQUIREMENTS.md": "3801b83e6b647e15080abad241bf621d3913cadc",
     "docs/RESEARCH_HANDOFF_0.1.0.md@research": "3533bae6acd60728f5f4630ee76f63323678ef98"
   },
-  "elapsed_seconds": 3.888055656000006,
+  "elapsed_seconds": 3.8146896580000202,
   "environment": {"platform": "linux", "python": "3.13.5", "seed": 2026120107},
   "examples": {
     "crossing_same_birth": {"birth_outcomes": [5, -1], "five_probe_indices": [0, 0, 0, 0, 0]},
@@ -51,13 +51,13 @@
     "total": 5120
   },
   "host_validation": {
-    "fixture_runner": "PASS",
-    "fixture_runner_seconds": 3.888055656000006,
+    "unit_tests": "17/17 PASS",
     "python_compile": "3/3 PASS",
-    "unit_tests": "17/17 PASS"
+    "fixture_runner": "PASS",
+    "fixture_runner_seconds": 3.8146896580000202
   },
   "research_branch": {
-    "expected_head_before_commit": "f20646f34a012f2dd6c49f6caf7c72f79fd2a5a2",
+    "expected_head_before_commit": "c7e44e5a5e4726e6ff430628ca4ccbc0460533f4",
     "name": "impl/research-0.1.0-d08-f32-birth"
   },
   "schema": "d08-tie-guard-design-v1",
