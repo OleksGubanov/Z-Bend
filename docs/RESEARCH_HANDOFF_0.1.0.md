@@ -427,9 +427,20 @@ Next: when the exact build is available, verify its version/build, run the uncha
 - Exact-center vs finite-segment nearest sets differ in 454/1024 fixtures; rounded-center vs finite-segment differ in 486/1024; exact-center vs rounded-center differ in 89/1024. All three agree in 530/1024. Exact-center tie fixtures 248; rounded-center ties 281; finite-segment ties 55.
 - Three directed fixtures demonstrate center-vs-segment disagreement, exact center ties with different segment outcomes, and a binary32 midpoint-rounding-created center tie.
 - Manifest: `research/d08_edge_nearest_domain_manifest.json`. Host evidence: `evidence/d08_edge_nearest_domain_host.json`. Checksum list: `evidence/D08_EDGE_NEAREST_DOMAIN_SHA256SUMS.txt`.
-- Executable source/test/native-probe archive: `research/d08_edge_nearest_domain_checkpoint.tar.xz.b64`; decoded archive 14056 bytes, SHA-256 `03e67c11a2787cf7fa2d816f72e0d5ffded2142fe7d7eacddfadfc667e790d20`. Base64 text SHA-256 `f14a0b92a213c3d2c205dbe2612a3a39843ae649c8968d717ea9a5bdcd8b5abb`.
+- Executable source/test/native-probe archive: three ordered files `research/d08_edge_nearest_domain_checkpoint.part01.b64`, `part02.b64`, `part03.b64`; concatenated base64 decodes to a 14056-byte archive, SHA-256 `03e67c11a2787cf7fa2d816f72e0d5ffded2142fe7d7eacddfadfc667e790d20`. Concatenated base64 SHA-256 `f14a0b92a213c3d2c205dbe2612a3a39843ae649c8968d717ea9a5bdcd8b5abb`.
 
 #### Native probe and blocker
 - The archive includes `docs/diagnostics/d08_edge_nearest_domain_blender.py`. It refuses any runtime except Blender 5.3.0 build `02f0899d78e3` and exact 0.1.0 source SHA/size, stores EDGE-domain Position, evaluates Sample Nearest EDGE, and records actual indices/positions. It is observational only; it reports OBSERVED/INCOMPLETE, never PASS.
 - Exact `/workspace/scratch/121b05e79115/runtime/blender-5.3.0-linux-x64/blender` is absent because `/workspace` is not mounted. Native probe NOT RUN; no other Blender version used. No corrected 40-case geometry rerun, actual Boolean correspondence, paired cleanup/seam, 1/4/8/16 island benchmark, dedicated performance benchmark or GUI layout was substituted.
 - Next: when the exact build is available, run the unchanged 40-case 0.1.0 geometry baseline first. Then run the EDGE-domain probe and compare actual sampled indices/Position against all three host hypotheses. On identical Boolean outputs, capture the selected predecessor endpoints and birth IDs before continuing paired cleanup/seam certification. No D08 candidate or product change until native A/B establishes equivalence.
+
+
+### 2026-12-01 — D08 checkpoint transport correction
+
+- The first single-file base64 upload was truncated by the GitHub contents payload limit: read-back was 9703 characters instead of the expected 18744. That incomplete file was deleted in commit `eb3eaab5d5cb8cd210fb950a4808867a0751840c`; it is not the current artifact.
+- The exact original base64 stream is now stored as three ordered files. Read-back verified exact character counts and Git blob SHA-1 values:
+  - part01: 7000 chars, blob `3769f17eca766943a5ae2bf76f0a996baf60248b`;
+  - part02: 7000 chars, blob `c59c6372b7e969253a70c8066cd898475a5017bb`;
+  - part03: 4744 chars, blob `41721931d125aecaa7a417f5448a7f11db771291`.
+- Locally, concatenating those exact three chunks reproduces the original base64 stream byte-for-byte; its SHA-256 is `f14a0b92a213c3d2c205dbe2612a3a39843ae649c8968d717ea9a5bdcd8b5abb`. The decoded tar.xz is 14056 bytes, SHA-256 `03e67c11a2787cf7fa2d816f72e0d5ffded2142fe7d7eacddfadfc667e790d20`.
+- Current archive files are only the three part files above. No partial single-file archive remains.
