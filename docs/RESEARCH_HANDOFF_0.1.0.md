@@ -404,3 +404,32 @@ Next: when the exact build is available, verify its version/build, run the uncha
 
 #### Next step
 - When the exact binary becomes available, verify version and build hash, run the unchanged 40-case 0.1.0 geometry baseline first, then run this DOT/FMA probe on the same binary. Compare observed DOT, subnormal and full-classifier traces against the exact host oracle before considering any isolated A/B candidate. Keep gamma5 in place until the native operation sequence and denormal assumptions are established. No merge, release or promotion.
+
+
+### 2026-12-01 — D08 EDGE-domain nearest semantics discriminator (host-only)
+
+#### Baseline and preflight
+- Frozen main/tag baseline remains `367aacffa24b4267b82b87262c35d538a687687f` / `v0.1.0`; released source SHA-256 `6d3e6e5122c33e85e7137d3737670e8dc9b7a4b4a9393431203f37d74dace5c5`, 545888 bytes.
+- Research branch expected head before this checkpoint: `4b2cbfc066604979f2e0ef9d550e52cd8134417b` (59 ahead / 0 behind). Five artifact commits were based sequentially on the returned branch head; this handoff update is based on the last artifact commit.
+- Read the frozen release report, AGENTS.md, docs/REQUIREMENTS.md R40–R43, optimization roadmap, local pipeline and current handoff. R42 remains unchanged: 0.02 only proportionally normalizes two conflicting positive public inputs before endpoint conversion/Freeze allocation; a zero opposite input does not trigger it; no reserve on geometry, Snap or Mapping; no new incompatible-Freeze policy.
+- Workflow preflight: all three workflow blobs are identical in main and target: native `4f13b96ed6227e347e80a6e243297bb8201df65c`, nightly `35617e3d9c406dc9aa77cf5155efbf0183bcef6e`, TEST20 `51f4969774fb5e0775411e9f5f6245fe1e0c1256`. Native push ignores `impl/**` and PR bases are main/qa; nightly is QA-branch-only; TEST20 PR base is `impl/test17-fast-cleanup`. No workflow was dispatched. Search found no open PR or issue targeting this research branch; existing unrelated draft PRs were not changed. All commits use `[skip ci]`; no Actions, CI, runner, paid resource, release, merge or promotion.
+- No change to product source, graph, 46 public input IDs, Selective/Only Selective, warnings, R40–R43, release asset, pre.5, TEST17 or historical TEST20/22/23/24.
+
+#### Why this audit was needed
+- Frozen `build_cut_birth` samples a predecessor with `GeometryNodeSampleNearest(domain="EDGE")` at the output-edge midpoint, then samples the chosen edge endpoints and EDGE_BIRTH before applying the finite-segment `on_ancestor` classifier.
+- Earlier host tie studies used exact point-to-finite-segment distance to enumerate nearest sets. That is a geometric relation, but is not automatically the same as nearest-element selection on EDGE domain. Do not treat that host tie set as a proven Sample Nearest oracle until the exact native metric is observed.
+- The new host audit keeps three hypotheses separate: exact rational edge-center distance; binary32 ADD then SCALE(0.5) edge-center distance; exact rational finite-segment distance.
+
+#### Host-only evidence
+- CPython 3.13.5, Linux x86_64, standard library only.
+- 1024 deterministic fixtures, seed `2026120113`, six candidate edges per query; 6144 edges and 13312 input vertices. Fixture SHA-256: `044399881f33ac031328565935391f0a961c8db1a2bb84eb118de1ae485979f1`.
+- 11/11 unit tests PASS; 5/5 files pass `py_compile`; host runner 0.675490 s (not Blender/modifier performance).
+- Exact-center vs finite-segment nearest sets differ in 454/1024 fixtures; rounded-center vs finite-segment differ in 486/1024; exact-center vs rounded-center differ in 89/1024. All three agree in 530/1024. Exact-center tie fixtures 248; rounded-center ties 281; finite-segment ties 55.
+- Three directed fixtures demonstrate center-vs-segment disagreement, exact center ties with different segment outcomes, and a binary32 midpoint-rounding-created center tie.
+- Manifest: `research/d08_edge_nearest_domain_manifest.json`. Host evidence: `evidence/d08_edge_nearest_domain_host.json`. Checksum list: `evidence/D08_EDGE_NEAREST_DOMAIN_SHA256SUMS.txt`.
+- Executable source/test/native-probe archive: `research/d08_edge_nearest_domain_checkpoint.tar.xz.b64`; decoded archive 14056 bytes, SHA-256 `03e67c11a2787cf7fa2d816f72e0d5ffded2142fe7d7eacddfadfc667e790d20`. Base64 text SHA-256 `f14a0b92a213c3d2c205dbe2612a3a39843ae649c8968d717ea9a5bdcd8b5abb`.
+
+#### Native probe and blocker
+- The archive includes `docs/diagnostics/d08_edge_nearest_domain_blender.py`. It refuses any runtime except Blender 5.3.0 build `02f0899d78e3` and exact 0.1.0 source SHA/size, stores EDGE-domain Position, evaluates Sample Nearest EDGE, and records actual indices/positions. It is observational only; it reports OBSERVED/INCOMPLETE, never PASS.
+- Exact `/workspace/scratch/121b05e79115/runtime/blender-5.3.0-linux-x64/blender` is absent because `/workspace` is not mounted. Native probe NOT RUN; no other Blender version used. No corrected 40-case geometry rerun, actual Boolean correspondence, paired cleanup/seam, 1/4/8/16 island benchmark, dedicated performance benchmark or GUI layout was substituted.
+- Next: when the exact build is available, run the unchanged 40-case 0.1.0 geometry baseline first. Then run the EDGE-domain probe and compare actual sampled indices/Position against all three host hypotheses. On identical Boolean outputs, capture the selected predecessor endpoints and birth IDs before continuing paired cleanup/seam certification. No D08 candidate or product change until native A/B establishes equivalence.
