@@ -159,3 +159,40 @@ Investigate a reusable point-to-edge / point-to-face incidence index for candida
 - The full fixture hash list and full 162-row timing CSV are intentionally pointer-only in the branch; their exact archive-member hashes and the archive SHA are recorded in `research/d08_pipeline_cost_manifest.json`. This avoids duplicating the full research payload in the branch while retaining a verified, reproducible archive.
 - Research archive: `ZBend_D08_PIPELINE_COST_2026-12-01.tar.xz`, SHA-256 `03cf8976915bc14152965ad81fef1c288e0362127260bcfad4a78ab3bca885d2`.
 - Final pre-handoff branch head was `e2d758c18227643c66f9c969a446534767f9d40b`; the branch ref was identical to that SHA before this handoff write.
+
+
+## 2026-12-01 23:27 +0200 — local workspace recheck and task pause
+
+This pass revalidated the frozen refs before deciding whether another safe D08 host experiment could be executed:
+
+- `main` and `v0.1.0` still point to `367aacffa24b4267b82b87262c35d538a687687f`.
+- Released `z_bend.py` remains blob `1b972f313b8d2697274e28d194aad6d59c8f344c`, 545888 bytes, SHA-256 `6d3e6e5122c33e85e7137d3737670e8dc9b7a4b4a9393431203f37d74dace5c5`.
+- This research branch remains directly based on the exact release (24 commits ahead, 0 behind); pre-write head was `1044856a95612621f71053cf5522ffe84f2745b7`. No open PR targets it.
+
+### Current execution blocker
+
+The prescribed local path `/workspace/scratch/121b05e79115/runtime/blender-5.3.0-linux-x64/blender` is absent, and `/workspace` is not mounted. CPython 3.13.5 is available, but there is no local repository checkout or D08 batch-collapse source package in the current runtime.
+
+The branch contains only the archive checksum pointer `research/archives/D08_BATCH_COLLAPSE_2026-12-01.tar.xz.sha256`; the archive itself and the required model/test sources (`research/d08_batch_collapse.py`, `tests/test_d08_batch_collapse.py`) are not present in the branch tree or available conversation/library files. The existing conflict-index and pipeline modules therefore cannot be re-executed from this runtime. No new host tests, native tests, benchmark or GUI test was run in this pass. This is a blocker, not a PASS.
+
+The previously recorded 58/58 host suite, 162/162 pipeline fixtures, 200 randomized seeds and 6/6 compile checks remain prior branch evidence only; they were not rerun here. The 40-case native geometry matrix, actual FLOAT/POINT/EDGE correspondence, paired cleanup/seam certification, GN island accumulator, native performance and GUI layout remain NOT_RUN.
+
+### Workflow preflight
+
+Main and target workflow blobs were re-fetched and are identical:
+
+- `blender-5_3-native.yml`: `4f13b96ed6227e347e80a6e243297bb8201df65c`; push ignores `impl/**`, PR bases are `main` and `qa/blender-5.3-modular-meshes`.
+- `nightly-local-runtime.yml`: `35617e3d9c406dc9aa77cf5155efbf0183bcef6e`; push is restricted to `qa/nightly-stabilization-5.3` and its workflow path.
+- `test20-symmetry.yml`: `51f4969774fb5e0775411e9f5f6245fe1e0c1256`; PR base is `impl/test17-fast-cleanup`.
+
+No workflow, Actions setting, product source, public socket, R40–R43 rule, release asset, pre.5 or historical TEST20/22/23/24 was changed. No Actions, CI, runner, release, merge, promotion, download, package install or paid resource was used.
+
+### Resume sequence
+
+1. Restore the local checkout and the exact D08 research archive in the scratch workspace; verify the archive SHA-256 `91781f67a186e8eb0b741b1460ad9aac4f3f46d5bf8b00d833fd19d37ac45dd8`.
+2. Verify the official Blender executable reports version 5.3.0 and build `02f0899d78e3`; do not substitute another version.
+3. Run the unchanged 40-case geometry baseline against exact 0.1.0 with the corrected R42 fixture before any candidate.
+4. Then continue the host incidence-index study with exact `Candidate` equality and fail-closed parity against `certify_candidate` over the 162-fixture matrix plus randomized cases; benchmark certification and the full pipeline separately.
+5. Feed only real Boolean output into the native FLOAT, POINT/EDGE, paired cleanup/seam and 1/4/8/16-island probes. Keep the unique-edge policy unresolved pending owner choice; no product semantics change.
+
+Task status: paused for this runtime because neither the pinned Blender build nor the local research package is available. The existing hourly schedule was not changed.
