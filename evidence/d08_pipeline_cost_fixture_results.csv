@@ -1,0 +1,6 @@
+# POINTER ONLY — exact 162-row per-fixture timing table is stored in the attached archive.
+archive: ZBend_D08_PIPELINE_COST_2026-12-01.tar.xz
+archive_sha256: 03cf8976915bc14152965ad81fef1c288e0362127260bcfad4a78ab3bca885d2
+archive_member: zbend_d08_pipeline_package/evidence/d08_pipeline_cost_fixture_results.csv
+archive_member_sha256: fc0168f2ba9599c65c6803f1c60e78b34ddc40a637ccef6136044c14d4b46569
+fixture_count: 162
