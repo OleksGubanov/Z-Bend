@@ -444,3 +444,9 @@ Next: when the exact build is available, verify its version/build, run the uncha
   - part03: 4744 chars, blob `41721931d125aecaa7a417f5448a7f11db771291`.
 - Locally, concatenating those exact three chunks reproduces the original base64 stream byte-for-byte; its SHA-256 is `f14a0b92a213c3d2c205dbe2612a3a39843ae649c8968d717ea9a5bdcd8b5abb`. The decoded tar.xz is 14056 bytes, SHA-256 `03e67c11a2787cf7fa2d816f72e0d5ffded2142fe7d7eacddfadfc667e790d20`.
 - Current archive files are only the three part files above. No partial single-file archive remains.
+
+
+### 2026-12-01 — D08 archive member parity verification
+- The direct branch runbook and host-evidence files were aligned to the exact archive-member bytes so the published SHA256SUMS paths are unambiguous.
+- Verified Git blob SHA-1 for runbook: `02bd9b22e675f9bb6db29fe1ae18a3986bb03c58`; manifest: `4e1fbdf0b6261d5c96b1ce4263f70f462258a60c`; host evidence: `a7deb3beffd2c492d88dd7e48dcdc9a64df00e6e`; checksum list: `e92051c3ac3ea2b8946458f44f8181dbbe01b8a6`. These match the locally calculated Git blob IDs; the SHA-256 list remains the archive-member checksum list.
+- The runbook’s final blob was re-fetched and matched the expected local Git blob ID exactly after normalizing transport escaping. The three archive chunks were independently re-fetched and matched their expected lengths and Git blob IDs.
