@@ -92,3 +92,62 @@ With the exact pinned Blender binary, run the unchanged 40-case 0.1.0 baseline f
 - Rebuilt the downloadable package after synchronizing the branch summary/manifest; verified the archive's internal SHA256SUMS and reran all 42 host tests after extraction.
 - Final archive SHA-256: `5d1ce0ea21aa71665cc36b0a9213856c78868a9d08aaa097bd04d6dd1463745b`. The branch pointer and sidecar checksum now reference this exact archive. The canonical 162-fixture list is the archive member with SHA-256 `16e961d8da952b0f018ab4be51efb388f9cd1436b55df7fd9f99dedddb2f4b08`.
 - Correct branch manifest SHA-256 `4b1c2405db12e83910a0d24884fea1e4fe0de1f4132a75a19c98afc8d5fb03cf`; summary SHA-256 `686c8c89b7c8ed909b7bdb9f9e316f7814ad88a3468d215de19927abb7a5dd7f`.
+
+
+## 2026-12-01 — D08 full host pipeline: Pairwise vs exact Bitset
+
+Pre-write lease: research branch was exactly `643ead9de6b8b298e2132b81131b86c1ce29bc5d`, identical to the target branch ref; frozen product base remains `367aacffa24b4267b82b87262c35d538a687687f`. Writes were made sequentially with a branch-head comparison after each commit. The current handoff update is on the same isolated `impl/research-0.1.0-d08-batch-collapse` branch.
+
+### Added research artifacts
+
+- `research/d08_pipeline_cost.py` — host reference path for discovery, certification, pairwise/bitset graph and deterministic first-fit.
+- `research/run_d08_pipeline_cost.py` — reproducible paired CPython benchmark runner.
+- `tests/test_d08_pipeline_cost.py` — exact pipeline parity, randomized and fail-closed tests.
+- `research/d08_pipeline_cost_manifest.json` — frozen baseline, runtime, matrix, pointer/member hashes and aggregate results.
+- `evidence/d08_pipeline_cost_summary.json` — compact aggregate results.
+- `docs/D08_PIPELINE_COST_2026-12-01.md` — human-readable findings.
+- Pointer files for the full 162 fixture hashes and per-fixture timing CSV. Full members are in archive `ZBend_D08_PIPELINE_COST_2026-12-01.tar.xz`.
+
+### Verified host results
+
+- Full suite: **58/58 PASS**, 28.025 s; Python compilation **6/6 PASS**.
+- 162/162 matrix fixtures: exact graph, coloring and full-pipeline parity.
+- 200 additional randomized full-pipeline seeds: no mismatch.
+- 20 candidate-order permutations: deterministic first-fit batches preserved.
+- Fail-closed checks: bad EDGE birth witness and positive-birth loose point rejected by both paths; zero-birth point excluded; no input mesh mutation; EPS remains `1e-6`.
+- Matrix: ring sizes 4/8/16/32/64/128; candidate counts 1/4/8/12/16/24/32/64/128; patterns disjoint/chain/clique4.
+
+### Full-pipeline medians (ms)
+
+Values are medians across 18 fixture medians per candidate count. Pairwise/Bitset ratio above 1 means Bitset was faster.
+
+| Candidates | Pairwise | Bitset | Pairwise / Bitset | Bitset wins |
+|---:|---:|---:|---:|---:|
+| 1 | 0.0335 | 0.0541 | 0.599× | 0/18 |
+| 4 | 0.1308 | 0.1830 | 0.730× | 1/18 |
+| 8 | 0.3327 | 0.3946 | 0.737× | 1/18 |
+| 12 | 0.5117 | 0.7055 | 0.762× | 0/18 |
+| 16 | 0.8883 | 1.0910 | 0.812× | 3/18 |
+| 24 | 1.4277 | 1.6981 | 0.861× | 3/18 |
+| 32 | 2.2358 | 2.8292 | 0.954× | 6/18 |
+| 64 | 7.2409 | 6.5979 | 1.086× | 17/18 |
+| 128 | 24.0238 | 18.9918 | 1.267× | 18/18 |
+
+At 128 candidates, separate stage medians were discovery 0.056 ms, certification 15.609 ms, pairwise graph 10.220 ms, bitset graph 2.927 ms, pairwise coloring 9.702 ms, bitset coloring 0.033 ms. The full-pipeline advantage shrinks to 1.267× because candidate certification dominates the indexed path. At the expected 1–12 workload Pairwise wins all fixtures; no adaptive switch or product change is justified.
+
+### Archive and exact evidence
+
+- Archive SHA-256: `03cf8976915bc14152965ad81fef1c288e0362127260bcfad4a78ab3bca885d2`.
+- Full fixture manifest member SHA-256: `630453d8c318beef9dda1304e7d8dc2d0699fc55547232e93988a8ed21bb6658`.
+- Full per-fixture timing CSV member SHA-256: `fc0168f2ba9599c65c6803f1c60e78b34ddc40a637ccef6136044c14d4b46569`.
+- The archive was re-extracted; all internal SHA entries passed and the extracted suite reran **58/58 PASS**.
+
+### Native blocker and preservation
+
+The exact Blender binary `/workspace/scratch/121b05e79115/runtime/blender-5.3.0-linux-x64/blender` is absent; `/workspace` is not mounted. Native geometry rerun, Boolean partition, POINT/EDGE birth correspondence, paired seam certification, GN island accumulator and native performance remain `NOT_RUN`. No other Blender was substituted.
+
+No product source, public socket, R40–R43, main, v0.1.0, release asset, pre.5 or historical TEST20/22/23/24 changed. No workflow was changed; the three workflows in main and target were byte-identical before writes, target-branch PR search returned none, and all repository commits use `[skip ci]`. No Actions, CI, release, merge or promotion was used.
+
+### Next concrete step
+
+Investigate a reusable point-to-edge / point-to-face incidence index for candidate certification. Require exact `Candidate` equality and identical fail-closed behavior against the current `certify_candidate` on the full 162-fixture matrix plus randomized cases. Benchmark certification-only and full pipeline separately. Keep it host-only and isolated; do not modify product code. When the exact Blender 5.3.0 build becomes available, the first native task remains the unchanged 40-case baseline.
