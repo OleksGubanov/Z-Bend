@@ -281,3 +281,9 @@ SHA-256 values are recorded in the sums file for the six substantive artifacts. 
 The required Blender 5.3.0 build \`02f0899d78e3\` is unavailable at the specified path; \`/workspace\` is not mounted. No substitute version was used. Corrected 40-case geometry rerun, native tie verification, paired cleanup/seam certification, 1/4/8/16 islands, dedicated performance and GUI layout remain NOT RUN.
 
 Next: derive a conservative bound for the full \`on_ancestor\` projection/residual chain or reject the pre-gate if a cheap rigorous bound is infeasible. When the exact runtime is available, first run the unchanged 40-case 0.1.0 baseline, then instrument actual midpoint, predecessor index, \`mid_in\`, endpoint classifications, EDGE_BIRTH and downstream seam certificates on identical Boolean outputs. No D08 change before native A/B proves equivalence.
+
+
+### 2026-12-01 — post-write byte verification correction
+- The final committed Python module, tests and runner were executed locally after reproducing their exact committed bytes: 10/10 unit tests PASS, 3/3 py_compile PASS, runner 16.983138551 s.
+- Evidence and manifest were normalized to the exact local tested JSON bytes. All seven remote Git blob IDs now match local \`git hash-object\` results; the SHA-256 sums file therefore matches the exact committed bytes of the six listed artifacts.
+- Expected branch head immediately before this correction: \`ff78f5a3a6f5bef27724f32368455eb47beb9078\`. Main/tag and product source remain unchanged. No CI or PR was triggered.
