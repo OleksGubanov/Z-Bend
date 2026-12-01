@@ -1,0 +1,80 @@
+{
+  "baseline": {
+    "commit": "367aacffa24b4267b82b87262c35d538a687687f",
+    "source_bytes": 545888,
+    "source_sha256": "6d3e6e5122c33e85e7137d3737670e8dc9b7a4b4a9393431203f37d74dace5c5"
+  },
+  "fixtures": {
+    "count": 1024,
+    "seed": 2026120113,
+    "segments_per_fixture": 6,
+    "sha256": "044399881f33ac031328565935391f0a961c8db1a2bb84eb118de1ae485979f1",
+    "total_candidate_edges": 6144,
+    "total_input_vertices": 13312
+  },
+  "host_checks": {
+    "exact_distance_model_comparisons": 3,
+    "fixture_oracle_rows": 1024,
+    "native_mesh_edges": 6144,
+    "native_mesh_vertices": 13312,
+    "py_compile": "5/5 PASS",
+    "unit_tests": "11/11 PASS"
+  },
+  "interpretation": [
+    "The three models are intentionally separate; this host audit does not identify Blender Sample Nearest EDGE semantics.",
+    "The native probe must read actual EDGE-domain Position and Sample Nearest Index on the exact 5.3.0 build.",
+    "Do not use finite-segment nearest ties as a Sample Nearest tie oracle until native observations establish that metric.",
+    "No product graph, source, public socket, cleanup rule, seam certificate or topology was changed."
+  ],
+  "manual_qa_ready": false,
+  "models": [
+    "exact rational distance to exact edge midpoint",
+    "distance to binary32 (ADD then SCALE 0.5) edge midpoint",
+    "exact rational distance to finite edge segment (competing hypothesis only)"
+  ],
+  "native_blocker": "Required /workspace mount and exact Blender 5.3.0 build are unavailable; no native run was attempted.",
+  "native_pass": false,
+  "native_status": "NOT_RUN",
+  "results": {
+    "counts": {
+      "all_three_same_fixtures": 530,
+      "category_counts": {
+        "center_vs_segment_directed": 1,
+        "constructed_center_tie": 511,
+        "exact_center_tie": 1,
+        "random_unique": 510,
+        "rounded_center_tie": 1
+      },
+      "center_exact_tie_fixtures": 248,
+      "center_exact_vs_rounded_set_disagreements": 89,
+      "center_exact_vs_segment_set_disagreements": 454,
+      "center_rounded_tie_fixtures": 281,
+      "center_rounded_vs_segment_set_disagreements": 486,
+      "fixtures": 1024,
+      "segment_tie_fixtures": 55
+    },
+    "examples": [
+      {"category": "center_vs_segment_directed", "center_exact": [1], "center_rounded_f32": [1], "finite_segment": [0], "id": 0},
+      {"category": "exact_center_tie", "center_exact": [0, 1], "center_rounded_f32": [0, 1], "finite_segment": [0], "id": 1},
+      {"category": "rounded_center_tie", "center_exact": [0], "center_rounded_f32": [0, 1], "finite_segment": [0], "id": 2},
+      {"category": "random_unique", "center_exact": [0], "center_rounded_f32": [0], "finite_segment": [3], "id": 7},
+      {"category": "random_unique", "center_exact": [4], "center_rounded_f32": [4], "finite_segment": [5], "id": 15},
+      {"category": "random_unique", "center_exact": [1], "center_rounded_f32": [1], "finite_segment": [0], "id": 17},
+      {"category": "random_unique", "center_exact": [5], "center_rounded_f32": [5], "finite_segment": [2], "id": 20},
+      {"category": "random_unique", "center_exact": [3], "center_rounded_f32": [3], "finite_segment": [1], "id": 21},
+      {"category": "random_unique", "center_exact": [4], "center_rounded_f32": [4], "finite_segment": [2], "id": 22},
+      {"category": "random_unique", "center_exact": [2], "center_rounded_f32": [2], "finite_segment": [4], "id": 23},
+      {"category": "random_unique", "center_exact": [5], "center_rounded_f32": [5], "finite_segment": [4], "id": 25},
+      {"category": "random_unique", "center_exact": [4], "center_rounded_f32": [4], "finite_segment": [5], "id": 29}
+    ]
+  },
+  "runtime": {
+    "elapsed_seconds": 0.6754901109999878,
+    "native_blender_path": "/workspace/scratch/121b05e79115/runtime/blender-5.3.0-linux-x64/blender",
+    "native_blender_present": false,
+    "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "python": "3.13.5 (main, Jul 15 2026, 20:25:40) [GCC 14.2.0]"
+  },
+  "schema": "z-bend-d08-edge-nearest-domain-audit-v1",
+  "status": "HOST_PASS"
+}
