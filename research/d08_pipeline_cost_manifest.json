@@ -1,0 +1,38 @@
+{
+  "aggregate_by_candidate_count": {
+    "1": {"bitset_wins": 0, "fixture_count": 18, "max_pairwise_over_bitset_speedup": 0.6976550069123822, "median_pairwise_over_bitset_speedup": 0.5987278008154682, "min_pairwise_over_bitset_speedup": 0.4133151949252542, "pairwise_wins": 18},
+    "4": {"bitset_wins": 1, "fixture_count": 18, "max_pairwise_over_bitset_speedup": 1.0174153798159415, "median_pairwise_over_bitset_speedup": 0.7304973606359717, "min_pairwise_over_bitset_speedup": 0.4031526097788297, "pairwise_wins": 17},
+    "8": {"bitset_wins": 1, "fixture_count": 18, "max_pairwise_over_bitset_speedup": 1.023839028212295, "median_pairwise_over_bitset_speedup": 0.7370659444499346, "min_pairwise_over_bitset_speedup": 0.50946755427469, "pairwise_wins": 17},
+    "12": {"bitset_wins": 0, "fixture_count": 18, "max_pairwise_over_bitset_speedup": 0.9671730015031815, "median_pairwise_over_bitset_speedup": 0.7618689784517617, "min_pairwise_over_bitset_speedup": 0.5941084307972484, "pairwise_wins": 18},
+    "16": {"bitset_wins": 3, "fixture_count": 18, "max_pairwise_over_bitset_speedup": 1.072676426796878, "median_pairwise_over_bitset_speedup": 0.8116302577193287, "min_pairwise_over_bitset_speedup": 0.6486216540151818, "pairwise_wins": 15},
+    "24": {"bitset_wins": 3, "fixture_count": 18, "max_pairwise_over_bitset_speedup": 1.0714310463615384, "median_pairwise_over_bitset_speedup": 0.8610702679468365, "min_pairwise_over_bitset_speedup": 0.5338039160045402, "pairwise_wins": 15},
+    "32": {"bitset_wins": 6, "fixture_count": 18, "max_pairwise_over_bitset_speedup": 1.1614678161646161, "median_pairwise_over_bitset_speedup": 0.9539097704645717, "min_pairwise_over_bitset_speedup": 0.72960350238704, "pairwise_wins": 12},
+    "64": {"bitset_wins": 17, "fixture_count": 18, "max_pairwise_over_bitset_speedup": 1.2819512427158188, "median_pairwise_over_bitset_speedup": 1.0855025521022346, "min_pairwise_over_bitset_speedup": 0.9235870462790009, "pairwise_wins": 1},
+    "128": {"bitset_wins": 18, "fixture_count": 18, "max_pairwise_over_bitset_speedup": 1.5341299499459946, "median_pairwise_over_bitset_speedup": 1.2668549432913403, "min_pairwise_over_bitset_speedup": 1.0970043688205768, "pairwise_wins": 0}
+  },
+  "archive_sha256": "03cf8976915bc14152965ad81fef1c288e0362127260bcfad4a78ab3bca885d2",
+  "artifact_sha256": {
+    "docs/D08_PIPELINE_COST_2026-12-01.md": "e469a862d212eda7eb12e6c67e44f5096737a486a13c1f6c56b7909ff6ea0ebe",
+    "evidence/d08_pipeline_cost_fixture_results.csv": "642c1d57102bbe37b1c30f0f37c7a76ed9487b508f3d2cb739875bd9ea140e54",
+    "research/d08_pipeline_cost.py": "c487a5289f41e1b5c63390b466f77c039cb2a2a5741b51be3cb0e22aeed0c0f3",
+    "research/d08_pipeline_cost_archive.sha256": "737b5edc87dbe5b4fa2c99de4bce851d92aee63ebe05bee03955fc291d595202",
+    "research/d08_pipeline_cost_fixture_hashes.txt": "96329e7c8c3b68feaef208ce4a3980ce3ebc9acd13336d4a369f0901a155dbee",
+    "research/run_d08_pipeline_cost.py": "71639d2429ec2f1ccfcf6fbecabea295f7ea6cddf7cb821e9941319503a6d276",
+    "tests/test_d08_pipeline_cost.py": "985a6daddfe73630e9dcf9299dca1be570c537e4a5e8cfc0f4e8ab9c67290ebb"
+  },
+  "baseline": {"commit": "367aacffa24b4267b82b87262c35d538a687687f", "source_bytes": 545888, "source_git_blob": "1b972f313b8d2697274e28d194aad6d59c8f344c", "source_sha256": "6d3e6e5122c33e85e7137d3737670e8dc9b7a4b4a9393431203f37d74dace5c5", "tag": "v0.1.0"},
+  "benchmark_count": 162,
+  "branch_base": "367aacffa24b4267b82b87262c35d538a687687f",
+  "branch_prewrite_head": "643ead9de6b8b298e2132b81131b86c1ce29bc5d",
+  "fixture_count": 162,
+  "fixture_manifest": {"archive_member": "zbend_d08_pipeline_package/research/d08_pipeline_cost_fixture_hashes.txt", "archive_member_sha256": "630453d8c318beef9dda1304e7d8dc2d0699fc55547232e93988a8ed21bb6658", "path": "research/d08_pipeline_cost_fixture_hashes.txt", "pointer_sha256": "96329e7c8c3b68feaef208ce4a3980ce3ebc9acd13336d4a369f0901a155dbee"},
+  "matrix": {"candidate_counts": [1, 4, 8, 12, 16, 24, 32, 64, 128], "patterns": ["disjoint", "chain", "clique4"], "ring_sizes": [4, 8, 16, 32, 64, 128]},
+  "native_status": "BLOCKED_NOT_RUN",
+  "product_change": false,
+  "result_table": {"archive_member": "zbend_d08_pipeline_package/evidence/d08_pipeline_cost_fixture_results.csv", "archive_member_sha256": "fc0168f2ba9599c65c6803f1c60e78b34ddc40a637ccef6136044c14d4b46569", "path": "evidence/d08_pipeline_cost_fixture_results.csv", "pointer_sha256": "642c1d57102bbe37b1c30f0f37c7a76ed9487b508f3d2cb739875bd9ea140e54"},
+  "runtime": {"platform": "Linux-6.18.64-x86_64-with-glibc2.41", "python": "3.13.5 (main, Jul 15 2026, 20:25:40) [GCC 14.2.0]"},
+  "schema_version": 1,
+  "scope": "HOST_ONLY_PRESCRIBED_TOPOLOGY_MODEL",
+  "seed": 2026120125,
+  "study": "D08_FULL_PIPELINE_PAIRWISE_VS_BITSET"
+}
