@@ -33,56 +33,16 @@
   "max_actual_over_bound_fraction": "886151997189943915291503298017755145/1772797955564615414120136076674727936",
   "operation_model": "binary32 round-to-nearest ADD then SCALE(0.5); gradual underflow; no fused operation",
   "scale_sensitivity": [
-    {
-      "below_eps": true,
-      "max_abs_endpoint_coordinate_all_axes_BU": 0.1,
-      "three_axis_l1_bound_BU": 3.576278739814143e-8
-    },
-    {
-      "below_eps": true,
-      "max_abs_endpoint_coordinate_all_axes_BU": 0.5,
-      "three_axis_l1_bound_BU": 1.7881393432617188e-7
-    },
-    {
-      "below_eps": true,
-      "max_abs_endpoint_coordinate_all_axes_BU": 1,
-      "three_axis_l1_bound_BU": 3.5762786865234375e-7
-    },
-    {
-      "below_eps": true,
-      "max_abs_endpoint_coordinate_all_axes_BU": 2,
-      "three_axis_l1_bound_BU": 7.152557373046875e-7
-    },
-    {
-      "below_eps": false,
-      "max_abs_endpoint_coordinate_all_axes_BU": 4,
-      "three_axis_l1_bound_BU": 0.000001430511474609375
-    },
-    {
-      "below_eps": false,
-      "max_abs_endpoint_coordinate_all_axes_BU": 8,
-      "three_axis_l1_bound_BU": 0.00000286102294921875
-    },
-    {
-      "below_eps": false,
-      "max_abs_endpoint_coordinate_all_axes_BU": 16,
-      "three_axis_l1_bound_BU": 0.0000057220458984375
-    },
-    {
-      "below_eps": false,
-      "max_abs_endpoint_coordinate_all_axes_BU": 32,
-      "three_axis_l1_bound_BU": 0.000011444091796875
-    },
-    {
-      "below_eps": false,
-      "max_abs_endpoint_coordinate_all_axes_BU": 100,
-      "three_axis_l1_bound_BU": 0.000035762786865234375
-    },
-    {
-      "below_eps": false,
-      "max_abs_endpoint_coordinate_all_axes_BU": 1000,
-      "three_axis_l1_bound_BU": 0.00035762786865234375
-    }
+    {"below_eps": true, "max_abs_endpoint_coordinate_all_axes_BU": 0.1, "three_axis_l1_bound_BU": 3.576278739814143e-08},
+    {"below_eps": true, "max_abs_endpoint_coordinate_all_axes_BU": 0.5, "three_axis_l1_bound_BU": 1.7881393432617188e-07},
+    {"below_eps": true, "max_abs_endpoint_coordinate_all_axes_BU": 1, "three_axis_l1_bound_BU": 3.5762786865234375e-07},
+    {"below_eps": true, "max_abs_endpoint_coordinate_all_axes_BU": 2, "three_axis_l1_bound_BU": 7.152557373046875e-07},
+    {"below_eps": false, "max_abs_endpoint_coordinate_all_axes_BU": 4, "three_axis_l1_bound_BU": 1.430511474609375e-06},
+    {"below_eps": false, "max_abs_endpoint_coordinate_all_axes_BU": 8, "three_axis_l1_bound_BU": 2.86102294921875e-06},
+    {"below_eps": false, "max_abs_endpoint_coordinate_all_axes_BU": 16, "three_axis_l1_bound_BU": 5.7220458984375e-06},
+    {"below_eps": false, "max_abs_endpoint_coordinate_all_axes_BU": 32, "three_axis_l1_bound_BU": 1.1444091796875e-05},
+    {"below_eps": false, "max_abs_endpoint_coordinate_all_axes_BU": 100, "three_axis_l1_bound_BU": 3.5762786865234375e-05},
+    {"below_eps": false, "max_abs_endpoint_coordinate_all_axes_BU": 1000, "three_axis_l1_bound_BU": 0.00035762786865234375}
   ],
   "schema": "d08-midpoint-rounding-bound-v1",
   "scope_limits": [
@@ -92,37 +52,15 @@
     "Not a production-safe GN tie guard; no product change proposed"
   ],
   "tie_fixture": {
-    "a": [
-      0,
-      1000,
-      0
-    ],
-    "b": [
-      0,
-      0.00009999999747378752,
-      0
-    ],
-    "branch_outcomes": [
-      17,
-      17
-    ],
+    "a": [0.0, 1000.0, 0.0],
+    "b": [0.0, 9.999999747378752e-05, 0.0],
+    "branch_outcomes": [17, 17],
     "equal_tie": true,
-    "exact_midpoint": [
-      "0",
-      "137438967215895/274877906944",
-      "0"
-    ],
-    "l1_bound": 0.00005960465205134824,
-    "midpoint_l1_error": 0.000011035157513106242,
-    "rounded_midpoint": [
-      0,
-      500.00006103515625,
-      0
-    ],
-    "segment_birth_ids": [
-      5,
-      9
-    ],
+    "exact_midpoint": ["0", "137438967215895/274877906944", "0"],
+    "l1_bound": 5.960465205134824e-05,
+    "midpoint_l1_error": 1.1035157513106242e-05,
+    "rounded_midpoint": [0.0, 500.00006103515625, 0.0],
+    "segment_birth_ids": [5, 9],
     "segment_distance_sq_at_rounded_midpoint": "1/16777216"
   }
 }
