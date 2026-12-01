@@ -191,9 +191,9 @@ This is a host mathematical counterexample to uniqueness of a single-index witne
 - Candidate research/d08_edge_nearest_tie_audit.py — SHA-256 89e2612f6c57e8681a80cc76d76fc47d77c06ddf5e359e97d59354bdcd84375e
 - Runner research/run_d08_edge_nearest_tie_audit.py — d1bce9cf97032c9ae033e8b3339f484930e31d8a4b32d71b685c8ef6e1ed8e9e
 - Manifest research/d08_edge_nearest_tie_audit_manifest.json — e83b02e73bc655aa6a75cd4b2313a05d2fafdb491e8a236b6c9f8765b5caaaaf
-- Tests tests/test_d08_edge_nearest_tie_audit.py — 0310ffe081e8f7794f8003589662bd5e1c5e5ba51114009717ddba08db4c0676
-- Evidence evidence/d08_edge_nearest_tie_audit.json — f68567c66500dd544ca9c6fc1bae895423231f524ce8632400ecc346341fe952
-- Report docs/D08_EDGE_NEAREST_TIE_AUDIT.md — 45086908d4411a2e9250400a07f5e908f5b00c67075fd0b6ab89e710db5a2e19
+- Tests tests/test_d08_edge_nearest_tie_audit.py — db0656725a0257b5cc2db047b3e86a67e9f2bb1ef29e020467d6b2a869fc29dd
+- Evidence evidence/d08_edge_nearest_tie_audit.json — 8af4898cd6948b9eb29d8577c39157d90cba540c6f92e0d5ce28f4b6920226b2
+- Report docs/D08_EDGE_NEAREST_TIE_AUDIT.md — 90cd2f98ee23fd3021d78acb373f516724aa2ac5688bd39dda20f86e3399e613
 - SHA list evidence/D08_EDGE_NEAREST_TIE_AUDIT_SHA256SUMS.txt — fac9e9a857a6a1d893d896b15f2988c562d0e82c25c6edeb3cbdd09462aefda8
 
 ### Native blocker and next action
