@@ -1,0 +1,180 @@
+{
+  "schema_version": 1,
+  "baseline": {
+    "commit": "367aacffa24b4267b82b87262c35d538a687687f",
+    "tag": "v0.1.0",
+    "main_expected_commit": "367aacffa24b4267b82b87262c35d538a687687f",
+    "source_git_blob": "1b972f313b8d2697274e28d194aad6d59c8f344c",
+    "source_bytes": 545888,
+    "source_sha256": "6d3e6e5122c33e85e7137d3737670e8dc9b7a4b4a9393431203f37d74dace5c5"
+  },
+  "product_immutability": {
+    "main_changed": false,
+    "tag_changed": false,
+    "release_asset_changed": false,
+    "product_source_changed": false,
+    "public_socket_ids_changed": false,
+    "historical_pre5_test17_test20_test22_test23_test24_changed": false
+  },
+  "R42": "0.02 BU only proportionally normalizes two conflicting positive public inputs before conversion/allocation; zero opposite input means no reserve; no reserve on geometry/Snap/Mapping; preserve real stations, 1:1 Freeze, shared station and full straightening; no new incompatible-length Freeze policy",
+  "historical_geometry": {
+    "planned_scopes": 26,
+    "execution": "two local runs in aggregate, not one all-green pipeline",
+    "initial": "25 PASS / 1 FAIL from obsolete R42 editing oracle only",
+    "corrected_editing": "115/115 PASS with corrected fixture, no product change",
+    "pre5_AB": "132/132 PASS",
+    "test17_AB": "132/132 PASS",
+    "generator": "57/57 PASS",
+    "final_position": "57/57 PASS",
+    "selective_stack": "10/10 PASS",
+    "preview": "28/28 PASS",
+    "R42": "30/30 PASS",
+    "host": "36/36 PASS",
+    "test13_non_strict": "11 OBSERVED_DEFECT; not PASS"
+  },
+  "research_branches": [
+    {
+      "branch": "impl/research-0.1.0-d08",
+      "head": "d3446ac18a10070c5f3f8d86718ea966eb964a81",
+      "ahead": 1,
+      "behind": 0
+    },
+    {
+      "branch": "impl/research-0.1.0-d08-r2",
+      "head": "d88a6d5cae75fee9e177d266565050ebd64dec6d",
+      "ahead": 10,
+      "behind": 0
+    },
+    {
+      "branch": "impl/research-0.1.0-d08-f32-birth",
+      "head": "9a97049f9089082b56a284bdabf0739be4c40d0b",
+      "ahead": 78,
+      "behind": 0
+    },
+    {
+      "branch": "impl/research-0.1.0-d08-bucket-order",
+      "head": "a2856b11b72f3ce0b6dc74b430c80e69a9464ddd",
+      "ahead": 46,
+      "behind": 0
+    }
+  ],
+  "host_only_evidence": [
+    {
+      "id": "seam_bucket_sample_guard",
+      "branch": "impl/research-0.1.0-d08-bucket-order",
+      "candidate_sha256": "8df8268989b4e411ad873468167f926fccf06ee464ea1aa1881fc762c6e0079f",
+      "test_sha256": "036073cdae38e446fe3a37dbc766484d2ff21053db62a955a03f78e9a56a769b",
+      "benchmark_sha256": "79b2e9e1a9ec4b2754e76d887cf4c15282c9c1c7111426484497f3072870e27c",
+      "fixture_manifest_sha256": "018d0f39ca95fe8b4a1e5e55320a23466df5f4bd0cd6eb1c363f30f19f2e9aa2",
+      "result": "HOST: 8/8 checks in an in-memory harness; unchanged helpers were source-derived stubs",
+      "benchmark_scope": "11 paired synthetic CPython cases; not Blender or modifier timing",
+      "medians": {
+        "direct_bucket_kuhn": 4.439,
+        "sample_guard_kuhn": 4.016,
+        "sample_guard_peel": 4.051
+      },
+      "dense_128_edge_fallback_ratio": 0.972
+    },
+    {
+      "id": "seam_certificate_degree_one_peel",
+      "branch": "impl/research-0.1.0-d08-bucket-order",
+      "candidate_sha256": "205006ed2c0d555a13dd8a2a2586264922f85bce308c802f0383b5d640bab4d3",
+      "test_sha256": "0e9eb85e70b830e9a08fdf874f41ce830ef6377be5c0e98721d0ef1e62aa2bbf",
+      "benchmark_sha256": "1959e36f0bf8849d97e63e838c68e5dcc7aac0a7f982f8ba32e2db54cd3afc92",
+      "fixture_manifest_sha256": "3e9ef693e7b5b8bedaad727f07abf97ad204d1ad32065e6fd103bbe63109681b",
+      "result": "HOST: 6/6 tests; 66,066 exhaustive n=1..4 and 27,000 random n=1..9 graphs matched independent/existing oracles",
+      "benchmark_scope": "matching-only synthetic CPython graphs; median 1.7795x, range 1.274x–2.949x",
+      "policy": "OPEN: unique one-to-one edge correspondence versus any perfect matching"
+    },
+    {
+      "id": "seam_midpoint_spatial_index",
+      "branch": "impl/research-0.1.0-d08-r2",
+      "fixture_manifest_sha256": "e6636a2f67b1acbecabfffa98ea0131a7f9671b9b995be039250637af199be15",
+      "result": "HOST: 9/9 tests; 2,000 deterministic + 1,000 randomized adjacency sets matched linear oracle; 20/20 1/4/8/16 island matrix cases",
+      "benchmark_scope": "20 paired CPython adjacency/matching cases; median 3.630199x, 16 faster / 4 slower; not native timing"
+    },
+    {
+      "id": "seam_spatial_streaming",
+      "branch": "impl/research-0.1.0-d08-r2",
+      "fixture_manifest_sha256": "fadd8c3d302b09592241a10d5da197b31e01e54b9d4e82bf5afd792d0b122278",
+      "result": "HOST: 5/5 tests; 10,000 randomized adjacency comparisons matched prior index; EPS/nextafter and 1/4/8/16 island independence",
+      "benchmark_scope": "12 paired CPython cases; median 1.081227x; temporary peak estimate about 68.04% lower at 2,048 edges/island; not native timing"
+    },
+    {
+      "id": "point_edge_birth_correspondence",
+      "branch": "impl/research-0.1.0-d08-f32-birth",
+      "fixture_digest_sha256": "4950f980193891ba413b5fb10654f8d7ed2e8e49094717d96b2d086bd021ac3e",
+      "result": "HOST: 32/32 tests; 256 exact-rational fixtures for POINT ties, same-predecessor EDGE endpoints, reversal and birth ambiguity",
+      "scope": "Blender Sample Nearest EDGE/POINT selection and tie behavior remain unknown; native probe not run"
+    },
+    {
+      "id": "repeated_cut_birth_lineage",
+      "branch": "impl/research-0.1.0-d08-f32-birth",
+      "fixture_manifest_sha256": "fdeb1e6c92662580a4fe38dcf7d1f3399133f1572ff14fead63647ce4da5c323",
+      "result": "HOST: 69/69 combined tests; 48 sequences, 312 cut events, 1,248 points and 1,248 seam edges; 1/4/8/16 coincident-island prescribed-topology model",
+      "scope": "lineage ledger only; not Boolean or Geometry Nodes emulation"
+    },
+    {
+      "id": "edge_nearest_domain_hypotheses",
+      "branch": "impl/research-0.1.0-d08-f32-birth",
+      "fixture_manifest_sha256": "044399881f33ac031328565935391f0a961c8db1a2bb84eb118de1ae485979f1",
+      "result": "HOST: 11/11 tests; 1,024 fixtures show material differences among exact-center, binary32-rounded-center and finite-segment hypotheses",
+      "scope": "does not identify Blender Sample Nearest metric"
+    },
+    {
+      "id": "dyadic_exact_segment_oracle",
+      "branch": "impl/research-0.1.0-d08-f32-birth",
+      "result": "HOST: 16/16 tests; 80,000 exact-dyadic versus Fraction fixtures; 600,000 directed-bound operations; interval hybrid certified 97.86625%, exact fallback on 1,707 ambiguous cases",
+      "scope": "fixed binary32 segment predicate only; predecessor selection and node evaluation order not modeled"
+    },
+    {
+      "id": "float32_birth_arithmetic_candidate",
+      "branch": "impl/research-0.1.0-d08-f32-birth",
+      "result": "HOST: 14/14 tests; 120,000 edge + 120,000 point fixtures; local-residual variant still has 238 false positives and 202 false negatives",
+      "disposition": "REJECTED for promotion; no product change"
+    },
+    {
+      "id": "gn_layout_static_audit",
+      "branch": "impl/research-0.1.0-d08-f32-birth",
+      "result": "HOST: 8/8 tests; 3,000 DAGs up to 128 nodes / 546,031 edges; synthetic blocked-link estimate reduced 44.197%",
+      "scope": "source-derived static model; actual Blender GUI/viewport/wire geometry not measured"
+    },
+    {
+      "id": "layout_adjacency_reuse",
+      "branch": "impl/research-0.1.0-d08-r2",
+      "result": "HOST: 6/6 tests; 1,000 DAGs exact columns/depth/centers; eight synthetic benchmarks median 1.057915x, 7/8 faster",
+      "scope": "CPython layout kernel only; not Blender generation/evaluation"
+    }
+  ],
+  "native_gates": {
+    "required_binary": "/workspace/scratch/121b05e79115/runtime/blender-5.3.0-linux-x64/blender",
+    "required_build": "Blender 5.3.0 build 02f0899d78e3",
+    "binary_available_in_this_run": false,
+    "corrected_40_case_geometry_rerun": "NOT_RUN",
+    "float_boolean_partition": "NOT_RUN",
+    "actual_point_edge_birth_correspondence": "NOT_RUN",
+    "paired_cleanup_seam_on_boolean_output": "NOT_RUN",
+    "actual_gn_island_accumulator": "NOT_RUN",
+    "native_islands_1_4_8_16": "NOT_RUN",
+    "native_dirty_modifier_benchmark": "NOT_RUN",
+    "gui_layout_standard_narrow": "NOT_RUN",
+    "universal_v01_v16": "NOT_CLAIMED"
+  },
+  "open_owner_decision": {
+    "id": "D08-SEAM-UNIQUE-EDGE-POLICY",
+    "question": "Require unique one-to-one EDGE correspondence, or accept any perfect matching / equal edge multiplicities?",
+    "status": "OPEN",
+    "product_behavior_changed": false
+  },
+  "prohibitions": {
+    "no_actions": true,
+    "no_ci": true,
+    "no_cloud_or_paid_compute": true,
+    "no_release_or_promotion": true,
+    "no_merge": true,
+    "no_product_source_change": true,
+    "no_historical_reference_change": true,
+    "no_claim_of_16_32_ms": true,
+    "no_blender_substitution": true
+  }
+}
