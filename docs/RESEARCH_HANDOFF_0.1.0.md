@@ -305,3 +305,37 @@ Next: derive a conservative bound for the full \`on_ancestor\` projection/residu
 - Corrected by replacing both files with the exact locally tested UTF-8 bytes. New manifest blob: `797290786ce2ec96f22f30c9a31001cd8c3c9cdf`; new evidence blob: `0e951829ef2592301edb912995323706e340ee6a`. These now match local Git blob IDs and the recorded SHA-256 entries.
 - Bundle, report and SHA256SUMS Git blob IDs were already exact. The tar.xz bundle was decoded locally and all three contained code/test/runner files byte-compared successfully; all seven SHA256SUMS entries pass.
 - Normalization commits: `477fe237dfee99dd18a26f3251bf8fcceb72d542` (manifest), `6d81d3333c947f24eedc90bd737fd0807da217a0` (evidence). No product files or workflows changed; no Actions/CI/PR.
+
+
+### 2026-12-01 — D08 DOT_PRODUCT gamma_5 bound under FMA/reordering (host-only)
+
+#### Baseline and preflight
+- Frozen main/tag: `367aacffa24b4267b82b87262c35d538a687687f` / `v0.1.0`; source blob `1b972f313b8d2697274e28d194aad6d59c8f344c`, SHA-256 `6d3e6e5122c33e85e7137d3737670e8dc9b7a4b4a9393431203f37d74dace5c5`, 545888 bytes. Main and tag source blobs matched immediately before this write.
+- Research branch expected head: `8ec25c196320d0a921744432ecc9038d25cbb72d` (54 ahead / 0 behind); verified immediately before write. The branch was advanced with a force=false expected-head update.
+- Read exact release/requirements/agent/roadmap/pipeline/gate/handoff blobs: RELEASE `c8ba974e1f1b0e4d1bfcdcbca06efabab5d68cce`; AGENTS `b93282ea001a8249f0b56781f28411f31f03b549`; REQUIREMENTS `3801b83e6b647e15080abad241bf621d3913cadc`; roadmap `fdaea168d03ff338f4b464b0b1dfccc62f717399`; pipeline `22503fe21610d4d8bfab142584b7334ea9726912`; Blender gate `40a7e3cbbe197bd7cfbbfea89101cf8325346f63`.
+- R42 preserved: 0.02 only normalizes two conflicting positive public inputs before conversion/allocation; zero opposite input does not trigger it; no reserve is applied to geometry/Snap/Mapping. No Freeze incompatibility policy changed.
+- Three workflows are byte-identical in main and target: native `4f13b96ed6227e347e80a6e243297bb8201df65c`, nightly `35617e3d9c406dc9aa77cf5155efbf0183bcef6e`, TEST20 `51f4969774fb5e0775411e9f5f6245fe1e0c1256`. Native push ignores `impl/**`; nightly is restricted to `qa/nightly-stabilization-5.3`; TEST20 PR trigger targets only `impl/test17-fast-cleanup`. No open PR targets this research branch.
+- Other research branches `impl/research-0.1.0-d08-r2` and `impl/research-0.1.0-d08-bucket-order` were inspected and left untouched.
+
+#### Host-only evidence
+- CPython 3.13.5, Linux x86_64, standard library only.
+- 7/7 unit tests PASS; 0 failures/errors/skips; 3/3 `py_compile` PASS.
+- 25,000 deterministic fixtures, seed `2026120107`, five categories ×5,000: broad exponents, subnormal products, cancellation, mixed scales and tiny outputs.
+- 19 dot traces per fixture: all six permutations of left-associated multiply/add, all six permutations of right-associated multiply/add, all six permutations of a rounded product plus two FMA chain steps, and exact rational sum rounded once.
+- 22,292 fixtures had finite outputs across all traces; 2,708 overflow fixtures were rejected fail-closed. 423,548 finite trace outputs checked; **zero violations** of `gamma_5 * sum(abs(exact products)) + 5*2^-149`.
+- Maximum observed exact dot error / bound: `0.470781234319481`. Subnormal-product category: 4,862/5,000 fixtures had a subnormal rounded product; 2,060 had a subnormal trace output.
+- Audit: 13.8067 s; initial runner process 18.2778 s; exact-file replay 18.3192 s with identical counts and zero violations. Host arithmetic time only, not Blender or modifier timing.
+
+#### Artifacts and checksums
+- Checkpoint archive: `research/d08_dot_bound_fma_audit_checkpoint.tar.xz`.
+- Archive SHA-256: `fec752fc5b54cf306e19801ce70ebe2627505b2f234b6672e07bfae241a333b4`; Git blob: `5b3c4fc6b9f3b0c4bc473350f7d7695751e88d44`.
+- Archive contains the executable source/test/runner bundle, fixture manifest, evidence JSON, report and SHA256SUMS. Inner source bundle SHA-256: `39c2f6778069413edceba1c359bdf8bbdf11ec612376334a5639c4d0ba0b6554`.
+- Source SHA-256 `723f37681c2bb53b3e2e40bafd3c37619e3deeab810f733bf5bfde4418b0526d`; tests `7dc9501721750dba621c3a17d7e281d724fd767afc0819ccdabd38c9776feb4e`; runner `aeee7a50441c961643617d36221fc42663ecbacd9504d871617e1ce23076a97f`; manifest `591dd0966190b1759d9367654ce740951fefa33e2a8ec806737cb128bd2eb48e`; evidence `c7df584b4d91e3032f98c0bd136979d74b1b7ad28e2c7e7e72c7a5178e3b4d51`; report `7d48ab77f4682ede23d7ca98318666d6b7761c64fa4b18504febd1d37bbb7399`; SHA256SUMS file `58b96a111f26a6cb5d33156d9e7bc9b003c5a85c020eff86227c300f266cd96a`.
+
+#### Interpretation and limits
+The host result supports the prior interval model's three-term DOT_PRODUCT sub-bound across the tested reassociation and FMA contraction models. It does not identify Blender 5.3's actual operation order, and it does not certify the complete `on_ancestor` chain, Sample Nearest ties, Boolean output, seam certificates, or any geometry/attribute result. No product graph, source, socket, warning, R42 behavior or historical fixture was changed.
+
+#### Native blocker and next step
+The exact `/workspace/scratch/121b05e79115/runtime/blender-5.3.0-linux-x64/blender` remains absent because `/workspace` is not mounted. Blender 5.3.0 build `02f0899d78e3` was not run; no other version was substituted. The corrected 40-case geometry rerun, native `on_ancestor` trace, Sample Nearest tie verification, paired cleanup/seam certification, 1/4/8/16 native island accumulator, dedicated performance benchmarks and GUI layout remain NOT RUN.
+
+Next: when the exact build is available, verify its version/build, run the unchanged 40-case 0.1.0 baseline, then capture actual `span/span2/rel/projected/t/clamped/q/residual/distance` and predecessor EDGE/birth values on identical Boolean outputs. Verify every actual DOT and full-classifier result against the complete host enclosure before considering a separate candidate. No merge, release or promotion.
