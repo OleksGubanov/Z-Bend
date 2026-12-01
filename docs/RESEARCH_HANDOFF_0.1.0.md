@@ -151,3 +151,11 @@ No product source, public socket, R40–R43, main, v0.1.0, release asset, pre.5 
 ### Next concrete step
 
 Investigate a reusable point-to-edge / point-to-face incidence index for candidate certification. Require exact `Candidate` equality and identical fail-closed behavior against the current `certify_candidate` on the full 162-fixture matrix plus randomized cases. Benchmark certification-only and full pipeline separately. Keep it host-only and isolated; do not modify product code. When the exact Blender 5.3.0 build becomes available, the first native task remains the unchanged 40-case baseline.
+
+
+### Final integrity record for the 2026-12-01 pipeline study
+
+- Added branch artifact SHA list: `evidence/D08_PIPELINE_COST_BRANCH_SHA256SUMS.txt`; it covers the new source, runner, tests, pointer files, manifest, archive checksum and report. Each listed Git blob was checked against the local artifact bytes.
+- The full fixture hash list and full 162-row timing CSV are intentionally pointer-only in the branch; their exact archive-member hashes and the archive SHA are recorded in `research/d08_pipeline_cost_manifest.json`. This avoids duplicating the full research payload in the branch while retaining a verified, reproducible archive.
+- Research archive: `ZBend_D08_PIPELINE_COST_2026-12-01.tar.xz`, SHA-256 `03cf8976915bc14152965ad81fef1c288e0362127260bcfad4a78ab3bca885d2`.
+- Final pre-handoff branch head was `e2d758c18227643c66f9c969a446534767f9d40b`; the branch ref was identical to that SHA before this handoff write.
