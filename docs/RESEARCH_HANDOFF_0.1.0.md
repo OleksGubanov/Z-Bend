@@ -203,7 +203,7 @@ Next: when the exact Blender 5.3.0 build 02f0899d78e3 is available, run the unch
 ## 2026-12-01 — D08 fail-closed tie-guard design study
 
 ### Baseline, documents and preflight
-- Research branch expected head before this checkpoint: c7e44e5a5e4726e6ff430628ca4ccbc0460533f4; compare against frozen baseline: 28 ahead, 0 behind.
+- Research branch expected head before this checkpoint: c7e44e5a5e4726e6ff430628ca4ccbc0460533f4; it was 28 commits ahead and 0 behind the frozen baseline.
 - main and v0.1.0 remain at 367aacffa24b4267b82b87262c35d538a687687f. Source blob 1b972f313b8d2697274e28d194aad6d59c8f344c; SHA-256 6d3e6e5122c33e85e7137d3737670e8dc9b7a4b4a9393431203f37d74dace5c5; 545888 bytes.
 - Read RELEASE_0.1.0, AGENTS, REQUIREMENTS R40-R43, OPTIMIZATION_ROADMAP, LOCAL_PIPELINE, Blender 5.3 gate and current handoff. Exact document blob IDs are in research/d08_tie_guard_design_manifest.json.
 - Three workflow blobs are identical in main and target: blender-5_3-native 4f13b96ed6227e347e80a6e243297bb8201df65c; nightly-local-runtime 35617e3d9c406dc9aa77cf5155efbf0183bcef6e; test20-symmetry 51f4969774fb5e0775411e9f5f6245fe1e0c1256. Native push ignores impl/** and PR target is main/qa; nightly push is scoped to qa/nightly-stabilization-5.3; TEST20 PR target is impl/test17-fast-cleanup. All commits use [skip ci].
@@ -235,10 +235,10 @@ CPython 3.13.5, Linux x86_64:
 - research/d08_tie_guard_design.py — b76f8fb3518b200fe099710261733c84466b19bb67bdca47860ab53eab5c4c35
 - tests/test_d08_tie_guard_design.py — aa6cd655586bbd9af58bde1499857e7ef415a059c8ed21363e51373641c76b8f
 - research/run_d08_tie_guard_design.py — 38317f425bd75b22d70300aef7988585f49fe335c9fa624cc68059139eed89a1
-- research/d08_tie_guard_design_manifest.json — b765e0b61b2e59347172537a7622a14ff1c02d1890fb6325fffc17f9f76cb107
-- evidence/d08_tie_guard_design.json — 9e729dc794b79d0b848e59194153269e57b64a24d8640c6aed943b9198233a1b
+- research/d08_tie_guard_design_manifest.json — 14355018ca81e0a331b6c511db1a5cf00dea42405ffb29c9bc1a94c349141e56
+- evidence/d08_tie_guard_design.json — 97159944acd37e6bcee55a6e49799d0f945a519b10eac66b28152e4685001ed9
 - docs/D08_TIE_GUARD_DESIGN.md — 3ef2c8da6d8a1fd6f5398bf9a66e92f755d821094c9b2359e9b7746c6b131ec9
-- evidence/D08_TIE_GUARD_DESIGN_SHA256SUMS.txt — contains the six preceding digests.
+- evidence/D08_TIE_GUARD_DESIGN_SHA256SUMS.txt — contains the six preceding digests. The manifest/evidence JSON were reserialized to the exact committed bytes before these SHA-256 values were finalized.
 
 ### Native blocker and next step
 The exact /workspace/scratch/121b05e79115/runtime/blender-5.3.0-linux-x64/blender is absent and /workspace is not mounted. No substitute Blender was used. The corrected 40-case geometry rerun, actual Boolean birth correspondence, paired cleanup/seam certification, 1/4/8/16 island tests, dedicated performance benchmarks and GUI layout remain NOT RUN.
