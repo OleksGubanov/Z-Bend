@@ -31,7 +31,7 @@ Any true POINT/EDGE/FACE conflict implies a shared persistent POINT ID. Since on
 
 Exact per-fixture SHA-256 list: research/d08_conflict_index_fixture_hashes.txt; file SHA-256 78d8de3e51eb2bf092842c21b06abf5558ae54e389a321182feb1bed9b63ac6e.
 Full manifest SHA-256: 9bbdd454a7b7c10f8a3ed0e5b355705a9172c0382e0a71e792e8c19a39549050.
-Host evidence SHA-256: a2a0a3670357effcf9d5fb53e9800d62bd502e8cde536ab3e6b7cba3fddf8eb9.
+Host evidence SHA-256: a2a0a3670357effcf9d5fb53e9800d62bd502e8cde536ab3e6b7cba3fddf8eb9. The branch also contains evidence/d08_conflict_index_summary.json with all 33 benchmark medians.
 
 ## CPython graph-build medians
 
