@@ -1,12 +1,6 @@
 {
-  "artifact_sha256": {
-    "evidence/d08_valence_cost_summary.json": "3a4faa8ec5ed5e4aa77a927ba9fd3a25371f146938c6a2d09667fed9a2fa1f92",
-    "research/d08_batch_collapse.py": "b200df0b87cc211d62212906cdef9bdea2f6837cc87e760e4b9096ac03585d11",
-    "research/d08_conflict_index.py": "5166b1304cb7c2cce49b22813c26d9027036a689ad35cdf2376684dfe384b572",
-    "research/d08_valence_cost.py": "b3477de99529d220701cd58b8bf54936292fe10de0891be7bb955cfc6e0cee68",
-    "research/run_d08_valence_cost.py": "fc2665a1cad13cbd0f810515aab8e55e5c64979b57d3926922b4469a24c9f8bb",
-    "tests/test_d08_valence_cost.py": "f08b5f429773a8074d2e122fd2352d8ddc2b0182b0eaede16badf0ed605dd0b6"
-  },
+  "archive_member_manifest_sha256": "75e5cf2175a1cdc88db392b611f8b57da8725ac60b5d062789ff37390b7ec195",
+  "archive_member_raw_evidence_sha256": "c53024a6f94678608df078553c2e88b3bdc2b9632ea77933924712abdc12ff7f",
   "baseline": {
     "commit": "367aacffa24b4267b82b87262c35d538a687687f",
     "source_bytes": 545888,
@@ -14,46 +8,43 @@
     "source_sha256": "6d3e6e5122c33e85e7137d3737670e8dc9b7a4b4a9393431203f37d74dace5c5",
     "tag": "v0.1.0"
   },
-  "benchmarks": {
-    "bitset_speedup_128": {"min": 2.88, "median": 3.82, "max": 7.79},
-    "bitset_speedup_64": {"min": 1.25, "median": 1.96, "max": 3.27},
-    "paired_interleaved_fixtures": 162,
-    "repeats": "21 when candidate_count <=32; 11 otherwise",
+  "benchmark": {
+    "bitset_speedup_at_128": {"max":7.79,"median":3.82,"min":2.88},
+    "bitset_speedup_at_64": {"max":3.27,"median":1.96,"min":1.25},
+    "repeats": "21 for <=32 candidates; 11 above",
+    "rotating_interleaved_order": true,
     "spatial_bitset_slower_fixtures": 162,
-    "stable_bitset_win_from_candidates_by_ring": {"4":32,"8":32,"16":64,"32":64,"64":64,"128":64},
+    "spatial_over_bitset_ratio": {"max":2.232551645283416,"median":1.6438377234148094,"min":1.3174073052834159},
+    "stable_bitset_win_from_candidates_by_ring": {"128":64,"16":64,"32":64,"4":32,"64":64,"8":32},
     "timed_scope": "graph build only; candidate certification and coloring excluded",
     "warmups_per_method": 3
   },
   "branch_prewrite_head": "e4751b2b8a77b581ba93dd4aaaa8d13e7f9f28e8",
-  "equivalence": {
-    "mismatches": 0,
-    "pairwise_bitset": "162/162 exact",
-    "pairwise_spatial_bitset": "162/162 exact"
-  },
-  "fixture_count": 162,
-  "fixture_hash_file": {
-    "path": "research/d08_valence_cost_fixture_hashes.txt",
+  "equivalence": {"mismatches":0,"pairwise_bitset":"162/162 exact","pairwise_spatial_bitset":"162/162 exact"},
+  "fixture_manifest": {
+    "archive_member": "research/d08_valence_cost_fixture_hashes.txt",
+    "fixture_count": 162,
     "sha256": "16e961d8da952b0f018ab4be51efb388f9cd1436b55df7fd9f99dedddb2f4b08"
-  },
-  "full_host_evidence_in_archive_sha256": "c53024a6f94678608df078553c2e88b3bdc2b9632ea77933924712abdc12ff7f",
-  "full_manifest_in_archive_sha256": "75e5cf2175a1cdc88db392b611f8b57da8725ac60b5d062789ff37390b7ec195",
-  "matrix": {
-    "candidate_counts": [1,4,8,12,16,24,32,64,128],
-    "patterns": ["disjoint","chain","clique4"],
-    "ring_sizes": [4,8,16,32,64,128]
   },
   "native_status": "BLOCKED_NOT_RUN",
   "product_change": false,
-  "runtime": {"platform":"Linux-6.18.64-x86_64-with-glibc2.41","python":"3.13.5"},
   "schema_version": 1,
   "scope": "HOST_ONLY_PRESCRIBED_TOPOLOGY_MODEL",
+  "source_sha256": {
+    "research/d08_batch_collapse.py": "b200df0b87cc211d62212906cdef9bdea2f6837cc87e760e4b9096ac03585d11",
+    "research/d08_conflict_index.py": "5166b1304cb7c2cce49b22813c26d9027036a689ad35cdf2376684dfe384b572",
+    "research/d08_valence_cost.py": "b3477de99529d220701cd58b8bf54936292fe10de0891be7bb955cfc6e0cee68",
+    "research/run_d08_valence_cost.py": "fc2665a1cad13cbd0f810515aab8e55e5c64979b57d3926922b4469a24c9f8bb",
+    "tests/test_d08_valence_cost.py": "f08b5f429773a8074d2e122fd2352d8ddc2b0182b0eaede16badf0ed605dd0b6"
+  },
   "study": "D08_CLOSED_ONE_RING_VALENCE_SCALING",
+  "summary_sha256": "52d0a7017087089f5ec2bf34cf9d277158f62933670e5f9fcc626a3924be07ea",
   "tests": {
     "batch_collapse": "18/18 PASS",
     "conflict_index": "17/17 PASS",
     "input_order_shuffles": 100,
     "py_compile": "7/7 PASS",
-    "randomized_valence_seeds": 250,
+    "randomized_seeds": 250,
     "total": "42/42 PASS",
     "valence_cost": "7/7 PASS"
   }
