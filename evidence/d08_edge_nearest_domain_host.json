@@ -54,18 +54,165 @@
       "segment_tie_fixtures": 55
     },
     "examples": [
-      {"category": "center_vs_segment_directed", "center_exact": [1], "center_rounded_f32": [1], "finite_segment": [0], "id": 0},
-      {"category": "exact_center_tie", "center_exact": [0, 1], "center_rounded_f32": [0, 1], "finite_segment": [0], "id": 1},
-      {"category": "rounded_center_tie", "center_exact": [0], "center_rounded_f32": [0, 1], "finite_segment": [0], "id": 2},
-      {"category": "random_unique", "center_exact": [0], "center_rounded_f32": [0], "finite_segment": [3], "id": 7},
-      {"category": "random_unique", "center_exact": [4], "center_rounded_f32": [4], "finite_segment": [5], "id": 15},
-      {"category": "random_unique", "center_exact": [1], "center_rounded_f32": [1], "finite_segment": [0], "id": 17},
-      {"category": "random_unique", "center_exact": [5], "center_rounded_f32": [5], "finite_segment": [2], "id": 20},
-      {"category": "random_unique", "center_exact": [3], "center_rounded_f32": [3], "finite_segment": [1], "id": 21},
-      {"category": "random_unique", "center_exact": [4], "center_rounded_f32": [4], "finite_segment": [2], "id": 22},
-      {"category": "random_unique", "center_exact": [2], "center_rounded_f32": [2], "finite_segment": [4], "id": 23},
-      {"category": "random_unique", "center_exact": [5], "center_rounded_f32": [5], "finite_segment": [4], "id": 25},
-      {"category": "random_unique", "center_exact": [4], "center_rounded_f32": [4], "finite_segment": [5], "id": 29}
+      {
+        "category": "center_vs_segment_directed",
+        "center_exact": [
+          1
+        ],
+        "center_rounded_f32": [
+          1
+        ],
+        "finite_segment": [
+          0
+        ],
+        "id": 0
+      },
+      {
+        "category": "exact_center_tie",
+        "center_exact": [
+          0,
+          1
+        ],
+        "center_rounded_f32": [
+          0,
+          1
+        ],
+        "finite_segment": [
+          0
+        ],
+        "id": 1
+      },
+      {
+        "category": "rounded_center_tie",
+        "center_exact": [
+          0
+        ],
+        "center_rounded_f32": [
+          0,
+          1
+        ],
+        "finite_segment": [
+          0
+        ],
+        "id": 2
+      },
+      {
+        "category": "random_unique",
+        "center_exact": [
+          0
+        ],
+        "center_rounded_f32": [
+          0
+        ],
+        "finite_segment": [
+          3
+        ],
+        "id": 7
+      },
+      {
+        "category": "random_unique",
+        "center_exact": [
+          4
+        ],
+        "center_rounded_f32": [
+          4
+        ],
+        "finite_segment": [
+          5
+        ],
+        "id": 15
+      },
+      {
+        "category": "random_unique",
+        "center_exact": [
+          1
+        ],
+        "center_rounded_f32": [
+          1
+        ],
+        "finite_segment": [
+          0
+        ],
+        "id": 17
+      },
+      {
+        "category": "random_unique",
+        "center_exact": [
+          5
+        ],
+        "center_rounded_f32": [
+          5
+        ],
+        "finite_segment": [
+          2
+        ],
+        "id": 20
+      },
+      {
+        "category": "random_unique",
+        "center_exact": [
+          3
+        ],
+        "center_rounded_f32": [
+          3
+        ],
+        "finite_segment": [
+          1
+        ],
+        "id": 21
+      },
+      {
+        "category": "random_unique",
+        "center_exact": [
+          4
+        ],
+        "center_rounded_f32": [
+          4
+        ],
+        "finite_segment": [
+          2
+        ],
+        "id": 22
+      },
+      {
+        "category": "random_unique",
+        "center_exact": [
+          2
+        ],
+        "center_rounded_f32": [
+          2
+        ],
+        "finite_segment": [
+          4
+        ],
+        "id": 23
+      },
+      {
+        "category": "random_unique",
+        "center_exact": [
+          5
+        ],
+        "center_rounded_f32": [
+          5
+        ],
+        "finite_segment": [
+          4
+        ],
+        "id": 25
+      },
+      {
+        "category": "random_unique",
+        "center_exact": [
+          4
+        ],
+        "center_rounded_f32": [
+          4
+        ],
+        "finite_segment": [
+          5
+        ],
+        "id": 29
+      }
     ]
   },
   "runtime": {
