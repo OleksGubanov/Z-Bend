@@ -16,4 +16,4 @@ A successful native run is OBSERVED, never PASS. native_pass and manual_qa_ready
 
 Host-only result: CPython 3.13.5; 13/13 unit tests, 4/4 py_compile files, 512 fixture-oracle rows, 1024 exact segment checks and 497975 finite binary32 bit roundtrips passed. Exact Blender 5.3.0 was unavailable; native probe NOT RUN. These host checks do not execute bpy or Geometry Nodes.
 
-The complete executable package is supplied as a separate local attachment named ZBend_D08_FLOAT_PROBE_2026-12-01.tar.xz (14132 bytes; SHA-256 b5bc7aab700b83dc4edda8aa96477513098b311a82c52f6f1d5cd41927dda556). The GitHub branch stores this runbook, fixture manifest, host evidence, checksum list and handoff; the binary archive itself is not a GitHub branch file in this checkpoint.
+The executable source package is supplied as a separate local attachment named ZBend_D08_FLOAT_PROBE_2026-12-01.tar.xz (14132 bytes; SHA-256 b5bc7aab700b83dc4edda8aa96477513098b311a82c52f6f1d5cd41927dda556). The GitHub branch stores this runbook, fixture manifest, host evidence, checksum list and handoff; the binary archive itself is not a GitHub branch file in this checkpoint.
