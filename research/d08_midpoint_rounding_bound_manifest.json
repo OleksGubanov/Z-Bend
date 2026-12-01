@@ -1,96 +1,27 @@
 {
-  "schema": "d08-midpoint-rounding-bound-manifest-v1",
   "artifacts": {
     "candidate": "research/d08_midpoint_rounding_bound.py",
-    "tests": "tests/test_d08_midpoint_rounding_bound.py",
-    "runner": "research/run_d08_midpoint_rounding_bound.py",
     "evidence": "evidence/d08_midpoint_rounding_bound.json",
-    "report": "docs/D08_MIDPOINT_ROUNDING_BOUND.md"
+    "report": "docs/D08_MIDPOINT_ROUNDING_BOUND.md",
+    "runner": "research/run_d08_midpoint_rounding_bound.py",
+    "tests": "tests/test_d08_midpoint_rounding_bound.py"
   },
   "baseline": {
     "commit": "367aacffa24b4267b82b87262c35d538a687687f",
-    "tag": "v0.1.0",
+    "main_and_tag_blob_equal": true,
     "source_blob": "1b972f313b8d2697274e28d194aad6d59c8f344c",
-    "source_sha256": "6d3e6e5122c33e85e7137d3737670e8dc9b7a4b4a9393431203f37d74dace5c5",
     "source_bytes": 545888,
-    "main_and_tag_blob_equal": true
-  },
-  "research_branch": {
-    "name": "impl/research-0.1.0-d08-f32-birth",
-    "expected_head_before_commit": "53a698283f799d82ee55858873bc3e04b63b835d",
-    "ahead_before_commit": 30,
-    "behind_before_commit": 0
+    "source_sha256": "6d3e6e5122c33e85e7137d3737670e8dc9b7a4b4a9393431203f37d74dace5c5",
+    "tag": "v0.1.0"
   },
   "docs_read": {
-    "docs/RELEASE_0.1.0.md": "c8ba974e1f1b0e4d1bfcdcbca06efabab5d68cce",
     "AGENTS.md": "b93282ea001a8249f0b56781f28411f31f03b549",
-    "docs/REQUIREMENTS.md": "3801b83e6b647e15080abad241bf621d3913cadc",
-    "docs/OPTIMIZATION_ROADMAP.md": "fdaea168d03ff338f4b464b0b1dfccc62f717399",
-    "docs/LOCAL_PIPELINE.md": "22503fe21610d4d8bfab142584b7334ea9726912",
     "docs/BLENDER_53_TEST_GATE.md": "40a7e3cbbe197bd7cfbbfea89101cf8325346f63",
+    "docs/LOCAL_PIPELINE.md": "22503fe21610d4d8bfab142584b7334ea9726912",
+    "docs/OPTIMIZATION_ROADMAP.md": "fdaea168d03ff338f4b464b0b1dfccc62f717399",
+    "docs/RELEASE_0.1.0.md": "c8ba974e1f1b0e4d1bfcdcbca06efabab5d68cce",
+    "docs/REQUIREMENTS.md": "3801b83e6b647e15080abad241bf621d3913cadc",
     "docs/RESEARCH_HANDOFF_0.1.0.md@research-before-write": "7277e501d9e6b4a52e524d69283593b70b303856"
-  },
-  "source_audit": {
-    "path": "z_bend.py",
-    "blob": "1b972f313b8d2697274e28d194aad6d59c8f344c",
-    "function": "build_cut_birth",
-    "operation_order": [
-      "GeometryNodeInputMeshEdgeVertices",
-      "ShaderNodeVectorMath ADD",
-      "ShaderNodeVectorMath SCALE 0.5",
-      "GeometryNodeSampleNearest EDGE",
-      "on_ancestor: SUBTRACT, DOT_PRODUCT, DIVIDE, clamp MIN/MAX, SCALE, ADD, DISTANCE, compare"
-    ],
-    "consumers_of_EDGE_BIRTH": [
-      "cleanup_cut_candidate",
-      "build_cut_boundary_agreement",
-      "final per-island cut-born seam postcondition"
-    ]
-  },
-  "method": {
-    "runtime_model": "IEEE-754 binary32 round-to-nearest ties-to-even, gradual underflow, separate ADD then SCALE(0.5); host emulation only",
-    "eps": "1e-6",
-    "unit_roundoff": "2^-24",
-    "least_subnormal": "2^-149",
-    "minimum_normal": "2^-126",
-    "per_component_graph_friendly_bound": "2^-24 * abs(rounded_add_output) + 2^-126",
-    "vector_bound": "sum of the three component bounds (L1)",
-    "geometric_pre_gate": "exact distance(rounded midpoint, fixed segment) > EPS + L1 midpoint displacement bound",
-    "scope": "Midpoint construction only; not the on_ancestor classifier or Sample Nearest selection"
-  },
-  "results": {
-    "python": "3.13.5",
-    "platform": "Linux x86_64",
-    "unit_tests": "10/10 PASS",
-    "py_compile": "3/3 PASS",
-    "random_vector_fixtures": 120000,
-    "random_scalar_components": 360000,
-    "directed_scalar_pairs_passed": 1077311,
-    "directed_overflow_pairs_rejected": 3177,
-    "subnormal_add_outputs": 1986,
-    "bound_violations": 0,
-    "max_actual_over_bound": 0.4998606831694562,
-    "elapsed_seconds": 16.983138551000025,
-    "tie_fixture_branch_outcomes": [
-      17,
-      17
-    ],
-    "tie_fixture_equal_predecessor_distance": true,
-    "near_eps_guard_rejected": true
-  },
-  "runtime": {
-    "required_blender": "5.3.0 build 02f0899d78e3",
-    "binary_path": "/workspace/scratch/121b05e79115/runtime/blender-5.3.0-linux-x64/blender",
-    "binary_available": false,
-    "workspace_mounted": false,
-    "host_python": "3.13.5"
-  },
-  "workflows": {
-    ".github/workflows/blender-5_3-native.yml": "4f13b96ed6227e347e80a6e243297bb8201df65c",
-    ".github/workflows/nightly-local-runtime.yml": "35617e3d9c406dc9aa77cf5155efbf0183bcef6e",
-    ".github/workflows/test20-symmetry.yml": "51f4969774fb5e0775411e9f5f6245fe1e0c1256",
-    "main_target_blobs_identical": true,
-    "no_actions_or_pr": true
   },
   "limitations": [
     "No Blender 5.3.0 native execution",
@@ -102,5 +33,74 @@
     "No GUI layout or V01-V16 certification",
     "No product source or Geometry Nodes graph changes"
   ],
-  "next_step": "Bound the complete on_ancestor FLOAT projection/residual chain or reject the pre-gate; then, only in Blender 5.3.0, run the unchanged 40-case baseline and instrument real D08 fields before any candidate graph change."
+  "method": {
+    "eps": "1e-6",
+    "geometric_pre_gate": "exact distance(rounded midpoint, fixed segment) > EPS + L1 midpoint displacement bound",
+    "least_subnormal": "2^-149",
+    "minimum_normal": "2^-126",
+    "per_component_graph_friendly_bound": "2^-24 * abs(rounded_add_output) + 2^-126",
+    "runtime_model": "IEEE-754 binary32 round-to-nearest ties-to-even, gradual underflow, separate ADD then SCALE(0.5); host emulation only",
+    "scope": "Midpoint construction only; not the on_ancestor classifier or Sample Nearest selection",
+    "unit_roundoff": "2^-24",
+    "vector_bound": "sum of the three component bounds (L1)"
+  },
+  "next_step": "Bound the complete on_ancestor FLOAT projection/residual chain or reject the pre-gate; then, only in Blender 5.3.0, run the unchanged 40-case baseline and instrument real D08 fields before any candidate graph change.",
+  "research_branch": {
+    "ahead_before_commit": 30,
+    "behind_before_commit": 0,
+    "expected_head_before_commit": "53a698283f799d82ee55858873bc3e04b63b835d",
+    "name": "impl/research-0.1.0-d08-f32-birth"
+  },
+  "results": {
+    "bound_violations": 0,
+    "directed_overflow_pairs_rejected": 3177,
+    "directed_scalar_pairs_passed": 1077311,
+    "elapsed_seconds": 16.983138551000025,
+    "max_actual_over_bound": 0.4998606831694562,
+    "near_eps_guard_rejected": true,
+    "platform": "Linux x86_64",
+    "py_compile": "3/3 PASS",
+    "python": "3.13.5",
+    "random_scalar_components": 360000,
+    "random_vector_fixtures": 120000,
+    "subnormal_add_outputs": 1986,
+    "tie_fixture_branch_outcomes": [
+      17,
+      17
+    ],
+    "tie_fixture_equal_predecessor_distance": true,
+    "unit_tests": "10/10 PASS"
+  },
+  "runtime": {
+    "binary_available": false,
+    "binary_path": "/workspace/scratch/121b05e79115/runtime/blender-5.3.0-linux-x64/blender",
+    "host_python": "3.13.5",
+    "required_blender": "5.3.0 build 02f0899d78e3",
+    "workspace_mounted": false
+  },
+  "schema": "d08-midpoint-rounding-bound-manifest-v1",
+  "source_audit": {
+    "blob": "1b972f313b8d2697274e28d194aad6d59c8f344c",
+    "consumers_of_EDGE_BIRTH": [
+      "cleanup_cut_candidate",
+      "build_cut_boundary_agreement",
+      "final per-island cut-born seam postcondition"
+    ],
+    "function": "build_cut_birth",
+    "operation_order": [
+      "GeometryNodeInputMeshEdgeVertices",
+      "ShaderNodeVectorMath ADD",
+      "ShaderNodeVectorMath SCALE 0.5",
+      "GeometryNodeSampleNearest EDGE",
+      "on_ancestor: SUBTRACT, DOT_PRODUCT, DIVIDE, clamp MIN/MAX, SCALE, ADD, DISTANCE, compare"
+    ],
+    "path": "z_bend.py"
+  },
+  "workflows": {
+    ".github/workflows/blender-5_3-native.yml": "4f13b96ed6227e347e80a6e243297bb8201df65c",
+    ".github/workflows/nightly-local-runtime.yml": "35617e3d9c406dc9aa77cf5155efbf0183bcef6e",
+    ".github/workflows/test20-symmetry.yml": "51f4969774fb5e0775411e9f5f6245fe1e0c1256",
+    "main_target_blobs_identical": true,
+    "no_actions_or_pr": true
+  }
 }
