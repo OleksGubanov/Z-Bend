@@ -1,6 +1,6 @@
 # POINTER ONLY — the exact 162-line fixture SHA-256 list is stored in the attached archive.
 archive: ZBend_D08_VALENCE_COST_2026-12-01.tar.xz
-archive_sha256: 4c59a16c0c98830dd427bdc98a3bc7203664f6d9a99ed273f6d9c3c03cab3dd7
+archive_sha256: 5d1ce0ea21aa71665cc36b0a9213856c78868a9d08aaa097bd04d6dd1463745b
 archive_member: research/d08_valence_cost_fixture_hashes.txt
 archive_member_sha256: 16e961d8da952b0f018ab4be51efb388f9cd1436b55df7fd9f99dedddb2f4b08
 fixture_count: 162

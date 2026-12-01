@@ -28,7 +28,7 @@ Pairwise wins all fixtures at 1–16 candidates; bitset wins 2/18 at 24, 9/18 at
 - Branch summary SHA-256: `686c8c89b7c8ed909b7bdb9f9e316f7814ad88a3468d215de19927abb7a5dd7f`
 - Full local manifest SHA-256: `75e5cf2175a1cdc88db392b611f8b57da8725ac60b5d062789ff37390b7ec195`
 - Full raw host evidence SHA-256: `c53024a6f94678608df078553c2e88b3bdc2b9632ea77933924712abdc12ff7f`
-- Attached archive SHA-256: `4c59a16c0c98830dd427bdc98a3bc7203664f6d9a99ed273f6d9c3c03cab3dd7`
+- Attached archive SHA-256: `5d1ce0ea21aa71665cc36b0a9213856c78868a9d08aaa097bd04d6dd1463745b`
 
 ## Blockers and safety
 

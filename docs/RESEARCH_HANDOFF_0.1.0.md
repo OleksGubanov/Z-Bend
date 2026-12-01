@@ -69,7 +69,7 @@ With the exact pinned Blender binary, run the unchanged 40-case 0.1.0 baseline f
 - Reran batch-collapse 18/18, conflict-index 17/17 and new valence suite 7/7: **42/42 PASS**; py_compile 7/7. 250 randomized valence/overlap seeds and 100 input-order shuffles; pairwise, bitset and spatial+bitset graphs matched on 162/162 fixtures.
 - Paired/interleaved CPython graph-only timing (3 warmups; 21 repetitions at <=32 candidates, 11 above): stable bitset crossover was 32 candidates for rings 4/8 and 64 for rings 16/32/64/128. Pairwise won all 1–16 candidate fixtures; bitset won 2/18 at 24, 9/18 at 32, and all 18 at 64/128. Spatial+bitset was slower than bitset-only on all 162 fixtures. This is synthetic host evidence only; certification, coloring, mesh mutation and GN are excluded. No product adoption.
 - Compact branch manifest `research/d08_valence_cost_branch_manifest.json`; fixture list `research/d08_valence_cost_fixture_hashes.txt`; summary `evidence/d08_valence_cost_summary.json`; report `docs/D08_VALENCE_COST_2026-12-01.md`.
-- Full source/test/runner/manifest/evidence archive attached in this conversation; SHA-256 `4c59a16c0c98830dd427bdc98a3bc7203664f6d9a99ed273f6d9c3c03cab3dd7`. New module SHA `b3477de99529d220701cd58b8bf54936292fe10de0891be7bb955cfc6e0cee68`; runner `fc2665a1cad13cbd0f810515aab8e55e5c64979b57d3926922b4469a24c9f8bb`; tests `f08b5f429773a8074d2e122fd2352d8ddc2b0182b0eaede16badf0ed605dd0b6`.
+- Full source/test/runner/manifest/evidence archive attached in this conversation; SHA-256 `5d1ce0ea21aa71665cc36b0a9213856c78868a9d08aaa097bd04d6dd1463745b`. New module SHA `b3477de99529d220701cd58b8bf54936292fe10de0891be7bb955cfc6e0cee68`; runner `fc2665a1cad13cbd0f810515aab8e55e5c64979b57d3926922b4469a24c9f8bb`; tests `f08b5f429773a8074d2e122fd2352d8ddc2b0182b0eaede16badf0ed605dd0b6`.
 - Blender 5.3.0 build `02f0899d78e3` remains unavailable; native 40-case baseline and all native D08/GUI gates remain NOT_RUN. R40–R43 and the seam edge-uniqueness question remain unchanged.
 - Workflow blobs match main/target; native workflow ignores impl/** pushes, nightly is scoped to qa/nightly-stabilization-5.3, TEST20 PR base is impl/test17-fast-cleanup. Writes use [skip ci]; no Actions, CI, paid compute, release, merge or promotion.
 - **Next step:** host-only end-to-end timing of candidate certification + graph build + deterministic coloring; if exact Blender 5.3.0 appears, verify build identity and run unchanged 40-case 0.1.0 baseline first.
@@ -77,12 +77,18 @@ With the exact pinned Blender binary, run the unchanged 40-case 0.1.0 baseline f
 ## 2026-12-01 — correction of D08 valence artifact pointers
 
 - A SHA audit after the previous checkpoint found that the branch-side fixture list and two compact JSON files had been manually transcribed with content mismatches. Those entries are superseded by this correction; the previous commit remains in history for traceability.
-- The branch-side `research/d08_valence_cost_fixture_hashes.txt` is now explicitly a pointer. The exact 162-line canonical list is in the attached archive member with SHA-256 `16e961d8da952b0f018ab4be51efb388f9cd1436b55df7fd9f99dedddb2f4b08`. The archive SHA-256 is `4c59a16c0c98830dd427bdc98a3bc7203664f6d9a99ed273f6d9c3c03cab3dd7`.
+- The branch-side `research/d08_valence_cost_fixture_hashes.txt` is now explicitly a pointer. The exact 162-line canonical list is in the attached archive member with SHA-256 `16e961d8da952b0f018ab4be51efb388f9cd1436b55df7fd9f99dedddb2f4b08`. The archive SHA-256 is `5d1ce0ea21aa71665cc36b0a9213856c78868a9d08aaa097bd04d6dd1463745b`.
 - Corrected branch manifest SHA-256: `4b1c2405db12e83910a0d24884fea1e4fe0de1f4132a75a19c98afc8d5fb03cf`; corrected summary SHA-256: `686c8c89b7c8ed909b7bdb9f9e316f7814ad88a3468d215de19927abb7a5dd7f`.
 - The extracted archive was checksum-verified and all 42 host tests were rerun: PASS. Main, tag and product source remain unchanged.
 
 ## 2026-12-01 — D08 valence record SHA audit
 
 - Recomputed the branch summary/manifest content hashes and synchronized their references. Correct branch manifest SHA-256: `4b1c2405db12e83910a0d24884fea1e4fe0de1f4132a75a19c98afc8d5fb03cf`; summary SHA-256: `686c8c89b7c8ed909b7bdb9f9e316f7814ad88a3468d215de19927abb7a5dd7f`.
-- Branch-side fixture path is pointer-only. Exact 162-line fixture list remains in the attached archive member, SHA-256 `16e961d8da952b0f018ab4be51efb388f9cd1436b55df7fd9f99dedddb2f4b08`. Final archive SHA-256: `4c59a16c0c98830dd427bdc98a3bc7203664f6d9a99ed273f6d9c3c03cab3dd7`.
+- Branch-side fixture path is pointer-only. Exact 162-line fixture list remains in the attached archive member, SHA-256 `16e961d8da952b0f018ab4be51efb388f9cd1436b55df7fd9f99dedddb2f4b08`. Final archive SHA-256: `5d1ce0ea21aa71665cc36b0a9213856c78868a9d08aaa097bd04d6dd1463745b`.
 - This supersedes the manually transcribed compact JSON hashes from the immediately preceding checkpoint. Product source and frozen release remain unchanged.
+
+## 2026-12-01 — final D08 archive checksum
+
+- Rebuilt the downloadable package after synchronizing the branch summary/manifest; verified the archive's internal SHA256SUMS and reran all 42 host tests after extraction.
+- Final archive SHA-256: `5d1ce0ea21aa71665cc36b0a9213856c78868a9d08aaa097bd04d6dd1463745b`. The branch pointer and sidecar checksum now reference this exact archive. The canonical 162-fixture list is the archive member with SHA-256 `16e961d8da952b0f018ab4be51efb388f9cd1436b55df7fd9f99dedddb2f4b08`.
+- Correct branch manifest SHA-256 `4b1c2405db12e83910a0d24884fea1e4fe0de1f4132a75a19c98afc8d5fb03cf`; summary SHA-256 `686c8c89b7c8ed909b7bdb9f9e316f7814ad88a3468d215de19927abb7a5dd7f`.
