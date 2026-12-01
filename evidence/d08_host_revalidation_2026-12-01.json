@@ -1,0 +1,375 @@
+{
+  "schema_version": 1,
+  "run_date": "2026-12-01",
+  "scope": "HOST_ONLY_REVALIDATION_OF_EXISTING_D08_RESEARCH_PACKAGES",
+  "baseline": {
+    "main_commit": "367aacffa24b4267b82b87262c35d538a687687f",
+    "tag": "v0.1.0",
+    "tag_target": "367aacffa24b4267b82b87262c35d538a687687f",
+    "source_bytes": 545888,
+    "source_git_blob": "1b972f313b8d2697274e28d194aad6d59c8f344c",
+    "source_sha256": "6d3e6e5122c33e85e7137d3737670e8dc9b7a4b4a9393431203f37d74dace5c5",
+    "release_asset_size": 545888,
+    "release_asset_digest": "sha256:6d3e6e5122c33e85e7137d3737670e8dc9b7a4b4a9393431203f37d74dace5c5"
+  },
+  "research_branch": {
+    "name": "impl/research-0.1.0-d08-batch-collapse",
+    "head_before_write": "a37d7cf07edd80fc2aa026cbb98b85f1519a1809",
+    "base_commit": "367aacffa24b4267b82b87262c35d538a687687f",
+    "ahead_by": 2,
+    "behind_by": 0,
+    "existing_files": [
+      {
+        "path": "docs/D08_BATCH_COLLAPSE_CHECKPOINT.md",
+        "status": "added",
+        "changes": 42
+      },
+      {
+        "path": "docs/RESEARCH_HANDOFF_0.1.0.md",
+        "status": "added",
+        "changes": 38
+      },
+      {
+        "path": "evidence/d08_batch_collapse_host.json",
+        "status": "added",
+        "changes": 39
+      },
+      {
+        "path": "research/archives/D08_BATCH_COLLAPSE_2026-12-01.tar.xz.sha256",
+        "status": "added",
+        "changes": 1
+      },
+      {
+        "path": "research/d08_batch_collapse_manifest.json",
+        "status": "added",
+        "changes": 53
+      }
+    ],
+    "current_diff_is_research_only": true
+  },
+  "archive_integrity": [
+    {
+      "name": "ZBend_D08_BATCH_COLLAPSE_2026-12-01.tar.xz",
+      "sha256": "91781f67a186e8eb0b741b1460ad9aac4f3f46d5bf8b00d833fd19d37ac45dd8",
+      "internal_checksums_verified": 10
+    },
+    {
+      "name": "ZBend_D08_EDGE_NEAREST_DOMAIN_2026-12-01.tar.xz",
+      "sha256": "03e67c11a2787cf7fa2d816f72e0d5ffded2142fe7d7eacddfadfc667e790d20",
+      "internal_checksums_verified": 8
+    },
+    {
+      "name": "ZBend_D08_FLOAT_PROBE_2026-12-01.tar.xz",
+      "sha256": "b5bc7aab700b83dc4edda8aa96477513098b311a82c52f6f1d5cd41927dda556",
+      "internal_checksums_verified": 7
+    },
+    {
+      "name": "ZBend_D08_MULTICUT_BIRTH_2026-12-01.tar.xz",
+      "sha256": "32a5a7c705b4c7ec0dedd2b4fbc78900f0edc4238bbc3a11ddb31044193ea5f6",
+      "internal_checksums_verified": 15,
+      "notes": "one top-level checksum plus fourteen nested file checksums"
+    },
+    {
+      "name": "ZBend_D08_POINT_EDGE_BIRTH_2026-12-01.tar.xz",
+      "sha256": "bedd04e62d0a181f690f7c6c8a5734657eb328e4f36615b0c4c21932491ab968",
+      "internal_checksums_verified": 8
+    },
+    {
+      "name": "ZBend_GN_LAYOUT_STATIC_AUDIT_2026-12-01.tar.xz",
+      "sha256": "b823c795f121090685d437a5397ed3a96122d312b457d15eaaa5e4d9189f0bc4",
+      "internal_checksums_verified": 11
+    }
+  ],
+  "host_revalidation": {
+    "runtime": "CPython 3.13.5, Linux x86_64",
+    "unit_tests": {
+      "batch_collapse": {
+        "passed": 18,
+        "failed": 0,
+        "seconds": 3.292
+      },
+      "edge_nearest_domain": {
+        "passed": 11,
+        "failed": 0,
+        "seconds": 0.044
+      },
+      "float_probe_oracle": {
+        "passed": 13,
+        "failed": 0,
+        "seconds": 0.051
+      },
+      "multicut_birth": {
+        "passed": 69,
+        "failed": 0,
+        "seconds": 9.25
+      },
+      "point_edge_birth": {
+        "passed": 32,
+        "failed": 0,
+        "seconds": 0.139
+      },
+      "gn_layout_static": {
+        "passed": 8,
+        "failed": 0,
+        "seconds": 6.621
+      },
+      "total_executions": 151,
+      "interpretation": "six host suites rerun; count is executions, not unique test definitions"
+    },
+    "py_compile": {
+      "status": "PASS",
+      "files": 27,
+      "by_package": {
+        "batch_collapse": 3,
+        "edge_nearest_domain": 5,
+        "float_probe": 4,
+        "multicut_birth": 6,
+        "point_edge_birth": 4,
+        "gn_layout_static": 5
+      }
+    },
+    "host_runners": {
+      "batch_collapse": "exit 0",
+      "edge_nearest_domain": "exit 0",
+      "float_probe_oracle": "exit 0",
+      "multicut_birth": "exit 0",
+      "point_edge_birth": "exit 0",
+      "gn_layout_static": "exit 0"
+    },
+    "key_results": {
+      "float_probe": {
+        "fixtures": 512,
+        "seed": 2026120111,
+        "fixture_sha256": "67ae47fb036b79110f0610440cf44070d9a97aa8355d578c74eb0b1826b1fed4",
+        "binary32_roundtrips": 497975,
+        "roundtrip_failures": 0,
+        "status": "HOST_PASS_ONLY"
+      },
+      "edge_nearest": {
+        "fixtures": 1024,
+        "seed": 2026120113,
+        "fixture_sha256": "044399881f33ac031328565935391f0a961c8db1a2bb84eb118de1ae485979f1",
+        "candidate_edges": 6144,
+        "input_vertices": 13312,
+        "exact_center_vs_rounded_center_disagreements": 89,
+        "exact_center_vs_finite_segment_disagreements": 454,
+        "rounded_center_vs_finite_segment_disagreements": 486,
+        "status": "HOST_PASS_ONLY"
+      },
+      "point_edge_birth": {
+        "fixtures": 256,
+        "seed": 2026120114,
+        "fixture_sha256": "4950f980193891ba413b5fb10654f8d7ed2e8e49094717d96b2d086bd021ac3e",
+        "classes": {
+          "inherit_stable": 128,
+          "current_cut_candidate": 64,
+          "ambiguous_point_birth": 64
+        },
+        "status": "HOST_PASS_ONLY"
+      },
+      "multicut_birth": {
+        "fixtures": 48,
+        "seed": 2026120115,
+        "fixture_sha256": "fdeb1e6c92662580a4fe38dcf7d1f3399133f1572ff14fead63647ce4da5c323",
+        "sequences": 48,
+        "cuts": 312,
+        "new_points": 1248,
+        "new_seam_edges": 1248,
+        "shared_station_events": 0,
+        "near_eps_events": 0,
+        "island_counts": [
+          1,
+          4,
+          8,
+          16
+        ],
+        "cross_island_edges": 0,
+        "status": "HOST_PASS_ONLY"
+      },
+      "batch_collapse": {
+        "fixture_seed": 20261201,
+        "candidate_counts": [
+          1,
+          4,
+          8,
+          16
+        ],
+        "island_counts": [
+          1,
+          4,
+          8,
+          16
+        ],
+        "randomized_commutativity_seeds": 200,
+        "mismatches": 0,
+        "overlap_single_batch_rejected": true,
+        "staged_equals_sequential": true,
+        "cp_python_model_speedup_medians": [
+          {
+            "candidates": 1,
+            "batch_ms": 0.411,
+            "sequential_ms": 0.421,
+            "speedup": 1.024
+          },
+          {
+            "candidates": 4,
+            "batch_ms": 1.558,
+            "sequential_ms": 1.918,
+            "speedup": 1.231
+          },
+          {
+            "candidates": 8,
+            "batch_ms": 3.058,
+            "sequential_ms": 4.826,
+            "speedup": 1.578
+          },
+          {
+            "candidates": 16,
+            "batch_ms": 6.34,
+            "sequential_ms": 14.665,
+            "speedup": 2.313
+          }
+        ],
+        "status": "HOST_MODEL_ONLY_NOT_PRODUCT_PERFORMANCE"
+      },
+      "gn_layout_static": {
+        "random_dags": 3000,
+        "max_nodes": 128,
+        "edges": 546031,
+        "layout_output_sha256": "6b3fca030f534555d25fe5e6934c7bc21e9fd47560b14baff594fabce3d46c92",
+        "wire_cases": 1000,
+        "estimated_blocked_links_before": 10288,
+        "estimated_blocked_links_after": 5741,
+        "estimated_reduction_percent": 44.197,
+        "group_input_routes": 12000,
+        "routes_preserved": true,
+        "status": "HOST_STATIC_MODEL_ONLY_GUI_NOT_RUN"
+      }
+    },
+    "fixture_manifest_sha256": {
+      "batch_collapse": "1dfd80a31440e5e856b5219721278af928b3a36d76dfeed3aa9810a687ccfe9c",
+      "edge_nearest_domain": "91385e2242dc762df267b1c892ac3900af5a2f62536c8d03ef2eb0cc6f69c79a",
+      "float_probe": "95573f019e3b957c714206f8732a50cf8dd7f3600be65a119607e4898338644b",
+      "multicut_birth": "a2fe6f09f48af40592d1418f809a6514f012209265dd62ef8a9a249b728a0621",
+      "point_edge_birth": "441c5f20389a495f615b8534576a73d28a5846f7aba3af460954b2b0aea61de1",
+      "gn_layout_static": "db0c18f7e069517bc0674da86196b36544cb120acc8eca91b0fa37d8611fcbaf"
+    },
+    "note": "An initial combined shell pass timed out while entering the GUI-layout host suite; the layout suite was rerun separately and passed 8/8, with its host runner exit 0."
+  },
+  "native_runtime": {
+    "required_path": "/workspace/scratch/121b05e79115/runtime/blender-5.3.0-linux-x64/blender",
+    "required_build": "Blender 5.3.0 build 02f0899d78e3",
+    "path_present": false,
+    "workspace_mounted": false,
+    "alternate_blender_used": false,
+    "native_status": "BLOCKED_NOT_RUN"
+  },
+  "native_gates": {
+    "corrected_40_case_geometry_rerun": "NOT_RUN",
+    "float_boolean_partition": "NOT_RUN",
+    "actual_point_edge_birth_correspondence": "NOT_RUN",
+    "paired_cleanup_seam_on_boolean_output": "NOT_RUN",
+    "actual_gn_island_accumulator": "NOT_RUN",
+    "native_islands_1_4_8_16": "NOT_RUN",
+    "native_dirty_modifier_benchmark": "NOT_RUN",
+    "gui_layout_standard_and_narrow": "NOT_RUN",
+    "universal_v01_v16_certification": "NOT_CLAIMED",
+    "performance_target_16_32_ms": "NOT_CLAIMED"
+  },
+  "owner_decision": {
+    "id": "D08-SEAM-UNIQUE-EDGE-POLICY",
+    "status": "OPEN",
+    "question": "Require unique one-to-one EDGE correspondence, or accept any perfect matching / equal edge multiplicities?",
+    "action": "No product semantics changed; keep open and continue only independent non-semantic research."
+  },
+  "workflow_preflight": [
+    {
+      "path": ".github/workflows/blender-5_3-native.yml",
+      "sha": "4f13b96ed6227e347e80a6e243297bb8201df65c",
+      "push": "branches-ignore impl/**",
+      "pull_request": "main; qa/blender-5.3-modular-meshes",
+      "workflow_dispatch": true
+    },
+    {
+      "path": ".github/workflows/nightly-local-runtime.yml",
+      "sha": "35617e3d9c406dc9aa77cf5155efbf0183bcef6e",
+      "push": "qa/nightly-stabilization-5.3 only",
+      "pull_request": "none",
+      "workflow_dispatch": false
+    },
+    {
+      "path": ".github/workflows/test20-symmetry.yml",
+      "sha": "51f4969774fb5e0775411e9f5f6245fe1e0c1256",
+      "push": "none",
+      "pull_request": "impl/test17-fast-cleanup only",
+      "workflow_dispatch": true
+    }
+  ],
+  "safety": {
+    "product_source_changed": false,
+    "public_input_ids_changed": false,
+    "r40_r43_changed": false,
+    "main_or_tag_changed": false,
+    "release_asset_changed": false,
+    "pre5_test17_test20_test22_test23_test24_changed": false,
+    "workflows_modified": false,
+    "actions_invoked": false,
+    "ci_triggered": false,
+    "paid_resources_used": false,
+    "release_created": false,
+    "merged": false,
+    "promoted": false,
+    "other_projects_touched": false
+  },
+  "other_research_branches": [
+    {
+      "name": "impl/research-0.1.0-d08",
+      "head": "d3446ac18a10070c5f3f8d86718ea966eb964a81",
+      "ahead": 1,
+      "behind": 0,
+      "disposition": "DO_NOT_USE: diff includes z_bend.py modification, workflow edits and broad historical deletions"
+    },
+    {
+      "name": "impl/research-0.1.0-d08-r2",
+      "head": "d88a6d5cae75fee9e177d266565050ebd64dec6d",
+      "ahead": 10,
+      "behind": 0,
+      "disposition": "separate host seam/layout research; untouched"
+    },
+    {
+      "name": "impl/research-0.1.0-d08-f32-birth",
+      "head": "9a97049f9089082b56a284bdabf0739be4c40d0b",
+      "ahead": 78,
+      "behind": 0,
+      "disposition": "separate float/birth research; untouched"
+    },
+    {
+      "name": "impl/research-0.1.0-d08-evidence-map",
+      "head": "0265e1979759146ca276226806eabad8436e6af8",
+      "ahead": 1,
+      "behind": 0,
+      "disposition": "separate integrated evidence map; untouched"
+    },
+    {
+      "name": "impl/research-0.1.0-d08-bucket-order",
+      "head": "a2856b11b72f3ce0b6dc74b430c80e69a9464ddd",
+      "ahead": 46,
+      "behind": 0,
+      "disposition": "separate seam bucket research; untouched"
+    }
+  ],
+  "existing_open_prs_left_untouched": [
+    {
+      "number": 1,
+      "title": "Internal Z-Bend generator checkpoint — Blender 5.3 CI only"
+    },
+    {
+      "number": 2,
+      "title": "Research: native Geometry Nodes alternatives (no production changes)"
+    },
+    {
+      "number": 3,
+      "title": "TEST20 / G3-72 — optimize D11 without changing accepted TEST17 cleanup"
+    }
+  ]
+}

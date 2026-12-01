@@ -36,3 +36,14 @@ The three workflows on main were inspected and are identical on this new branch:
 ## Next step
 
 With the exact pinned Blender binary, run the unchanged 40-case 0.1.0 baseline first. Then instrument accepted cleanup on identical Boolean outputs and measure actual closed-one-ring overlap. Only consider a native batch A/B if topology, UV, normals, materials, sharp/seam state, arbitrary attributes, warnings, Selective/Only Selective, all 46 public socket IDs and final triangulation remain identical; otherwise retain sequential cleanup.
+
+
+## 2026-12-01 — D08 host revalidation and native blocker
+
+- Revalidated six supplied D08 research archives: archive hashes and **59/59 internal checksum entries** pass.
+- Re-ran six host suites on CPython 3.13.5: **151 test executions PASS**, **27 Python files compile**, and six host runners exit 0. These are host-only model checks; not Blender geometry or product performance.
+- Exact fixture-manifest hashes, archive SHA-256 values, rerun metrics and current native blockers: [D08 host revalidation](D08_HOST_REVALIDATION_2026-12-01.md) and [machine-readable evidence](../evidence/d08_host_revalidation_2026-12-01.json).
+- Rechecked main/tag/release asset identity and the three workflow blobs. Current branch pre-write head was `a37d7cf07edd80fc2aa026cbb98b85f1519a1809`; branch remained 2 ahead / 0 behind the exact release. The commit is documentation/evidence only and uses `[skip ci]`.
+- Required Blender 5.3.0 build `02f0899d78e3` remains absent at the prescribed path. Native 40-case rerun, FLOAT Boolean partition, actual POINT/EDGE correspondence, paired cleanup/seam certification, native island accumulator/performance and GUI layout remain NOT RUN.
+- Open owner decision `D08-SEAM-UNIQUE-EDGE-POLICY` remains unresolved; no semantic changes. Existing PRs #1–#3 and other research branches were left untouched. The branch `impl/research-0.1.0-d08` is excluded because its diff modifies product source and workflows.
+- **Next step:** verify the exact Blender build when available; run the unchanged 40-case 0.1.0 baseline first, then the native D08 probes and A/B gates. No release, merge or promotion is authorized.
