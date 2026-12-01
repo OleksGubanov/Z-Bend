@@ -1,0 +1,50 @@
+{
+  "schema": "z-bend-d08-multicut-validation-v1",
+  "baseline_commit": "367aacffa24b4267b82b87262c35d538a687687f",
+  "research_branch": "impl/research-0.1.0-d08-f32-birth",
+  "expected_parent": "d2e09aa63f937a550ee847727d95bfa0c718616d",
+  "runtime": {
+    "python": "3.13.5",
+    "platform": "Linux-6.18.64-x86_64-with-glibc2.41"
+  },
+  "tests": {
+    "combined_unit_tests": 69,
+    "unit_status": "PASS",
+    "py_compile_files": 6,
+    "py_compile_status": "PASS"
+  },
+  "previous_oracle": {
+    "fixtures": 256,
+    "status": "HOST_PASS",
+    "sha256": "4950f980193891ba413b5fb10654f8d7ed2e8e49094717d96b2d086bd021ac3e"
+  },
+  "multicut": {
+    "fixtures": 48,
+    "seed": 2026120115,
+    "sha256": "fdeb1e6c92662580a4fe38dcf7d1f3399133f1572ff14fead63647ce4da5c323",
+    "summary": {
+      "pass": true,
+      "counts": {
+        "sequences": 48,
+        "cuts": 312,
+        "new_points": 1248,
+        "new_seam_edges": 1248,
+        "rail_pieces": 1440,
+        "point_correspondence": 1248,
+        "seam_correspondence": 1248,
+        "shared_station_events": 0,
+        "near_eps_events": 0
+      },
+      "mismatches": []
+    }
+  },
+  "native": {
+    "status": "BLOCKED_NOT_RUN",
+    "required_build": "Blender 5.3.0 build 02f0899d78e3",
+    "binary_path": "/workspace/scratch/121b05e79115/runtime/blender-5.3.0-linux-x64/blender",
+    "workspace_mounted": false
+  },
+  "product_changed": false,
+  "manual_qa_ready": false,
+  "performance_claim": false
+}

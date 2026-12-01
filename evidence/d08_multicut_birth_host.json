@@ -1,0 +1,126 @@
+{
+  "schema": "z-bend-d08-multicut-birth-lineage-v1",
+  "status": "HOST_PASS",
+  "native_status": "NOT_RUN",
+  "native_pass": false,
+  "manual_qa_ready": false,
+  "product_changed": false,
+  "baseline": {
+    "commit": "367aacffa24b4267b82b87262c35d538a687687f",
+    "source_bytes": 545888,
+    "source_sha256": "6d3e6e5122c33e85e7137d3737670e8dc9b7a4b4a9393431203f37d74dace5c5",
+    "source_blob_sha1": "1b972f313b8d2697274e28d194aad6d59c8f344c"
+  },
+  "runtime": {
+    "python": "3.13.5",
+    "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "elapsed_seconds": 6.388679240999977
+  },
+  "fixtures": {
+    "count": 48,
+    "seed": 2026120115,
+    "sha256": "fdeb1e6c92662580a4fe38dcf7d1f3399133f1572ff14fead63647ce4da5c323",
+    "cut_count_distribution": {
+      "1": 4,
+      "2": 4,
+      "3": 4,
+      "4": 4,
+      "5": 4,
+      "6": 4,
+      "7": 4,
+      "8": 4,
+      "9": 4,
+      "10": 4,
+      "11": 4,
+      "12": 4
+    }
+  },
+  "summary": {
+    "pass": true,
+    "counts": {
+      "sequences": 48,
+      "cuts": 312,
+      "new_points": 1248,
+      "new_seam_edges": 1248,
+      "rail_pieces": 1440,
+      "point_correspondence": 1248,
+      "seam_correspondence": 1248,
+      "shared_station_events": 0,
+      "near_eps_events": 0
+    },
+    "mismatches": []
+  },
+  "multi_island_stress": [
+    {
+      "island_count": 1,
+      "all_lineages_valid": true,
+      "all_seams_valid": true,
+      "cross_island_edges": 0,
+      "point_count": 12,
+      "edge_count": 12,
+      "scoped_class": "INHERIT_STABLE",
+      "scoped_birth": 1,
+      "unscoped_class": "INHERIT_STABLE"
+    },
+    {
+      "island_count": 4,
+      "all_lineages_valid": true,
+      "all_seams_valid": true,
+      "cross_island_edges": 0,
+      "point_count": 56,
+      "edge_count": 64,
+      "scoped_class": "INHERIT_STABLE",
+      "scoped_birth": 1,
+      "unscoped_class": "AMBIGUOUS_POINT_BIRTH",
+      "unscoped_candidate_births": [
+        1,
+        2
+      ]
+    },
+    {
+      "island_count": 8,
+      "all_lineages_valid": true,
+      "all_seams_valid": true,
+      "cross_island_edges": 0,
+      "point_count": 112,
+      "edge_count": 128,
+      "scoped_class": "INHERIT_STABLE",
+      "scoped_birth": 1,
+      "unscoped_class": "AMBIGUOUS_POINT_BIRTH",
+      "unscoped_candidate_births": [
+        1,
+        2
+      ]
+    },
+    {
+      "island_count": 16,
+      "all_lineages_valid": true,
+      "all_seams_valid": true,
+      "cross_island_edges": 0,
+      "point_count": 224,
+      "edge_count": 256,
+      "scoped_class": "INHERIT_STABLE",
+      "scoped_birth": 1,
+      "unscoped_class": "AMBIGUOUS_POINT_BIRTH",
+      "unscoped_candidate_births": [
+        1,
+        2
+      ]
+    }
+  ],
+  "invariants": [
+    "Each original rail lineage is partitioned into contiguous, non-overlapping exact parameter intervals.",
+    "Rail birth IDs remain unchanged after repeated cuts.",
+    "Each explicit seam loop has one cut birth and a stable station identity.",
+    "An exact repeated station is idempotently reused in this fixture model.",
+    "Distinct stations within or at EPS are retained but flagged unresolved; no product merge policy is inferred.",
+    "POINT/EDGE birth checks are evaluated against the immediately preceding ledger state."
+  ],
+  "limitations": [
+    "The ledger is a prescribed-topology host fixture, not a Blender Boolean simulator.",
+    "The seam connectivity is supplied explicitly; no face topology or Boolean solver output is generated.",
+    "The model does not emulate Sample Nearest tie-breaking, attribute interpolation, UV/normals/material transfer or Geometry Nodes evaluation order.",
+    "Near-EPS station collisions are diagnostic unresolved cases, not PASS for product semantics.",
+    "No product timing or Blender performance is measured."
+  ]
+}

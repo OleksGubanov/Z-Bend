@@ -478,3 +478,29 @@ Next: when the exact build is available, verify its version/build, run the uncha
 #### Next step
 - When exact Blender 5.3.0 build `02f0899d78e3` is available, run the unchanged 40-case geometry baseline against exact 0.1.0 first. Then run the POINT/EDGE probe on that same build and compare sampled indices/endpoints against the exact pair oracle on identical Boolean outputs. Only then proceed to paired cleanup/seam certification and existing topology/attribute guards.
 - No product change, main/tag/release asset change, merge, release, promotion, Actions, CI, cloud or paid compute. pre.5, TEST17 and historical TEST20/22/23/24 remain unchanged.
+
+### 2026-12-01 — D08 repeated-cut POINT/EDGE birth lineage (host-only)
+
+#### Baseline, branch lease and workflow preflight
+- Frozen main and `v0.1.0` reverified at `367aacffa24b4267b82b87262c35d538a687687f`; released source remains 545888 bytes, SHA-256 `6d3e6e5122c33e85e7137d3737670e8dc9b7a4b4a9393431203f37d74dace5c5`, blob `1b972f313b8d2697274e28d194aad6d59c8f344c`.
+- Research branch expected head before this write: `d2e09aa63f937a550ee847727d95bfa0c718616d`; base tree `b245839746e59d6b2658aa6ecaef8a7209ac56aa`. No open PR targets this branch. The only inspected open PR is TEST20 against `impl/test17-fast-cleanup`; it was not touched.
+- Three workflow blobs are identical in main and target: native `4f13b96ed6227e347e80a6e243297bb8201df65c` (push ignores `impl/**`, PR bases main/qa), nightly `35617e3d9c406dc9aa77cf5155efbf0183bcef6e` (qa-only), TEST20 `51f4969774fb5e0775411e9f5f6245fe1e0c1256` (PR base TEST17 only). No workflow file changed. All commit messages include `[skip ci]`; no Actions, CI, runner, cloud or paid resource was invoked.
+- Requirements R40–R43 and the R42 input-only reserve remain unchanged. No product source, graph, public IDs, Selective paths, warnings, release asset, pre.5, TEST17 or historical TEST20/22/23/24 changed.
+
+#### Host-only repeated-cut model
+- Added an exact-rational prescribed-topology ledger for repeated X cuts. This is not a Boolean or GN emulator: four longitudinal rails and cross-section seam connectivity are explicit fixture inputs.
+- 48 deterministic sequences, seed `2026120115`, four sequences per cut count 1–12; fixture SHA-256 `fdeb1e6c92662580a4fe38dcf7d1f3399133f1572ff14fead63647ce4da5c323`.
+- 312 cut events, 1,248 generated points, 1,248 new seam edges, 1,440 final rail pieces; zero lineage or expected-class mismatches.
+- 1/4/8/16 coincident-island stress: all per-island lineage and seam checks valid, zero cross-island edges. Scoped lookup remains stable; unscoped coincident point lookup is ambiguous when birth IDs differ.
+- Directed cases cover exact shared station reuse (fixture convention only), EPS/2 and exact-EPS collisions retained as unresolved, >EPS distinct station, point/edge ancestry conflicts, same-birth identity ambiguity, endpoint reversal, seam partner rejection and cleanup candidacy.
+- CPython 3.13.5/Linux x86_64: combined old/new unit tests 69/69 PASS; py_compile 6/6 PASS. Previous 256-case one-step oracle regression remains HOST_PASS with unchanged digest `4950f980193891ba413b5fb10654f8d7ed2e8e49094717d96b2d086bd021ac3e`. New runner elapsed 6.388679 s (host oracle only, not product performance).
+
+#### Evidence and package
+- Manifest: `research/d08_multicut_birth_manifest.json`; host evidence: `evidence/d08_multicut_birth_host.json`; validation: `evidence/d08_multicut_validation.json`; archive member sums: `evidence/D08_MULTICUT_BIRTH_SHA256SUMS.txt`.
+- New source/test package attachment: `ZBend_D08_MULTICUT_BIRTH_2026-12-01.tar.xz`, 26,016 bytes, SHA-256 `32a5a7c705b4c7ec0dedd2b4fbc78900f0edc4238bbc3a11ddb31044193ea5f6`. All 14 member checksums verified after extraction; archive is not a GitHub release asset.
+
+#### Native blocker and next action
+- Exact `/workspace/scratch/121b05e79115/runtime/blender-5.3.0-linux-x64/blender` is absent and `/workspace` is not mounted. Required Blender 5.3.0 build `02f0899d78e3` was not run; no substitute version used.
+- No Boolean output was generated, no native Sample Nearest tie behavior observed, no UV/attribute/topology transfer certified, and no product performance or GUI layout measured. Near-EPS station cases remain unresolved diagnostics, not production PASS.
+- Next: with the exact build, run the unchanged 40-case 0.1.0 geometry baseline first; then instrument the actual product graph after each Boolean to capture predecessor POINT/EDGE indices, endpoints, birth IDs and station values. Compare identical outputs to the host ledger; only then run paired cleanup/seam and native 1/4/8/16 island checks, followed by warmed interleaved performance measurements.
+- No merge, release, promotion, PR or workflow dispatch.
