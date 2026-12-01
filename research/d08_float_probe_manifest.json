@@ -1,0 +1,40 @@
+{
+  "baseline": {
+    "commit": "367aacffa24b4267b82b87262c35d538a687687f",
+    "source_bytes": 545888,
+    "source_sha256": "6d3e6e5122c33e85e7137d3737670e8dc9b7a4b4a9393431203f37d74dace5c5"
+  },
+  "category_counts": {
+    "basic_exact": 1,
+    "broad_exponent": 100,
+    "cancellation": 100,
+    "degenerate_segment": 1,
+    "dot_overflow_cancellation": 1,
+    "exact_cancellation": 1,
+    "fma_cancellation": 1,
+    "large_span": 1,
+    "mixed_scale": 100,
+    "near_eps": 99,
+    "segment_eps_edge": 1,
+    "segment_inside": 1,
+    "segment_outside": 1,
+    "subnormal": 100,
+    "subnormal_dot": 1,
+    "subnormal_input_times_large": 1,
+    "subnormal_product": 1,
+    "tiny_span": 1
+  },
+  "chain": ["SUBTRACT", "DOT_PRODUCT", "DIVIDE", "MAXIMUM", "MINIMUM", "SCALE", "ADD", "DISTANCE", "LESS_EQUAL"],
+  "dot_models": ["native ShaderNodeVectorMath DOT_PRODUCT", "6 left-associated permutations", "6 right-associated permutations", "6 one-MUL/two-MULTIPLY_ADD permutations"],
+  "eps_bits": "0x358637bd",
+  "fixture_count": 512,
+  "fixture_digest_sha256": "67ae47fb036b79110f0610440cf44070d9a97aa8355d578c74eb0b1826b1fed4",
+  "fixture_encoding": "UTF-8 JSON; sorted keys; compact comma-colon separators",
+  "purpose": "Blender 5.3.0 native diagnostic only; no product certification",
+  "required_blender": {"build_hash": "02f0899d78e3", "version": "5.3.0"},
+  "result_policy": "OBSERVED/INCOMPLETE only; never a native PASS or manual-QA gate",
+  "schema": 1,
+  "seed": 2026120111,
+  "source_bundle": {"bytes": 14132, "sha256": "b5bc7aab700b83dc4edda8aa96477513098b311a82c52f6f1d5cd41927dda556", "included_in_github_branch": false, "provided_as_local_attachment": true},
+  "subnormal_policy": "observe input/output bit patterns; do not infer FTZ/DAZ unless input storage is preserved"
+}

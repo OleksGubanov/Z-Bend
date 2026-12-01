@@ -1,0 +1,56 @@
+{
+  "baseline": {
+    "commit": "367aacffa24b4267b82b87262c35d538a687687f",
+    "source_bytes": 545888,
+    "source_sha256": "6d3e6e5122c33e85e7137d3737670e8dc9b7a4b4a9393431203f37d74dace5c5"
+  },
+  "elapsed_seconds": 3.068509,
+  "environment": {
+    "blender_53_binary_path": "/workspace/scratch/121b05e79115/runtime/blender-5.3.0-linux-x64/blender",
+    "blender_53_binary_present": false,
+    "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "python": "3.13.5 (main, Jul 15 2026, 20:25:40) [GCC 14.2.0]"
+  },
+  "fixtures": {
+    "count": 512,
+    "seed": 2026120111,
+    "sha256": "67ae47fb036b79110f0610440cf44070d9a97aa8355d578c74eb0b1826b1fed4"
+  },
+  "host_tests": {
+    "expected": 13,
+    "passed": 13,
+    "returncode": 0,
+    "summary": "13 unit tests passed; no failures or errors"
+  },
+  "limitations": [
+    "No bpy import, Blender process, Geometry Nodes evaluation, or native runtime test was performed.",
+    "Host PASS validates only the exact rational oracle, deterministic fixtures, tests and syntax.",
+    "The executable source bundle is attached separately and is not committed as a GitHub binary blob in this checkpoint.",
+    "The native probe remains diagnostic OBSERVED-only and cannot authorize product QA or promotion."
+  ],
+  "manual_qa_ready": false,
+  "native_pass": false,
+  "native_status": "NOT_RUN",
+  "oracle_sweeps": {
+    "dot_model_sets": 512,
+    "exact_segment_checks": 1024,
+    "finite_binary32_roundtrips": 497975,
+    "fixtures_checked": 512,
+    "roundtrip_failures": 0
+  },
+  "py_compile": {"files": 4, "passed": true, "returncode": 0},
+  "schema": 1,
+  "source_bundle": {
+    "bytes": 14132,
+    "filename": "ZBend_D08_FLOAT_PROBE_2026-12-01.tar.xz",
+    "included_in_github_branch": false,
+    "sha256": "b5bc7aab700b83dc4edda8aa96477513098b311a82c52f6f1d5cd41927dda556"
+  },
+  "source_sha256": {
+    "docs/diagnostics/d08_float_probe_blender.py": "2cf63a0be593c33b4657e0d638ce4f72ab5adf04677bb12bd9272dd20cd52751",
+    "research/d08_float_probe_oracle.py": "ada478626ddf6e0aa5a8dafca1195d323c9bd5be25c2fea0274273d81ba9032e",
+    "research/run_d08_float_probe_host.py": "f195d6eb819cda4dc8bf32a38d45ce1d80d71bf6184c33916e1d14b3b4cb7e44",
+    "tests/test_d08_float_probe_oracle.py": "78862be22451832056db2c900266f41d7d3505ed3640485ccf5031950b78a90e"
+  },
+  "status": "HOST_PASS"
+}

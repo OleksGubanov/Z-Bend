@@ -371,3 +371,36 @@ Next: when the exact build is available, verify its version/build, run the uncha
 - Three workflows are identical in main and target: native `4f13b96ed6227e347e80a6e243297bb8201df65c` (push ignores `impl/**`; PR bases main/qa only), nightly `35617e3d9c406dc9aa77cf5155efbf0183bcef6e` (qa-only), TEST20 `51f4969774fb5e0775411e9f5f6245fe1e0c1256` (PR base TEST17 only). Three open draft PRs were inspected; their bases are qa, impl/test19-local-topology and impl/test17-fast-cleanup, not this branch. Other D08 research branches were left untouched. Both commits use `[skip ci]`; no Actions, CI, PR, runner or paid resource invoked.
 - Exact Blender path `/workspace/scratch/121b05e79115/runtime/blender-5.3.0-linux-x64/blender` is absent because `/workspace` is not mounted. No substitute Blender used. Native 40-case rerun, actual DOT/FMA trace, paired seam, 1/4/8/16 islands, performance benchmarks and GUI remain NOT RUN.
 - Next: with the exact 5.3.0 build, first run the unchanged 40-case 0.1.0 baseline, then instrument actual DOT operation order, FMA contraction and denormal handling on identical inputs. Only then consider the narrower interval bound as a separate A/B candidate. No merge, release or promotion.
+
+
+### 2026-12-01 — D08 native DOT/FMA probe preparation (host-only)
+
+#### Baseline and branch preflight
+- Frozen main and tag reverified at `367aacffa24b4267b82b87262c35d538a687687f`; `v0.1.0` resolves to the same commit. Baseline source is 545888 bytes with SHA-256 `6d3e6e5122c33e85e7137d3737670e8dc9b7a4b4a9393431203f37d74dace5c5`.
+- Expected research-branch head before this write: `6adc977f54d654c3e8429a6790026f7a827547fa` (57 ahead / 0 behind). This write is based directly on that head; no force update.
+- No product file, modifier socket, public input ID, Selective path, R42 policy, release asset, pre.5, TEST17, or historical TEST20/22/23/24 was changed.
+- Requirements R40–R43 and the R42 reserve rule remain authoritative. No new geometry policy or fallback was introduced.
+
+#### Probe design and source package
+- Prepared a Blender-only diagnostic that checks `bpy.app.version == (5,3,0)`, build hash `02f0899d78e3`, and the exact baseline `z_bend.py` SHA/byte count before creating geometry.
+- The diagnostic mirrors the baseline `on_ancestor` field chain: SUBTRACT, DOT_PRODUCT, DIVIDE, MAXIMUM, MINIMUM, SCALE, ADD, DISTANCE and LESS_EQUAL(EPS_MERGE).
+- It compares native `ShaderNodeVectorMath.DOT_PRODUCT` against 6 left-associated, 6 right-associated and 6 one-rounded-MUL/two-`MULTIPLY_ADD` candidate traces. It records attribute input-bit readback, midpoint ADD/SCALE rounding, native span2/projected/t/clamped/closest/residual/Boolean values, and exact Fraction segment-distance oracles.
+- The 512-row deterministic fixture manifest uses seed `2026120111`; fixture digest SHA-256 `67ae47fb036b79110f0610440cf44070d9a97aa8355d578c74eb0b1826b1fed4`. Coverage includes cancellation, subnormal inputs and products, a subnormal-input/large-multiplier DAZ probe, overflow cancellation, mixed scales, near-EPS, degenerate segments and broad exponents.
+- Source-package member SHA-256: Blender probe `2cf63a0be593c33b4657e0d638ce4f72ab5adf04677bb12bd9272dd20cd52751`; exact binary32 oracle `ada478626ddf6e0aa5a8dafca1195d323c9bd5be25c2fea0274273d81ba9032e`; host runner `f195d6eb819cda4dc8bf32a38d45ce1d80d71bf6184c33916e1d14b3b4cb7e44`; tests `78862be22451832056db2c900266f41d7d3505ed3640485ccf5031950b78a90e`.
+- The complete source package is supplied as a local attachment, not a GitHub binary blob in this checkpoint: `ZBend_D08_FLOAT_PROBE_2026-12-01.tar.xz`, 14132 bytes, SHA-256 `b5bc7aab700b83dc4edda8aa96477513098b311a82c52f6f1d5cd41927dda556`. The branch stores the runbook, fixture manifest, host evidence, member checksum list and this handoff. This distinction is intentional; do not claim the archive itself is present in the branch.
+
+#### Host-only evidence
+- CPython 3.13.5, Linux x86_64; standard library only.
+- 13/13 unit tests PASS; 4/4 files pass `py_compile`.
+- 512/512 deterministic fixture-oracle rows processed; 1024 exact segment-distance checks; 497975 finite binary32 bit-pattern roundtrips passed with zero failures.
+- Host runner elapsed 3.068509 s. This is not Blender or modifier performance.
+- Host evidence status: HOST_PASS. Native status: NOT_RUN. The native probe is designed to emit OBSERVED/INCOMPLETE only; `native_pass=false` and `manual_qa_ready=false` remain hard-coded.
+
+#### Native blocker and interpretation limits
+- Exact `/workspace/scratch/121b05e79115/runtime/blender-5.3.0-linux-x64/blender` is absent because `/workspace` is not mounted. No other Blender version was substituted and no native process was launched.
+- A matching arithmetic model can only establish bitwise agreement on these fixtures; it does not prove compiler instructions, FMA contraction, FTZ/DAZ mode or universal operation order. `ShaderNodeMath.MULTIPLY_ADD` is a node-level observation, not CPU disassembly.
+- No 40-case geometry rerun, native Sample Nearest test, paired cleanup/seam certification, 1/4/8/16 island benchmark, dedicated performance benchmark or GUI layout was run. Existing previously reported geometry results are not being re-certified in this host-only pass.
+- The three workflows remain identical between main and target; their triggers were rechecked. Native push ignores `impl/**`, nightly is qa-only, TEST20 PR trigger is TEST17-only. The three open draft PRs have other bases; no PR was created. All new repository writes use `[skip ci]`; no Actions, CI, cloud compute, paid resource, release, merge or promotion was used. Other research branches were not touched.
+
+#### Next step
+- When the exact binary becomes available, verify version and build hash, run the unchanged 40-case 0.1.0 geometry baseline first, then run this DOT/FMA probe on the same binary. Compare observed DOT, subnormal and full-classifier traces against the exact host oracle before considering any isolated A/B candidate. Keep gamma5 in place until the native operation sequence and denormal assumptions are established. No merge, release or promotion.
