@@ -1,0 +1,36 @@
+{
+  "baseline": {
+    "commit": "367aacffa24b4267b82b87262c35d538a687687f",
+    "source_bytes": 545888,
+    "source_sha256": "6d3e6e5122c33e85e7137d3737670e8dc9b7a4b4a9393431203f37d74dace5c5"
+  },
+  "fixture_count": 1024,
+  "fixture_digest_sha256": "044399881f33ac031328565935391f0a961c8db1a2bb84eb118de1ae485979f1",
+  "host_models": [
+    "exact rational edge-center distance",
+    "binary32 ADD then SCALE(0.5) edge-center distance",
+    "exact rational finite-segment distance"
+  ],
+  "manual_qa_ready": false,
+  "native_mesh": {
+    "candidate_edges": 6144,
+    "input_vertices": 13312
+  },
+  "native_pass": false,
+  "native_status": "NOT_RUN",
+  "note": "Host hypotheses only; do not assume Sample Nearest EDGE uses finite-segment distance.",
+  "runtime_required": {
+    "build_hash": "02f0899d78e3",
+    "version": "5.3.0"
+  },
+  "schema": "z-bend-d08-edge-nearest-domain-manifest-v1",
+  "seed": 2026120113,
+  "segments_per_fixture": 6,
+  "source_sha256": {
+    "docs/diagnostics/d08_edge_nearest_domain_blender.py": "2226d03515304d9e245a970da3524047ad35e339a43d1e31a8d89a3d0c237247",
+    "research/d08_edge_nearest_domain_audit.py": "9a63572f46eff4823905dece90c9db263515874ee37bbbffa338d1584ea24873",
+    "research/d08_float_probe_oracle.py": "ada478626ddf6e0aa5a8dafca1195d323c9bd5be25c2fea0274273d81ba9032e",
+    "research/run_d08_edge_nearest_domain_audit.py": "6280128008b79f4dc860a12a3a5a014aff4790b6793eeae5cfd06c9ed2ccfc00",
+    "tests/test_d08_edge_nearest_domain_audit.py": "d81a3b5700611417fc88af85767b9c0d876498555b37ae6ceb739db80ed903bf"
+  }
+}
