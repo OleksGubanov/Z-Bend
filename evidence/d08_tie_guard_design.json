@@ -1,0 +1,76 @@
+{
+  "baseline": {
+    "commit": "367aacffa24b4267b82b87262c35d538a687687f",
+    "source_blob": "1b972f313b8d2697274e28d194aad6d59c8f344c",
+    "source_bytes": 545888,
+    "source_sha256": "6d3e6e5122c33e85e7137d3737670e8dc9b7a4b4a9393431203f37d74dace5c5",
+    "tag": "v0.1.0"
+  },
+  "blender_blocker": {
+    "available": false,
+    "native_tests": "NOT RUN",
+    "required_path": "/workspace/scratch/121b05e79115/runtime/blender-5.3.0-linux-x64/blender",
+    "workspace_mounted": false
+  },
+  "counts": {
+    "crossing_same_birth": 1024,
+    "endpoint_margin_passes_but_birth_ambiguous": 1024,
+    "exact_second_nearest_tie_detected": 3072,
+    "midpoint_away_tie": 1024,
+    "multiprobe_misses": 2048,
+    "parallel_distinct_birth": 1024,
+    "parallel_same_birth": 1024,
+    "same_birth_ties_rejected_by_any_tie_policy": 1024,
+    "unique_nearest": 1024
+  },
+  "docs_read": {
+    "AGENTS.md": "b93282ea001a8249f0b56781f28411f31f03b549",
+    "docs/BLENDER_53_TEST_GATE.md": "40a7e3cbbe197bd7cfbbfea89101cf8325346f63",
+    "docs/LOCAL_PIPELINE.md": "22503fe21610d4d8bfab142584b7334ea9726912",
+    "docs/OPTIMIZATION_ROADMAP.md": "fdaea168d03ff338f4b464b0b1dfccc62f717399",
+    "docs/RELEASE_0.1.0.md": "c8ba974e1f1b0e4d1bfcdcbca06efabab5d68cce",
+    "docs/REQUIREMENTS.md": "3801b83e6b647e15080abad241bf621d3913cadc",
+    "docs/RESEARCH_HANDOFF_0.1.0.md@research": "3533bae6acd60728f5f4630ee76f63323678ef98"
+  },
+  "elapsed_seconds": 3.888055656000006,
+  "environment": {"platform": "linux", "python": "3.13.5", "seed": 2026120107},
+  "examples": {
+    "crossing_same_birth": {"birth_outcomes": [5, -1], "five_probe_indices": [0, 0, 0, 0, 0]},
+    "parallel_distinct_birth": {
+      "birth_ids": [425, 1621],
+      "birth_outcomes": [425, 1621],
+      "edge_length_over_eps": 0.2005853621602227,
+      "endpoint_margin_bound": true,
+      "five_probe_indices": [0, 0, 0, 0, 0],
+      "offset_over_eps": 0.10038048995161829
+    }
+  },
+  "fixture_counts": {
+    "categories": ["parallel_distinct_birth", "parallel_same_birth", "crossing_same_birth", "unique_nearest", "midpoint_away_tie"],
+    "per_category": 1024,
+    "total": 5120
+  },
+  "host_validation": {
+    "fixture_runner": "PASS",
+    "fixture_runner_seconds": 3.888055656000006,
+    "python_compile": "3/3 PASS",
+    "unit_tests": "17/17 PASS"
+  },
+  "research_branch": {
+    "expected_head_before_commit": "f20646f34a012f2dd6c49f6caf7c72f79fd2a5a2",
+    "name": "impl/research-0.1.0-d08-f32-birth"
+  },
+  "schema": "d08-tie-guard-design-v1",
+  "scope_limits": [
+    "Not Blender Sample Nearest tie-order evidence",
+    "Not native Boolean output",
+    "Not a Geometry Nodes candidate",
+    "No product A/B result",
+    "No Blender or full-modifier performance result"
+  ],
+  "workflows": {
+    ".github/workflows/blender-5_3-native.yml": "4f13b96ed6227e347e80a6e243297bb8201df65c",
+    ".github/workflows/nightly-local-runtime.yml": "35617e3d9c406dc9aa77cf5155efbf0183bcef6e",
+    ".github/workflows/test20-symmetry.yml": "51f4969774fb5e0775411e9f5f6245fe1e0c1256"
+  }
+}
