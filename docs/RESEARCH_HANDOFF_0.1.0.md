@@ -158,3 +158,45 @@ Commits:
 The required /workspace/scratch/121b05e79115/runtime/blender-5.3.0-linux-x64/blender is absent and /workspace is not mounted. No Blender 4.3.2 or other substitute was used. The corrected 40-case geometry rerun, actual Boolean birth correspondence, paired cleanup/seam certification, island accumulator 1/4/8/16, dedicated performance benchmarks and GUI layout remain NOT RUN.
 
 Next: when the exact Blender 5.3.0 build 02f0899d78e3 is available, run the unchanged 40-case 0.1.0 baseline first. Then instrument the existing D08 graph to capture the actual predecessor EDGE index and binary32 span/dot/parameter/closest-point/residual values on the same Boolean output. Feed those values into the exact fixed-segment oracle, while keeping Sample Nearest identity/ties as a separate test. Only then continue full POINT/EDGE birth correspondence and paired cleanup/seam certification.
+
+## 2026-12-01 — D08 nearest-predecessor EDGE tie audit
+
+### Frozen baseline, branch and preflight
+- Research branch: impl/research-0.1.0-d08-f32-birth. Expected head before this checkpoint: 56a335321e0e538d78a2d464fcee58506854f442 (17 commits ahead, 0 behind); no open PR targets this branch.
+- main and v0.1.0 remain at 367aacffa24b4267b82b87262c35d538a687687f. The main and tag z_bend.py both resolve to blob 1b972f313b8d2697274e28d194aad6d59c8f344c; source SHA-256 remains 6d3e6e5122c33e85e7137d3737670e8dc9b7a4b4a9393431203f37d74dace5c5, 545888 bytes.
+- Re-read RELEASE_0.1.0.md, root AGENTS.md, REQUIREMENTS R40-R43, OPTIMIZATION_ROADMAP.md, LOCAL_PIPELINE.md, BLENDER_53_TEST_GATE.md, OPEN_QUESTIONS.md, CUT_EDGE_PROVENANCE.md, LOCAL_PEEL_SLICING.md and the current handoff.
+- Three inspected workflow blobs remain byte-identical in main and target: native 4f13b96ed6227e347e80a6e243297bb8201df65c, nightly 35617e3d9c406dc9aa77cf5155efbf0183bcef6e, TEST20 51f4969774fb5e0775411e9f5f6245fe1e0c1256. Native push ignores impl/** and PR targets main/qa; nightly push is scoped to qa/nightly-stabilization-5.3; TEST20 PR targets impl/test17-fast-cleanup. All new commits use [skip ci]. No PR, Actions, CI, runner, cloud or paid resource invoked.
+- No product source, R42, 46 public IDs, warnings, main, tag, release asset, pre.5, TEST17 or historical TEST20/22/23/24 changed.
+
+### Static D08 finding
+- build_cut_birth samples one predecessor EDGE at each output-edge midpoint and reuses that index for both endpoints and midpoint segment tests. Inheritance requires both endpoints within EPS of that one segment; otherwise a new cut birth requires the midpoint to be away from that segment and both endpoints on the current plane; remaining cases are -1.
+- There is no multi-edge nearest-tie uniqueness certificate in this stage.
+- build_axis_cut uses FLOAT Difference + Intersect, joins partitions, strips Boolean remnants, applies R26 plane-local merge and necessary postconditions.
+- build_axis_repeat has a completed-piece instance accumulator for paired peel, realizes before the island end weld; build_island_slicing separately iterates original islands and joins without cross-island welding.
+- build_cleanup_one retains topology, incidence, collinearity, seam/sharp, UV and point/corner/edge correspondence plus named-attribute transfer guards.
+- Static graph layout uses dependency-DAG columns, neighbor ordering, center alignment, wire clearance and frame placement. GUI display/layout validation remains NOT RUN.
+
+### Host-only exact tie audit
+CPython 3.13.5, Linux x86_64:
+- 11/11 unit tests PASS; py_compile 3/3 PASS.
+- 4,096 deterministic fixtures, seed 2026120112; runner elapsed 0.620374 s.
+- Symmetric parallel ties: 1,024/1,024 exact; different birth IDs yield 1,024/1,024 distinct outcomes; same IDs with same endpoint classification remain stable 1,024/1,024.
+- Translated crossing fixtures: 931/1,024 retain exact ties after binary32 quantization; all 931 change between inherited ID and -1, including when both tied edges carry the same ID because endpoint containment differs.
+- Unique-nearest controls: 2,048/2,048 unique, zero ambiguous outcomes.
+- Exact rational squared point-to-segment distance was checked against an independent Fraction reconstruction on 5,000 seeded fixtures within the unit suite.
+
+This is a host mathematical counterexample to uniqueness of a single-index witness, not evidence of Blender Sample Nearest tie ordering. Parallel fixtures are deliberately sub-EPS adversarial geometry, not a frequency estimate for normal meshes. The model does not reproduce Blender node-by-node FLOAT, Boolean topology or Sample Nearest tie resolution. No performance benchmark was run.
+
+### Artifacts
+- Candidate research/d08_edge_nearest_tie_audit.py — SHA-256 89e2612f6c57e8681a80cc76d76fc47d77c06ddf5e359e97d59354bdcd84375e
+- Runner research/run_d08_edge_nearest_tie_audit.py — d1bce9cf97032c9ae033e8b3339f484930e31d8a4b32d71b685c8ef6e1ed8e9e
+- Manifest research/d08_edge_nearest_tie_audit_manifest.json — e83b02e73bc655aa6a75cd4b2313a05d2fafdb491e8a236b6c9f8765b5caaaaf
+- Tests tests/test_d08_edge_nearest_tie_audit.py — 0310ffe081e8f7794f8003589662bd5e1c5e5ba51114009717ddba08db4c0676
+- Evidence evidence/d08_edge_nearest_tie_audit.json — f68567c66500dd544ca9c6fc1bae895423231f524ce8632400ecc346341fe952
+- Report docs/D08_EDGE_NEAREST_TIE_AUDIT.md — 45086908d4411a2e9250400a07f5e908f5b00c67075fd0b6ab89e710db5a2e19
+- SHA list evidence/D08_EDGE_NEAREST_TIE_AUDIT_SHA256SUMS.txt — fac9e9a857a6a1d893d896b15f2988c562d0e82c25c6edeb3cbdd09462aefda8
+
+### Native blocker and next action
+The exact binary /workspace/scratch/121b05e79115/runtime/blender-5.3.0-linux-x64/blender is absent and /workspace is not mounted. No other Blender version was used. The corrected 40-case geometry rerun, actual Boolean birth correspondence, paired cleanup/seam certification, native 1/4/8/16 island accumulator, dedicated performance benchmarks, GUI layout and universal V01-V16 certification remain NOT RUN.
+
+Next: when the exact Blender 5.3.0 build 02f0899d78e3 is available, run the unchanged 40-case 0.1.0 geometry baseline. Then instrument actual D08 predecessor EDGE indices and test native tied/near-tied candidates on identical Boolean output. Compare the frozen single-index branch with a native fail-closed ambiguity candidate, measuring extra evaluation cost and full attribute/topology equivalence. Only then continue paired cleanup/seam and 1/4/8/16 island benchmarks.
