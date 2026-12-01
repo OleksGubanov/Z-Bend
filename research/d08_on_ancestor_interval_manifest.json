@@ -1,0 +1,126 @@
+{
+  "actions_or_runners_invoked": false,
+  "baseline": {
+    "main_and_tag_commit": "367aacffa24b4267b82b87262c35d538a687687f",
+    "main_tag_source_blob_equal": true,
+    "source_bytes": 545888,
+    "source_git_blob": "1b972f313b8d2697274e28d194aad6d59c8f344c",
+    "source_path": "z_bend.py",
+    "source_sha256": "6d3e6e5122c33e85e7137d3737670e8dc9b7a4b4a9393431203f37d74dace5c5",
+    "tag": "v0.1.0"
+  },
+  "branch_compare": {
+    "ahead_by": 45,
+    "baseline": "367aacffa24b4267b82b87262c35d538a687687f",
+    "behind_by": 0
+  },
+  "code_sha256": {
+    "research/d08_on_ancestor_interval.py": "9c0c5a3d655166df032b90b73401ab4b3d7a0d8edafbd674f0d639e93de7b53c",
+    "research/run_d08_on_ancestor_interval.py": "856c830342c7c421425039caf7042e8dd181e9fb016fd7fd720aa4199b2bc92a",
+    "tests/test_d08_on_ancestor_interval.py": "638071f861ec94c133ca0ba64de9c76d2307315bc851c06e1b43d9ea6c06a7d8"
+  },
+  "created_utc": "2026-12-01T07:36:54.273399+00:00",
+  "environment": {
+    "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "python": "3.13.5",
+    "standard_library_only": true
+  },
+  "evidence_sha256": "4e5c97e6d63224b6c8ee67c8b2309221a5c6705b763a0c8d8b3441bcd3e7cbb0",
+  "expected_branch_head": "215bf3f73dfcbf43a9eceb365a79a4d215366aa8",
+  "fixture": {
+    "categories": {
+      "eps_neighbors": 600,
+      "large_origin": 600,
+      "mixed_scale": 600,
+      "near_segment": 600,
+      "short_or_degenerate": 600
+    },
+    "count": 3000,
+    "dot_orders": ["left", "right", "exact_then_round"],
+    "seed": 2026120104
+  },
+  "native_runtime": {
+    "available": false,
+    "path": "/workspace/scratch/121b05e79115/runtime/blender-5.3.0-linux-x64/blender",
+    "reason": "/workspace is not mounted in this execution environment",
+    "required": "Blender 5.3.0 build 02f0899d78e3"
+  },
+  "open_prs_targeting_research_branch": 0,
+  "project": "OleksGubanov/Z-Bend",
+  "read_document_blobs": {
+    "AGENTS.md": "b93282ea001a8249f0b56781f28411f31f03b549",
+    "docs/BLENDER_53_TEST_GATE.md": "40a7e3cbbe197bd7cfbbfea89101cf8325346f63",
+    "docs/LOCAL_PIPELINE.md": "22503fe21610d4d8bfab142584b7334ea9726912",
+    "docs/OPTIMIZATION_ROADMAP.md": "fdaea168d03ff338f4b464b0b1dfccc62f717399",
+    "docs/RELEASE_0.1.0.md": "c8ba974e1f1b0e4d1bfcdcbca06efabab5d68cce",
+    "docs/REQUIREMENTS.md": "3801b83e6b647e15080abad241bf621d3913cadc",
+    "docs/RESEARCH_HANDOFF_0.1.0.md": "ec06959d2cab0d8ebaeea28301538d9d3c33c1d7"
+  },
+  "research_branch": "impl/research-0.1.0-d08-f32-birth",
+  "results": {
+    "category_eps_neighbors": 600,
+    "category_large_origin": 600,
+    "category_mixed_scale": 600,
+    "category_near_segment": 600,
+    "category_short_or_degenerate": 600,
+    "exact_in_but_float_out_exact_then_round": 28,
+    "exact_in_but_float_out_left": 34,
+    "exact_in_but_float_out_right": 30,
+    "false_mid_in_guarded_exact_then_round": 28,
+    "false_mid_in_guarded_left": 34,
+    "false_mid_in_guarded_right": 30,
+    "fixtures": 3000,
+    "interval_ambiguous": 2216,
+    "interval_encloses_exact_geometry": 2435,
+    "interval_encloses_exact_then_round_trace": 2435,
+    "interval_encloses_left_trace": 2435,
+    "interval_encloses_right_trace": 2435,
+    "interval_in": 64,
+    "interval_out": 720,
+    "naive_one_ulp_false_out_exact_then_round": 5,
+    "naive_one_ulp_false_out_left": 5,
+    "naive_one_ulp_false_out_right": 6,
+    "scalar_ambiguous": 6772,
+    "scalar_exact_then_round_ambiguous": 2257,
+    "scalar_exact_then_round_in": 43,
+    "scalar_exact_then_round_out": 700,
+    "scalar_in": 128,
+    "scalar_left_ambiguous": 2257,
+    "scalar_left_in": 43,
+    "scalar_left_out": 700,
+    "scalar_out": 2100,
+    "scalar_right_ambiguous": 2258,
+    "scalar_right_in": 42,
+    "scalar_right_out": 700,
+    "trace_exact_then_round_in": 1330,
+    "trace_exact_then_round_invalid": 565,
+    "trace_exact_then_round_out": 1105,
+    "trace_left_in": 1314,
+    "trace_left_invalid": 565,
+    "trace_left_out": 1121,
+    "trace_right_in": 1326,
+    "trace_right_invalid": 565,
+    "trace_right_out": 1109,
+    "unique_exact_in_float_out_fixtures": 38
+  },
+  "schema": "d08-on-ancestor-interval-manifest-v1",
+  "scope": "Host-only interval and a-posteriori scalar error enclosures for D08 on_ancestor; no product or GN changes.",
+  "source_bundle": {
+    "archive_sha256": "30c2c30fb5afdb24eb106534b02224eae30eb4c3eec95507b16dc330be20e193",
+    "base64_file_sha256": "7742bff493cc84ffcf8ac34f54ebdfa965c2e4398aab10a773e6546500b4e0c5",
+    "compressed_archive_format": "tar.xz, base64 encoded",
+    "path": "research/d08_on_ancestor_interval_bundle.tar.xz.b64",
+    "unpack_command": "base64 -d research/d08_on_ancestor_interval_bundle.tar.xz.b64 | tar -xJf -"
+  },
+  "tests": {
+    "py_compile_files": 3,
+    "runner_elapsed_seconds": 5.826500005000071,
+    "runner_mismatches": 0,
+    "unit_tests": 11
+  },
+  "workflow_blobs_equal_main_and_research": {
+    ".github/workflows/blender-5_3-native.yml": "4f13b96ed6227e347e80a6e243297bb8201df65c",
+    ".github/workflows/nightly-local-runtime.yml": "35617e3d9c406dc9aa77cf5155efbf0183bcef6e",
+    ".github/workflows/test20-symmetry.yml": "51f4969774fb5e0775411e9f5f6245fe1e0c1256"
+  }
+}
