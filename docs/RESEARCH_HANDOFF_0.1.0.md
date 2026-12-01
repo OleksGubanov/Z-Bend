@@ -78,5 +78,11 @@ With the exact pinned Blender binary, run the unchanged 40-case 0.1.0 baseline f
 
 - A SHA audit after the previous checkpoint found that the branch-side fixture list and two compact JSON files had been manually transcribed with content mismatches. Those entries are superseded by this correction; the previous commit remains in history for traceability.
 - The branch-side `research/d08_valence_cost_fixture_hashes.txt` is now explicitly a pointer. The exact 162-line canonical list is in the attached archive member with SHA-256 `16e961d8da952b0f018ab4be51efb388f9cd1436b55df7fd9f99dedddb2f4b08`. The archive SHA-256 is `4c59a16c0c98830dd427bdc98a3bc7203664f6d9a99ed273f6d9c3c03cab3dd7`.
-- Corrected branch manifest SHA-256: `aeee9a4573fbb45d31d2993de28c8e7bd24220a72e43c086afe70f50ef54ff76`; corrected summary SHA-256: `52d0a7017087089f5ec2bf34cf9d277158f62933670e5f9fcc626a3924be07ea`.
+- Corrected branch manifest SHA-256: `4b1c2405db12e83910a0d24884fea1e4fe0de1f4132a75a19c98afc8d5fb03cf`; corrected summary SHA-256: `686c8c89b7c8ed909b7bdb9f9e316f7814ad88a3468d215de19927abb7a5dd7f`.
 - The extracted archive was checksum-verified and all 42 host tests were rerun: PASS. Main, tag and product source remain unchanged.
+
+## 2026-12-01 — D08 valence record SHA audit
+
+- Recomputed the branch summary/manifest content hashes and synchronized their references. Correct branch manifest SHA-256: `4b1c2405db12e83910a0d24884fea1e4fe0de1f4132a75a19c98afc8d5fb03cf`; summary SHA-256: `686c8c89b7c8ed909b7bdb9f9e316f7814ad88a3468d215de19927abb7a5dd7f`.
+- Branch-side fixture path is pointer-only. Exact 162-line fixture list remains in the attached archive member, SHA-256 `16e961d8da952b0f018ab4be51efb388f9cd1436b55df7fd9f99dedddb2f4b08`. Final archive SHA-256: `4c59a16c0c98830dd427bdc98a3bc7203664f6d9a99ed273f6d9c3c03cab3dd7`.
+- This supersedes the manually transcribed compact JSON hashes from the immediately preceding checkpoint. Product source and frozen release remain unchanged.
