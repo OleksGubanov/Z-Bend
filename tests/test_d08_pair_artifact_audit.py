@@ -25,7 +25,7 @@ class AuditTests(unittest.TestCase):
             (self.out/f'{profile}__{stage}.report.json').write_text(json.dumps(report,sort_keys=True,indent=2))
             self.probes.append({'profile':profile,'stage':stage,'object':p['object'],'modifier':'GN','snapshot_file':sn,'snapshot_sha256':snap['snapshot_sha256'],'counts':snap['counts'],'accepted_candidates':1,'rejected_candidates':0,'identity_scope':'snapshot-local-index'})
         self.probes.sort(key=lambda x:(x['profile'],x['stage']))
-        deltas={p:{'accepted_candidate_count_delta':0,'rejected_candidate_count_delta':0,**{f'{k}_count_delta':0 for k in ('points','edges','faces','corners')}} for p in a.PROFILES}
+        deltas={p:{'accepted_candidate_count_delta':0,'rejected_candidate_count_delta':0,'point_count_delta':0,'edge_count_delta':0,'face_count_delta':0,'corner_count_delta':0} for p in a.PROFILES}
         summary={'schema_version':1,'baseline_commit':a.BASELINE_COMMIT,'baseline_source_sha256':a.BASELINE_SOURCE_SHA256,'fixture_id':'PAIR-AUDIT','fixture_manifest_sha256':self.msha,'blend_sha256':self.bsha,'input_object_snapshot_sha256':self.isha,'runtime':self.runtime,'probe_count':4,'probes':self.probes,'stage_deltas_are_aggregate_only':True,'cross_snapshot_edge_rebind':{'status':'NOT_COMPARABLE','reason':'0.1.0 D08 does not store persistent POINT/EDGE identity attributes'},'stage_deltas':deltas,'seam_policy':'UNRESOLVED_OWNER_DECISION','probe_blend_path':str(self.blend),'source_path':str(self.source)}
         (self.out/'pair_summary.json').write_text(json.dumps(summary,sort_keys=True,indent=2))
     def tearDown(self): a.BASELINE_SOURCE_SHA256=self.original_source_sha; self.tmp.cleanup()
@@ -46,7 +46,7 @@ class AuditTests(unittest.TestCase):
         self.source.write_bytes(b'wrong source')
         with self.assertRaises(a.AuditError): self.verify()
     def test_summary_delta_tamper_rejected(self):
-        p=self.out/'pair_summary.json'; d=json.loads(p.read_text()); d['stage_deltas']['slice']['points_count_delta']=5; p.write_text(json.dumps(d))
+        p=self.out/'pair_summary.json'; d=json.loads(p.read_text()); d['stage_deltas']['slice']['point_count_delta']=5; p.write_text(json.dumps(d))
         with self.assertRaises(a.AuditError): self.verify()
     def test_symlink_snapshot_rejected(self):
         p=self.out/'slice__boolean.snapshot.json'; q=self.root/'outside.json'; q.write_bytes(p.read_bytes()); p.unlink(); p.symlink_to(q)

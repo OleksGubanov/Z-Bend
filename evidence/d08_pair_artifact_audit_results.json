@@ -13,11 +13,11 @@
   "file_sha256": {
     "evidence/host_test_runs.txt": "95dd2e0a238daa750e52866a095e76de4628b12ff9545ab62c6649a427470962",
     "evidence/py_compile.txt": "35cdf8ab3a194bc0a5a33d6a47fd715ff13694e7313d34d3762142cf18cdf9fc",
-    "research/d08_pair_artifact_audit.py": "e7c5e77c2400f02ccd890ddcb2a549bfe7af68582868cd245db18692df6e1329",
-    "research/d08_pair_artifact_audit_manifest.json": "6e0dc2e78b4d221a69eb3a009550fc355eeddaf238b99ee4f419ed1da4e67275",
-    "tests/test_d08_pair_artifact_audit.py": "a5248708fef786f9115999b2a1c1084e72c577246b4b8dd4cd86f6298f2a7970"
+    "research/d08_pair_artifact_audit.py": "a60e8506620f23cc0578985acce8abb0a04b5b430c9a6eee1fe4b6c274667f56",
+    "research/d08_pair_artifact_audit_manifest.json": "30de153ace577abdc88909bcfee55dde1cd687b8b34e188572d7f80c600da1ad",
+    "tests/test_d08_pair_artifact_audit.py": "4825bad928dccd8b7b4984d45e8259ff4f86fde37447679c1f666cf6e3a608d4"
   },
-  "fixture_manifest_sha256": "6e0dc2e78b4d221a69eb3a009550fc355eeddaf238b99ee4f419ed1da4e67275",
+  "fixture_manifest_sha256": "30de153ace577abdc88909bcfee55dde1cd687b8b34e188572d7f80c600da1ad",
   "host_tests": {
     "errors": 0,
     "executions": 36,

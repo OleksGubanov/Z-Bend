@@ -157,7 +157,7 @@ def verify(manifest_path, out_dir, source_path, blend_path):
     by = {(x["profile"],x["stage"]):x for x in out}; deltas = {}
     for profile in PROFILES:
         a,b = by[(profile,"boolean")],by[(profile,"post_cleanup")]
-        deltas[profile] = {"accepted_candidate_count_delta":b["accepted_candidates"]-a["accepted_candidates"],"rejected_candidate_count_delta":b["rejected_candidates"]-a["rejected_candidates"],**{f"{k}_count_delta":b["counts"][k]-a["counts"][k] for k in ("points","edges","faces","corners")}}
+        deltas[profile] = {"accepted_candidate_count_delta":b["accepted_candidates"]-a["accepted_candidates"],"rejected_candidate_count_delta":b["rejected_candidates"]-a["rejected_candidates"],"point_count_delta":b["counts"]["points"]-a["counts"]["points"],"edge_count_delta":b["counts"]["edges"]-a["counts"]["edges"],"face_count_delta":b["counts"]["faces"]-a["counts"]["faces"],"corner_count_delta":b["counts"]["corners"]-a["counts"]["corners"]}
     if summary.get("stage_deltas") != deltas: raise AuditError("stage deltas mismatch")
     return {"status":"ARTIFACT_INTEGRITY_PASS","native_geometry_status":"NOT_EVALUATED_BY_HOST_AUDITOR","baseline_commit":BASELINE_COMMIT,"baseline_source_sha256":ssha,"fixture_manifest_sha256":msha,"blend_sha256":bsha,"input_object_snapshot_sha256":input_sha,"input_hash_scope":"consistent_only_not_recomputed_no_input_snapshot_file","verified_snapshots":4,"recomputed_birth_certificates":4,"cross_snapshot_edge_rebind":"NOT_COMPARABLE","seam_policy":"UNRESOLVED_OWNER_DECISION"}
 
