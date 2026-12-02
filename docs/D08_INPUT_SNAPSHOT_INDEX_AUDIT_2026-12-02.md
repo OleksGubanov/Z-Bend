@@ -34,7 +34,7 @@ The prototype is not yet wired into `d08_input_snapshot_contract.validate_input_
 - `py_compile`: 2/2 PASS for the prototype and its test module.
 - Fixture: one synthetic triangle with 3 POINT, 3 EDGE, 1 FACE, 3 CORNER records. It exercises bool values in all affected ordinal/identity/reference positions, a float edge endpoint, negative and out-of-range references, a bool count, and a valid control.
 - A separate 12-predicate Python reproduction confirmed the legacy equality/`isinstance` acceptance conditions for bool values. This is a language-semantics reproduction, not an execution of the upstream module.
-- Exact SHA-256 values: prototype `3f98fa354c579f3c898a7f2803e0d6054bb8cdf629c8bcf35c34b54b67f0bdcb`; tests `73ad82436f7963dd89b07435fa2d5fc3dc625cbf2bdc544201dcd398ce92fc1c`; manifest `a7297c0593b55478dc712bd8861a61b42438edfcbf1b1a38bdf311047849c322`; results `202e09ef85544fb5645981d8ffa0945b69e8459209673b0230650226689cfbc9`. The complete checksum list is `research/D08_EXACT_INDEX_GUARD_SHA256SUMS.txt`; fixture and run metadata are in the manifest and `evidence/d08_exact_index_guard_results.json`.
+- Prototype SHA-256: `3f98fa354c579f3c898a7f2803e0d6054bb8cdf629c8bcf35c34b54b67f0bdcb`; test SHA-256: `73ad82436f7963dd89b07435fa2d5fc3dc625cbf2bdc544201dcd398ce92fc1c`. Exact Git blob IDs for all tracked evidence files are recorded in `research/D08_EXACT_INDEX_GUARD_GIT_BLOBS.txt`.
 
 ## Limits and next step
 
