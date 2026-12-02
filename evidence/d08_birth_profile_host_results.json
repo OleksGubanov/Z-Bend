@@ -13,7 +13,12 @@
     "errors": 0,
     "executions": 92,
     "failures": 0,
-    "seeds": {"0":"PASS","1":"PASS","12345":"PASS","42":"PASS"},
+    "seeds": {
+      "0": "PASS",
+      "1": "PASS",
+      "42": "PASS",
+      "12345": "PASS"
+    },
     "skips": 0,
     "tests_per_seed": 23
   },
@@ -24,8 +29,22 @@
     "required_version": "5.3.0",
     "status": "NOT_RUN"
   },
-  "python_compilation": {"files":3,"status":"PASS"},
-  "runtime": {"implementation":"CPython","platform":"linux","version":"3.13.5"},
+  "python_compilation": {
+    "files": 3,
+    "status": "PASS"
+  },
+  "runtime": {
+    "implementation": "CPython",
+    "platform": "linux",
+    "version": "3.13.5"
+  },
   "schema_version": 1,
-  "source_files_committed_individually": true
+  "source_files_committed_individually": true,
+  "committed_head": "2a49cab3c4e46ced70d22f8c0b42636781ac7c8c",
+  "file_sha256": {
+    "research/d08_birth_profile_bridge.py": "4606587b260f8bd033d741152088d6571b8e6527dabefc367e49a0e6b6e9e6dd",
+    "tests/test_d08_birth_profile_bridge.py": "1298f37ee0c744dc7dc9eaed9967d0c408383a2e2f9d3a78248533cc66a66b88",
+    "tests/blender_53_d08_birth_probe.py": "99438e91dfb04447e1f164418e8b253e2da5bcb39b7f4b4d6876b10fce2a003f",
+    "research/d08_birth_profile_fixture_manifest.json": "abac767b11998496a88c19f3cddd52253e5aa4af8f3cd5c9aa043e53adcb5a02"
+  }
 }

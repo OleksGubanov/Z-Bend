@@ -27,7 +27,7 @@ The native runner labels each observation `boolean` or `post_cleanup`; they are 
 - 23/23 tests PASS for each `PYTHONHASHSEED` 0, 1, 42 and 12345: **92/92 executions**, zero failures/errors/skips.
 - `py_compile`: **3/3 PASS** (bridge, host tests, Blender runner).
 - Fixture IDs: BP01–BP23; canonical manifest SHA-256 `3f41faf975e7e9722e3dc38f6c445757f80ba693b62081e5dc1b52ac18e6ee29`.
-- Source SHA-256: bridge `4606587b260f8bd033d741152088d6571b8e6527dabefc367e49a0e6b6e9e6dd`; tests `6a7cff5a40b136e857b2b6a6d473d281c7601906c6863f1092a76026364a2b43`; runner `99438e91dfb04447e1f164418e8b253e2da5bcb39b7f4b4d6876b10fce2a003f`; manifest `abac767b11998496a88c19f3cddd52253e5aa4af8f3cd5c9aa043e53adcb5a02`.
+- Source SHA-256: bridge `4606587b260f8bd033d741152088d6571b8e6527dabefc367e49a0e6b6e9e6dd`; tests `1298f37ee0c744dc7dc9eaed9967d0c408383a2e2f9d3a78248533cc66a66b88`; runner `99438e91dfb04447e1f164418e8b253e2da5bcb39b7f4b4d6876b10fce2a003f`; manifest `abac767b11998496a88c19f3cddd52253e5aa4af8f3cd5c9aa043e53adcb5a02`.
 - Source, tests and native runner are tracked as separate repository files; the fixture manifest and machine-readable host evidence are also tracked.
 
 ## Native blocker

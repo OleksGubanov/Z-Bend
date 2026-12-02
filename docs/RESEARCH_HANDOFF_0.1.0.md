@@ -594,3 +594,12 @@ The patch remains a candidate artifact only. It was applied solely to a temporar
 - The original local package was extracted and tested successfully before upload (8 members, 92/92 host test executions, 3/3 compile, gzip integrity), but that archive is not a repository artifact and its SHA is not used as a downloadable link.
 - Native Blender remains NOT RUN because the pinned 5.3.0 build is unavailable. All earlier claims about main/tag/product immutability remain unchanged.
 - Next: exact Blender 5.3.0 availability check; then unchanged 40-case baseline, followed by separate Slice/Planar-support Boolean and post-cleanup probes. No cross-snapshot rebind claim without stable IDs.
+
+
+## 2026-12-02 — D08 bridge tracked-source verification
+
+- A follow-up audit removed the mismatched compressed package and sidecar; the bridge source, host tests, strict native runner, fixture manifest, evidence and report are now individually tracked.
+- Re-fetched source/test/runner/manifest blob IDs match local `git hash-object`: module `7199982b3d4e3d2f0d0ceda62818ddd191d09ea8`, tests `78f967de52fc0360d52380ed6d6bddbc492e1808`, runner `d42533f8b3208753cca9759674cf2b220fd6e9c3`, manifest `e3d2a46d4840fabbb40c5c33bf0512183defb499`.
+- The exact tracked test file was synchronized to the local host checkout and rerun: 23/23 PASS for each hash seed 0/1/42/12345 (92/92 total); py_compile 3/3 PASS. Updated test SHA-256: `1298f37ee0c744dc7dc9eaed9967d0c408383a2e2f9d3a78248533cc66a66b88`.
+- The branch head at this verification point is `2a49cab3c4e46ced70d22f8c0b42636781ac7c8c`; frozen merge base remains `367aacffa24b4267b82b87262c35d538a687687f`. No product files changed.
+- Exact Blender 5.3.0 build `02f0899d78e3` remains unavailable; native probes and geometry/performance/GUI gates remain NOT RUN.
