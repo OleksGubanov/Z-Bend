@@ -14,11 +14,11 @@ The saved snapshot uses the existing strict witness schema and contains source P
 
 Environment: CPython 3.13.5, Linux x86_64, glibc 2.41.
 
-- 25/25 tests PASS for each `PYTHONHASHSEED` 0, 1, 42 and 12345: **100/100 executions**.
+- 26/26 tests PASS for each `PYTHONHASHSEED` 0, 1, 42 and 12345: **104/104 executions**.
 - 0 failures, 0 errors, 0 skips.
 - `py_compile`: **5/5 PASS** (two modules, two host test files, updated Blender runner).
 - Synthetic fixture: 3 points, 2 edges, no faces/corners, two named user attributes and a 4×4 object transform. Four synthetic reports exercise Slice/Planar Support × Boolean/post-cleanup.
-- Negative cases include missing/symlinked files, raw-byte tampering, canonical-content tampering after raw-hash refresh, topology/geometry/payload digest mismatch, invalid domains/counts, unsupported attributes, non-finite values and report/summary hash disagreement.
+- Negative cases include missing/symlinked files, raw-byte tampering, canonical-content tampering after raw-hash refresh, topology/geometry/payload digest mismatch, invalid domains/counts, unsupported attributes, non-finite values, missing transform matrices and report/summary hash disagreement.
 
 Exact SHA-256 values are in `research/d08_input_snapshot_manifest.json`, `research/D08_INPUT_SNAPSHOT_SHA256SUMS.txt` and `evidence/d08_input_snapshot_host_results.json`. The full test log is `evidence/host_test_runs.txt`.
 

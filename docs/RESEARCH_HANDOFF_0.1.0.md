@@ -689,3 +689,16 @@ No changes to main, tag/release asset, `pre.5`, TEST17, historical TEST20/22/23/
 ### Next concrete step
 
 On restoration of the exact Blender 5.3.0 build `02f0899d78e3`: (1) verify version/build and exact source SHA; (2) run the unchanged 40-case geometry baseline first; (3) execute the four-object runner and retain `input_object.snapshot.json`; (4) run `d08_pair_input_snapshot_audit.py` against that output; (5) only then continue native POINT/EDGE correspondence and paired cleanup/seam certification. Do not infer a seam policy or benchmark result.
+
+
+## 2026-12-02 — D08 input snapshot contract correction
+
+After the first host run, the source snapshot validator was tightened to require `matrix_world` rather than treating it as optional. The runner always supplies the original object's transform; accepting a missing matrix would have weakened the intended input provenance contract. A dedicated negative test now covers that case.
+
+The final host suite was rerun after this change:
+- 26/26 PASS for each `PYTHONHASHSEED` 0, 1, 42 and 12345: **104/104 executions**.
+- 0 failures, 0 errors, 0 skips.
+- `py_compile`: 5/5 PASS, including the final runner revision.
+- The runner now rejects any non-empty output directory before writing, preventing stale report/snapshot mixing.
+
+Updated exact SHA-256 values are recorded in the same manifest and checksum list. Blender 5.3.0 build `02f0899d78e3` remains unavailable; no native geometry claim is made. The next step remains the pinned-runtime 40-case baseline followed by the four probes and wrapper audit.

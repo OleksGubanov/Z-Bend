@@ -93,5 +93,8 @@ class InputSnapshotTests(unittest.TestCase):
     def test_matrix_shape_rejected(self):
         s=dict(self.snapshot); s["matrix_world"]=[[1.0]]
         with self.assertRaises(InputSnapshotError): validate_input_snapshot(s)
+    def test_missing_matrix_world_rejected(self):
+        s=dict(self.snapshot); s.pop("matrix_world")
+        with self.assertRaises(InputSnapshotError): validate_input_snapshot(s)
 
 if __name__=="__main__": unittest.main()

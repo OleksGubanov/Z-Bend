@@ -150,6 +150,8 @@ def validate_input_snapshot(snapshot: Mapping[str, Any]) -> dict[str, Any]:
         raise InputSnapshotError("source UV/material payload missing")
     _finite_tree(uv_layers, "uv_layers")
     _finite_tree(materials, "materials")
+    if "matrix_world" not in snapshot:
+        raise InputSnapshotError("source snapshot matrix_world is required")
     if "matrix_world" in snapshot:
         matrix = snapshot["matrix_world"]
         if not isinstance(matrix, list) or len(matrix) != 4 or any(not isinstance(row, list) or len(row) != 4 for row in matrix):
