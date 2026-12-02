@@ -301,3 +301,27 @@ Native Blender remains blocked: the exact 5.3.0 build `02f0899d78e3` is absent a
 Workflow preflight remains unchanged: native workflow ignores pushes to `impl/**`, nightly is qa-only, TEST20 PR trigger targets only `impl/test17-fast-cleanup`; the three workflow blobs match main. No open PR targets this branch. All writes use `[skip ci]`; no Actions, CI, paid compute, release, merge or promotion. Main/tag, release asset, pre.5, TEST17, TEST20/22/23/24, 46 public sockets, R40–R43 and Z UV Pack remain untouched.
 
 Next: when the pinned Blender 5.3.0 build is restored, verify its version/build and run the unchanged 40-case 0.1.0 geometry baseline first. Then apply the diagnostic-only edge→face counter to real Boolean output and proceed with native D08 probes; do not promote the diagnostic into candidate rejection without owner approval.
+
+
+## 2026-12-02 — host-only D08 and static-layout revalidation
+
+Pre-write expected branch HEAD: `22b053f31d866acf2e6ce4bbe39113edad9203ea`. Frozen main and `v0.1.0` were rechecked at `367aacffa24b4267b82b87262c35d538a687687f`; the released source blob and SHA-256 remain unchanged. The research branch remains directly based on the release. No PR targets this branch.
+
+- Re-extracted and checksum-verified the topology, pipeline-cost, valence-cost and static-layout research packages.
+- Current host runs: topology/incidence/high-valence/EDGE→FACE **72/72 PASS**, 13/13 Python compile; pipeline/conflict/full-pipeline/valence **58/58 PASS**, 9/9 compile; static layout **8/8 PASS**, 5/5 compile.
+- Full-pipeline host benchmark: 162/162 fixtures; candidate discovery, graph, coloring and full pipeline remained exactly equivalent. Pairwise/bitset median ratio is 0.561× at 1 candidate, 0.715× at 12, 0.909× at 32, 1.036× at 64 and 1.168× at 128; typical small candidate sets still favour pairwise in this host model.
+- Separate 162-fixture graph-only valence study: bitset median speedup 1.96× at 64 and 3.82× at 128; spatial-bitset remained slower than plain bitset in all 162 fixtures. No product threshold is inferred.
+- Static layout port: 3,000 deterministic DAGs / 546,031 edges, 1,000 wire cases, 600 frame placements and 12,000 routes conserved; synthetic blocked-wire estimate 10,288→5,741 (44.197%). This is not actual Blender UI geometry.
+- Exact package, fixture-manifest, fresh output and local test-log hashes are recorded in [D08 host revalidation](D08_HOST_REVALIDATION_2026-12-02.md). The report also records a redundant layout-runner timeout; an earlier runner invocation completed in 5.378 s and the separate 8/8 layout test suite passed.
+
+### Native gate remains blocked
+
+The prescribed binary `/workspace/scratch/121b05e79115/runtime/blender-5.3.0-linux-x64/blender` is absent and `/workspace` is not mounted. Blender 5.3.0 build `02f0899d78e3` was not launched or substituted. The corrected 40-case geometry rerun, native FLOAT partition, actual Boolean POINT/EDGE birth correspondence, paired cleanup/seam certification, native 1/4/8/16 island accumulator/performance and real GUI layout remain **NOT RUN**. Host models do not replace those gates.
+
+Open semantic boundaries remain unchanged: `D08-ORACLE-MANIFOLD-SCOPE` is diagnostic only, and the unique seam-correspondence policy remains unresolved pending owner decision. No stricter candidate eligibility or product semantics were inferred.
+
+No product source, 46 public input IDs, R40–R43, main, tag, release asset, pre.5, TEST17 or historical TEST20/22/23/24 was changed. No workflow, PR, Actions run, release, merge or promotion was created. Z UV Pack was not touched.
+
+### Next concrete step
+
+When the exact Blender 5.3.0 binary is restored, verify its version/build hash and run the unchanged 40-case 0.1.0 geometry baseline first. Then capture real Boolean FLOAT/POINT/EDGE evidence, paired cleanup/seam certificates and native 1/4/8/16-island timings; finish with the real GUI layout gate. Continue only on the isolated research branch and A/B against exact 0.1.0. No merge, release or promotion without new explicit owner authorization.
