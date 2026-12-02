@@ -1,0 +1,78 @@
+{
+  "baseline_commit": "367aacffa24b4267b82b87262c35d538a687687f",
+  "baseline_source_sha256": "6d3e6e5122c33e85e7137d3737670e8dc9b7a4b4a9393431203f37d74dace5c5",
+  "blender_native": {
+    "binary_executable": false,
+    "binary_path": "/workspace/scratch/121b05e79115/runtime/blender-5.3.0-linux-x64/blender",
+    "required_build": "02f0899d78e3",
+    "required_version": "5.3.0",
+    "status": "NOT_RUN",
+    "workspace_exists": false
+  },
+  "claims": {
+    "cross_snapshot_edge_rebind": "NOT_COMPARABLE_without_stable_POINT_EDGE_identity",
+    "paired_stage_delta": "aggregate_only",
+    "product_performance": "NOT_MEASURED",
+    "product_source_changed": false,
+    "seam_policy": "UNRESOLVED_OWNER_DECISION"
+  },
+  "date": "2026-12-02",
+  "file_sha256": {
+    "research/d08_birth_pair_contract.py": "498c6d815b0e5fe14f75a17058f0b27139d2f47b61d8e8544b5edd71f2637cb5",
+    "research/d08_birth_pair_fixture_manifest.json": "cd064eb3178a93182c22c9356d66da1adf3b7188977bd008f595f45f1ab10b50",
+    "tests/blender_53_d08_birth_pair.py": "d5696b5fc8b528537f35142127f9407669dd3d4450f62637247a9b4350a5630f",
+    "tests/test_d08_birth_pair_contract.py": "9b2a964be4537bc852ecb145a3e11f7b8a9a2b6e3818fc7ce256d989d8f0457a"
+  },
+  "fixture_manifest_sha256": "cd064eb3178a93182c22c9356d66da1adf3b7188977bd008f595f45f1ab10b50",
+  "host_tests": {
+    "errors": 0,
+    "failures": 0,
+    "seeds": {
+      "0": {
+        "exit_code": 0,
+        "startup_warning": true,
+        "summary": [
+          "Ran 31 tests in 0.002s",
+          "OK"
+        ]
+      },
+      "1": {
+        "exit_code": 0,
+        "startup_warning": true,
+        "summary": [
+          "Ran 31 tests in 0.002s",
+          "OK"
+        ]
+      },
+      "12345": {
+        "exit_code": 0,
+        "startup_warning": true,
+        "summary": [
+          "Ran 31 tests in 0.002s",
+          "OK"
+        ]
+      },
+      "42": {
+        "exit_code": 0,
+        "startup_warning": true,
+        "summary": [
+          "Ran 31 tests in 0.002s",
+          "OK"
+        ]
+      }
+    },
+    "skips": 0,
+    "tests_per_seed": 31,
+    "total_executions": 124
+  },
+  "python_compilation": {
+    "files": 3,
+    "status": "PASS"
+  },
+  "runtime": {
+    "implementation": "CPython",
+    "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "version": "3.13.5"
+  },
+  "schema_version": 1
+}
