@@ -1,0 +1,32 @@
+{
+  "baseline_commit": "367aacffa24b4267b82b87262c35d538a687687f",
+  "baseline_source_sha256": "6d3e6e5122c33e85e7137d3737670e8dc9b7a4b4a9393431203f37d74dace5c5",
+  "fixture_id": "D08-BIRTH-PAIR-01",
+  "probes": [
+    {
+      "modifier": "D08 Slice Boolean Probe",
+      "object": "D08 Slice Boolean",
+      "profile": "slice",
+      "stage": "boolean"
+    },
+    {
+      "modifier": "D08 Slice Post Cleanup Probe",
+      "object": "D08 Slice Post Cleanup",
+      "profile": "slice",
+      "stage": "post_cleanup"
+    },
+    {
+      "modifier": "D08 Support Boolean Probe",
+      "object": "D08 Support Boolean",
+      "profile": "planar_support",
+      "stage": "boolean"
+    },
+    {
+      "modifier": "D08 Support Post Cleanup Probe",
+      "object": "D08 Support Post Cleanup",
+      "profile": "planar_support",
+      "stage": "post_cleanup"
+    }
+  ],
+  "schema_version": 1
+}

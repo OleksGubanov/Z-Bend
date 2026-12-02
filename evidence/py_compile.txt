@@ -1,0 +1,7 @@
+CPython 3.13.5
+PASS: research/d08_birth_pair_contract.py (reused exact contract)
+PASS: research/d08_input_snapshot_audit.py
+PASS: tests/blender_53_d08_input_snapshot.py
+PASS: tests/test_d08_input_snapshot_audit.py
+Result: 4/4 py_compile PASS
+The unchanged paired probe runner is reused by exact Git blob and was not recompiled in this pass.

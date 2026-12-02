@@ -1,0 +1,12 @@
+{
+  "baseline":{"commit":"367aacffa24b4267b82b87262c35d538a687687f","source_bytes":545888,"source_sha256":"6d3e6e5122c33e85e7137d3737670e8dc9b7a4b4a9393431203f37d74dace5c5","tag":"v0.1.0"},
+  "date":"2026-12-02",
+  "fixture":{"id":"D08-BIRTH-PAIR-01","manifest_sha256":"cd064eb3178a93182c22c9356d66da1adf3b7188977bd008f595f45f1ab10b50","probe_objects":4},
+  "host_runtime":{"hash_seeds":[0,1,42,12345],"implementation":"cpython","platform":"Linux-6.18.64-x86_64-with-glibc2.41","python":"3.13.5"},
+  "limitations":{"cross_snapshot_point_edge_identity":"NOT_COMPARABLE","geometry":"NOT_EVALUATED","input_capture":"runner_implemented_but_not_executed","native_blender":"NOT_RUN_PINNED_BINARY_UNAVAILABLE","seam_policy":"UNRESOLVED_OWNER_DECISION"},
+  "prohibitions":{"actions_or_ci":true,"main_tag_release_asset_change":true,"paid_compute":true,"pre5_test17_test20_22_23_24_change":true,"product_source_change":true,"release_merge_promotion":true},
+  "schema_version":1,
+  "source_sha256":{"evidence/d08_input_snapshot_host.log":"db82cb8c1d0f9a87843d9768ff5d5c937a80020c596b6d5d64a7ac96019297fd","evidence/py_compile.txt":"fdbc2f0171ae736b0d3da6378626d0a2d18ba76e874ca4fef36fa30a62fb1d74","research/d08_birth_pair_contract.py":"498c6d815b0e5fe14f75a17058f0b27139d2f47b61d8e8544b5edd71f2637cb5","research/d08_birth_pair_fixture_manifest.json":"cd064eb3178a93182c22c9356d66da1adf3b7188977bd008f595f45f1ab10b50","research/d08_input_snapshot_audit.py":"08f6e03e0335c744bf63d8e4333afb0d1cc016a2797375482133151f75b29813","tests/blender_53_d08_input_snapshot.py":"da6e161a4ac0b3362cbcf354e03f099a537436e4c7d7c1a33d0c6d31e859a939","tests/test_d08_input_snapshot_audit.py":"18732d4827e431e47c8e32a3aabc33a81d77053f7890f53874c75fe59acbdaba"},
+  "tests":{"errors":0,"executions":64,"failures":0,"py_compile":"4/4 PASS","result":"64/64 PASS","skips":0,"tests_per_seed":16},
+  "test_cases":["test_valid_bundle","test_payload_tamper","test_snapshot_file_tamper","test_snapshot_digest_tamper","test_object_name_mismatch","test_modifier_mismatch","test_input_hash_mismatch","test_pair_report_mismatch","test_wrong_source","test_wrong_blend","test_manifest_mismatch","test_path_traversal","test_symlink_snapshot","test_nonfinite_json","test_summary_identity_mismatch","test_missing_pair_report"]
+}

@@ -1,0 +1,15 @@
+{
+  "audit": {"path":"research/d08_input_snapshot_audit.py","result":"INPUT_PROVENANCE_PASS only; not a geometry PASS"},
+  "baseline": {"commit":"367aacffa24b4267b82b87262c35d538a687687f","source_bytes":545888,"source_sha256":"6d3e6e5122c33e85e7137d3737670e8dc9b7a4b4a9393431203f37d74dace5c5","tag":"v0.1.0"},
+  "date":"2026-12-02",
+  "fixture":{"id":"D08-BIRTH-PAIR-01","manifest_sha256":"cd064eb3178a93182c22c9356d66da1adf3b7188977bd008f595f45f1ab10b50","probe_objects":4},
+  "host_tests":{"errors":0,"executions":64,"failures":0,"py_compile":"4/4 PASS","result":"64/64 PASS","skips":0,"tests_per_seed":16},
+  "limitations":{"cross_snapshot_point_edge_identity":"NOT_COMPARABLE","geometry":"NOT_EVALUATED","input_capture":"runner_implemented_but_not_executed","native_blender":"NOT_RUN_PINNED_BINARY_UNAVAILABLE","seam_policy":"UNRESOLVED_OWNER_DECISION"},
+  "prohibitions":{"actions_or_ci":true,"main_tag_release_asset_change":true,"paid_compute":true,"pre5_test17_test20_22_23_24_change":true,"product_source_change":true,"release_merge_promotion":true},
+  "reused_git_blobs":{"research/d08_birth_pair_contract.py":"2f1fe22745129675da971284fa2712947157786f","research/d08_birth_pair_fixture_manifest.json":"f4710348eedb3a2de48f33465a9f448c85c616ee","research/d08_birth_profile_bridge.py":"7199982b3d4e3d2f0d0ceda62818ddd191d09ea8","research/d08_blender53_native_witness.py":"f9cf24f57fb3512c57b864a28efcce5ec8d08f4d","tests/blender_53_d08_birth_pair.py":"a926104381fc25272e78094446d6866e2b95ba19"},
+  "runner":{"outputs":["input_object.snapshot.json","input_object.report.json"],"path":"tests/blender_53_d08_input_snapshot.py","read_only":true,"run_before":"tests/blender_53_d08_birth_pair.py in same saved .blend and output directory","runtime":"Blender 5.3.0 build 02f0899d78e3"},
+  "schema_version":1,
+  "source_sha256":{"research/d08_birth_pair_contract.py":"498c6d815b0e5fe14f75a17058f0b27139d2f47b61d8e8544b5edd71f2637cb5","research/d08_birth_pair_fixture_manifest.json":"cd064eb3178a93182c22c9356d66da1adf3b7188977bd008f595f45f1ab10b50","research/d08_input_snapshot_audit.py":"08f6e03e0335c744bf63d8e4333afb0d1cc016a2797375482133151f75b29813","tests/blender_53_d08_input_snapshot.py":"da6e161a4ac0b3362cbcf354e03f099a537436e4c7d7c1a33d0c6d31e859a939","tests/test_d08_input_snapshot_audit.py":"18732d4827e431e47c8e32a3aabc33a81d77053f7890f53874c75fe59acbdaba"},
+  "study":"D08_ORIGINAL_INPUT_SNAPSHOT_PROVENANCE",
+  "test_cases":["test_valid_bundle","test_payload_tamper","test_snapshot_file_tamper","test_snapshot_digest_tamper","test_object_name_mismatch","test_modifier_mismatch","test_input_hash_mismatch","test_pair_report_mismatch","test_wrong_source","test_wrong_blend","test_manifest_mismatch","test_path_traversal","test_symlink_snapshot","test_nonfinite_json","test_summary_identity_mismatch","test_missing_pair_report"]
+}
