@@ -1,0 +1,11 @@
+--- a/research/d08_batch_collapse.py
++++ b/research/d08_batch_collapse.py
+@@ -321,7 +321,7 @@
+         point_birth[pid] = i
+     edge_birth = {e: 0 for e in edges}
+     edge_attrs: dict[Edge, dict[str, Any]] = {}
+-    for e in edges:
++    for e in sorted(edges):
+         edge_attrs[e] = {
+             "seam": bool(rng.getrandbits(1)),
+             "sharp": bool(rng.getrandbits(1)),
