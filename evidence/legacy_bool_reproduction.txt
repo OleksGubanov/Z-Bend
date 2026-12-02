@@ -1,0 +1,15 @@
+Legacy predicate reproduction (CPython bool/int semantics):
+POINT.index equality at ordinal 1: True
+POINT.identity equality at ordinal 1: True
+EDGE.index equality at ordinal 1: True
+EDGE.identity equality at ordinal 1: True
+CORNER.index equality at ordinal 1: True
+CORNER.vertex isinstance/range: True
+CORNER.edge isinstance/range: True
+FACE.index equality at ordinal 1: True
+FACE.identity equality at ordinal 1: True
+FACE.vertex isinstance/range: True
+FACE.edge isinstance/range: True
+FACE.loop isinstance/range: True
+Total legacy acceptance predicates reproduced: 12/12
+Scope: language-semantics reproduction only; not execution of the upstream validator.
