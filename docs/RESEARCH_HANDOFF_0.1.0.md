@@ -530,3 +530,18 @@ The patch remains a candidate artifact only. It was applied solely to a temporar
 - Workflow blobs remain identical on main/target: native `4f13b96ed6227e347e80a6e243297bb8201df65c`, nightly `35617e3d9c406dc9aa77cf5155efbf0183bcef6e`, TEST20 `51f4969774fb5e0775411e9f5f6245fe1e0c1256`; triggers were inspected. Native push excludes `impl/**`; no PR targets this branch. Commit uses `[skip ci]`; no Actions/CI, paid service, release, PR, merge or promotion.
 - Main/tag and release asset remain frozen; no product code, public socket IDs, R40–R43, pre.5, TEST17, TEST20/22/23/24, or Z UV Pack changed.
 - Next: create a Blender 5.3.0 native adapter from actual evaluated mesh data, rerun the two adversarial cases against the recovered updater, then run the unchanged 40-case 0.1.0 geometry baseline before any native optimization test.
+
+
+## 2026-12-02 — automation checkpoint: exact native runtime unavailable
+
+- Fresh pre-write refs: `main` and `v0.1.0` both resolve to `367aacffa24b4267b82b87262c35d538a687687f`. Released `z_bend.py` blob remains `1b972f313b8d2697274e28d194aad6d59c8f344c`; release identity remains 545888 bytes / SHA-256 `6d3e6e5122c33e85e7137d3737670e8dc9b7a4b4a9393431203f37d74dace5c5`.
+- Research branch pre-write HEAD: `776607793dfe05b69bc7c68a42b68df33e34612a`; frozen merge base is the exact 0.1.0 commit (59 ahead / 0 behind). No open PR targets this branch. The branch diff remains limited to research docs, tests, tools, manifests and evidence; no product source or release file is changed.
+- Local environment recheck: `/workspace` is absent; `/workspace/scratch/121b05e79115/runtime/blender-5.3.0-linux-x64/blender` is absent/not executable. No Blender process was started; no 4.3.2 substitution. This prevents the corrected 40-case geometry rerun and every native D08/GUI/performance gate.
+- Workflow blobs were re-fetched on main and this target branch and match:
+- .github/workflows/blender-5_3-native.yml: blob 4f13b96ed6227e347e80a6e243297bb8201df65c; on: |   workflow_dispatch: |   push: |     branches-ignore: |     paths: |   pull_request: |     branches: |     paths:
+- .github/workflows/nightly-local-runtime.yml: blob 35617e3d9c406dc9aa77cf5155efbf0183bcef6e; on: |   push: |     branches: [qa/nightly-stabilization-5.3] |     paths: [.github/workflows/nightly-local-runtime.yml]
+- .github/workflows/test20-symmetry.yml: blob 51f4969774fb5e0775411e9f5f6245fe1e0c1256; on: |   pull_request: |     branches: ['impl/test17-fast-cleanup'] |     paths: ['z_bend.py', 'tests/**', '.github/workflows/test20-symmetry.yml'] |   workflow_dispatch:
+  No Actions, workflow dispatch, CI, runner, release, merge or promotion was invoked. Any future commit remains `[skip ci]`.
+- No new test PASS is claimed in this checkpoint. Existing host-only results and their exact manifests remain as recorded above; they do not substitute for native geometry or timing.
+- **Pause condition:** there is no remaining native work executable in this environment, and repeating host models would not close the blocked gates. Keep this task paused until the prescribed workspace and exact Blender 5.3.0 build `02f0899d78e3` are available; do not alter the hourly schedule.
+- **Next concrete step after restoration:** verify the executable version/build hash first; run the unchanged 40-case 0.1.0 geometry baseline with the corrected fixture; then run the two updater adversarial cases against an independently read evaluated Boolean mesh, followed by native POINT/EDGE correspondence, paired cleanup/seam certification, 1/4/8/16-island accumulator and dirty-modifier timing. GUI layout remains a separate real-display gate. Preserve the current owner-only manifold/seam policy question and all R40–R43 semantics.
