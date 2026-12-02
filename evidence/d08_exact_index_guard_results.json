@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "study": "D08_INPUT_SNAPSHOT_EXACT_INDEX_TYPE_AUDIT",
+  "status": "HOST_PROTOTYPE_PASS_EXISTING_CONTRACT_NOT_PATCHED",
+  "baseline_commit": "367aacffa24b4267b82b87262c35d538a687687f",
+  "baseline_source_sha256": "6d3e6e5122c33e85e7137d3737670e8dc9b7a4b4a9393431203f37d74dace5c5",
+  "upstream_contract_blob": "6b377b65fb30cd4d02b54a40e2627d4f78b10f99",
+  "prototype_sha256": "0cba2043e0acb766c9d215069eadca03e3f37e9bd595be38d1536f5b7aef21f3",
+  "tests_sha256": "7cf366f8a537dc568f90cfdddca6494d4744c9ea6249eb15b5d78354c3af3c66",
+  "fixture": {"points": 3, "edges": 3, "faces": 1, "corners": 3, "cases": 19},
+  "host_tests": {
+    "python": "Python 3.13.5",
+    "platform": "Linux x86_64; local container",
+    "hash_seeds": [0, 1, 42, 12345],
+    "tests_per_seed": 19,
+    "total_executions": 76,
+    "failures": 0,
+    "errors": 0,
+    "skips": 0,
+    "py_compile": "2/2 PASS"
+  },
+  "legacy_predicate_reproduction": {"accepted": 12, "total": 12, "scope": "CPython bool/int semantics; not execution of upstream validator"},
+  "native": {
+    "required_blender": "/workspace/scratch/121b05e79115/runtime/blender-5.3.0-linux-x64/blender",
+    "required_build": "02f0899d78e3",
+    "workspace_mounted": false,
+    "status": "NOT_RUN"
+  },
+  "limitations": {
+    "existing_contract_integration": "NOT_RUN",
+    "product_geometry": "NOT_EVALUATED",
+    "gui_layout": "NOT_RUN",
+    "performance": "NOT_MEASURED",
+    "cross_snapshot_point_edge_identity": "NOT_COMPARABLE_FOR_FROZEN_0.1.0",
+    "seam_policy": "UNRESOLVED_OWNER_DECISION"
+  },
+  "preservation": {
+    "product_source_changed": false,
+    "main_tag_release_asset_changed": false,
+    "protected_test_files_changed": false,
+    "workflows_changed": false,
+    "actions_or_ci_triggered": false,
+    "paid_compute_used": false,
+    "release_merge_promotion": false,
+    "z_uv_pack_touched": false
+  }
+}
