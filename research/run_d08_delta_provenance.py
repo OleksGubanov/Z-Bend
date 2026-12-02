@@ -2,7 +2,7 @@
 """Deterministic host-only D08 delta provenance fixture runner."""
 import argparse, base64, hashlib, json, platform, sys, zlib
 from pathlib import Path
-from research.d08_delta_provenance_audit import grid_snapshot, random_sequence, witness
+from research.d08_delta_provenance_audit import grid_snapshot, random_sequence
 
 def canonical(obj):
     return json.dumps(obj, sort_keys=True, separators=(",", ":")).encode()
@@ -13,11 +13,10 @@ def build():
     for seed in range(256):
         islands=(1,4,8,16)[seed % 4]
         rounds=1+(seed % 16)
-        initial=grid_snapshot(islands)
-        final, history=random_sequence(seed+10000,islands,rounds)
+        _, history=random_sequence(seed+10000,islands,rounds)
         history_sha=hashlib.sha256(canonical(history)).hexdigest()
         delta_count += len(history)
-        rows.append([seed+10000,islands,rounds,history_sha,witness(final)])
+        rows.append([seed+10000,islands,rounds,history_sha])
     manifest={
         "schema":"D08_DELTA_PROVENANCE_FIXTURE_V1",
         "generator":"research.d08_delta_provenance_audit.random_sequence",
@@ -25,7 +24,7 @@ def build():
         "delta_count":delta_count,
         "island_counts":[1,4,8,16],
         "round_counts":[1,4,8,16],
-        "columns":["seed","islands","rounds","history_sha256","final_witness"],
+        "columns":["seed","islands","rounds","history_sha256"],
         "sequences":rows,
     }
     manifest_raw=canonical(manifest)
