@@ -447,3 +447,43 @@ Next host-only step: source-audit the archived delta updater against this indepe
 ### Post-commit archive re-extraction verification (local CPython 3.13.5)
 
 The committed source archive was extracted into a clean temporary directory and retested from the extracted contents: **16/16 unit tests PASS**, **3/3 py_compile PASS**, and the runner regenerated the packaged dynamic evidence JSON byte-for-byte. Local `git hash-object` of the archive is `82940d616681849b513f1c46256aa113aa540436`, matching the committed Git blob; archive SHA-256 remains `01e3df7897376797f95a44975860dd2ee74778e77fa1e923d25dc9b96fb3ddfa`. This validates packaging/reproducibility only; it does not exercise Blender or the archived production updater.
+
+
+## D08 fixture hash-seed determinism audit (2026-12-02)
+
+A separate host-only reproducibility defect was found in the archived D08 index-reuse fixture generator, not in product code. In `research/d08_batch_collapse.py:324`, `build_grid` iterates the unordered `edges` set while consuming its seeded RNG to assign EDGE seam/sharp/crease payloads. Identical fixture seeds therefore produced different canonical mesh signatures under `PYTHONHASHSEED=0,1,42,12345`.
+
+An isolated one-line candidate patch sorts that iteration. It is stored at:
+- `research/patches/D08_FIXTURE_HASHSEED_DETERMINISM.patch`
+- Patch SHA-256: `fbc3a42eb04ddd61b09d4151c6240df4fc355e0ac6bb3a6957db923ee65c61e6`
+- Original module SHA-256: `b200df0b87cc211d62212906cdef9bdea2f6837cc87e760e4b9096ac03585d11`
+- Patched temporary-copy module SHA-256: `9543d83808e73b7b4e4d3139f8b3ea39ca7ebe06c801ea67601b97a7511be080`
+
+The unpatched fixture manifest SHA differed across all four hash seeds; all six canonical mesh-signature hashes also differed. Candidate-ID and 1/4/8/16 partition hashes were stable. With the sorted-iteration candidate, all six mesh signatures and the full 24-fixture manifest were identical across all four seeds; stable manifest SHA-256 is `61ade39fb6240c21d0bb77fd8b4c4ead92ac8cd02da1bb6d5873d3adfb0d7b47`.
+
+Host-only tests on the patched temporary copy:
+- Topology/incidence/index-reuse: **83/83 PASS** under hash seeds 0 and 1; 16/16 Python files compile.
+- Pipeline-cost/valence: **58/58 PASS** under hash seeds 0 and 1; 9/9 Python files compile.
+- Patch dry-run: PASS.
+- Repeated benchmark: 24 fixtures, 480 timings, exact candidate parity and unchanged input meshes.
+
+Patched read-only index-reuse medians:
+- 4 islands: scan 0.54255 ms, preflight-once 0.54090 ms (1.00×).
+- 8 islands: scan 1.59813 ms, preflight-once 1.10318 ms (1.45×).
+- 16 islands: scan 5.48674 ms, preflight-once 2.30021 ms (2.39×).
+
+This is a host Python model over an unchanged topology snapshot, not Blender/GN, Boolean, sequential collapse, native accumulator or product performance. Four islands are effectively break-even. No product threshold is proposed.
+
+Evidence:
+- `docs/D08_FIXTURE_HASHSEED_DETERMINISM_2026-12-02.md`
+- `evidence/d08_fixture_hashseed_rerun_2026-12-02.json`
+- Evidence JSON SHA-256: `0d9098ff229bb3bc56ef08052f14cdc9c840eb9188c7124d7d5d24d5f9409b05`
+
+The patch remains a candidate artifact only. It was applied solely to a temporary extracted research copy; no product source, release asset, pre.5 or historical TEST20/22/23/24 changed.
+
+### Updated next concrete step
+
+1. Keep the fixture-order patch isolated until the archived research updater is independently audited.
+2. Source-audit the archived EDGE→FACE delta updater against the independent contract; that binary archive was not extracted in this run.
+3. When the exact Blender 5.3.0 build `02f0899d78e3` is available, run the unchanged 40-case 0.1.0 baseline first.
+4. Then resume native FLOAT partition, real POINT/EDGE birth, paired cleanup/seam and 1/4/8/16-island measurements. Keep GUI and owner-only semantic gates open.
