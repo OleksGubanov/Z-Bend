@@ -1,0 +1,66 @@
+{
+  "schema": "d08-fixture-hashseed-rerun-v1",
+  "baseline": {
+    "commit": "367aacffa24b4267b82b87262c35d538a687687f",
+    "source_sha256": "6d3e6e5122c33e85e7137d3737670e8dc9b7a4b4a9393431203f37d74dace5c5"
+  },
+  "input_archive_sha256": "5266f647c7aca03539d01d06fd1eacde033b3cdc1ad9cd3da56af579860acbe6",
+  "original_source_sha256": "b200df0b87cc211d62212906cdef9bdea2f6837cc87e760e4b9096ac03585d11",
+  "candidate_source_sha256": "9543d83808e73b7b4e4d3139f8b3ea39ca7ebe06c801ea67601b97a7511be080",
+  "patch_sha256": "fbc3a42eb04ddd61b09d4151c6240df4fc355e0ac6bb3a6957db923ee65c61e6",
+  "hashseeds": [0, 1, 42, 12345],
+  "unpatched_manifest_sha256_by_seed": {
+    "0": "8cab8c58e8a131e8d563274949fa6bad0a6e2bc07e4fdebd722e8c3f301fc1b5",
+    "1": "ddcbb7e56b5d65f6b9f88c8ac70e7f2b3ef90d4de675f61da9e3e387cb5f7d1c",
+    "42": "0dde079c2177e4fa5ea24fd9fa14a47716cc2a2f69dc2673706f96f3a93c6dc2",
+    "12345": "f7f438bef36e491e2bddf105e2da4747f3a08bb977dd87640381a424635003fc"
+  },
+  "patched_manifest_sha256_by_seed": {
+    "0": "61ade39fb6240c21d0bb77fd8b4c4ead92ac8cd02da1bb6d5873d3adfb0d7b47",
+    "1": "61ade39fb6240c21d0bb77fd8b4c4ead92ac8cd02da1bb6d5873d3adfb0d7b47",
+    "42": "61ade39fb6240c21d0bb77fd8b4c4ead92ac8cd02da1bb6d5873d3adfb0d7b47",
+    "12345": "61ade39fb6240c21d0bb77fd8b4c4ead92ac8cd02da1bb6d5873d3adfb0d7b47"
+  },
+  "patched_fixture_mesh_sha256": {
+    "single_i1_p16": "ab9e2280d570275a87bf7ab6a7fc6ef9d42089b8de8365cc3619bfdb47a7d1a2",
+    "single_i1_p64": "a3a622bdc63c41fececfb159c681864698e55da4a3248e815c124901db398ce7",
+    "single_i1_p128": "00999314de972c11aeb53493b4dffa8fe22f6901a0a0aa53833117d5e6aa5f25",
+    "islands_i4_p4": "cb73bb24f55c5f6cd3fb8c06e0730f1da589b6f3765b78a0efb9e0f66794f83d",
+    "islands_i8_p4": "aebc08646a1497bfba687420d3dfbfe2a5d8efa20dae26a1469c36bda4903a71",
+    "islands_i16_p4": "0944b512363fc9f456109987336227f3a3af5ebe49b06edd93600d4be6fa46a9"
+  },
+  "benchmark": {
+    "fixtures": 24,
+    "raw_samples": 480,
+    "warmups": 1,
+    "interleaved_repetitions": 5,
+    "exact_parity": true,
+    "mesh_unchanged": true,
+    "patched_manifest_sha256": "61ade39fb6240c21d0bb77fd8b4c4ead92ac8cd02da1bb6d5873d3adfb0d7b47",
+    "raw_csv_sha256": "5d0048fd2e14f92a2d78011e8e02731353c58c4e44c47d1ce443b1947cfb3c66",
+    "summary_sha256": "79e7f9f24a3e209377df2d09c55c7b8c2a71c0a87bf79b994dc8432ea380816b",
+    "islands": {
+      "4": {"scan_ms": 0.5425495, "preflight_once_ms": 0.5408975, "speedup": 1.003192097520055},
+      "8": {"scan_ms": 1.59813, "preflight_once_ms": 1.1031815, "speedup": 1.4531664459877178},
+      "16": {"scan_ms": 5.4867435, "preflight_once_ms": 2.3002145, "speedup": 2.38895225223411}
+    }
+  },
+  "tests": {
+    "index_reuse_topology": {
+      "hashseed_0": "83/83 PASS",
+      "hashseed_1": "83/83 PASS",
+      "py_compile": "16/16 PASS"
+    },
+    "pipeline_cost": {
+      "hashseed_0": "58/58 PASS",
+      "hashseed_1": "58/58 PASS",
+      "py_compile": "9/9 PASS"
+    }
+  },
+  "limitations": [
+    "Research fixture/model only; product unchanged.",
+    "No Blender 5.3.0 Boolean or Geometry Nodes execution.",
+    "Index reuse benchmark is read-only on unchanged topology; no sequential topology mutation.",
+    "No UV, normals, materials, arbitrary attributes, seam or final topology transfer claim."
+  ]
+}
