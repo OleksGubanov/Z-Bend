@@ -43,6 +43,8 @@ This model contains no coordinates, FLOAT Boolean, POINT/EDGE birth interpolatio
 
 The exact binary `/workspace/scratch/121b05e79115/runtime/blender-5.3.0-linux-x64/blender` with build `02f0899d78e3` is absent and `/workspace` is not mounted. No other Blender version is substituted. The unchanged 40-case geometry rerun, native FLOAT partition, real POINT/EDGE birth correspondence, paired cleanup/seam certification, native 1/4/8/16-island accumulator/performance and GUI layout remain NOT RUN.
 
+Post-package verification: the committed archive was extracted in a clean local directory; 16/16 tests and 3/3 py_compile passed again, and regenerated evidence was byte-identical. Git blob SHA-1 `82940d616681849b513f1c46256aa113aa540436` matches the local archive object.
+
 ## Next step
 
 Source-audit the archived delta updater against this independent contract, especially changed-domain completeness, EDGE ID rebind and independent after-witness provenance. When the pinned Blender build is available, run the unchanged 40-case 0.1.0 geometry baseline first. Then instrument actual D08 topology mutations and compare the updater against full rebuild and edge-by-edge scan on identical Boolean output. Keep seam/manifold policy separate and pending owner decision.

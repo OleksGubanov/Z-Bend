@@ -443,3 +443,7 @@ This contract audit does not verify the archived updater implementation and has 
 Still NOT RUN: unchanged 40-case 0.1.0 geometry rerun; native FLOAT partition; real POINT/EDGE birth correspondence; paired cleanup/seam certification; native 1/4/8/16-island accumulator/performance; GUI layout. No universal V01–V16 certification or 16–32 ms claim.
 
 Next host-only step: source-audit the archived delta updater against this independent contract, especially exact changed-domain completeness, EDGE ID rebind and independent after-witness provenance. Once the pinned Blender 5.3.0 build is available, run the unchanged 40-case 0.1.0 geometry baseline first, then instrument identical real Boolean outputs. Keep seam/manifold policy separate and pending owner decision. No product change, release, merge or promotion.
+
+### Post-commit archive re-extraction verification (local CPython 3.13.5)
+
+The committed source archive was extracted into a clean temporary directory and retested from the extracted contents: **16/16 unit tests PASS**, **3/3 py_compile PASS**, and the runner regenerated the packaged dynamic evidence JSON byte-for-byte. Local `git hash-object` of the archive is `82940d616681849b513f1c46256aa113aa540436`, matching the committed Git blob; archive SHA-256 remains `01e3df7897376797f95a44975860dd2ee74778e77fa1e923d25dc9b96fb3ddfa`. This validates packaging/reproducibility only; it does not exercise Blender or the archived production updater.
