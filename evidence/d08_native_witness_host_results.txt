@@ -1,0 +1,11 @@
+D08 evaluated-mesh witness adapter — host-only run record
+Environment: CPython 3.13.5; Linux x86_64
+Command: python -m unittest discover -s tests -v
+PYTHONHASHSEED=0: 17/17 PASS; 0 FAIL; 0 ERROR; 0 SKIP
+PYTHONHASHSEED=1: 17/17 PASS; 0 FAIL; 0 ERROR; 0 SKIP
+PYTHONHASHSEED=42: 17/17 PASS; 0 FAIL; 0 ERROR; 0 SKIP
+PYTHONHASHSEED=12345: 17/17 PASS; 0 FAIL; 0 ERROR; 0 SKIP
+Total: 68/68 PASS across four independent hash seeds
+Command: python -m py_compile research/d08_blender53_native_witness.py tests/test_d08_blender53_native_witness.py tests/blender_53_d08_native_witness.py
+Compilation: 3/3 PASS
+Native Blender: NOT RUN; /workspace and the pinned Blender 5.3.0 build 02f0899d78e3 were unavailable.
