@@ -1,0 +1,81 @@
+{
+  "baseline": {
+    "commit": "367aacffa24b4267b82b87262c35d538a687687f",
+    "source_bytes": 545888,
+    "source_sha256": "6d3e6e5122c33e85e7137d3737670e8dc9b7a4b4a9393431203f37d74dace5c5",
+    "tag": "v0.1.0"
+  },
+  "date": "2026-12-02",
+  "execution": {
+    "errors": 0,
+    "failures": 0,
+    "hash_seeds": [
+      0,
+      1,
+      42,
+      12345
+    ],
+    "py_compile": "2/2 PASS",
+    "skips": 0,
+    "tests_per_seed": 9,
+    "total_executions": 36
+  },
+  "fixtures": {
+    "candidate_births": 1,
+    "probe_count": 4,
+    "profiles": [
+      "slice",
+      "planar_support"
+    ],
+    "stages": [
+      "boolean",
+      "post_cleanup"
+    ],
+    "synthetic_counts": {
+      "corners": 0,
+      "edges": 2,
+      "faces": 0,
+      "points": 3
+    },
+    "test_cases": [
+      "baseline_pin_and_valid_bundle",
+      "snapshot_tamper",
+      "certificate_tamper",
+      "path_traversal",
+      "source_or_blend_hash_mismatch",
+      "summary_delta_tamper",
+      "symlink_snapshot",
+      "symlink_source",
+      "nonstandard_json_number"
+    ]
+  },
+  "limitations": {
+    "cross_snapshot_point_edge_identity": "NOT_COMPARABLE",
+    "input_object_snapshot_digest": "CONSISTENCY_ONLY_RUNNER_DOES_NOT_SAVE_SOURCE_SNAPSHOT",
+    "native_blender": "NOT_RUN_PINNED_BINARY_UNAVAILABLE",
+    "product_geometry": "NOT_EVALUATED",
+    "seam_policy": "UNRESOLVED_OWNER_DECISION"
+  },
+  "prohibitions": {
+    "actions_or_ci": true,
+    "main_tag_release_asset_change": true,
+    "paid_compute": true,
+    "pre5_test17_test20_22_23_24_change": true,
+    "product_source_change": true,
+    "release_merge_promotion": true
+  },
+  "runtime": {
+    "implementation": "CPython",
+    "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "version": "3.13.5"
+  },
+  "schema_version": 1,
+  "scope": "HOST_ONLY_SYNTHETIC_EVIDENCE_VALIDATOR",
+  "source_files": {
+    "evidence/host_test_runs.txt": "95dd2e0a238daa750e52866a095e76de4628b12ff9545ab62c6649a427470962",
+    "evidence/py_compile.txt": "35cdf8ab3a194bc0a5a33d6a47fd715ff13694e7313d34d3762142cf18cdf9fc",
+    "research/d08_pair_artifact_audit.py": "e7c5e77c2400f02ccd890ddcb2a549bfe7af68582868cd245db18692df6e1329",
+    "tests/test_d08_pair_artifact_audit.py": "a5248708fef786f9115999b2a1c1084e72c577246b4b8dd4cd86f6298f2a7970"
+  },
+  "study": "D08_PAIRED_PROBE_ARTIFACT_INTEGRITY_AUDIT"
+}

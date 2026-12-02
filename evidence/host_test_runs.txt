@@ -1,0 +1,6 @@
+CPython 3.13.5 | Linux-6.18.64-x86_64-with-glibc2.41
+PYTHONHASHSEED=0: 9/9 PASS; failures=0 errors=0 skips=0
+PYTHONHASHSEED=1: 9/9 PASS; failures=0 errors=0 skips=0
+PYTHONHASHSEED=42: 9/9 PASS; failures=0 errors=0 skips=0
+PYTHONHASHSEED=12345: 9/9 PASS; failures=0 errors=0 skips=0
+Total: 36/36 executions; py_compile: 2/2 PASS
