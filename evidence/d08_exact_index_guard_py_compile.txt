@@ -1,0 +1,2 @@
+Command: python3 -m py_compile research/d08_exact_index_guard.py tests/test_d08_exact_index_guard.py
+Result: PASS (2/2 files compiled; exit code 0)
