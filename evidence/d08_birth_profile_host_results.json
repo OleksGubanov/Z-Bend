@@ -40,11 +40,13 @@
   },
   "schema_version": 1,
   "source_files_committed_individually": true,
-  "committed_head": "2a49cab3c4e46ced70d22f8c0b42636781ac7c8c",
+  "committed_head": "6bbdecb836fdadcb1a54ee08d27f0112e38cd82a",
   "file_sha256": {
     "research/d08_birth_profile_bridge.py": "4606587b260f8bd033d741152088d6571b8e6527dabefc367e49a0e6b6e9e6dd",
     "tests/test_d08_birth_profile_bridge.py": "1298f37ee0c744dc7dc9eaed9967d0c408383a2e2f9d3a78248533cc66a66b88",
     "tests/blender_53_d08_birth_probe.py": "99438e91dfb04447e1f164418e8b253e2da5bcb39b7f4b4d6876b10fce2a003f",
     "research/d08_birth_profile_fixture_manifest.json": "abac767b11998496a88c19f3cddd52253e5aa4af8f3cd5c9aa043e53adcb5a02"
-  }
+  },
+  "verified_head": "6bbdecb836fdadcb1a54ee08d27f0112e38cd82a",
+  "archive_repository_status": "removed_after_git_blob_integrity_mismatch"
 }
