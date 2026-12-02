@@ -398,3 +398,48 @@ No product source, 46 public input IDs, R40–R43, main, tag, release asset, pre
 ### Next concrete step
 
 When the exact Blender 5.3.0 binary is available, verify its version/build and run the unchanged 40-case 0.1.0 geometry baseline first. Then instrument the actual D08 batch mutation to emit exact changed POINT/EDGE/FACE records and compare delta vs full rebuild/scan on identical Boolean output, before the full attribute/topology and GUI gates. Keep the seam/manifold policy open pending an owner decision.
+
+## 2026-12-02 — independent EDGE→FACE incidence-delta contract audit
+
+Pre-write expected branch HEAD: `e391475060e0b679d8559b525b5927e9e2080c88`; branch is directly based on frozen 0.1.0 (39 commits ahead / 0 behind before this write). Rechecked immediately before writing: `main`, tag `v0.1.0`, and tag target remain `367aacffa24b4267b82b87262c35d538a687687f`; release asset `z_bend.py` remains 545888 bytes. No open PR targets this research branch (three unrelated PRs remain open).
+
+### Workflow preflight
+
+Main and target workflow blobs match exactly:
+- Native workflow `4f13b96ed6227e347e80a6e243297bb8201df65c`: push ignores `impl/**`; PR bases are main/qa only; manual dispatch was not used.
+- Nightly runtime workflow `35617e3d9c406dc9aa77cf5155efbf0183bcef6e`: push is limited to `qa/nightly-stabilization-5.3`.
+- TEST20 workflow `51f4969774fb5e0775411e9f5f6245fe1e0c1256`: PR base is `impl/test17-fast-cleanup`; manual dispatch was not used.
+All new commits use `[skip ci]`; no workflow, PR, Actions run, release, merge or promotion was created.
+
+### Read-only cross-branch inventory
+
+The existing independent D08 research branches remain separate and unchanged:
+- `impl/research-0.1.0-d08-bucket-order` at `a2856b11b72f3ce0b6dc74b430c80e69a9464ddd`: host-only exact adjacency, midpoint bucket and unique-seam certificate studies; native gate blocked.
+- `impl/research-0.1.0-d08-f32-birth` at `9a97049f9089082b56a284bdabf0739be4c40d0b`: host-only FLOAT32/nearest/tie/birth and static GN-layout audits; native gate blocked.
+- `impl/research-0.1.0-d08-evidence-map` at `0265e1979759146ca276226806eabad8436e6af8`: host evidence matrix; native gate blocked.
+- `impl/research-0.1.0-d08-r2` at `d88a6d5cae75fee9e177d266565050ebd64dec6d`: host seam/spatial/layout oracles; native gate blocked.
+No code was copied between these branches. `D08-ORACLE-MANIFOLD-SCOPE` remains an owner decision; no stricter manifold or degenerate-face eligibility policy is assumed.
+
+### New independent host-only contract oracle
+
+Added `D08_INCIDENCE_DELTA_CONTRACT_SOURCE_2026-12-02`, a second independent EDGE→FACE delta contract model. It is not the archived delta updater, not Blender/GN code and not a product candidate. It exercises exact removed/added FACE/EDGE records, revision and witness leases, same-key EDGE ID rebinding, changed-key ID reuse, loose edges, non-manifold multiplicity, incomplete deltas, unsupported repeated loops and atomic failure.
+
+Final local results on CPython 3.13.5 / Linux x86_64:
+- Unit tests: **16/16 PASS**, 0 FAIL/ERROR/SKIP.
+- `py_compile`: **3/3 PASS**.
+- Deterministic matrix: **16/16** combinations, 1/4/8/16 islands × 1/4/8/16 mutation rounds.
+- Randomized: **256 sequences**, **2,176 deltas**, zero mismatches against independent full rebuild after every mutation.
+- The first test draft had four harness/fixture failures; those were corrected. Only the final 16/16 run is counted.
+
+Source/test archive:
+- `research/archives/D08_INCIDENCE_DELTA_CONTRACT_SOURCE_2026-12-02.tar.xz`
+- SHA-256: `01e3df7897376797f95a44975860dd2ee74778e77fa1e923d25dc9b96fb3ddfa`
+- The archive contains source, tests, runner, static and per-fixture manifests, dynamic evidence JSON, logs and source SHA256SUMS.
+
+### Limits and next concrete step
+
+This contract audit does not verify the archived updater implementation and has no coordinates, FLOAT Boolean, POINT/EDGE birth, UV, normals, materials, seam/sharp flags, arbitrary Blender attributes, GN evaluation, evaluated modifier or GUI. The required Blender executable at `/workspace/scratch/121b05e79115/runtime/blender-5.3.0-linux-x64/blender` is absent; `/workspace` is not mounted. No alternate Blender was used.
+
+Still NOT RUN: unchanged 40-case 0.1.0 geometry rerun; native FLOAT partition; real POINT/EDGE birth correspondence; paired cleanup/seam certification; native 1/4/8/16-island accumulator/performance; GUI layout. No universal V01–V16 certification or 16–32 ms claim.
+
+Next host-only step: source-audit the archived delta updater against this independent contract, especially exact changed-domain completeness, EDGE ID rebind and independent after-witness provenance. Once the pinned Blender 5.3.0 build is available, run the unchanged 40-case 0.1.0 geometry baseline first, then instrument identical real Boolean outputs. Keep seam/manifold policy separate and pending owner decision. No product change, release, merge or promotion.
