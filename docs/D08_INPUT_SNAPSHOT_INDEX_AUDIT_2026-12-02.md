@@ -34,7 +34,7 @@ The prototype is not yet wired into `d08_input_snapshot_contract.validate_input_
 - `py_compile`: 2/2 PASS for the prototype and its test module.
 - Fixture: one synthetic triangle with 3 POINT, 3 EDGE, 1 FACE, 3 CORNER records. It exercises bool values in all affected ordinal/identity/reference positions, a float edge endpoint, negative and out-of-range references, a bool count, and a valid control.
 - A separate 12-predicate Python reproduction confirmed the legacy equality/`isinstance` acceptance conditions for bool values. This is a language-semantics reproduction, not an execution of the upstream module.
-- Exact SHA-256 values: prototype `0cba2043e0acb766c9d215069eadca03e3f37e9bd595be38d1536f5b7aef21f3`; tests `7cf366f8a537dc568f90cfdddca6494d4744c9ea6249eb15b5d78354c3af3c66`; manifest `89c490e58e600eb580a2300db5d4a5338fa0e1647241eeda86bc0658dc521c47`; results `455324a590ce67f4e5552c69c7ff38746f2042da7b6e31e89d48fa1a6145a37d`. The complete checksum list is `research/D08_EXACT_INDEX_GUARD_SHA256SUMS.txt`; fixture and run metadata are in the manifest and `evidence/d08_exact_index_guard_results.json`.
+- Exact SHA-256 values: prototype `3f98fa354c579f3c898a7f2803e0d6054bb8cdf629c8bcf35c34b54b67f0bdcb`; tests `73ad82436f7963dd89b07435fa2d5fc3dc625cbf2bdc544201dcd398ce92fc1c`; manifest `a7297c0593b55478dc712bd8861a61b42438edfcbf1b1a38bdf311047849c322`; results `202e09ef85544fb5645981d8ffa0945b69e8459209673b0230650226689cfbc9`. The complete checksum list is `research/D08_EXACT_INDEX_GUARD_SHA256SUMS.txt`; fixture and run metadata are in the manifest and `evidence/d08_exact_index_guard_results.json`.
 
 ## Limits and next step
 
