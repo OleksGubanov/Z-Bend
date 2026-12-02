@@ -1,0 +1,39 @@
+{
+  "schema": 1,
+  "task": "D08 native evaluated-mesh witness adapter; host-only verification",
+  "python": {
+    "version": "3.13.5",
+    "implementation": "CPython",
+    "platform": "Linux x86_64"
+  },
+  "files_sha256": {
+    "research/d08_blender53_native_witness.py": "85ab47aebed6fd6d83ef305b007b473f1f166f55bc561e69557a12bf311c7716",
+    "tests/test_d08_blender53_native_witness.py": "bf07e351f17a64d069ad75cf2f4c8f73b2d22b6ececd4eb9364d1f85b7c12673",
+    "tests/blender_53_d08_native_witness.py": "708a1e15ddaa87fbb4bfb2bc6b7caad43e9af99139ebf01dd24ae5e9a29d6a88",
+    "evidence/d08_native_witness_fixture_manifest.json": "98e7d233be02140a496fa3c20fa2807396631bfda9d2d6b14c5b95152aeea73a",
+    "evidence/d08_native_witness_host_results.txt": "badc72414b9bb13aefd84d26d2502d5ad2409107d8f71ba7e6b8111479707e7c"
+  },
+  "host_tests": {
+    "hash_seeds": [0, 1, 42, 12345],
+    "tests_per_seed": 17,
+    "total_pass": 68,
+    "fail": 0,
+    "errors": 0,
+    "skips": 0,
+    "py_compile": "3/3 PASS"
+  },
+  "native": {
+    "status": "NOT_RUN",
+    "required_version": "Blender 5.3.0",
+    "required_build": "02f0899d78e3",
+    "required_executable": "/workspace/scratch/121b05e79115/runtime/blender-5.3.0-linux-x64/blender",
+    "workspace_present": false,
+    "executable_present": false
+  },
+  "limitations": [
+    "No Blender bpy runtime was available.",
+    "The runner captures only the final output of the named last Geometry Nodes modifier on a probe object.",
+    "The adapter does not modify node groups or expose internal GN stages; Boolean and post-cleanup probes must be prepared separately.",
+    "Host duck-typed tests do not establish Blender 5.3 API compatibility or native geometry correctness."
+  ]
+}
