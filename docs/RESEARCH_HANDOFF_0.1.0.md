@@ -325,3 +325,38 @@ No product source, 46 public input IDs, R40–R43, main, tag, release asset, pre
 ### Next concrete step
 
 When the exact Blender 5.3.0 binary is restored, verify its version/build hash and run the unchanged 40-case 0.1.0 geometry baseline first. Then capture real Boolean FLOAT/POINT/EDGE evidence, paired cleanup/seam certificates and native 1/4/8/16-island timings; finish with the real GUI layout gate. Continue only on the isolated research branch and A/B against exact 0.1.0. No merge, release or promotion without new explicit owner authorization.
+
+
+
+## 2026-12-02 — sequential read-only incidence-index reuse
+
+Pre-write expected branch HEAD: `b68f96e761cf563097d28fa5b512836160b099b7`; branch is directly based on frozen `0.1.0`, 37 commits ahead / 0 behind. Rechecked before this write: `main` and `v0.1.0` both remain `367aacffa24b4267b82b87262c35d538a687687f`; released `z_bend.py` remains 545888 bytes, SHA-256 `6d3e6e5122c33e85e7137d3737670e8dc9b7a4b4a9393431203f37d74dace5c5`.
+
+### Read-only batch reuse experiment
+
+- Exact scan-oracle parity for 24 deterministic fixtures, 1/4/8/16 islands and 1/4/8/16 candidate batches; 480 raw interleaved timing samples (one warmup, five repetitions, four strategies).
+- Legacy topology/incidence/high-valence/EDGE→FACE host suite: **72/72 PASS**; new index-reuse suite: **11/11 PASS**; Python compilation **16/16 PASS**.
+- 100 randomized batch partitions. Verified fallback after topology mutation; preflight lease discards indexed results and rescans if the final snapshot check fails. Old index is rejected after `collapse_batch` creates a new mesh; a fresh index matches scan on remaining candidates.
+- Full-pipeline median ms by batch count, ordered scan / rebuild-each / verify-each / preflight-once: 1 batch `4.0985 / 2.1148 / 2.0681 / 2.1414`; 4 `4.0148 / 5.4838 / 2.2418 / 2.1350`; 8 `3.9420 / 9.3965 / 2.4242 / 2.2062`; 16 `4.0834 / 16.0390 / 2.9990 / 2.2755`.
+- Preflight-once median per-fixture speedup vs scan: 1.84× / 1.77× / 1.58× / 1.67× at 1/4/8/16 batches. Candidate-count medians: 16 → 0.91× (no gain), 32 → 1.32×, 64 → 2.10×, 128 → 3.13×. Host CPython only; no product threshold inferred.
+- Fixture manifest SHA-256 `4131b953b5314f799e45cbf72998513ffe25147188aa4b7ca4b8baa518e4c974`; summary `16a061ea46afa69e8190ae3c619df34a8971d470b4379219f8eaf6fad8b8ddc0`; raw CSV `1204a38df39fa97ab4eb80327237b4be9756921b1edf1b4bbb545ed2658161f7`.
+- New module `research/d08_index_reuse.py` SHA-256 `8a8a8e90319f069bcbca19b3d4165983cbfb19f97ea25e07b3d71a58f783f3ea`; runner `fce943dbb5d8988f74259a6358368060e04d2ecf77c25a4a4c7e544a1dd5f2f0`; tests `b98cd68c7fe0fdec59ef4c27f2513f769a21fd5ee900e45637cb89b499e6b0c0`.
+- Reproducible package archive: `ZBend_D08_INDEX_REUSE_2026-12-02.tar.xz`, SHA-256 `5266f647c7aca03539d01d06fd1eacde033b3cdc1ad9cd3da56af579860acbe6`; archive pointer committed under `research/archives/`.
+
+This experiment covers only read-only candidate partitions on one unchanged topology snapshot. It is not sequential mesh collapse, Boolean/GN, or native Blender evidence. Reusing an old index after topology mutation is explicitly rejected; no incremental update has yet been implemented.
+
+### Execution notes and native blocker
+
+The first 56-fixture / nine-repeat benchmark exceeded the 300 s cap and was discarded; the final 24-fixture / five-repeat benchmark completed. One combined unittest invocation hit the execution cap; legacy and new suites were rerun separately and passed.
+
+The required Blender binary `/workspace/scratch/121b05e79115/runtime/blender-5.3.0-linux-x64/blender` is absent and `/workspace` is not mounted. Corrected 40-case geometry rerun, native FLOAT partition, actual Boolean POINT/EDGE birth correspondence, paired cleanup/seam certification, native 1/4/8/16 island accumulator/performance and GUI layout remain **NOT RUN**.
+
+### Workflow preflight and preservation
+
+Main and target workflow blobs match: native `4f13b96ed6227e347e80a6e243297bb8201df65c` (push ignores `impl/**`; PR bases main/qa only), nightly `35617e3d9c406dc9aa77cf5155efbf0183bcef6e` (qa-only), TEST20 `51f4969774fb5e0775411e9f5f6245fe1e0c1256` (PR base `impl/test17-fast-cleanup`). No open PR targets this research branch. All writes use `[skip ci]`; no Actions, CI, paid compute, release, merge or promotion.
+
+No product source, 46 public socket IDs, R40–R43, main/tag/release asset, pre.5, TEST17 or historical TEST20/22/23/24 changed. `D08-ORACLE-MANIFOLD-SCOPE` remains diagnostic-only; seam uniqueness remains open. Z UV Pack was not touched.
+
+### Next concrete step
+
+Continue host-only with an experimental exact incidence-index delta after a disjoint `collapse_batch`, comparing it against full rebuild and scan on 1/4/8/16 islands. Old indexes remain invalid after topology mutation; if every changed EDGE/FACE incidence cannot be proven, discard the delta and rebuild. Once the exact Blender 5.3.0 build is restored, verify its version/build and run the unchanged 40-case 0.1.0 geometry baseline before native D08 probes. Existing hourly schedule unchanged.
