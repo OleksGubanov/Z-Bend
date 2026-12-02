@@ -360,3 +360,41 @@ No product source, 46 public socket IDs, R40–R43, main/tag/release asset, pre.
 ### Next concrete step
 
 Continue host-only with an experimental exact incidence-index delta after a disjoint `collapse_batch`, comparing it against full rebuild and scan on 1/4/8/16 islands. Old indexes remain invalid after topology mutation; if every changed EDGE/FACE incidence cannot be proven, discard the delta and rebuild. Once the exact Blender 5.3.0 build is restored, verify its version/build and run the unchanged 40-case 0.1.0 geometry baseline before native D08 probes. Existing hourly schedule unchanged.
+
+
+## 2026-12-02 — D08 incremental EDGE→FACE incidence delta (host-only)
+
+Pre-write expected branch HEAD: `6ce90b9cb9ccc7fac58163bc87948b1eee4aa8e6`; the branch is directly based on frozen `0.1.0`. Main and tag were rechecked at `367aacffa24b4267b82b87262c35d538a687687f`. No open PR targets this branch.
+
+### Implementation and artifacts
+
+- Added an isolated exact EDGE→FACE incidence-delta model after sequential disjoint topology batches. It carries removed/added FACE records, removed/added EDGE IDs, base/new revisions and before/after 256-bit incidence witnesses.
+- The updater validates the revision, exact removed FACE records, EDGE domain, residual incidences on removed edges and the after-witness before mutating the index. Incomplete/stale deltas fail closed; loose edges remain represented.
+- The complete source/test/runner/fixture/benchmark/report package is `ZBend_D08_INCIDENCE_DELTA_2026-12-02.tar.xz`, SHA-256 `c26cc3cf36028ab2294e4b1bd3d5b920d1b96b121b964fe3ddc76e55da66e45f`. It includes an internal `SHA256SUMS`; all ten entries passed extraction-time verification.
+- Module SHA-256 `f28cc9fdced84b672c2a333cd5cf730f56b595be1011e4213a4dc51d3ba05fe2`; tests `f93ef128b143f148a6da9cf29394b5c77b662a034dffb07192b97f1571466178`; runner `7d076b429ad99675340afaa50a6fa93cc575099837c98514a58c38116252409c`.
+- Fixture list SHA-256 `ae6ebfe9e23aca8a7300d67345c722521e0c35a0ffc12dc6b098d0865386db7b`; manifest `4719c917ebb13240c737d1a4f70d7df0c79883f279fb2ebb2bfce7f7e482707b`; benchmark JSON `b3e71bf9585f6930eb43dd6d861036838e869a632ee3ecebf2cf954b928ff261`; checkpoint `71184708eefb63ec258bc90b43e3530c79792ce254be82e77896cc4d88f26ac0`.
+
+### Host results
+
+- CPython 3.13.5 / Linux x86_64: **14/14 PASS**, 0 FAIL, 0 ERROR, 0 SKIP; 15.101 s. Python compile: **3/3 PASS**.
+- 16/16 fixtures: 1/4/8/16 islands × 1/4/8/16 sequential batch rounds. Another 120 randomized sequences with independently shuffled EDGE/FACE input order passed. Every intermediate delta index matched the independent edge-by-edge scan and full rebuild; all three strategies produced identical final indexes.
+- Paired timing: 2 warmups + 7 interleaved repetitions per strategy and fixture. Median across the 16 fixture medians: scan `5.671973 ms`, rebuild `4.717685 ms`, delta `1.692671 ms`. Delta won against both scan and rebuild in 12/16 fixtures; a single batch usually does not amortize the initial index build.
+- Largest synthetic case: 16 islands × 16 rounds = 256 operations; scan/rebuild/delta medians `329.3767 / 91.5880 / 17.5531 ms` (18.76× vs scan; 5.22× vs rebuild). These are CPython incidence-model timings only, not Blender/GN or product performance.
+
+### Native blocker and limitations
+
+The required executable `/workspace/scratch/121b05e79115/runtime/blender-5.3.0-linux-x64/blender` was checked and is absent; `/workspace` is not mounted. Blender 5.3.0 build `02f0899d78e3` was not launched; no alternate version was used.
+
+The model builds its complete delta from before/after host snapshots and contains no geometry, FLOAT Boolean, Sample Nearest, UV, normals, materials, sharp/seam flags or user-attribute transfer. A real collapse operation must emit trustworthy complete changed-domain witnesses before any native implementation can be considered.
+
+Still NOT RUN: corrected 40-case geometry rerun; native FLOAT partition and actual POINT/EDGE birth correspondence; paired cleanup/seam certification on Boolean output; actual GN island accumulator and native 1/4/8/16 performance; real GUI layout. No universal V01–V16 certification or 16–32 ms claim.
+
+### Workflow and preservation
+
+Workflow blobs on main and target match: native `4f13b96ed6227e347e80a6e243297bb8201df65c` (push ignores `impl/**`, PR bases main/qa only); nightly `35617e3d9c406dc9aa77cf5155efbf0183bcef6e` (qa-only); TEST20 `51f4969774fb5e0775411e9f5f6245fe1e0c1256` (PR base `impl/test17-fast-cleanup`). All new writes use `[skip ci]`; no Actions/CI, PR, release, merge, promotion or paid resource was used.
+
+No product source, 46 public input IDs, R40–R43, main, tag, release asset, pre.5, TEST17, historical TEST20/22/23/24 or Z UV Pack was changed.
+
+### Next concrete step
+
+When the exact Blender 5.3.0 binary is available, verify its version/build and run the unchanged 40-case 0.1.0 geometry baseline first. Then instrument the actual D08 batch mutation to emit exact changed POINT/EDGE/FACE records and compare delta vs full rebuild/scan on identical Boolean output, before the full attribute/topology and GUI gates. Keep the seam/manifold policy open pending an owner decision.
