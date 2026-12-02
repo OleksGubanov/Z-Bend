@@ -24,7 +24,7 @@ This is a documentation/evidence-only write on an `impl/**` branch; commit messa
 
 ## Host results in this run
 
-Runtime: CPython 3.13.5, Linux x86_64. All package SHA256SUMS files were checked before running.
+Runtime: CPython 3.13.5, Linux x86_64. Archive SHA-256s were checked; package member manifests were verified against pristine extractions.
 
 | Study | Host tests | py_compile | Additional result |
 |---|---:|---:|---|
