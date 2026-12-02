@@ -49,6 +49,7 @@ Recovered source SHA-256 values:
 - Runner: `7d076b429ad99675340afaa50a6fa93cc575099837c98514a58c38116252409c`
 - Tests: `f93ef128b143f148a6da9cf29394b5c77b662a034dffb07192b97f1571466178`
 - Fixture hash list: `ae6ebfe9e23aca8a7300d67345c722521e0c35a0ffc12dc6b098d0865386db7b`
+- Embedded 16-fixture manifest JSON (11,119 bytes): SHA-256 `4719c917ebb13240c737d1a4f70d7df0c79883f279fb2ebb2bfce7f7e482707b`.
 - Embedded benchmark JSON: `b3e71bf9585f6930eb43dd6d861036838e869a632ee3ecebf2cf954b928ff261`
 
 ## Correctness-contract gaps reproduced
