@@ -487,3 +487,17 @@ The patch remains a candidate artifact only. It was applied solely to a temporar
 2. Source-audit the archived EDGE→FACE delta updater against the independent contract; that binary archive was not extracted in this run.
 3. When the exact Blender 5.3.0 build `02f0899d78e3` is available, run the unchanged 40-case 0.1.0 baseline first.
 4. Then resume native FLOAT partition, real POINT/EDGE birth, paired cleanup/seam and 1/4/8/16-island measurements. Keep GUI and owner-only semantic gates open.
+
+
+## 2026-12-02 — D08 delta provenance contract harness (host-only)
+
+- Pre-write expected branch HEAD: 6f388f802208af623cb2c2f8bdf08208cd4f54f7; it matched the research branch exactly. Frozen merge base remains 367aacffa24b4267b82b87262c35d538a687687f.
+- Added an independent reference-contract model, tests, deterministic fixture runner, compressed manifest, summary, and report. This is not a source audit of the previously archived D08 updater: the binary updater archive was not extracted in this pass.
+- Contract: full before/after vertex, EDGE ID+endpoint, and FACE ID+ordered-cycle snapshots; revision-bound before witness; full removed/added V/E/F records; independent actual_after snapshot; exact reconstructed-snapshot equality; after witness recomputed from actual_after. Self-consistent but incomplete deltas are rejected.
+- Coverage: same-key EDGE ID rebind, changed-key reuse of an EDGE ID, FACE ID reuse, loose edges, non-manifold multiplicity without a new policy, isolated vertex-domain changes, duplicate records/IDs, stale/forged witnesses, revision mismatch, and rejection atomicity.
+- Results: 20/20 unit tests PASS under each of PYTHONHASHSEED 0, 1, 42, 12345 (80 successful test executions); 3/3 Python compilation; 256 deterministic sequences and 2,176 intermediate delta applications across 1/4/8/16 islands and 1/4/8/16 rounds. Every delta result matched an independent full EDGE→FACE scan. Encoded fixture manifest SHA-256: e73f915822c6eb9eb3fc74d5f6e63808097450e1ee5d9e05a3627ca1b1cb7835.
+- Report: docs/D08_DELTA_PROVENANCE_HOST_AUDIT_2026-12-02.md. Source: research/d08_delta_provenance_audit.py. Tests: tests/test_d08_delta_provenance.py. Runner: research/run_d08_delta_provenance.py. Manifest and summary: evidence/d08_delta_provenance_manifest.json.zlib.b64 and evidence/d08_delta_provenance_summary.json.
+- Native blocker unchanged: /workspace is not mounted; pinned Blender 5.3.0 build 02f0899d78e3 is unavailable. The 40-case baseline, native FLOAT/POINT/EDGE/Boolean/seam/island gates, GUI layout, and Blender performance benchmarks remain NOT RUN. No host result substitutes for those gates.
+- Main and v0.1.0 still match frozen SHA 367aacffa24b4267b82b87262c35d538a687687f; released z_bend.py blob remains 1b972f313b8d2697274e28d194aad6d59c8f344c. Workflow blobs on main and target matched (native 4f13b96..., nightly 35617e3..., TEST20 51f4969...); native push ignores impl/**, nightly is qa-only, TEST20 PR base is impl/test17-fast-cleanup. No open PR targets this branch. All writes use [skip ci]; no Actions/CI/release/PR/merge/promotion.
+- No product code, 46 public input IDs, R40–R43, pre.5, TEST17, historical TEST20/22/23/24, or Z UV Pack was modified.
+- Next: after local workspace and exact Blender 5.3.0 are restored, run the unchanged 40-case 0.1.0 baseline first; then extract and audit the archived updater against this independent contract, followed by real Boolean-output POINT/EDGE/FACE correspondence and native A/B. Keep the manifold/seam policy open for the owner.
