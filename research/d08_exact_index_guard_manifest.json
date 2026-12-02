@@ -44,9 +44,9 @@
   },
   "prototype": {
     "source": "research/d08_exact_index_guard.py",
-    "source_sha256": "0cba2043e0acb766c9d215069eadca03e3f37e9bd595be38d1536f5b7aef21f3",
+    "source_sha256": "3f98fa354c579f3c898a7f2803e0d6054bb8cdf629c8bcf35c34b54b67f0bdcb",
     "tests": "tests/test_d08_exact_index_guard.py",
-    "tests_sha256": "7cf366f8a537dc568f90cfdddca6494d4744c9ea6249eb15b5d78354c3af3c66"
+    "tests_sha256": "73ad82436f7963dd89b07435fa2d5fc3dc625cbf2bdc544201dcd398ce92fc1c"
   },
   "runtime": {
     "blender": "NOT_RUN",
