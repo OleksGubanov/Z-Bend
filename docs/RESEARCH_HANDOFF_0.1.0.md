@@ -9,6 +9,8 @@
 
 ## Completed in this pass
 
+- Implementation commit: 9afcce4affa991e53b380a7dcc27d2a5b867f83c (branch update used expected SHA 367aacffa24b4267b82b87262c35d538a687687f).
+
 - Read RELEASE_0.1.0.md, AGENTS.md, REQUIREMENTS.md R40–R43, OPTIMIZATION_ROADMAP.md, LOCAL_PIPELINE.md and current D08 handoff/evidence.
 - Added a read-only original-input snapshot runner and host verifier. Four probe objects must have identical full input mesh and object-transform snapshots. The verifier recomputes canonical/topology/geometry/payload hashes and cross-checks paired reports and summary.
 - Fixture SHA-256: cd064eb3178a93182c22c9356d66da1adf3b7188977bd008f595f45f1ab10b50.
