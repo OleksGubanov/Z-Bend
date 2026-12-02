@@ -1,0 +1,90 @@
+{
+  "baseline": {
+    "commit": "367aacffa24b4267b82b87262c35d538a687687f",
+    "source_bytes": 545888,
+    "source_sha256": "6d3e6e5122c33e85e7137d3737670e8dc9b7a4b4a9393431203f37d74dace5c5",
+    "tag": "v0.1.0"
+  },
+  "branch": {
+    "expected_prewrite_head": "86e0680ffcf926e88ba65868d6848b4cdf4a5bd8",
+    "merge_base": "367aacffa24b4267b82b87262c35d538a687687f",
+    "name": "impl/research-0.1.0-d08-pair-artifact-audit"
+  },
+  "date": "2026-12-02",
+  "fixture": {
+    "material_slots": 0,
+    "profiles": [
+      "slice",
+      "planar_support"
+    ],
+    "reports": 4,
+    "source_mesh": {
+      "corners": 0,
+      "edges": 2,
+      "faces": 0,
+      "points": 3
+    },
+    "stages": [
+      "boolean",
+      "post_cleanup"
+    ],
+    "user_attributes": 2,
+    "uv_layers": 0
+  },
+  "limitations": {
+    "actual_input_snapshot": "NOT_CAPTURED_THIS_RUN_HOST_FIXTURES_ONLY",
+    "cross_snapshot_edge_rebind": "NOT_COMPARABLE",
+    "gui_layout": "NOT_RUN",
+    "native_blender": "NOT_RUN_PINNED_BINARY_UNAVAILABLE",
+    "performance": "NOT_MEASURED",
+    "product_geometry": "NOT_EVALUATED",
+    "seam_policy": "UNRESOLVED_OWNER_DECISION"
+  },
+  "new_contract": {
+    "all_user_attributes": "strictly_captured_or_runner_fails",
+    "canonical_snapshot_sha256": "recomputed",
+    "file": "input_object.snapshot.json",
+    "matrix_world": "captured_and_validated",
+    "raw_file_sha256": "recomputed",
+    "topology_geometry_payload_hashes": "recomputed"
+  },
+  "prohibitions": {
+    "actions_or_ci": false,
+    "main_tag_release_asset_change": false,
+    "paid_compute": false,
+    "pre5_test17_test20_22_23_24_change": false,
+    "product_source_change": false,
+    "release_merge_promotion": false,
+    "z_uv_pack_touched": false
+  },
+  "runtime": {
+    "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "python": "3.13.5"
+  },
+  "schema_version": 1,
+  "scope": "HOST_ONLY_SOURCE_SNAPSHOT_CONTRACT_AND_FOUR_REPORT_BINDING; READ_ONLY BLENDER RUNNER EXTENSION",
+  "source_files": {
+    "evidence/host_test_runs.txt": "a049501e8fa9051a9da28bc96ed8dc0956883f9206edf292ddb9c6062910de1a",
+    "evidence/py_compile.txt": "d78d3e19ee74ec3329a4bd785e78a44dcb47c2a34c7487609c5efb2336a99aae",
+    "research/d08_input_snapshot_contract.py": "5e8c336231374effc74e396ef2b9fbcdbf5766f47a454bda7e9e5d8c1fa52059",
+    "research/d08_pair_input_snapshot_audit.py": "f2523daa03c7bb3108e5c6d7fb4813aa23da688b034a8e114320e811520e285e",
+    "tests/blender_53_d08_birth_pair.py": "9cde7a1135150c5f66a7935eb604e9aec1f26c2ecb81c336034791db65b6e267",
+    "tests/test_d08_input_snapshot_contract.py": "e3f44710ac2c5739bc3b7e3cc2ea877818d65d5954131bb0292730b3d8f63ded",
+    "tests/test_d08_pair_input_snapshot_audit.py": "117d4c5d2e2b4c91730fb8875f99617c68b70330086cefd6cdbc9dd7eb0aa9d6"
+  },
+  "study": "D08_INPUT_SNAPSHOT_PROVENANCE",
+  "tests": {
+    "errors": 0,
+    "failures": 0,
+    "hash_seeds": [
+      0,
+      1,
+      42,
+      12345
+    ],
+    "py_compile": "5/5 PASS",
+    "skips": 0,
+    "tests_per_seed": 25,
+    "total_executions": 100
+  }
+}

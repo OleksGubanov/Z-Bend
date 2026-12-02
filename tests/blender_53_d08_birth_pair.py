@@ -27,6 +27,7 @@ from research.d08_birth_pair_contract import (
     BASELINE_COMMIT, BASELINE_SOURCE_SHA256, BLENDER_BUILD, BLENDER_VERSION,
     PairContractError, build_pair_summary, validate_manifest,
 )
+from research.d08_input_snapshot_contract import snapshot_file_bytes
 
 
 def file_sha256(path: Path) -> str:
@@ -72,7 +73,11 @@ def main(argv=None):
     seen_objects = set()
     reports = []
     input_object_snapshot_sha256 = None
+    input_snapshot_bytes = None
+    input_snapshot_file_sha256 = None
     args.out.mkdir(parents=True, exist_ok=True)
+    if any(args.out.iterdir()):
+        raise WitnessError("output directory must be empty; use a fresh evidence directory")
 
     for probe in normalized["probes"]:
         obj = bpy.data.objects.get(probe["object"])
@@ -88,6 +93,8 @@ def main(argv=None):
         this_input_sha = source_snapshot["snapshot_sha256"]
         if input_object_snapshot_sha256 is None:
             input_object_snapshot_sha256 = this_input_sha
+            input_snapshot_bytes = snapshot_file_bytes(source_snapshot)
+            input_snapshot_file_sha256 = hashlib.sha256(input_snapshot_bytes).hexdigest()
         elif this_input_sha != input_object_snapshot_sha256:
             raise WitnessError("probe objects do not share identical original mesh data and object transform")
         profile = resolve_profile(probe["profile"])
@@ -101,6 +108,8 @@ def main(argv=None):
             "fixture_manifest_sha256": manifest_sha,
             "blend_sha256": blend_sha,
             "input_object_snapshot_sha256": input_object_snapshot_sha256,
+            "input_object_snapshot_file": "input_object.snapshot.json",
+            "input_object_snapshot_file_sha256": input_snapshot_file_sha256,
             "runtime": runtime,
             "object": probe["object"],
             "modifier": probe["modifier"],
@@ -113,10 +122,17 @@ def main(argv=None):
         report_path.write_text(json.dumps(report, sort_keys=True, indent=2, allow_nan=False) + "\n", encoding="utf-8")
         reports.append(report)
 
+    if input_snapshot_bytes is None or input_snapshot_file_sha256 is None:
+        raise WitnessError("no original input snapshot was captured")
+    input_snapshot_path = args.out / "input_object.snapshot.json"
+    input_snapshot_path.write_bytes(input_snapshot_bytes)
+
     summary = build_pair_summary(
         normalized, reports, manifest_sha256=manifest_sha,
         blend_sha256=blend_sha, input_object_snapshot_sha256=input_object_snapshot_sha256,
     )
+    summary["input_object_snapshot_file"] = "input_object.snapshot.json"
+    summary["input_object_snapshot_file_sha256"] = input_snapshot_file_sha256
     summary["runtime"] = runtime
     summary["probe_blend_path"] = str(blend_path)
     summary["source_path"] = str(args.source)

@@ -651,3 +651,41 @@ The verifier and synthetic summary fixtures were corrected to the exact pair-con
 Final SHA-256: module a60e8506620f23cc0578985acce8abb0a04b5b430c9a6eee1fe4b6c274667f56; tests 4825bad928dccd8b7b4984d45e8259ff4f86fde37447679c1f666cf6e3a608d4; fixture manifest 1014e46374dfe0d596df3b89e4746db88cef37327b0606b12fd48270d758abd7; results c966f435f022cd270a9d8709c23ceaa5342825455020f468184a3304b2a57232. The exact fixture manifest is research/d08_pair_artifact_audit_manifest.json.
 
 The audit still reports only ARTIFACT_INTEGRITY_PASS on synthetic host fixtures. It does not claim Blender geometry validation. The missing input_object.snapshot.json remains an explicit provenance limitation; the pinned Blender 5.3.0 binary is still unavailable. No product or protected historical file changed.
+
+
+## 2026-12-02 — D08 saved input-object snapshot provenance
+
+- **Expected pre-write branch head:** `86e0680ffcf926e88ba65868d6848b4cdf4a5bd8`; branch comparison was required to be identical before constructing this commit.
+- **Branch:** `impl/research-0.1.0-d08-pair-artifact-audit`; merge base remains frozen `v0.1.0` commit `367aacffa24b4267b82b87262c35d538a687687f`.
+- **Frozen source:** `z_bend.py` 545888 bytes; SHA-256 `6d3e6e5122c33e85e7137d3737670e8dc9b7a4b4a9393431203f37d74dace5c5`. No product-source change.
+
+### Work completed
+
+The four-object read-only probe runner now serializes one `input_object.snapshot.json` from the first original object. It binds its canonical snapshot digest and raw-file SHA-256 into all four reports and the aggregate summary. The other three source objects must have the same canonical snapshot digest, including `matrix_world`. Existing output snapshot paths are not overwritten.
+
+Added `research/d08_input_snapshot_contract.py` for strict host validation of the original source snapshot and `research/d08_pair_input_snapshot_audit.py` to verify the saved file and its binding to Slice/Planar Support × Boolean/Post Cleanup reports before delegating to the existing pair auditor. The validator recomputes raw file SHA-256, canonical snapshot SHA-256, topology/geometry/payload digests, counts/domains and transform shape. It rejects unsupported source attributes, non-finite values, missing/symlinked artifacts and report/summary disagreement.
+
+### Host evidence
+
+- CPython 3.13.5; Linux x86_64; glibc 2.41.
+- 25/25 PASS for each `PYTHONHASHSEED` 0, 1, 42 and 12345: **100/100 executions**, zero failures/errors/skips.
+- `py_compile`: 5/5 PASS (two modules, two host test files, updated Blender runner).
+- Synthetic fixture only: 3 POINT, 2 EDGE, 0 FACE, 0 CORNER; two user attributes; 4 synthetic reports. No native mesh was evaluated.
+- Exact SHA-256 manifest: `research/d08_input_snapshot_manifest.json`; results: `evidence/d08_input_snapshot_host_results.json`; checksum list: `research/D08_INPUT_SNAPSHOT_SHA256SUMS.txt`; test log: `evidence/host_test_runs.txt`; compile log: `evidence/py_compile.txt`.
+- Technical report: `docs/D08_INPUT_SNAPSHOT_PROVENANCE_2026-12-02.md`.
+
+### Native blocker and limitations
+
+The required executable `/workspace/scratch/121b05e79115/runtime/blender-5.3.0-linux-x64/blender` is absent and `/workspace` is not mounted. Blender 5.3.0 build `02f0899d78e3` was not run. Therefore the runner was syntax-compiled only; no real input snapshot, Boolean/post-cleanup probes, corrected 40-case geometry rerun, paired seam certification, GUI layout or performance benchmark was produced. Do not treat host fixtures as geometry PASS or as proof of performance. Stable cross-snapshot POINT/EDGE identity remains unproven; the seam/manifold policy remains an owner decision.
+
+### Workflow / concurrency preflight
+
+Before repository write, the three workflow blobs were checked on main and this target branch and were byte-identical. No workflow file is part of this change. Open PRs were reviewed; none targets this branch. The commit message must include `[skip ci]`. No Actions/CI, paid compute, release, merge or promotion is authorized.
+
+### Preservation
+
+No changes to main, tag/release asset, `pre.5`, TEST17, historical TEST20/22/23/24, R40–R43, 46 public input identifiers, or Z UV Pack. No geometry, UV, material, normal, attribute, topology, warning or input semantics were changed.
+
+### Next concrete step
+
+On restoration of the exact Blender 5.3.0 build `02f0899d78e3`: (1) verify version/build and exact source SHA; (2) run the unchanged 40-case geometry baseline first; (3) execute the four-object runner and retain `input_object.snapshot.json`; (4) run `d08_pair_input_snapshot_audit.py` against that output; (5) only then continue native POINT/EDGE correspondence and paired cleanup/seam certification. Do not infer a seam policy or benchmark result.

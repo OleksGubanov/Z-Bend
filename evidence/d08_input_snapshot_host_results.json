@@ -1,0 +1,84 @@
+{
+  "baseline_commit": "367aacffa24b4267b82b87262c35d538a687687f",
+  "baseline_source_sha256": "6d3e6e5122c33e85e7137d3737670e8dc9b7a4b4a9393431203f37d74dace5c5",
+  "branch": {
+    "expected_prewrite_head": "86e0680ffcf926e88ba65868d6848b4cdf4a5bd8",
+    "merge_base": "367aacffa24b4267b82b87262c35d538a687687f",
+    "name": "impl/research-0.1.0-d08-pair-artifact-audit"
+  },
+  "claims": {
+    "four_report_binding": "TESTED_ON_SYNTHETIC_HOST_FIXTURES",
+    "input_snapshot_file_contract": "TESTED_ON_SYNTHETIC_HOST_FIXTURES",
+    "native_geometry": "NOT_EVALUATED",
+    "performance": "NOT_MEASURED"
+  },
+  "fixture": {
+    "material_slots": 0,
+    "profiles": [
+      "slice",
+      "planar_support"
+    ],
+    "reports": 4,
+    "source_mesh": {
+      "corners": 0,
+      "edges": 2,
+      "faces": 0,
+      "points": 3
+    },
+    "stages": [
+      "boolean",
+      "post_cleanup"
+    ],
+    "user_attributes": 2,
+    "uv_layers": 0
+  },
+  "host_tests": {
+    "errors": 0,
+    "failures": 0,
+    "hash_seeds": [
+      0,
+      1,
+      42,
+      12345
+    ],
+    "py_compile": "5/5 PASS",
+    "skips": 0,
+    "tests_per_seed": 25,
+    "total_executions": 100
+  },
+  "native": {
+    "binary_path": "/workspace/scratch/121b05e79115/runtime/blender-5.3.0-linux-x64/blender",
+    "executable": false,
+    "required_build": "02f0899d78e3",
+    "required_version": "Blender 5.3.0",
+    "status": "NOT_RUN",
+    "workspace_present": false
+  },
+  "preservation": {
+    "actions_or_ci": false,
+    "main_tag_release_asset_change": false,
+    "paid_compute": false,
+    "pre5_test17_test20_22_23_24_change": false,
+    "product_source_change": false,
+    "release_merge_promotion": false,
+    "z_uv_pack_touched": false
+  },
+  "schema_version": 1,
+  "source_files": {
+    "evidence/host_test_runs.txt": "a049501e8fa9051a9da28bc96ed8dc0956883f9206edf292ddb9c6062910de1a",
+    "evidence/py_compile.txt": "d78d3e19ee74ec3329a4bd785e78a44dcb47c2a34c7487609c5efb2336a99aae",
+    "research/d08_input_snapshot_contract.py": "5e8c336231374effc74e396ef2b9fbcdbf5766f47a454bda7e9e5d8c1fa52059",
+    "research/d08_pair_input_snapshot_audit.py": "f2523daa03c7bb3108e5c6d7fb4813aa23da688b034a8e114320e811520e285e",
+    "tests/blender_53_d08_birth_pair.py": "9cde7a1135150c5f66a7935eb604e9aec1f26c2ecb81c336034791db65b6e267",
+    "tests/test_d08_input_snapshot_contract.py": "e3f44710ac2c5739bc3b7e3cc2ea877818d65d5954131bb0292730b3d8f63ded",
+    "tests/test_d08_pair_input_snapshot_audit.py": "117d4c5d2e2b4c91730fb8875f99617c68b70330086cefd6cdbc9dd7eb0aa9d6"
+  },
+  "status": "HOST_TESTS_PASS_NATIVE_NOT_RUN",
+  "study": "D08_INPUT_SNAPSHOT_PROVENANCE",
+  "workflow_blobs": {
+    "main_target_identical": true,
+    "native": "4f13b96ed6227e347e80a6e243297bb8201df65c",
+    "nightly": "35617e3d9c406dc9aa77cf5155efbf0183bcef6e",
+    "test20": "51f4969774fb5e0775411e9f5f6245fe1e0c1256"
+  }
+}
