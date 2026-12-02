@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "suite": "D08 Blender 5.3 evaluated-mesh witness adapter host contract",
+  "fixtures": [
+    {"id":"W01","test":"test_snapshot_captures_topology_uv_materials_and_user_attributes","asserts":"POINT/EDGE/FACE/CORNER counts, UV coordinates, material slot and arbitrary FLOAT attribute captured"},
+    {"id":"W02","test":"test_point_edge_birth_requires_exact_degree_two_matching_pair","asserts":"positive POINT birth accepted only with exactly two incident EDGE records carrying the same birth ID"},
+    {"id":"W03","test":"test_same_edge_id_endpoint_rebind_is_explicit","asserts":"stable EDGE ID with changed stable POINT endpoint pair is reported as a rebind"},
+    {"id":"W04","test":"test_missing_or_wrong_domain_identity_fails_closed","asserts":"missing identity and wrong attribute domain are rejected"},
+    {"id":"W05","test":"test_duplicate_stable_ids_fail_closed","asserts":"duplicate stable POINT identity in one evaluated mesh is rejected"},
+    {"id":"W06","test":"test_nonfinite_coordinates_fail_closed","asserts":"NaN/Inf coordinate payload is rejected"},
+    {"id":"W07","test":"test_digest_is_mapping_order_independent","asserts":"canonical SHA-256 does not depend on mapping insertion order"},
+    {"id":"W08","test":"test_to_mesh_clear_runs_after_success","asserts":"temporary evaluated mesh is cleared after successful capture"},
+    {"id":"W09","test":"test_to_mesh_clear_runs_after_snapshot_failure","asserts":"temporary evaluated mesh is cleared after snapshot failure"},
+    {"id":"W10","test":"test_nonfinal_or_wrong_modifier_rejected","asserts":"capture refuses an ambiguous stage when the final modifier is not Geometry Nodes"},
+    {"id":"W11","test":"test_birth_certification_requires_stable_ids","asserts":"birth certification refuses snapshots without stable POINT/EDGE identities"},
+    {"id":"W12","test":"test_unsupported_attribute_type_fails_closed","asserts":"unknown attribute data type is not silently dropped"},
+    {"id":"W13","test":"test_polygon_loop_order_mismatch_fails_closed","asserts":"FACE vertex order must match actual CORNER loop order"},
+    {"id":"W14","test":"test_topology_and_geometry_digests_are_separate","asserts":"coordinate-only mutation changes geometry digest but not topology digest"},
+    {"id":"W15","test":"test_snapshot_does_not_mutate_source_mesh","asserts":"snapshot is read-only against source mesh records"},
+    {"id":"W16","test":"test_birth_certification_requires_both_birth_attributes","asserts":"missing POINT or EDGE birth attribute is rejected"},
+    {"id":"W17","test":"test_missing_evaluated_mesh_still_clears_temporary_mesh","asserts":"to_mesh returning None still executes to_mesh_clear"}
+  ],
+  "hash_seeds": [0, 1, 42, 12345],
+  "expected_per_seed": {"pass":17,"fail":0,"error":0,"skip":0}
+}
