@@ -640,3 +640,14 @@ The patch remains a candidate artifact only. It was applied solely to a temporar
 - Workflow preflight on main and this target: native 4f13b96ed6227e347e80a6e243297bb8201df65c, nightly 35617e3d9c406dc9aa77cf5155efbf0183bcef6e, TEST20 51f4969774fb5e0775411e9f5f6245fe1e0c1256; all blobs identical. Native push excludes impl/** and PR base is main/qa only; nightly only targets qa/nightly-stabilization-5.3; TEST20 PR base is impl/test17-fast-cleanup. No PR targets this branch. Both commits use [skip ci]; no Actions/CI were started.
 - No product source, public socket, R40–R43 behavior, main, v0.1.0, release asset, pre.5, TEST17, historical TEST20/22/23/24, or Z UV Pack changed. No PR, release, merge or promotion.
 - Next concrete step: add an input snapshot file to a separate read-only runner revision and verify all four probe objects share that exact input snapshot. When the pinned Blender 5.3.0 binary returns, run the unchanged 40-case 0.1.0 geometry baseline first, then the four Boolean/post-cleanup probes. Do not infer a new seam/manifold policy or persistent IDs.
+
+
+## 2026-12-02 — D08 artifact-audit contract correction
+
+A static comparison against the actual research/d08_birth_pair_contract.py found that the pair summary uses singular delta keys: point_count_delta, edge_count_delta, face_count_delta and corner_count_delta. The first audit implementation (commit 6596a612d053829ea21f0d23b1ae0631ed2bddf4) assumed plural keys and is superseded; do not use that version as the final verifier.
+
+The verifier and synthetic summary fixtures were corrected to the exact pair-contract keys in commit ba68f56108b94c26e24cd3f1f82412c48830cb8e. The corrected tests were rerun: 9/9 PASS under each PYTHONHASHSEED 0, 1, 42 and 12345 (36/36 executions), plus py_compile 2/2 PASS. All eight tracked artifact blobs were re-fetched and matched their local Git blob IDs after correction.
+
+Final SHA-256: module a60e8506620f23cc0578985acce8abb0a04b5b430c9a6eee1fe4b6c274667f56; tests 4825bad928dccd8b7b4984d45e8259ff4f86fde37447679c1f666cf6e3a608d4; fixture manifest 1014e46374dfe0d596df3b89e4746db88cef37327b0606b12fd48270d758abd7; results c966f435f022cd270a9d8709c23ceaa5342825455020f468184a3304b2a57232. The exact fixture manifest is research/d08_pair_artifact_audit_manifest.json.
+
+The audit still reports only ARTIFACT_INTEGRITY_PASS on synthetic host fixtures. It does not claim Blender geometry validation. The missing input_object.snapshot.json remains an explicit provenance limitation; the pinned Blender 5.3.0 binary is still unavailable. No product or protected historical file changed.
