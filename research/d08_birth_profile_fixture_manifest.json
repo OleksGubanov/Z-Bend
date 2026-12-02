@@ -2,29 +2,98 @@
   "baseline_commit": "367aacffa24b4267b82b87262c35d538a687687f",
   "candidate_branch": "impl/research-0.1.0-d08-batch-collapse",
   "cases": [
-    {"id":"BP01","purpose":"slice profile resolves frozen names"},
-    {"id":"BP02","purpose":"planar support profile resolves frozen names"},
-    {"id":"BP03","purpose":"unknown profile rejected"},
-    {"id":"BP04","purpose":"witness config does not invent persistent identities"},
-    {"id":"BP05","purpose":"slice birth candidate with snapshot-local indices"},
-    {"id":"BP06","purpose":"planar support birth candidate"},
-    {"id":"BP07","purpose":"stable identity scope reported explicitly"},
-    {"id":"BP08","purpose":"edge birth mismatch rejected"},
-    {"id":"BP09","purpose":"three incident edges rejected as local non-candidate"},
-    {"id":"BP10","purpose":"zero and negative births ignored"},
-    {"id":"BP11","purpose":"loose edge does not create candidate"},
-    {"id":"BP12","purpose":"isolated positive birth rejected"},
-    {"id":"BP13","purpose":"missing station attribute rejected"},
-    {"id":"BP14","purpose":"wrong station domain rejected"},
-    {"id":"BP15","purpose":"wrong station type rejected"},
-    {"id":"BP16","purpose":"wrong POINT birth domain rejected"},
-    {"id":"BP17","purpose":"attribute length mismatch rejected"},
-    {"id":"BP18","purpose":"non-finite station rejected"},
-    {"id":"BP19","purpose":"duplicate POINT key rejected"},
-    {"id":"BP20","purpose":"unknown EDGE endpoint rejected"},
-    {"id":"BP21","purpose":"record birth must match generic attribute payload"},
-    {"id":"BP22","purpose":"probe stage is explicit"},
-    {"id":"BP23","purpose":"Boolean and post-cleanup reports remain separately labelled"}
+    {
+      "id": "BP01",
+      "purpose": "slice profile resolves frozen names"
+    },
+    {
+      "id": "BP02",
+      "purpose": "planar support profile resolves frozen names"
+    },
+    {
+      "id": "BP03",
+      "purpose": "unknown profile rejected"
+    },
+    {
+      "id": "BP04",
+      "purpose": "witness config does not invent persistent identities"
+    },
+    {
+      "id": "BP05",
+      "purpose": "slice birth candidate with snapshot-local indices"
+    },
+    {
+      "id": "BP06",
+      "purpose": "planar support birth candidate"
+    },
+    {
+      "id": "BP07",
+      "purpose": "stable identity scope reported explicitly"
+    },
+    {
+      "id": "BP08",
+      "purpose": "edge birth mismatch rejected"
+    },
+    {
+      "id": "BP09",
+      "purpose": "three incident edges rejected as local non-candidate"
+    },
+    {
+      "id": "BP10",
+      "purpose": "zero and negative births ignored"
+    },
+    {
+      "id": "BP11",
+      "purpose": "loose edge does not create candidate"
+    },
+    {
+      "id": "BP12",
+      "purpose": "isolated positive birth rejected"
+    },
+    {
+      "id": "BP13",
+      "purpose": "missing station attribute rejected"
+    },
+    {
+      "id": "BP14",
+      "purpose": "wrong station domain rejected"
+    },
+    {
+      "id": "BP15",
+      "purpose": "wrong station type rejected"
+    },
+    {
+      "id": "BP16",
+      "purpose": "wrong POINT birth domain rejected"
+    },
+    {
+      "id": "BP17",
+      "purpose": "attribute length mismatch rejected"
+    },
+    {
+      "id": "BP18",
+      "purpose": "non-finite station rejected"
+    },
+    {
+      "id": "BP19",
+      "purpose": "duplicate POINT key rejected"
+    },
+    {
+      "id": "BP20",
+      "purpose": "unknown EDGE endpoint rejected"
+    },
+    {
+      "id": "BP21",
+      "purpose": "record birth must match generic attribute payload"
+    },
+    {
+      "id": "BP22",
+      "purpose": "probe stage is explicit"
+    },
+    {
+      "id": "BP23",
+      "purpose": "Boolean and post-cleanup reports remain separately labelled"
+    }
   ],
   "date": "2026-12-02",
   "schema_version": 1

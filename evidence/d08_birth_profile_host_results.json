@@ -1,6 +1,6 @@
 {
   "baseline_commit": "367aacffa24b4267b82b87262c35d538a687687f",
-  "branch_expected_head": "ece2a24d665c858668ecd62e6910170f288aee93",
+  "branch_expected_head": "936d172473a82a92cfa26144f9c82e2d0bdac2d3",
   "claims": {
     "cross_snapshot_edge_rebind": "not_certified_without_stable_identity_attributes",
     "product_performance": "not_measured",
@@ -8,12 +8,6 @@
     "snapshot_local_point_edge_incidence": "host-contract-tested"
   },
   "date": "2026-12-02",
-  "file_sha256": {
-    "research/d08_birth_profile_bridge.py": "4606587b260f8bd033d741152088d6571b8e6527dabefc367e49a0e6b6e9e6dd",
-    "research/d08_birth_profile_fixture_manifest.json": "abac767b11998496a88c19f3cddd52253e5aa4af8f3cd5c9aa043e53adcb5a02",
-    "tests/blender_53_d08_birth_probe.py": "99438e91dfb04447e1f164418e8b253e2da5bcb39b7f4b4d6876b10fce2a003f",
-    "tests/test_d08_birth_profile_bridge.py": "6a7cff5a40b136e857b2b6a6d473d281c7601906c6863f1092a76026364a2b43"
-  },
   "fixture_manifest_sha256_canonical_json": "3f41faf975e7e9722e3dc38f6c445757f80ba693b62081e5dc1b52ac18e6ee29",
   "host_tests": {
     "errors": 0,
@@ -23,11 +17,6 @@
     "skips": 0,
     "tests_per_seed": 23
   },
-  "python_compilation": {"files":3,"status":"PASS"},
-  "archive_reextraction": {
-    "members":8,"member_checksums":"PASS","host_test_executions":92,
-    "py_compile_files":3,"gzip_integrity":"PASS"
-  },
   "native_blender": {
     "binary_path": "/workspace/scratch/121b05e79115/runtime/blender-5.3.0-linux-x64/blender",
     "reason": "/workspace absent and pinned binary not executable",
@@ -35,6 +24,8 @@
     "required_version": "5.3.0",
     "status": "NOT_RUN"
   },
+  "python_compilation": {"files":3,"status":"PASS"},
   "runtime": {"implementation":"CPython","platform":"linux","version":"3.13.5"},
-  "schema_version": 1
+  "schema_version": 1,
+  "source_files_committed_individually": true
 }

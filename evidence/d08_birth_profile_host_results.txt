@@ -1,0 +1,8 @@
+CPython 3.13.5 / Linux x86_64
+PYTHONHASHSEED=0: 23 tests, 0 failures, 0 errors, 0 skips — PASS
+PYTHONHASHSEED=1: 23 tests, 0 failures, 0 errors, 0 skips — PASS
+PYTHONHASHSEED=42: 23 tests, 0 failures, 0 errors, 0 skips — PASS
+PYTHONHASHSEED=12345: 23 tests, 0 failures, 0 errors, 0 skips — PASS
+Total: 92/92 successful test executions.
+py_compile: 3/3 PASS (bridge, host tests, Blender 5.3 runner).
+Native Blender 5.3.0 build 02f0899d78e3: NOT RUN; pinned executable unavailable.

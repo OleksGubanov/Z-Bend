@@ -585,3 +585,12 @@ The patch remains a candidate artifact only. It was applied solely to a temporar
 - Main and tag remain `367aacffa24b4267b82b87262c35d538a687687f`; release blob remains `1b972f313b8d2697274e28d194aad6d59c8f344c`. Workflow blobs match main/target: native `4f13b96ed6227e347e80a6e243297bb8201df65c`, nightly `35617e3d9c406dc9aa77cf5155efbf0183bcef6e`, TEST20 `51f4969774fb5e0775411e9f5f6245fe1e0c1256`. Native push ignores `impl/**`; nightly is qa-only; TEST20 PR base is `impl/test17-fast-cleanup`. No PR targets this branch. Commit uses `[skip ci]`; no Actions, CI, paid compute, PR, release, merge or promotion.
 - No product source, 46 public input IDs, R40–R43, pre.5, TEST17, historical TEST20/22/23/24, or Z UV Pack changed. The owner-only seam/manifold policy remains open.
 - **Next:** after exact Blender 5.3.0 returns, run the unchanged 40-case 0.1.0 geometry baseline first. Then run Slice and Planar-support Boolean and post-cleanup probes separately. Cross-snapshot EDGE rebind remains uncertified unless stable identities are genuinely present.
+
+
+## 2026-12-02 — D08 birth bridge artifact integrity correction
+
+- A post-commit integrity audit found the previously uploaded compressed archive blob did not match the locally generated archive Git blob SHA. The archive and its sidecar have been removed from the branch; no invalid archive is retained as evidence.
+- The bridge source, 23-case host tests and strict Blender 5.3 runner are now tracked as individual text files so their contents can be reviewed and their SHA-256 values checked directly. The manifest, host summary, report and checksum list are also individual files.
+- The original local package was extracted and tested successfully before upload (8 members, 92/92 host test executions, 3/3 compile, gzip integrity), but that archive is not a repository artifact and its SHA is not used as a downloadable link.
+- Native Blender remains NOT RUN because the pinned 5.3.0 build is unavailable. All earlier claims about main/tag/product immutability remain unchanged.
+- Next: exact Blender 5.3.0 availability check; then unchanged 40-case baseline, followed by separate Slice/Planar-support Boolean and post-cleanup probes. No cross-snapshot rebind claim without stable IDs.
