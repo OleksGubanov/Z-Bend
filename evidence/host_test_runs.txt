@@ -1,6 +1,20 @@
-CPython 3.13.5 / Linux x86_64 / glibc 2.41
-PYTHONHASHSEED=0: 26/26 PASS; 0 failures; 0 errors; 0 skips
-PYTHONHASHSEED=1: 26/26 PASS; 0 failures; 0 errors; 0 skips
-PYTHONHASHSEED=42: 26/26 PASS; 0 failures; 0 errors; 0 skips
-PYTHONHASHSEED=12345: 26/26 PASS; 0 failures; 0 errors; 0 skips
-Total: 104/104 test executions PASS
+PYTHONHASHSEED=0
+----------------------------------------------------------------------
+Ran 40 tests in 0.013s
+
+OK
+PYTHONHASHSEED=1
+----------------------------------------------------------------------
+Ran 40 tests in 0.013s
+
+OK
+PYTHONHASHSEED=42
+----------------------------------------------------------------------
+Ran 40 tests in 0.011s
+
+OK
+PYTHONHASHSEED=12345
+----------------------------------------------------------------------
+Ran 40 tests in 0.017s
+
+OK

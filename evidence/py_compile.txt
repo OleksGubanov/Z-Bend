@@ -1,1 +1,2 @@
-5/5 PASS: d08_input_snapshot_contract.py, d08_pair_input_snapshot_audit.py, test_d08_input_snapshot_contract.py, test_d08_pair_input_snapshot_audit.py, blender_53_d08_birth_pair.py
+python3 -m py_compile research/d08_birth_snapshot_guard.py research/d08_birth_profile_bridge.py tests/test_d08_birth_snapshot_guard.py
+3/3 PASS
