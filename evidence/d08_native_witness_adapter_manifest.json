@@ -9,7 +9,7 @@
   "files_sha256": {
     "research/d08_blender53_native_witness.py": "85ab47aebed6fd6d83ef305b007b473f1f166f55bc561e69557a12bf311c7716",
     "tests/test_d08_blender53_native_witness.py": "bf07e351f17a64d069ad75cf2f4c8f73b2d22b6ececd4eb9364d1f85b7c12673",
-    "tests/blender_53_d08_native_witness.py": "708a1e15ddaa87fbb4bfb2bc6b7caad43e9af99139ebf01dd24ae5e9a29d6a88",
+    "tests/blender_53_d08_native_witness.py": "88fbc8e5ff9569896d9afb3a010ef5ed27402d88a64155af6a52ca4f5980013c",
     "evidence/d08_native_witness_fixture_manifest.json": "98e7d233be02140a496fa3c20fa2807396631bfda9d2d6b14c5b95152aeea73a",
     "evidence/d08_native_witness_host_results.txt": "badc72414b9bb13aefd84d26d2502d5ad2409107d8f71ba7e6b8111479707e7c"
   },
