@@ -263,5 +263,36 @@ class BirthPairContractTests(unittest.TestCase):
                                blend_sha256=BLEND_SHA, input_object_snapshot_sha256=INPUT_SHA)
 
 
+    def test_manifest_schema_version_rejects_boolean(self):
+        for value in (True, False):
+            with self.subTest(value=value):
+                bad = copy.deepcopy(MANIFEST)
+                bad["schema_version"] = value
+                with self.assertRaises(PairContractError):
+                    validate_manifest(bad)
+
+    def test_manifest_schema_version_rejects_float(self):
+        bad = copy.deepcopy(MANIFEST)
+        bad["schema_version"] = 1.0
+        with self.assertRaises(PairContractError):
+            validate_manifest(bad)
+
+    def test_report_schema_version_rejects_boolean(self):
+        for value in (True, False):
+            with self.subTest(value=value):
+                reports = valid_reports()
+                reports[0]["schema_version"] = value
+                with self.assertRaises(PairContractError):
+                    build_pair_summary(MANIFEST, reports, manifest_sha256=MANIFEST_SHA,
+                                       blend_sha256=BLEND_SHA, input_object_snapshot_sha256=INPUT_SHA)
+
+    def test_report_schema_version_rejects_float(self):
+        reports = valid_reports()
+        reports[0]["schema_version"] = 1.0
+        with self.assertRaises(PairContractError):
+            build_pair_summary(MANIFEST, reports, manifest_sha256=MANIFEST_SHA,
+                               blend_sha256=BLEND_SHA, input_object_snapshot_sha256=INPUT_SHA)
+
+
 if __name__ == "__main__":
     unittest.main()
