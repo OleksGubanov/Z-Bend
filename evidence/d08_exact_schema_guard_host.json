@@ -1,0 +1,16 @@
+{
+  "status": "HOST_PASS",
+  "test_executions": 88,
+  "per_seed": {
+    "0": 22,
+    "1": 22,
+    "42": 22,
+    "12345": 22
+  },
+  "py_compile": "2/2 PASS",
+  "native": "NOT_RUN",
+  "limitations": [
+    "standalone guard only; contract integration pending",
+    "no Blender geometry or performance claim"
+  ]
+}
