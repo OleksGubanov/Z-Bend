@@ -1,0 +1,27 @@
+{
+  "study": "D08 exact schema/index guard",
+  "date": "2026-12-03",
+  "baseline_commit": "367aacffa24b4267b82b87262c35d538a687687f",
+  "branch": "impl/research-0.1.0-d08-exact-index-guard",
+  "expected_parent": "f6aa5fedef36c85f7a32f2abc4bc1305a4c707ff",
+  "python": "3.13.5",
+  "fixture": {
+    "points": 3,
+    "edges": 3,
+    "faces": 1,
+    "corners": 3,
+    "schema_version": 1
+  },
+  "tests_per_seed": 22,
+  "seeds": [
+    0,
+    1,
+    42,
+    12345
+  ],
+  "test_executions": 88,
+  "py_compile": 2,
+  "guard_sha256": "98b06ad5dfb3876dc6dfcffb1d204d26024b490b0a47450c4fdbbabdf798862d",
+  "tests_sha256": "b2e3d01eb8f6f0b7b900dfc90c6d0bde78e030fffefd5a638d0908012f2206e2",
+  "native_blender": "NOT_RUN: required binary absent"
+}
