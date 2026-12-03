@@ -49,9 +49,16 @@ def _nonnegative_int(value: Any, label: str) -> int:
     return value
 
 
+def _require_schema_v1(value: Any, label: str) -> None:
+    """Require JSON schema version 1 as an exact integer, never bool/float."""
+    if type(value) is not int or value != 1:
+        raise PairContractError(f"{label} must be the integer schema version 1")
+
+
 def validate_manifest(manifest: Mapping[str, Any]) -> dict[str, Any]:
-    if not isinstance(manifest, Mapping) or manifest.get("schema_version") != 1:
+    if not isinstance(manifest, Mapping):
         raise PairContractError("unsupported or malformed paired-probe manifest")
+    _require_schema_v1(manifest.get("schema_version"), "manifest.schema_version")
     if manifest.get("baseline_commit") != BASELINE_COMMIT:
         raise PairContractError("manifest is not pinned to exact 0.1.0 commit")
     if manifest.get("baseline_source_sha256") != BASELINE_SOURCE_SHA256:
@@ -97,8 +104,9 @@ def validate_manifest(manifest: Mapping[str, Any]) -> dict[str, Any]:
 def _validate_report(report: Mapping[str, Any], probe: Mapping[str, Any],
                      fixture_id: str, manifest_sha256: str, blend_sha256: str,
                      input_object_snapshot_sha256: str) -> dict[str, Any]:
-    if not isinstance(report, Mapping) or report.get("schema_version") != 1:
+    if not isinstance(report, Mapping):
         raise PairContractError("probe report has unsupported schema")
+    _require_schema_v1(report.get("schema_version"), "report.schema_version")
     for key, expected in (
         ("baseline_commit", BASELINE_COMMIT),
         ("baseline_source_sha256", BASELINE_SOURCE_SHA256),
