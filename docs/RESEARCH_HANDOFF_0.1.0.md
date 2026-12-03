@@ -728,3 +728,14 @@ Updated exact SHA-256 values are recorded in the same manifest and checksum list
 - Blender 5.3.0 build `02f0899d78e3` remains unavailable at the required local path; `/workspace` is absent. Native geometry, 40-case rerun, FLOAT partition, POINT/EDGE correspondence, paired seam certification, GUI, and 1/4/8/16-island performance remain NOT RUN / NOT COMPARABLE as previously recorded.
 - No product source, 46 public inputs, R40–R43, main/tag/release asset, pre.5, TEST17, historical TEST20/22/23/24, workflows, or Z UV Pack changed. No release, merge, promotion, PR, Actions, or paid compute.
 - **Next:** integrate the exact-index checks into the existing input-snapshot contract on this child branch only, add 18 negative regression cases to the existing suite, and rerun the combined host suite under all four hash seeds. Then resume native D08 only after the pinned Blender 5.3.0 binary and unchanged 40-case baseline are available.
+
+
+## 2026-12-03 — exact schema version in D08 index guard
+
+- Pre-write branch lease was verified at `f6aa5fedef36c85f7a32f2abc4bc1305a4c707ff`; sequential writes used current blob SHA values. Frozen product baseline remains `367aacffa24b4267b82b87262c35d538a687687f`.
+- Standalone research guard now requires `type(schema_version) is int` and value 1, rejecting `True`, `1.0`, and `"1"`; existing exact topology index checks remain.
+- Host results: 22/22 tests under each of PYTHONHASHSEED 0, 1, 42, 12345 (88 executions); py_compile 2/2. CPython 3.13.5. Guard SHA-256 `98b06ad5dfb3876dc6dfcffb1d204d26024b490b0a47450c4fdbbabdf798862d`; tests SHA-256 `b2e3d01eb8f6f0b7b900dfc90c6d0bde78e030fffefd5a638d0908012f2206e2`.
+- Standalone guard hardening only. Integration into `d08_input_snapshot_contract.validate_input_snapshot` is pending; no integrated contract PASS claimed.
+- Blender 5.3.0 build `02f0899d78e3` is absent at the required path; native geometry, D08 and performance gates remain NOT_RUN.
+- Next: integrate guard into snapshot contract with error translation, add contract regressions and run combined host suite; then exact Blender 5.3.0 unchanged 40-case baseline before native probes.
+- No product source, release, workflows, historical fixtures or Z UV Pack changed. No Actions/CI/release/merge/promotion. `[skip ci]`.
