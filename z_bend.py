@@ -1,9 +1,9 @@
-"""Z-Bend 0.1.0 — Blender 5.3.x ONLY.
+"""Z-Bend 0.1.1-dev.1 — Blender 5.3.x ONLY.
 
 Run Script on an active mesh in Object Mode. Builds a NEW independent GN
 modifier; enables it only after graph assembly and link checks succeed.
 Python constructs nodes; all geometry computation is in Geometry Nodes.
-First stable release based on the author-accepted TEST24 (G3-76).
+Experimental Thickness Compensation candidate based on stable 0.1.0 (G3-76).
 Preview replaces the output for viewport, Render and Apply.
 """
 from __future__ import annotations
@@ -18,8 +18,8 @@ import json
 import time
 import traceback
 
-CHECKPOINT = "G3-76"
-VERSION = "0.1.0"
+CHECKPOINT = "G3-77-BLEND"
+VERSION = "0.1.1-dev.1"
 # Historical test harnesses read TEST_BUILD; keep this metadata alias only.
 TEST_BUILD = VERSION
 # Independent compile-time trials; not public sockets.
@@ -76,7 +76,8 @@ PARAMS = (
     P("mirror_x","Orientation","Mirror X","BOOL",False),
     P("mirror_y","Orientation","Mirror Y","BOOL",False),
     P("mirror_z","Orientation","Mirror Z","BOOL",False),
-    P("bend_mode","Shape","Bend Mode","MENU","Offset Bend",entries=("Offset Bend","Uniform Fillet")),
+    P("thickness_compensation","Shape","Thickness Compensation","PERCENT",100.,(0.,100.),
+      description="0%: identical translated fillets (Uniform Fillet). 100%: constant offset of each guide segment (Offset Bend). Intermediate values blend both section bases; not an exact thickness guarantee for arbitrary profiles."),
     P("angle","Shape","Angle","ANGLE",pi/2,(-pi,pi),description="Signed angle, ±180° inclusive; |Angle| > 120° not recommended."),
     P("length","Shape","Length Before/After","PAIR",(1.5,0.),(0.,None),description="Second value 0 inherits first; measured from virtual Corner."),
     P("size_mode","Shape","Size Mode","MENU","Setback",entries=("Setback","Radius","Straight Length")),
@@ -3800,7 +3801,7 @@ def build_section_table(bpy):
     No modification of the guide itself; the lookup table is flattened by S.
     """
     g,i,o=stage(bpy,"D09 Reference section table",
-        (("guide","Final bent guide","GEO"),("guide_valid","Guide valid","BOOL"),("mode","Bend mode","INT")),
+        (("guide","Final bent guide","GEO"),("guide_valid","Guide valid","BOOL"),("mode","Uniform weight (0=Offset, 1=Uniform)","FLOAT")),
         (("table","Sections by reference distance","GEO"),("valid","Section table valid","BOOL")))
     geo=i["guide"]
     size=g.node("Guide point count","GeometryNodeAttributeDomainSize",component="MESH");g.wire(size,Geometry=geo)
@@ -3848,8 +3849,18 @@ def build_section_table(bpy):
     # endpoint sections is the exact affine normal-to-bisector transition.
     uf=g.switch("After bend normal","VECTOR",g.compare("Before A","LESS_THAN",s,A),en,sn)
     uf=g.switch("Uniform bend basis","VECTOR",inside,uf,uniform)
-    use_uniform=g.compare("Uniform mode","EQUAL",i["mode"],1,"INT")
-    basis=g.switch("Choose agreed bend mode","VECTOR",use_uniform,offset,uf)
+    # Retain the historical internal 0=Offset, 1=Uniform convention so
+    # isolated endpoint fixtures can still supply 0 or 1. The public
+    # percentage is converted once in ROOT; it has the opposite polarity.
+    u=i["mode"]
+    pure_offset=g.compare("Exact Offset endpoint","EQUAL",u,0.)
+    pure_uniform=g.compare("Exact Uniform endpoint","EQUAL",u,1.)
+    mixed=g.vector_math("Interpolated bend basis","ADD",offset,
+        vscale(g,"Weighted uniform difference",g.vector_math("Uniform minus offset basis","SUBTRACT",uf,offset),u))
+    # Exact endpoint selection avoids interpolation rounding or depending on
+    # the unused basis, preserving the stable endpoint behavior.
+    basis=g.switch("Exact Offset or intermediate basis","VECTOR",pure_offset,mixed,offset)
+    basis=g.switch("Exact Uniform or remaining basis","VECTOR",pure_uniform,basis,uf)
     ns=sample("Next distance",s,g.math("Next distance index","ADD",idx,1.),"FLOAT")
     ds=g.math("Next distance gap","SUBTRACT",ns,s)
     bad_local=g.math("Invalid offset section as number","SUBTRACT",1.,offset_ok)
@@ -3857,7 +3868,9 @@ def build_section_table(bpy):
     # R42 additionally permits a fully straight two-endpoint wire.
     # No use of fictitious normal or substitute mode on a singular result.
     offset_valid=g.compare("All local offsets defined","EQUAL",point_stat(g,"Maximum invalid local basis",geo,bad_local),0.)
-    good_mode=g.switch("Chosen basis defined","BOOLEAN",use_uniform,offset_valid,uniform_ok)
+    mixed_ok=g.boolean("Both mixed bases defined","AND",offset_valid,uniform_ok)
+    good_mode=g.switch("Exact Offset validity or mixed validity","BOOLEAN",pure_offset,mixed_ok,offset_valid)
+    good_mode=g.switch("Exact Uniform validity or remaining validity","BOOLEAN",pure_uniform,good_mode,uniform_ok)
     finite=g.compare("Finite section magnitude","LESS_EQUAL",point_stat(g,"Maximum basis magnitude",geo,vlength(g,"Basis length",basis)),3.402823e38)
     two_point_straight=and_all(g,"Exact two-point fully straight result",
         g.compare("Two endpoints only","EQUAL",count,2,"INT"),g.compare("Shared A B","EQUAL",A,B),
@@ -3866,8 +3879,8 @@ def build_section_table(bpy):
         g.compare("Positive start shoulder","GREATER_THAN",A,begin),g.compare("Positive end shoulder","GREATER_THAN",finish,B))
     valid=and_all(g,"Valid scoped section table",i["guide_valid"],
         g.boolean("Ordinary or fully straight endpoint collapse","OR",shoulders,two_point_straight),
-        g.compare("Supported mode","GREATER_EQUAL",i["mode"],0,"INT"),
-        g.compare("Known mode","LESS_EQUAL",i["mode"],1,"INT"),
+        g.compare("Uniform weight nonnegative","GREATER_EQUAL",u,0.),
+        g.compare("Uniform weight at most one","LESS_EQUAL",u,1.),
         g.compare("Ordered bend","GREATER_EQUAL",B,A),
         g.compare("All reference gaps positive","GREATER_THAN",point_stat(g,"Minimum gap",geo,ds,g.boolean("Not last point","NOT",end),"Min"),0.),
         good_mode,finite)
@@ -4518,7 +4531,7 @@ def build_paired_deform_pipeline(bpy,sections,plan,islands,paired,deform, *, sup
     """
     fields=(("geo","Prepared selected mesh","GEO"),("guide","Actual After-Margins guide","GEO"),
          ("guide_valid","Guide valid","BOOL"),("knots","Paired mapping knots","GEO"),("stations","Inverse mapped immutable guide","GEO"),("mapping_valid","Mapping valid","BOOL"),
-         ("bend_mode","Bend mode","INT"),("angle","Effective angle","ANGLE"),
+         ("bend_mode","Uniform weight (0=Offset, 1=Uniform)","FLOAT"),("angle","Effective angle","ANGLE"),
          ("depth","Curve Depth","DIST"),("optimize","Optimize Cuts","BOOL"))
     outputs=(("mesh","Deformed selected mesh","GEO"),("sliced","Sliced selected mesh","GEO"),
          ("plan","Whole-bounds diagnostic plan","GEO"),("mapping_sections_valid","Map and sections valid","BOOL"),
@@ -4649,7 +4662,7 @@ def build_reflection_witness(bpy,sections,paired,deform):
         (("guide","Actual final guide","GEO"),("knots","Actual paired knots","GEO"),
          ("stations","Actual inverse mapped stations","GEO"),("valid_in","Trusted upstream","BOOL"),
          ("a","Source interval start","FLOAT"),("b","Source interval end","FLOAT"),
-         ("mode","Section mode","INT"),("angle","Effective angle","ANGLE"),("depth","Curve Depth","DIST"),
+         ("mode","Uniform weight (0=Offset, 1=Uniform)","FLOAT"),("angle","Effective angle","ANGLE"),("depth","Curve Depth","DIST"),
          ("tol","Diagnostic reference distance","FLOAT")),
         (("rows","Actual sampled reference witness","GEO"),("origin","Candidate plane origin","VECTOR"),
          ("normal","Candidate plane normal","VECTOR"),("defined","Plane candidate defined","BOOL"),
@@ -6951,7 +6964,7 @@ def build_symmetric_topology(bpy,ordinary,strip,membership,graph,roots,solve,tra
 def build_final_topology(bpy,reflection,topology):
     fields=(("mesh","Bent mesh","GEO"),("map","Mapping","BUNDLE"),("guide","Bent guide","GEO"),
             ("valid","Bend valid","BOOL"),("a","Source start","DIST"),("b","Source end","DIST"),
-            ("mode","Bend mode","INT"),("angle","Angle","ANGLE"),("depth","Curve depth","DIST"),
+            ("mode","Uniform weight (0=Offset, 1=Uniform)","FLOAT"),("angle","Angle","ANGLE"),("depth","Curve depth","DIST"),
             ("enabled","Triangulate","BOOL"),("method","Method","INT"))
     g,i,o=stage(bpy,"Final triangulation",fields,(("result","Mesh","GEO"),("complete","Topology valid","BOOL")))
     mapped=g.unpack("Mapping",MAP_ITEMS,i["map"])
@@ -7293,7 +7306,7 @@ def generate(obj=None):
     if obj.mode!="OBJECT":raise BuildError("Run Z-Bend in Object Mode")
     t=time.monotonic();groups=[];report={"checkpoint":CHECKPOINT,"release_version":VERSION,"test_build":VERSION,
         "version":list(bpy.app.version),"status":"BUILDING","ready_for_manual_test":False,
-        "manual_qa_ready":False,"native_validation":"SEE_RELEASE_VALIDATION_REPORT",
+        "manual_qa_ready":False,"native_validation":"EXPERIMENT_NOT_RUN",
         "open":INCOMPLETE,"stages":[],"errors":[]}
     mod=None;root=None
     try:
@@ -7340,6 +7353,9 @@ def generate(obj=None):
         local_inputs={name:root.node(name+" inputs","NodeGroupInput") for name in panels}
         raw={p.key:root.outs(local_inputs[p.panel] if p.panel else i,p.key) for p in PARAMS}
         values={k:(root.select_menu(k,v,BY_KEY[k]) if BY_KEY[k].kind=="MENU" else v) for k,v in raw.items()}
+        # Public 0..100% -> internal 1..0. No clamp: D09 guards the valid range.
+        uniform_weight=root.math("Uniform weight from thickness compensation","DIVIDE",
+            root.math("Remaining uniform percentage","SUBTRACT",100.,values["thickness_compensation"]),100.)
         linked_pair=build_distance_pair(bpy,True)
         independent_pair=build_distance_pair(bpy,False)
         groups.extend((linked_pair,independent_pair))
@@ -7427,7 +7443,7 @@ def generate(obj=None):
         support_args=dict(start=values["support_start"],end=values["support_end"],placement=values["support_placement"],
             g0=pairs["support_gap"][0],g1=pairs["support_gap"][1])
         candidate=root.call("D06 D10 Requested selected pipeline",paired_pipeline,
-            geo=prepared["geo_out"],guide=after["bent"],guide_valid=after["valid"],map=mapping,bend_mode=values["bend_mode"],
+            geo=prepared["geo_out"],guide=after["bent"],guide_valid=after["valid"],map=mapping,bend_mode=uniform_weight,
             angle=values["angle"],depth=values["curve_depth"],optimize=values["optimize"],
             collect=root.compare("Slicing Cutters selected","EQUAL",values["preview"],5,"INT"),cleanup=values["cleanup_cuts"],**support_args)
         checks=root.unpack("Cut checks",CUT_CHECKS,candidate["checks"])
@@ -7455,7 +7471,7 @@ def generate(obj=None):
         topology=build_symmetric_topology(bpy,ordinary,strip,membership,graph,roots,solve,transfer,tri,ngons=ngons);groups.append(topology)
         triangulate=build_final_topology(bpy,reflection,topology);groups.append(triangulate)
         triangulated=root.call("Triangulate",triangulate,mesh=candidate["mesh"],map=mapping,guide=after["bent"],
-                              valid=checks["bend"],a=ax,b=bx,mode=values["bend_mode"],angle=values["angle"],
+                              valid=checks["bend"],a=ax,b=bx,mode=uniform_weight,angle=values["angle"],
                               depth=values["curve_depth"],enabled=values["triangulate"],method=values["tri_method"])
         finish=build_finish(bpy);groups.append(finish)
         # Optional Planar supports and triangulation may fail independently
@@ -7583,7 +7599,7 @@ def generate(obj=None):
     if root is not None:root.tree["Z_Bend_BuildReport"]=json.dumps(report,ensure_ascii=False,allow_nan=False)
     print("ZB_BUILD_REPORT "+json.dumps(report,ensure_ascii=False,allow_nan=False),flush=True)
     if report["ready_for_manual_test"]:
-        print(f"Z-Bend {VERSION} assembled. See the release validation report for known cases. Preview replaces Render/Apply output.",flush=True)
+        print(f"Z-Bend {VERSION} assembled. Experimental build; native Blender validation has not been run. Preview replaces Render/Apply output.",flush=True)
     else:
         print(report.get("traceback","Z-Bend build failed"),flush=True)
     return mod,report
