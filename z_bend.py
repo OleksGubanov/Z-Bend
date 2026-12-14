@@ -3913,7 +3913,7 @@ def build_thickness_zone_snap(bpy):
             ("active0","Start active","BOOL"),("active1","End active","BOOL"),
             ("cap","Compatible occupied span","FLOAT"),("rule","Snap rule","INT"))
     g,i,o=stage(bpy,"Thickness snap centers",fields,
-        (("found","Compatible pair found","BOOL"),("z0","Snapped start distance","FLOAT"),("z1","Snapped end distance","FLOAT")))
+        (("found","Compatible pair found","BOOL"),("z0_out","Snapped start distance","FLOAT"),("z1_out","Snapped end distance","FLOAT")))
     add=lambda k,a,b:g.math(k,"ADD",a,b)
     sub=lambda k,a,b:g.math(k,"SUBTRACT",a,b)
     eq=lambda k,a,b:g.compare(k,"EQUAL",a,b)
@@ -3959,7 +3959,7 @@ def build_thickness_zone_snap(bpy):
     found=g.compare("Winner exists","EQUAL",g.output(size,"Point Count"),1,"INT")
     p=sample_point(g,"Winner coordinates",result,g.output(g.node("Winner position","GeometryNodeInputPosition"),"Position"),0,"FLOAT_VECTOR")
     x,y,_=g.xyz("Winner distances",p)
-    for k,v in (("found",found),("z0",x),("z1",y)):g.put(g.ins(o,k),v)
+    for k,v in (("found",found),("z0_out",x),("z1_out",y)):g.put(g.ins(o,k),v)
     return g
 
 
@@ -4023,7 +4023,7 @@ def build_thickness_zone_limits(bpy,snapper):
     requested_snap=and_all(g,"Snap requested for active zones",i["snap"],any_active)
     use_snap=g.switch("Only requested Snap needs a pair","BOOLEAN",requested_snap,False,snap["found"])
     failed=g.switch("Only active Snap may fail","BOOLEAN",requested_snap,False,NOT("No compatible pair",snap["found"]))
-    z=[g.switch("Effective snapped center "+str(j),"FLOAT",use_snap,z[j],snap["z"+str(j)]) for j in range(2)]
+    z=[g.switch("Effective snapped center "+str(j),"FLOAT",use_snap,z[j],snap["z"+str(j)+"_out"]) for j in range(2)]
     l0=add("Start outer",q,sub("Start outer relative",z[0],h[0]))
     l1=add("Start inner",q,add("Start inner relative",z[0],h[0]))
     r0=sub("End inner",r,add("End inner relative",z[1],h[1]))
@@ -4096,7 +4096,7 @@ def build_thickness_zones(bpy,sections,paired,limits):
         ("z0","Start center request","DIST"),("z1","End center request","DIST"),
         ("t0","Start transition width","DIST"),("t1","End transition width","DIST"),("snap","Snap centers","BOOL"),("rule","Snap rule","INT"))
     g,i,o=stage(bpy,"Thickness compensation sections",fields,
-        (("map","Mapping with actual section stations","BUNDLE"),("table","Section table","GEO"),("valid","Sections valid","BOOL"),
+        (("mapped_out","Mapping with actual section stations","BUNDLE"),("table","Section table","GEO"),("valid","Sections valid","BOOL"),
          ("limited","Distances limited","BOOL"),("zero","Missing transition","BOOL"),("snap_failed","Snap unavailable","BOOL"),("rejected","Zones rejected","BOOL")))
     mapped=g.unpack("Original mapping",MAP_ITEMS,i["map"])
     base=g.call("Unchanged Main sections",sections,guide=i["guide"],guide_valid=i["guide_valid"],mode=i["main"])
@@ -4184,7 +4184,7 @@ def build_thickness_zones(bpy,sections,paired,limits):
     outmap=g.pack("Shared actual mapping",MAP_ITEMS,dict(knots=knots,stations=outrows,valid=mapped["valid"]))
     rejected=OR("Invalid request or unsafe active zone",NOT("Invalid represented zone request",lim["valid"]),
         g.switch("Only active zone rejection","BOOLEAN",any_active,False,NOT("Active configuration unsafe",safe)))
-    for k,v in (("map",outmap),("table",outtable),("valid",base["valid"]),("limited",lim["limited"]),("zero",lim["zero"]),
+    for k,v in (("mapped_out",outmap),("table",outtable),("valid",base["valid"]),("limited",lim["limited"]),("zero",lim["zero"]),
                 ("snap_failed",lim["snap_failed"]),("rejected",rejected)):
         g.put(g.ins(o,k),v)
     return g
@@ -7763,7 +7763,7 @@ def generate(obj=None):
         support_args=dict(start=values["support_start"],end=values["support_end"],placement=values["support_placement"],
             g0=pairs["support_gap"][0],g1=pairs["support_gap"][1])
         candidate=root.call("D06 D10 Requested selected pipeline",paired_pipeline,
-            geo=prepared["geo_out"],guide=after["bent"],guide_valid=after["valid"],map=zone["map"],section_table=zone["table"],sections_valid=zone["valid"],
+            geo=prepared["geo_out"],guide=after["bent"],guide_valid=after["valid"],map=zone["mapped_out"],section_table=zone["table"],sections_valid=zone["valid"],
             angle=values["angle"],depth=values["curve_depth"],optimize=values["optimize"],
             collect=root.compare("Slicing Cutters selected","EQUAL",values["preview"],5,"INT"),cleanup=values["cleanup_cuts"],**support_args)
         checks=root.unpack("Cut checks",CUT_CHECKS,candidate["checks"])
@@ -7790,7 +7790,7 @@ def generate(obj=None):
         ngons=build_ngon_topology(bpy,cycles,convex,simple,common,native_ngons,alternate_native=clip_ngons,fan_native=fan_native);groups.append(ngons)
         topology=build_symmetric_topology(bpy,ordinary,strip,membership,graph,roots,solve,transfer,tri,ngons=ngons);groups.append(topology)
         triangulate=build_final_topology(bpy,reflection,topology,external_sections=True);groups.append(triangulate)
-        triangulated=root.call("Triangulate",triangulate,mesh=candidate["mesh"],map=zone["map"],guide=after["bent"],
+        triangulated=root.call("Triangulate",triangulate,mesh=candidate["mesh"],map=zone["mapped_out"],guide=after["bent"],
                               valid=checks["bend"],a=ax,b=bx,section_table=zone["table"],sections_valid=zone["valid"],angle=values["angle"],
                               depth=values["curve_depth"],enabled=values["triangulate"],method=values["tri_method"])
         finish=build_finish(bpy);groups.append(finish)
