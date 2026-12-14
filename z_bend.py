@@ -1,9 +1,9 @@
-"""Z-Bend 0.1.1-dev.2 — Blender 5.3.x ONLY.
+"""Z-Bend 0.1.1-dev.3 — Blender 5.3.x ONLY.
 
 Run Script on an active mesh in Object Mode. Builds a NEW independent GN
 modifier; enables it only after graph assembly and link checks succeed.
 Python constructs nodes; all geometry computation is in Geometry Nodes.
-Experimental centered Thickness Compensation zones based on 0.1.1-dev.1.
+Experimental centered Thickness Compensation zones, corrected shoulder normals and wire guide markers.
 Preview replaces the output for viewport, Render and Apply.
 """
 from __future__ import annotations
@@ -18,8 +18,8 @@ import json
 import time
 import traceback
 
-CHECKPOINT = "G3-78-ZONES"
-VERSION = "0.1.1-dev.2"
+CHECKPOINT = "G3-79-ZONE-ENDS"
+VERSION = "0.1.1-dev.3"
 # Historical test harnesses read TEST_BUILD; keep this metadata alias only.
 TEST_BUILD = VERSION
 # Independent compile-time trials; not public sockets.
@@ -4158,21 +4158,55 @@ def build_thickness_zones(bpy,sections,paired,limits):
     P,M,T=thickness_sample_sections(g,"Main",base["table"],sfield,full=True)
     M0=thickness_sample_sections(g,"Offset",offset["table"],sfield)
     M1=thickness_sample_sections(g,"Uniform",uniform["table"],sfield)
-    def transition(k,a,b,v0,v1):
-        span=g.math(k+" span","SUBTRACT",b,a)
-        f=g.math(k+" ratio","DIVIDE",g.math(k+" offset","SUBTRACT",sfield,a),
-            g.switch(k+" positive width","FLOAT",g.compare(k+" width positive","GREATER_THAN",span,0.),1.,span))
-        mix=g.math(k+" mix","ADD",v0,g.math(k+" weighted difference","MULTIPLY",f,g.math(k+" value delta","SUBTRACT",v1,v0)))
-        mix=g.switch(k+" before or at start","FLOAT",g.compare(k+" before","LESS_EQUAL",sfield,a),mix,v0)
-        return g.switch(k+" after or at end","FLOAT",g.compare(k+" after","GREATER_EQUAL",sfield,b),mix,v1)
-    left=transition("Start transition",lim["l0"],lim["l1"],i["start"],i["main"])
-    right=transition("End transition",lim["r0"],lim["r1"],i["main"],i["end"])
-    w=g.switch("Use Start profile","FLOAT",and_all(g,"Start side of Main",lim["active0"],g.compare("At or before start inner","LESS_EQUAL",sfield,lim["l1"])),i["main"],left)
-    w=g.switch("Use End profile","FLOAT",and_all(g,"End side of Main",lim["active1"],g.compare("At or after end inner","GREATER_EQUAL",sfield,lim["r0"])),w,right)
-    basis=g.vector_math("Weighted section basis","ADD",M0,vscale(g,"Uniform weight delta",g.vector_math("Uniform minus offset","SUBTRACT",M1,M0),w))
-    basis=g.switch("Exact offset weight","VECTOR",eq("Weight is zero",w,0.),basis,M0)
-    basis=g.switch("Exact uniform weight","VECTOR",eq("Weight is one",w,1.),basis,M1)
-    basis=g.switch("Keep existing Main basis exactly","VECTOR",eq("Weight is Main",w,i["main"]),basis,M)
+    # End zones use the true shoulder normal, not the legacy Offset miter
+    # interpolated along that shoulder. Keep the unmodified Main table.
+    guide=i["guide"]
+    guide_tags=read_point(g,"Actual guide roles",GUIDE_TAG,"INT")
+    A=point_stat(g,"Actual start shoulder boundary",guide,sfield,tag_flag(g,"Actual A role",guide_tags,TAG_A))
+    B=point_stat(g,"Actual end shoulder boundary",guide,sfield,tag_flag(g,"Actual B role",guide_tags,TAG_B))
+    size=g.node("Original section count","GeometryNodeAttributeDomainSize",component="MESH")
+    g.wire(size,Geometry=offset["table"])
+    last=g.math("Original last section","SUBTRACT",g.output(size,"Point Count"),1.)
+    tangent=read_point(g,"Actual outer shoulder tangent",SECTION_T,"FLOAT_VECTOR")
+    def mix(k,a,b,f):
+        value=g.vector_math(k+" interpolation","ADD",a,vscale(g,k+" weighted delta",
+            g.vector_math(k+" difference","SUBTRACT",b,a),f))
+        value=g.switch(k+" exact first","VECTOR",eq(k+" at zero",f,0.),value,a)
+        return g.switch(k+" exact second","VECTOR",eq(k+" at one",f,1.),value,b)
+    def region(k,weight,outer,inner,boundary,index,start_side):
+        t=sample_point(g,k+" actual tangent",offset["table"],tangent,index,"FLOAT_VECTOR")
+        tx,ty,_=g.xyz(k+" tangent components",t)
+        normal=g.combine(k+" perpendicular shoulder",g.math(k+" negative tangent Y","MULTIPLY",ty,-1.),tx)
+        op="LESS_EQUAL" if start_side else "GREATER_EQUAL"
+        on_shoulder=g.compare(k+" on corresponding straight shoulder",op,sfield,boundary)
+        corrected=g.switch(k+" regional offset","VECTOR",on_shoulder,M0,normal)
+        local=mix(k+" regional basis",corrected,M1,weight)
+        delta=g.math(k+" signed transition span","SUBTRACT",inner,outer)
+        span=g.math(k+" absolute transition span","ABSOLUTE",delta)
+        positive=g.compare(k+" positive transition span","GREATER_THAN",span,0.)
+        denom=g.switch(k+" signed safe span","FLOAT",positive,1.,delta)
+        f=g.math(k+" fraction","DIVIDE",g.math(k+" from outer boundary","SUBTRACT",sfield,outer),denom)
+        f=g.math(k+" clamp upper","MINIMUM",1.,g.math(k+" clamp lower","MAXIMUM",0.,f))
+        # A wholly straight transition interpolates its actual endpoint
+        # vectors. For a bend-crossing transition retain the local section
+        # profile at every original station; D09 interpolates between them.
+        outer_uniform=thickness_sample_sections(g,k+" outer Uniform",uniform["table"],outer)
+        outer_basis=mix(k+" outer corrected basis",normal,outer_uniform,weight)
+        inner_basis=thickness_sample_sections(g,k+" inner Main",base["table"],inner)
+        straight=mix(k+" straight transition",outer_basis,inner_basis,f)
+        curved=mix(k+" curved transition",local,M,f)
+        wholly_straight=g.compare(k+" entire transition on shoulder",op,inner,boundary)
+        blended=g.switch(k+" transition geometry","VECTOR",wholly_straight,curved,straight)
+        # Keep the full plateau, and never change the Main boundary.
+        plateau=g.compare(k+" on outer plateau",op,sfield,outer)
+        blended=g.switch(k+" preserve regional plateau","VECTOR",plateau,blended,local)
+        return g.switch(k+" exact Main at inner","VECTOR",eq(k+" at inner boundary",sfield,inner),blended,M)
+    left=region("Start",i["start"],lim["l0"],lim["l1"],A,0,True)
+    right=region("End",i["end"],lim["r1"],lim["r0"],B,last,False)
+    basis=g.switch("Use Start regional sections","VECTOR",and_all(g,"Start side of Main",lim["active0"],
+        g.compare("At or before start inner","LESS_EQUAL",sfield,lim["l1"])),M,left)
+    basis=g.switch("Use End regional sections","VECTOR",and_all(g,"End side of Main",lim["active1"],
+        g.compare("At or after end inner","GREATER_EQUAL",sfield,lim["r0"])),basis,right)
     table=store_point(g,"Sample original reference path",rows,SECTION_P,"FLOAT_VECTOR",P)
     table=store_point(g,"Store zoned section basis",table,SECTION_M,"FLOAT_VECTOR",basis)
     table=store_point(g,"Store original tangent",table,SECTION_T,"FLOAT_VECTOR",T)
@@ -7439,9 +7473,14 @@ def build_preview_candidate(bpy):
     # to source meshes or positions. The actual mesh edges are preserved.
     radius=g.math("Effective preview point radius","MAXIMUM",i["radius"],1e-5)
     local_geo=g.set_position("Restore stage to object space",nonresult,local)
-    points=g.node("Guide vertices as points","GeometryNodeMeshToPoints",mode="VERTICES")
-    g.wire(points,Mesh=local_geo,Radius=radius)
-    decorated=g.join("Guide wire and visible points",local_geo,g.output(points,"Points"))
+    # Mesh instances use ordinary mesh shaders rather than the Point Cloud
+    # draw path (author observed stalled EEVEE point shader compilation).
+    marker=g.node("Guide marker ico sphere","GeometryNodeMeshIcoSphere")
+    g.wire(marker,Radius=radius,Subdivisions=1)
+    wire_marker=g.delete("Keep marker edges without faces",g.output(marker,"Mesh"),"FACE","ONLY_FACE",True)
+    points=g.node("Instance guide markers directly on vertices","GeometryNodeInstanceOnPoints")
+    g.wire(points,Points=local_geo,Instance=wire_marker)
+    decorated=g.join("Guide wire and marker instances",local_geo,g.output(points,"Instances"))
     preview=g.switch("Decorate guides only","GEOMETRY",guide,local_geo,decorated)
     remove=g.node("Clean reserved attributes only on standalone preview","GeometryNodeRemoveAttribute")
     set_menu(remove,"Pattern Mode","WILDCARD","Wildcard")
@@ -7885,8 +7924,10 @@ def generate(obj=None):
         modifier_messages(root,status)
         zone_preview=root.boolean("Result or affected cut previews","OR",is_result,root.boolean("Flat or sliced or cutters","OR",
             root.compare("Flat preview affected","EQUAL",values["preview"],2,"INT"),root.compare("Slice or cutter preview affected","GREATER_EQUAL",values["preview"],4,"INT")))
-        zone_display=and_all(root,"Thickness diagnostics only for affected selected output",zone_preview,split["has_faces"],after["valid"],
-            root.unpack("Original mapping validity for warnings",MAP_ITEMS,mapping)["valid"],root.boolean("Not bounds setup","NOT",setup_active))
+        zone_requested=and_all(root,"Thickness diagnostics requested",zone_preview,root.boolean("Not bounds setup","NOT",setup_active))
+        zone_upstream=and_all(root,"Valid selected output for thickness diagnostics",split["has_faces"],after["valid"],
+            root.unpack("Original mapping validity for warnings",MAP_ITEMS,mapping)["valid"])
+        zone_display=root.switch("Only requested previews need thickness upstream validity","BOOLEAN",zone_requested,False,zone_upstream)
         for key,message in (("limited","Thickness Compensation zone distances were limited to the available mapped length."),
                             ("zero","Thickness Compensation: a differing end zone requires a positive Transition Length. Main used on that side."),
                             ("snap_failed","Thickness Compensation: no compatible snapped centers. Unsnapped centers used."),
