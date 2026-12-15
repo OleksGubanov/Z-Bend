@@ -183,3 +183,6 @@ args=(--background --factory-startup --disable-autoexec --threads 2 --python-exi
 
 ## 15 December — author update
 [Ordered layout and flat architecture](ORDERED_LAYOUT.md) supersedes earlier layout/depth proposals. dev.3 remains immutable geometry reference; dev.5 is research/current branch. First isolated channel kernel and CPython checks committed; native integration pending.
+
+## 15.12.2026 — нормативный свод и действующая линия
+[ZBEND_RULES.md](ZBEND_RULES.md) — обязательный стандарт будущего продукта; active DF3 from exact dev.3. Этот план и исходники ветки оптимизация — reference-only, не принятый новый продукт. Новые правила не означают, что старый код им соответствует.

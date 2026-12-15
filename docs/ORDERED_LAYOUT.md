@@ -116,3 +116,6 @@ Local CPython: 12/12 tests PASS, including existing 873 exhaustive permutations,
 
 ## Fourth checkpoint — dev.7
 [Anchor and island dispatch](FLAT_ROOT_DEV7.md): exact dev.3 native targeted A/B 115/115 geometry and warning multiset matches; maximum tree levels including ROOT reduced to seven. Raw Geometry input no longer duplicated at ROOT. Bounds and resolved anchor explicit. Compact global routing failed to complete; native local layered probes had excessive reroutes. Both rejected, not installed. Manual semantic backbone and bounded local channel routing remain the chosen approach. Full gate closed.
+
+## 15.12.2026 — общий нормативный стандарт
+[ZBEND_RULES.md](ZBEND_RULES.md) является актуальным обязательным сводом правил (ZBR-05–12); этот файл сохраняется как история проектирования и проб. Tool Library не создавать. Итерационные placement/routing budgets и responsive progress определены в ZBR-10/12. Никакой перенос экспериментального кода в DF3 без независимой реализации и проверки.
