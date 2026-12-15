@@ -179,3 +179,7 @@ args=(--background --factory-startup --disable-autoexec --threads 2 --python-exi
 "$B" "${args[@]}" --python tests/blender_53_pre5_equivalence.py -- "$tmp/dev3.py" "$tmp/mesh.json"
 "$B" "${args[@]}" --python tests/blender_53_optimization.py -- "$tmp/dev3.py" "$tmp/zones.json"
 ```
+
+
+## 15 December — author update
+[Ordered layout and flat architecture](ORDERED_LAYOUT.md) supersedes earlier layout/depth proposals. dev.3 remains immutable geometry reference; dev.5 is research/current branch. First isolated channel kernel and CPython checks committed; native integration pending.
