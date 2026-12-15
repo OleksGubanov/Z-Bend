@@ -110,3 +110,6 @@ Logical validator follows reroute chains, preserves ordered multi-input multiset
 
 ## Second checkpoint — corrected primitives
 Local CPython: 12/12 tests PASS, including existing 873 exhaustive permutations, 250 irregular channel cases, exact outside detour coordinates, two branch fixtures and 250 random fan-out layouts checked in both shared and separate modes (500 cases). Deterministic results under reversed target insertion order. Source and tests uploaded as the exact locally tested Git blobs aa76a3c2761f3013b1f0b4ba8fbb267fdb30b353 and 892a134feb13c2d43d5e316b1c384bf4cd1442d2. No Blender run; no claim of global routing or finished modifier. Next integrate sparse occupancy, safe contour choice and shared trunk taps into real generated trees. z_bend.py, main and releases remain unchanged. No Actions.
+
+## Third checkpoint — real generator
+[dev.6 ROOT extraction and native targeted A/B](FLAT_ROOT_DEV6.md) implements the first UML-driven changes in the standalone generator, with 115/115 geometry + warning multiset matches against exact dev.3. Maximum depth remains eight trees including ROOT; layout routing not integrated. Manual backbone, automatic local channels; reject excessively wide global layer permutation prototype. Full gate closed.

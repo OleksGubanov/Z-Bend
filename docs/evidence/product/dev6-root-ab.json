@@ -1,0 +1,64 @@
+{
+  "checkpoint": "G3-82-FLAT-ROOT",
+  "baseline_commit": "a905543f621d6bebc172074f455f963f6f7df28e",
+  "baseline_blob": "40af22641ded53b043a93439a24ebeab44bf220b",
+  "baseline_sha256": "2748833e2340922272e61dde265fec1603b1b48003affadaab61ba4c5798b4dd",
+  "candidate_blob": "9ee9318d1d0d29c61c89cf2792c4055fa53bfeef",
+  "candidate_sha256": "8bc22525c6d9d3cebfd30c9e5f588f119bd415e9281a75cc8a83f1b89ac19601",
+  "test_blob": "1ad938808ae9c89325423075e880e69e7d7ae4e0",
+  "test_sha256": "0e87fbdcd6ac92c3741377b3ab3ec57d3fcea116fc47250efcfe532a83188d91",
+  "blender": [
+    5,
+    3,
+    0
+  ],
+  "build": "02f0899d78e3",
+  "threads": 2,
+  "scope": "Three generated fixture types, targeted direct native A/B; full regression and GUI layout gate pending",
+  "cases": 115,
+  "geometry_and_warning_multiset_pass": 115,
+  "warning_order_equal": 113,
+  "warning_order_only_differences": [
+    "box/angle/180",
+    "frame/angle/180"
+  ],
+  "warning_messages": [
+    "Bend angles beyond 120 degrees can produce folded faces.",
+    "Bend sections could not be calculated. Showing the original mesh."
+  ],
+  "public_socket_ids_equal": 51,
+  "comparison_precision_decimal_places": 7,
+  "signatures": [
+    "coordinate and POINT attributes",
+    "edges and EDGE attributes",
+    "oriented face cycles and CORNER/FACE data",
+    "UV A and UV B",
+    "corner normals",
+    "materials, smooth, sharp, seam",
+    "attribute schema",
+    "custom normals flag"
+  ],
+  "structures": [
+    {
+      "root_nodes": 124,
+      "root_links": 298,
+      "trees": 88,
+      "max_tree_levels": 9,
+      "nodes": 8326,
+      "links": 14567
+    },
+    {
+      "root_nodes": 87,
+      "root_links": 236,
+      "trees": 89,
+      "max_tree_levels": 8,
+      "nodes": 8307,
+      "links": 14548
+    }
+  ],
+  "local_raw_report_sha256": "ceefe8b8a20bfdffba3fa1ed0fd0e2baf25af073e0db6f8c524509ce812d4f3a",
+  "native_geometry_targeted_pass": true,
+  "full_gate": false,
+  "gui_layout": false,
+  "manual_qa_ready": false
+}
