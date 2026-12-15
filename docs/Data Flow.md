@@ -648,3 +648,194 @@ B086 has one definition with five fixed-mode calls. Keep separate geometry and v
 
 ## 11. Очередь декомпозиции внутренних блоков
 All 83 target definitions from DF3_UML retained as proposals. Follow consumer-backward inside each dependency region, with actual Bxxx ports and calls. Do not start code or claim full layout until each record has exact per-node data map, typed endpoints, frame boundaries, socket ordering, positions/routing, scope/guard evidence. Open: source-to-target per-occurrence correspondence, actual layout, target call graph refinement (especially Guide and Preview), candidate shared operations, native lazy demand and A/B. Current container unavailable (ClientError); no new Blender run; source/record checks in this step are static. Reference and working z_bend.py unchanged. No Actions/version/release.
+
+
+## 12. Internal flow review 01 — Source Geometry & Bend Size
+**PROPOSED / для согласования автора.** Исходные B001–B005 (144 нод, 260 связей в предыдущей native inventory). Сверены точные builders reference/dev3: L702–800, 841–855, 932–973 и actual ROOT consumers. Без изменений z_bend.py. Это схемы смысловых областей и typed interface proposals, не финальные coordinates, sockets IDs или native tests. Существующие 83 target IDs сохраняются до решения автора; новые F.SizeSide и T.EffectiveInterval — кандидаты.
+
+### 12.1. Interface registry — proposed additions
+#### DistancePair
+LOGICAL_TWO_DIST_SOCKETS. Both nonnegative. Only LinkedDistances replaces clamped second == 0 with first. Different decoder semantics, same value shape; no native Bundle by default.
+
+| Key | Type | Unit / meaning |
+|---|---|---|
+| first | DIST | BU; First / Start / Before |
+| second | DIST | BU; Second / End / After |
+
+Producer: T.IndependentDistances, T.LinkedDistances. 
+
+#### SourceBounds
+NATIVE_BUNDLE_CANDIDATE. Actual extrema remain in local Frame; B004 actual_min/max have no ROOT consumers. Do not add HasFaces to bounds or conflate Design/Effective. Native demand and field semantics OPEN.
+
+| Key | Type | Unit / meaning |
+|---|---|---|
+| design_min | VECTOR | BU; working space; Ordered design lower (Auto or Custom) |
+| design_max | VECTOR | BU; working space; Ordered design upper |
+| effective_min | VECTOR | BU; working space; Design lower, exact zero span padded only |
+| effective_max | VECTOR | BU; working space; Design upper, exact zero span padded only |
+
+Producer: C.Prepare. Consumers: C.Mapping (effective_min.X, effective_max.X); C.Triangulate (effective_min.X, effective_max.X); C.BoundsDisplay (design_min, design_max).
+
+#### BendDimensions
+NATIVE_BUNDLE_CANDIDATE. One complete dimensional result. Length pair also remains accessible at original decoder for Anchor; do not route Anchor through Size merely to get length_before. No menu or angle added just for transport.
+
+| Key | Type | Unit / meaning |
+|---|---|---|
+| length_before | DIST | BU; Decoded original incoming length |
+| length_after | DIST | BU; Decoded original outgoing length |
+| setback_before | DIST | BU; Effective incoming setback |
+| setback_after | DIST | BU; Effective outgoing setback |
+
+Producer: C.Size. Consumers: C.GuideInput (length_before, length_after, setback_before, setback_after); C.BuildGuide (length_before, length_after, setback_before, setback_after).
+
+#### BendSizeContext
+LOCAL_NATIVE_BUNDLE_CANDIDATE. Context from same request and two sides; no geometry or field transport. Both instances receive identical context. Compare exact float equality and preserve native evaluation. If pack overhead or eager evaluation is harmful, use original separate scalar sockets.
+
+| Key | Type | Unit / meaning |
+|---|---|---|
+| shorter_length | DIST | BU; min(l0,l1) |
+| same_setback | BOOL | Equality of decoded setback requests |
+| same_radius | BOOL | Equality of decoded radii |
+| same_straight | BOOL | Equality of converted l0-h0 and l1-h1, not raw h0/h1 |
+| half_sine | FLOAT | sin(abs(angle)*0.5) |
+| half_cosine | FLOAT | Canonical nonnegative cosine; exact halfturn zero |
+| safe_denominator | FLOAT | Half cosine if positive, otherwise one |
+| use_radius | BOOL | mode == 1 |
+| use_straight | BOOL | mode == 2 |
+
+Producer: C.Size / shared context Frame. Consumers: F.SizeSide@Before (all); F.SizeSide@After (all).
+
+DIST/ANGLE/VECTOR здесь семантические типы. Физические native Bundle items используют поддерживаемые Blender FLOAT/VECTOR/BOOLEAN и документированные units; реальная subtype/field/demand совместимость OPEN. Actual min/max не экспортируются из proposed SourceBounds (нет ROOT consumers), сохраняются в локальном расчете. GuideDimensions не вводить отдельным синонимом BendDimensions. MAP_ITEMS и CUT_CHECKS не меняются.
+
+### 12.2. Схемы независимых областей
+Стрелки означают logical dependencies; local references и ports записаны в сигнатурах. Рамки в рисунках — semantic regions, не автоматически Node Groups.
+
+```mermaid
+flowchart LR
+ I[Distance pair] --> X[Separate XY]
+ X --> A[Max First 0] --> O[First]
+ X --> B[Max Second 0] --> P[Second]
+```
+IndependentDistances. LinkedDistances дополняет ветвь Second точным сравнением с 0 и Switch, true = First, false = clamped Second. Четыре independent / пять linked call instances. DistancePair logical, два обычных distance outputs.
+
+```mermaid
+flowchart LR
+ R[Raw] --> RE[Optional Realize] --> SC[Separate Components]
+ SC --> SF[Surface: loose edge then point removal] --> S[Select FACE]
+ S --> OUT[Selected]
+ S --> H[Has Faces]
+ SC --> CAP[Capture source incidence]
+ CAP --> DEL[Remove selected faces only]
+ DEL --> CE[Clean former face edges]
+ CE --> CP[Clean former points]
+ CP --> J[Join complement]
+ SC -->|Other components| J
+ J --> SW[HasFaces Switch]
+ RE -->|Exact all false| SW
+ H --> SW
+ SW --> BY[Bypass]
+```
+Selective: selected, bypass, has_faces separate. Never capture incidence on already filtered surface. Nonmesh bypass order and optional Realize preserved.
+
+```mermaid
+flowchart LR
+ S[Selected] --> M[Mirror] --> A[Axis T] --> F[Set Position / Winding] --> P[Prepared]
+ P --> ACT[Actual Bounds]
+ CU[Local Custom Min/Max] --> OR[Order each axis]
+ ACT --> D[Design Switches]
+ OR --> D
+ D --> E[Effective intervals XYZ]
+ D --> B[SourceBounds]
+ E --> B
+```
+Prepare: main geometry Pipeline + bounds fork, Actual/Custom branches, zero-span correction. Actual/Design/Effective distinct. No additional group for Actual Bounding Box; candidate T.EffectiveInterval reused for X/Y/Z; forward axis signed permutation stays as Frame.
+
+```mermaid
+flowchart LR
+ A[Angle Terms] --> C[BendSizeContext]
+ SY[Symmetry / Converted Straights] --> C
+ MO[Mode Predicates] --> C
+ C --> F0[Size Side Before]
+ C --> F1[Size Side After]
+ F0 --> DIM[BendDimensions]
+ F1 --> DIM
+ L[Decoded lengths] --> DIM
+```
+Size: independent shared context regions, side-specific local inputs omitted from drawing but explicit in signatures below. Before above After; same definition, separate values. Pack dimensions only at first effective-size producer.
+
+```mermaid
+flowchart LR
+ A[Setback cap / clamp] --> R[Radius Switch]
+ B[Radius cap / precompare / quotient / zero] --> R
+ R --> S[Straight Switch]
+ C[Straight cap / nonnegative / clamp] --> S
+ S --> O[Effective setback]
+```
+SizeSide: longest Radius branch begins further left, shorter Setback/Straight branches align at actual consumer sockets; exact nested Switch order preserved. Read local parameters near operations. No new algorithm.
+
+### 12.3. Typed group contracts / semantic frames
+#### T.IndependentDistances (existing Tool)
+Source: B001; L841–855.
+- Input order: `pair:PAIR`.
+- Output order: `first:DIST`, `second:DIST`.
+- Flow: Separate XY → Parallel max(X,0), max(Y,0) → Group Output.
+- Composition: Two short Pipeline branches; local, no additional groups.
+- Immutable: No inheritance for clamped second zero.
+- Calls: B000.K01,K03,K08,K09; freeze, margins, thickness_zones, thickness_transition.
+
+#### T.LinkedDistances (existing Tool)
+Source: B002; L841–855.
+- Input order: `pair:PAIR`.
+- Output order: `first:DIST`, `second:DIST`.
+- Flow: Separate XY → Parallel max(X,0), max(Y,0) → Exact zero comparison on clamped second → Switch second = first if zero, else second → Group Output.
+- Composition: Pipeline + local Switch. First is also output and Switch true input.
+- Immutable: Inheritance after clamping; never treat this as independent distance decoder.
+- Calls: B000.K02,K04,K05,K06,K07; length, radius, setback, straight_length, support_gap.
+
+#### C.Selective (existing Component)
+Source: B003; L702–750.
+- Input order: `geometry:GEO`, `selection:BOOL FACE field`, `realize:BOOL`.
+- Output order: `selected:GEO`, `bypass:GEO`, `has_faces:BOOL`.
+- Flow: Optional Realize Switch -> Separate Components → Mesh fork: selected surface remove loose EDGE then loose POINT -> Separate FACE -> Selected → Selected -> face count >0 -> HasFaces → Original Mesh fork: capture EDGE face count then POINT vertex degree -> Delete selected FACE ONLY_FACE -> delete formerly attached edges now face-free -> delete formerly attached points now edge-free → Join cleaned FALSE mesh and enabled non-mesh components in original order → HasFaces Switch: false = source after optional Realize, true = joined complement -> Bypass.
+- Composition: Pipeline inside each branch; geometry fork before destructive operations. Selected and Bypass separate native sockets; HasFaces guard separate.
+- Immutable: Capture before any destructive operation; preserve FACE mask context, anonymous attributes, native delete modes and Join order. All-false returns source after optional Realize, not reconstructed geometry; ROOT Raw recovery remains distinct.
+- Calls: B000.K10; C.Prepare.selected; C.PreviewOutput.bypass; has_faces to Mapping and output/diagnostics.
+
+#### C.Prepare (existing Component)
+Source: B004; L753–800.
+- Input order: `selected:GEO`, `axis:INT`, `mirror_x:BOOL`, `mirror_y:BOOL`, `mirror_z:BOOL`, `custom:BOOL`, `custom_min:VECTOR`, `custom_max:VECTOR`.
+- Output order: `prepared:GEO`, `bounds:BUNDLE(SourceBounds)`.
+- Flow: Mirror factor switches + XOR parity; transform Position by factors → Axis permutation T (X=(z,y,-x); Y=(x,z,-y); Z=identity) -> Set Position -> Flip Faces if odd mirror parity -> Prepared → Prepared -> Actual BoundBox min/max → Custom entered min/max -> componentwise ordered min/max → Two original Custom Switches -> Design min/max → Independent XYZ exact-zero interval padding -> Effective min/max → Pack SourceBounds at producer.
+- Composition: Geometry Pipeline on upper row; branch from Prepared down toward Actual; parallel Custom branch; align actual/custom by Design Switch inputs; Effective padding downstream; pack at right. Actual local, not output.
+- Immutable: No Invert in Prepare; no Bypass; min/max in working space. Actual extrema remain unchanged. Exact equality, padding ±0.00005 only for equal endpoints. Native Bundle demand OPEN.
+- Calls: B000.K11; Prepared -> Islands/Prepared & Cutters previews; SourceBounds -> Mapping/Triangulate/BoundsDisplay.
+
+#### T.EffectiveInterval (candidate leaf Tool; three axis instances)
+Source: B004; L793–799.
+- Input order: `minimum:FLOAT`, `maximum:FLOAT`.
+- Output order: `effective_min:FLOAT`, `effective_max:FLOAT`.
+- Flow: Compare exact equal → False -> original min/max → True -> min-0.00005, max+0.00005 → Two native Float Switches -> outputs.
+- Composition: Short Pipeline with parallel output branches; reuse only if field/type/demand tests pass.
+- Immutable: No epsilon comparison or near-zero clamping; original arithmetic and Float socket semantics.
+- Calls: C.Prepare X/Y/Z; candidate, not inserted into target DAG.
+
+#### C.Size (existing Component)
+Source: B005; L932–973.
+- Input order: `length:DistancePair`, `requested_setback:DistancePair`, `radius:DistancePair`, `straight_length:DistancePair`, `mode:INT`, `angle:ANGLE`.
+- Output order: `dimensions:BUNDLE(BendDimensions)`.
+- Flow: Angle Frame abs -> half -> sin/cos, exact halfturn canonical cosine, safe denominator → Symmetry Frame shorter length, equal setback/radius, converted straight[j]=length[j]-straight[j], compare converted values → Mode Frame mode==1, mode==2 → Pack shared BendSizeContext once → Two parallel F.SizeSide calls Before/After: same context, distinct side values → Pack BendDimensions at producer: original decoded lengths and effective setbacks.
+- Composition: Independent shared-context regions feed two horizontally aligned side calls; short local Pipeline within each region; output pair aligned Before then After.
+- Immutable: Exact halfturn cosine 0; nonnegative cosine otherwise; safe denom = cos>0 ? cos:1. Equal converted straight requests, not equal raw straight lengths. No duplicate angle/symmetry calculation; no replace original mode switches with menu/Index Switch without proof.
+- Calls: B000.K12; C.GuideInput/C.BuildGuide dimensions; Anchor original length decoder unchanged.
+
+#### F.SizeSide (candidate Function L3, two instances)
+Source: B005; L954–972.
+- Input order: `context:BUNDLE(BendSizeContext)`, `length:DIST`, `requested_setback:DIST`, `radius:DIST`, `converted_straight:DIST`.
+- Output order: `effective_setback:DIST`.
+- Flow: Setback: cap_a = same_setback ? shorter_length : length; s_setback = min(requested_setback,cap_a) → Radius: cap_r = same_radius ? shorter_length : length; num=radius*half_sine; limit=cap_r*half_cosine; at_cap=(num>=limit); s_radius=at_cap?cap_r:num/safe_denominator; radius==0?0:s_radius → Straight Length: cap_h = same_straight ? shorter_length : length; s_straight = min(max(converted_straight,0),cap_h) → Radius Switch: use_radius ? s_radius : s_setback → Straight Switch: use_straight ? s_straight : radius_switch → Output effective_setback.
+- Composition: Three independent mode branches, Radius longest extends left; Setback and Straight start later aligned near consumers; original sequential Switch chain at right. Local Group Input/Separate Bundle references near relevant operation; no recalculation of shared context.
+- Immutable: Precompare radius numerator to cap*cos before divide; at exact halfturn positive radius saturates, zero radius exactly zero. Preserve comparison >=, native Float arithmetic order, original guards and exact branch priority.
+- Calls: C.Size Before / After; candidate not inserted into target DAG.
+
+### 12.4. Proposed ROOT contract delta / remaining gates
+C.Prepare -> Prepared + SourceBounds; C.Size -> BendDimensions. C.GuideInput and C.BuildGuide read BendDimensions; Mapping/Triangulate read effective X; BoundsDisplay reads Design pair; ResolveAnchor still gets original length from decoder. Previous §10 root contracts remain reference until accepted, not simultaneously different physical signatures. No public UI changes. Native exact socket mapping, field/lazy behavior, layout routes and G00–G10 OPEN. F.SizeSide / T.EffectiveInterval candidates; T.ToObjectSpace (four inverse calls at 823/7406/7425/7459) reviewed with output later. All source/target ranges of unwritten code remain null. Next internal review: GuideInput, EqualChord, BuildGuide (B006–B016), then Margins. No native tests run in this documentation step.
