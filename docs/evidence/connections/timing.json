@@ -1,0 +1,1352 @@
+{
+  "version": [
+    5,
+    3,
+    0
+  ],
+  "build": "02f0899d78e3",
+  "baseline_sha256": "506f7c95047e2fe0ef0fe6eafc3324233944d945f1decbee7cd428d0953e3e0f",
+  "source_sha256": "ac11b1b39a457082da4e055f6f87cd84381d73b82f46f08eda363f3eb6bcfa78",
+  "test_sha256": "dba7edc358c766d738f92b1217e748496f15252b85c3b1d56cf6315c6cbce028",
+  "fixtures": {
+    "wall_3m": "fbe8e907e502381db5d9f87676ef9e34522e35fc95a401a754d3e4984819338b",
+    "wall_opening": "dc6fdce83e3b28a95b8d89cfb339c416d8ad61f658880e384dd07ee3833bbcf6",
+    "wall_thick": "fbe8e907e502381db5d9f87676ef9e34522e35fc95a401a754d3e4984819338b",
+    "window_frame": "0669529ff365456d090dbb524947486c7c85f1a152134d4ff2f5e0eae849eac5",
+    "awning": "9fd940215f252ea982ad3df9301b46e4f1d1a8802779830df2e9780d658b9858",
+    "cornice": "4360bb7e57ca38b405e51c7016941ec145b83d471a3b60435b6e8ce293dc3fae"
+  },
+  "graphs": [
+    {
+      "groups": 89,
+      "nodes": 8111,
+      "links": 14217,
+      "frames": 6
+    },
+    {
+      "groups": 93,
+      "nodes": 7575,
+      "links": 13006,
+      "frames": 6
+    }
+  ],
+  "socket_ids": {
+    "alignment": "Socket_28",
+    "anchor_offset": "Socket_55",
+    "angle": "Socket_10",
+    "axis": "Socket_3",
+    "bias": "Socket_32",
+    "bounds_max": "Socket_23",
+    "bounds_min": "Socket_22",
+    "bounds_mode": "Socket_21",
+    "cleanup_cuts": "Socket_56",
+    "curve_depth": "Socket_19",
+    "custom_length": "Socket_27",
+    "freeze": "Socket_34",
+    "invert": "Socket_4",
+    "length": "Socket_11",
+    "length_mode": "Socket_26",
+    "manual": "Socket_30",
+    "margins": "Socket_37",
+    "mirror_x": "Socket_5",
+    "mirror_y": "Socket_6",
+    "mirror_z": "Socket_7",
+    "only_selective": "Socket_57",
+    "optimize": "Socket_18",
+    "origin_anchor": "Socket_53",
+    "placement": "Socket_29",
+    "point_size": "Socket_50",
+    "preview": "Socket_49",
+    "profile": "Socket_16",
+    "radius": "Socket_14",
+    "realize": "Socket_51",
+    "segments": "Socket_17",
+    "selective": "Socket_1",
+    "setback": "Socket_13",
+    "show_bounds": "Socket_24",
+    "size_mode": "Socket_12",
+    "snap_freeze": "Socket_35",
+    "snap_margins": "Socket_38",
+    "snap_rule": "Socket_48",
+    "straight_length": "Socket_15",
+    "support_end": "Socket_41",
+    "support_gap": "Socket_42",
+    "support_placement": "Socket_43",
+    "support_start": "Socket_40",
+    "thickness_compensation": "Socket_9",
+    "thickness_end": "Socket_60",
+    "thickness_snap": "Socket_62",
+    "thickness_start": "Socket_59",
+    "thickness_transition": "Socket_63",
+    "thickness_zones": "Socket_61",
+    "tri_method": "Socket_46",
+    "triangulate": "Socket_45",
+    "width": "Socket_31"
+  },
+  "timing": true,
+  "cases": [
+    {
+      "case": "default/Result",
+      "model": "window_frame",
+      "options": {
+        "preview": "Result"
+      },
+      "counts": [
+        295,
+        482,
+        196
+      ],
+      "messages": [],
+      "equal": true,
+      "samples_ms": [
+        [
+          72.4761,
+          83.5975,
+          76.1874,
+          73.3809,
+          75.0438,
+          69.8357,
+          74.4751,
+          80.6847,
+          87.7108,
+          76.1803
+        ],
+        [
+          77.7908,
+          79.3804,
+          101.6627,
+          74.6265,
+          72.5122,
+          78.5614,
+          75.5087,
+          82.6875,
+          84.3979,
+          73.6252
+        ]
+      ],
+      "medians_ms": [
+        75.61205000000001,
+        78.1761
+      ]
+    },
+    {
+      "case": "zones/Result",
+      "model": "window_frame",
+      "options": {
+        "preview": "Result",
+        "thickness_compensation": 0.0,
+        "thickness_start": 100.0,
+        "thickness_end": 100.0,
+        "thickness_zones": [
+          0.4,
+          0.4
+        ],
+        "thickness_transition": [
+          0.2,
+          0.2
+        ]
+      },
+      "counts": [
+        385,
+        636,
+        260
+      ],
+      "messages": [],
+      "equal": true,
+      "samples_ms": [
+        [
+          97.324,
+          96.0825,
+          110.0919,
+          115.79,
+          94.4129,
+          98.4567,
+          143.9771,
+          147.9478,
+          97.6902,
+          98.9779
+        ],
+        [
+          105.4268,
+          98.3479,
+          106.4462,
+          104.6298,
+          95.8234,
+          130.5593,
+          111.6524,
+          107.8638,
+          95.3724,
+          97.4689
+        ]
+      ],
+      "medians_ms": [
+        98.7173,
+        105.0283
+      ]
+    },
+    {
+      "case": "default/Bent Guide",
+      "model": "window_frame",
+      "options": {
+        "preview": "Bent Guide"
+      },
+      "counts": [
+        11,
+        10,
+        0
+      ],
+      "messages": [],
+      "equal": true,
+      "samples_ms": [
+        [
+          6.3758,
+          7.253,
+          5.9737,
+          6.4403,
+          5.9083,
+          6.3409,
+          5.2569,
+          7.5604,
+          8.7064,
+          6.8752
+        ],
+        [
+          6.3894,
+          5.6552,
+          7.6252,
+          5.3096,
+          6.0992,
+          5.1106,
+          6.4145,
+          7.3516,
+          8.8601,
+          6.1172
+        ]
+      ],
+      "medians_ms": [
+        6.408049999999999,
+        6.2533
+      ]
+    },
+    {
+      "case": "zones/Bent Guide",
+      "model": "window_frame",
+      "options": {
+        "preview": "Bent Guide",
+        "thickness_compensation": 0.0,
+        "thickness_start": 100.0,
+        "thickness_end": 100.0,
+        "thickness_zones": [
+          0.4,
+          0.4
+        ],
+        "thickness_transition": [
+          0.2,
+          0.2
+        ]
+      },
+      "counts": [
+        11,
+        10,
+        0
+      ],
+      "messages": [],
+      "equal": true,
+      "samples_ms": [
+        [
+          7.8729,
+          8.8904,
+          7.9347,
+          8.7342,
+          9.0284,
+          8.9641,
+          8.2288,
+          9.9124,
+          7.6577,
+          9.3103
+        ],
+        [
+          9.0527,
+          7.9858,
+          9.7933,
+          7.9331,
+          9.2888,
+          8.4149,
+          8.6007,
+          8.859,
+          8.5283,
+          8.9677
+        ]
+      ],
+      "medians_ms": [
+        8.8123,
+        8.729849999999999
+      ]
+    },
+    {
+      "case": "default/Flat Guide",
+      "model": "window_frame",
+      "options": {
+        "preview": "Flat Guide"
+      },
+      "counts": [
+        11,
+        10,
+        0
+      ],
+      "messages": [],
+      "equal": true,
+      "samples_ms": [
+        [
+          5.0393,
+          5.7587,
+          4.7289,
+          5.6634,
+          5.1128,
+          5.4682,
+          4.7383,
+          6.164,
+          5.2193,
+          6.0221
+        ],
+        [
+          6.509,
+          5.1609,
+          5.7743,
+          5.902,
+          5.8556,
+          4.9102,
+          6.1766,
+          4.9166,
+          6.2293,
+          4.6789
+        ]
+      ],
+      "medians_ms": [
+        5.34375,
+        5.81495
+      ]
+    },
+    {
+      "case": "zones/Flat Guide",
+      "model": "window_frame",
+      "options": {
+        "preview": "Flat Guide",
+        "thickness_compensation": 0.0,
+        "thickness_start": 100.0,
+        "thickness_end": 100.0,
+        "thickness_zones": [
+          0.4,
+          0.4
+        ],
+        "thickness_transition": [
+          0.2,
+          0.2
+        ]
+      },
+      "counts": [
+        15,
+        14,
+        0
+      ],
+      "messages": [],
+      "equal": true,
+      "samples_ms": [
+        [
+          8.2124,
+          8.5568,
+          7.9249,
+          11.1965,
+          8.167,
+          9.0496,
+          7.573,
+          9.0244,
+          8.7167,
+          8.6461
+        ],
+        [
+          8.615,
+          8.2222,
+          8.7002,
+          8.4451,
+          8.6256,
+          7.5799,
+          8.9677,
+          7.4914,
+          8.9868,
+          7.53
+        ]
+      ],
+      "medians_ms": [
+        8.60145,
+        8.53005
+      ]
+    },
+    {
+      "case": "default/Prepared Mesh",
+      "model": "window_frame",
+      "options": {
+        "preview": "Prepared Mesh"
+      },
+      "counts": [
+        52,
+        77,
+        34
+      ],
+      "messages": [],
+      "equal": true,
+      "samples_ms": [
+        [
+          5.2991,
+          6.1904,
+          5.0455,
+          5.9476,
+          8.8468,
+          6.6585,
+          5.255,
+          6.0131,
+          5.1316,
+          5.6228
+        ],
+        [
+          6.6861,
+          5.1565,
+          5.8185,
+          4.595,
+          6.1563,
+          4.9158,
+          6.0315,
+          5.2331,
+          5.6961,
+          5.042
+        ]
+      ],
+      "medians_ms": [
+        5.7852,
+        5.464600000000001
+      ]
+    },
+    {
+      "case": "zones/Prepared Mesh",
+      "model": "window_frame",
+      "options": {
+        "preview": "Prepared Mesh",
+        "thickness_compensation": 0.0,
+        "thickness_start": 100.0,
+        "thickness_end": 100.0,
+        "thickness_zones": [
+          0.4,
+          0.4
+        ],
+        "thickness_transition": [
+          0.2,
+          0.2
+        ]
+      },
+      "counts": [
+        52,
+        77,
+        34
+      ],
+      "messages": [],
+      "equal": true,
+      "samples_ms": [
+        [
+          11.2192,
+          9.5433,
+          9.2145,
+          9.1111,
+          8.2604,
+          8.5007,
+          7.5068,
+          10.6322,
+          12.5475,
+          10.2077
+        ],
+        [
+          8.4844,
+          7.2466,
+          8.3856,
+          7.365,
+          10.8719,
+          8.8576,
+          9.2383,
+          8.4525,
+          10.3444,
+          12.3913
+        ]
+      ],
+      "medians_ms": [
+        9.3789,
+        8.671
+      ]
+    },
+    {
+      "case": "default/Sliced Mesh",
+      "model": "window_frame",
+      "options": {
+        "preview": "Sliced Mesh"
+      },
+      "counts": [
+        295,
+        482,
+        196
+      ],
+      "messages": [],
+      "equal": true,
+      "samples_ms": [
+        [
+          92.0499,
+          82.5481,
+          99.0394,
+          84.776,
+          84.1383,
+          83.9198,
+          90.4801,
+          98.096,
+          76.1104,
+          80.7762
+        ],
+        [
+          79.2902,
+          83.4434,
+          79.1738,
+          77.1455,
+          78.4105,
+          80.6177,
+          84.7136,
+          82.6603,
+          78.7874,
+          77.8634
+        ]
+      ],
+      "medians_ms": [
+        84.45715,
+        79.232
+      ]
+    },
+    {
+      "case": "zones/Sliced Mesh",
+      "model": "window_frame",
+      "options": {
+        "preview": "Sliced Mesh",
+        "thickness_compensation": 0.0,
+        "thickness_start": 100.0,
+        "thickness_end": 100.0,
+        "thickness_zones": [
+          0.4,
+          0.4
+        ],
+        "thickness_transition": [
+          0.2,
+          0.2
+        ]
+      },
+      "counts": [
+        385,
+        636,
+        260
+      ],
+      "messages": [],
+      "equal": true,
+      "samples_ms": [
+        [
+          102.3311,
+          97.2116,
+          115.7546,
+          114.101,
+          111.9561,
+          95.7889,
+          133.1263,
+          168.1568,
+          106.9986,
+          123.9262
+        ],
+        [
+          98.2396,
+          97.5082,
+          109.3745,
+          113.1985,
+          98.6269,
+          92.7978,
+          116.8662,
+          111.5857,
+          103.1467,
+          109.9138
+        ]
+      ],
+      "medians_ms": [
+        113.02855,
+        106.2606
+      ]
+    },
+    {
+      "case": "default/Slicing Cutters",
+      "model": "window_frame",
+      "options": {
+        "preview": "Slicing Cutters"
+      },
+      "counts": [
+        241,
+        266,
+        97
+      ],
+      "messages": [],
+      "equal": true,
+      "samples_ms": [
+        [
+          73.6395,
+          76.8698,
+          80.9562,
+          86.1131,
+          79.1216,
+          76.7775,
+          93.8457,
+          79.3012,
+          82.4138,
+          78.6127
+        ],
+        [
+          76.3814,
+          81.0228,
+          79.075,
+          88.2612,
+          91.4036,
+          77.7596,
+          81.4023,
+          76.2467,
+          77.3647,
+          76.1846
+        ]
+      ],
+      "medians_ms": [
+        79.2114,
+        78.41730000000001
+      ]
+    },
+    {
+      "case": "zones/Slicing Cutters",
+      "model": "window_frame",
+      "options": {
+        "preview": "Slicing Cutters",
+        "thickness_compensation": 0.0,
+        "thickness_start": 100.0,
+        "thickness_end": 100.0,
+        "thickness_zones": [
+          0.4,
+          0.4
+        ],
+        "thickness_transition": [
+          0.2,
+          0.2
+        ]
+      },
+      "counts": [
+        307,
+        332,
+        119
+      ],
+      "messages": [],
+      "equal": true,
+      "samples_ms": [
+        [
+          94.3932,
+          95.5995,
+          103.7142,
+          107.6526,
+          97.2758,
+          97.6662,
+          104.6023,
+          119.8638,
+          132.1366,
+          124.9303
+        ],
+        [
+          95.5057,
+          96.4068,
+          106.509,
+          106.1907,
+          100.4752,
+          97.1088,
+          107.7951,
+          108.2449,
+          100.3942,
+          100.1259
+        ]
+      ],
+      "medians_ms": [
+        104.15825000000001,
+        100.43469999999999
+      ]
+    },
+    {
+      "case": "segments/1",
+      "model": "window_frame",
+      "options": {
+        "segments": 1
+      },
+      "counts": [
+        106,
+        167,
+        70
+      ],
+      "messages": [],
+      "equal": true,
+      "samples_ms": [
+        [
+          23.4693,
+          24.7139,
+          23.9844,
+          29.5708,
+          25.4558,
+          24.4733,
+          28.6165,
+          25.0017,
+          25.3738,
+          30.8527
+        ],
+        [
+          24.5237,
+          23.9453,
+          24.8641,
+          27.7303,
+          23.9978,
+          23.5796,
+          24.1342,
+          24.0698,
+          24.9617,
+          24.7085
+        ]
+      ],
+      "medians_ms": [
+        25.18775,
+        24.32895
+      ]
+    },
+    {
+      "case": "segments/4",
+      "model": "window_frame",
+      "options": {
+        "segments": 4
+      },
+      "counts": [
+        187,
+        302,
+        124
+      ],
+      "messages": [],
+      "equal": true,
+      "samples_ms": [
+        [
+          49.5282,
+          52.0197,
+          49.5533,
+          51.7253,
+          57.4911,
+          54.7602,
+          57.1243,
+          51.9531,
+          62.2543,
+          52.811
+        ],
+        [
+          54.5443,
+          51.5185,
+          53.5263,
+          53.8575,
+          54.219,
+          54.2777,
+          57.987,
+          56.0677,
+          53.8568,
+          58.8622
+        ]
+      ],
+      "medians_ms": [
+        52.415350000000004,
+        54.24835
+      ]
+    },
+    {
+      "case": "segments/12",
+      "model": "window_frame",
+      "options": {
+        "segments": 12
+      },
+      "counts": [
+        403,
+        662,
+        268
+      ],
+      "messages": [],
+      "equal": true,
+      "samples_ms": [
+        [
+          123.4205,
+          122.6039,
+          122.2852,
+          115.9913,
+          110.4183,
+          129.3373,
+          125.4348,
+          129.7915,
+          141.7351,
+          121.4546
+        ],
+        [
+          130.6037,
+          145.8282,
+          132.1552,
+          114.0564,
+          121.5645,
+          158.4139,
+          124.975,
+          110.741,
+          118.7497,
+          117.8511
+        ]
+      ],
+      "medians_ms": [
+        123.0122,
+        123.26974999999999
+      ]
+    },
+    {
+      "case": "segments/24",
+      "model": "window_frame",
+      "options": {
+        "segments": 24
+      },
+      "counts": [
+        727,
+        1202,
+        484
+      ],
+      "messages": [],
+      "equal": true,
+      "samples_ms": [
+        [
+          192.0634,
+          179.3265,
+          190.2941,
+          211.0645,
+          224.3812,
+          194.9955,
+          201.9138,
+          250.7242,
+          203.602,
+          225.6978
+        ],
+        [
+          188.3195,
+          201.65,
+          190.295,
+          198.9212,
+          184.1281,
+          187.3947,
+          186.2153,
+          238.8799,
+          197.9401,
+          193.6524
+        ]
+      ],
+      "medians_ms": [
+        202.7579,
+        191.9737
+      ]
+    },
+    {
+      "case": "cleanup-off",
+      "model": "window_frame",
+      "options": {
+        "cleanup_cuts": false
+      },
+      "counts": [
+        295,
+        482,
+        196
+      ],
+      "messages": [],
+      "equal": true,
+      "samples_ms": [
+        [
+          43.1594,
+          33.3843,
+          34.514,
+          32.6929,
+          42.4659,
+          33.9429,
+          32.6436,
+          33.3053,
+          32.597,
+          36.3647
+        ],
+        [
+          31.541,
+          44.0096,
+          34.6031,
+          41.1763,
+          46.9455,
+          44.6339,
+          32.8468,
+          33.0961,
+          34.8803,
+          36.3856
+        ]
+      ],
+      "medians_ms": [
+        33.6636,
+        35.632949999999994
+      ]
+    },
+    {
+      "case": "snap-end",
+      "model": "window_frame",
+      "options": {
+        "thickness_compensation": 0.0,
+        "thickness_start": 100.0,
+        "thickness_end": 100.0,
+        "thickness_zones": [
+          0.0,
+          0.95
+        ],
+        "thickness_transition": [
+          0.2,
+          0.2
+        ],
+        "thickness_snap": true,
+        "segments": 24
+      },
+      "counts": [
+        781,
+        1292,
+        520
+      ],
+      "messages": [],
+      "equal": true,
+      "samples_ms": [
+        [
+          200.6974,
+          201.0491,
+          200.1076,
+          206.5876,
+          242.5678,
+          238.186,
+          219.3114,
+          198.4465,
+          204.7842,
+          194.9261
+        ],
+        [
+          203.5761,
+          201.7136,
+          208.8689,
+          208.6664,
+          208.7329,
+          206.1444,
+          222.2809,
+          206.6703,
+          195.9491,
+          206.1664
+        ]
+      ],
+      "medians_ms": [
+        202.91665,
+        206.41835
+      ]
+    },
+    {
+      "case": "Beauty",
+      "model": "window_frame",
+      "options": {
+        "triangulate": true,
+        "tri_method": "Beauty"
+      },
+      "counts": [
+        295,
+        644,
+        358
+      ],
+      "messages": [],
+      "equal": true,
+      "samples_ms": [
+        [
+          113.1213,
+          104.2604,
+          123.7196,
+          100.9195,
+          97.0364,
+          99.9585,
+          113.7707,
+          111.7331,
+          109.4103,
+          116.2253
+        ],
+        [
+          106.8178,
+          93.2845,
+          96.9482,
+          103.8483,
+          126.568,
+          102.3387,
+          113.4237,
+          96.2684,
+          105.1523,
+          104.6816
+        ]
+      ],
+      "medians_ms": [
+        110.57169999999999,
+        104.26495
+      ]
+    },
+    {
+      "case": "Symmetric",
+      "model": "window_frame",
+      "options": {
+        "triangulate": true,
+        "tri_method": "Symmetric"
+      },
+      "counts": [
+        295,
+        644,
+        358
+      ],
+      "messages": [],
+      "equal": true,
+      "samples_ms": [
+        [
+          108.3347,
+          102.3309,
+          108.5839,
+          106.1178,
+          101.5162,
+          107.6606,
+          104.8764,
+          103.5752,
+          110.4507,
+          94.9425
+        ],
+        [
+          118.5181,
+          103.0783,
+          109.5973,
+          115.1931,
+          99.8683,
+          98.3135,
+          106.5357,
+          102.4503,
+          102.3167,
+          95.2263
+        ]
+      ],
+      "medians_ms": [
+        105.4971,
+        102.76429999999999
+      ]
+    },
+    {
+      "case": "Symmetric Alternate",
+      "model": "window_frame",
+      "options": {
+        "triangulate": true,
+        "tri_method": "Symmetric Alternate"
+      },
+      "counts": [
+        295,
+        644,
+        358
+      ],
+      "messages": [],
+      "equal": true,
+      "samples_ms": [
+        [
+          110.4456,
+          120.0907,
+          119.7952,
+          112.6881,
+          110.9118,
+          111.8633,
+          105.9559,
+          110.3285,
+          113.1562,
+          110.6907
+        ],
+        [
+          118.7146,
+          109.2071,
+          112.6345,
+          120.0235,
+          108.3904,
+          106.5328,
+          110.0763,
+          108.3322,
+          105.9455,
+          108.0499
+        ]
+      ],
+      "medians_ms": [
+        111.38755,
+        108.79875
+      ]
+    },
+    {
+      "case": "wall_3m",
+      "model": "wall_3m",
+      "options": {},
+      "counts": [
+        31,
+        50,
+        20
+      ],
+      "messages": [],
+      "equal": true,
+      "samples_ms": [
+        [
+          21.6348,
+          26.3296,
+          22.9072,
+          27.101,
+          23.6152,
+          22.25,
+          26.9332,
+          26.1212,
+          27.8998,
+          27.1885
+        ],
+        [
+          24.232,
+          22.1692,
+          23.5671,
+          22.3696,
+          24.1054,
+          24.0469,
+          23.4856,
+          25.4909,
+          24.8177,
+          23.4447
+        ]
+      ],
+      "medians_ms": [
+        26.2254,
+        23.807000000000002
+      ]
+    },
+    {
+      "case": "wall_3m/flat",
+      "model": "wall_3m",
+      "options": {
+        "preview": "Flat Guide"
+      },
+      "counts": [
+        11,
+        10,
+        0
+      ],
+      "messages": [],
+      "equal": true,
+      "samples_ms": [
+        [
+          6.8761,
+          5.999,
+          4.8585,
+          5.6146,
+          4.6899,
+          5.7059,
+          5.1312,
+          6.6085,
+          5.5802,
+          6.2098
+        ],
+        [
+          6.1715,
+          4.8843,
+          6.0607,
+          4.9029,
+          5.8813,
+          6.0503,
+          5.9071,
+          5.6686,
+          6.003,
+          4.915
+        ]
+      ],
+      "medians_ms": [
+        5.66025,
+        5.8942
+      ]
+    },
+    {
+      "case": "wall_opening",
+      "model": "wall_opening",
+      "options": {},
+      "counts": [
+        1037,
+        1778,
+        764
+      ],
+      "messages": [],
+      "equal": true,
+      "samples_ms": [
+        [
+          190.5899,
+          212.8618,
+          193.6829,
+          204.3892,
+          196.1814,
+          203.8052,
+          256.5672,
+          201.1541,
+          237.5408,
+          196.137
+        ],
+        [
+          201.6819,
+          195.0487,
+          219.5907,
+          213.9326,
+          192.5733,
+          198.0379,
+          201.2081,
+          231.9245,
+          257.6192,
+          222.196
+        ]
+      ],
+      "medians_ms": [
+        202.47965,
+        207.80725
+      ]
+    },
+    {
+      "case": "wall_opening/flat",
+      "model": "wall_opening",
+      "options": {
+        "preview": "Flat Guide"
+      },
+      "counts": [
+        11,
+        10,
+        0
+      ],
+      "messages": [],
+      "equal": true,
+      "samples_ms": [
+        [
+          5.652,
+          7.0039,
+          5.4745,
+          6.6104,
+          7.5628,
+          6.5346,
+          6.6406,
+          7.7155,
+          6.4447,
+          7.3823
+        ],
+        [
+          6.7587,
+          5.4774,
+          6.433,
+          4.8553,
+          6.5863,
+          6.9924,
+          8.6396,
+          6.603,
+          7.4325,
+          6.5069
+        ]
+      ],
+      "medians_ms": [
+        6.625500000000001,
+        6.59465
+      ]
+    },
+    {
+      "case": "cornice",
+      "model": "cornice",
+      "options": {},
+      "counts": [
+        156,
+        246,
+        100
+      ],
+      "messages": [],
+      "equal": true,
+      "samples_ms": [
+        [
+          43.0101,
+          46.694,
+          53.5898,
+          48.2958,
+          46.7043,
+          48.6015,
+          46.4166,
+          44.6268,
+          47.0171,
+          44.0138
+        ],
+        [
+          49.38,
+          46.7317,
+          58.8076,
+          45.2259,
+          46.8662,
+          46.7884,
+          44.2618,
+          52.5016,
+          44.7816,
+          42.9885
+        ]
+      ],
+      "medians_ms": [
+        46.69915,
+        46.76005
+      ]
+    },
+    {
+      "case": "cornice/flat",
+      "model": "cornice",
+      "options": {
+        "preview": "Flat Guide"
+      },
+      "counts": [
+        11,
+        10,
+        0
+      ],
+      "messages": [],
+      "equal": true,
+      "samples_ms": [
+        [
+          5.3823,
+          6.5262,
+          6.2661,
+          9.1508,
+          6.4482,
+          6.672,
+          4.89,
+          7.9831,
+          30.8282,
+          7.5276
+        ],
+        [
+          6.0732,
+          6.2747,
+          6.5931,
+          5.4579,
+          6.1394,
+          4.8905,
+          6.158,
+          6.0382,
+          8.2318,
+          7.0129
+        ]
+      ],
+      "medians_ms": [
+        6.5991,
+        6.1487
+      ]
+    }
+  ]
+}
