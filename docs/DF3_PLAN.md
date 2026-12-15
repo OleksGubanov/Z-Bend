@@ -180,3 +180,91 @@ First router uses bounded small-grid A*, explicit ordered primitives, channel re
 
 ## BLOCKOUT-01 — пользовательский review (15.12.2026)
 [Визуальный отчет](evidence/product/df3-blockout-01-review.md), [ZBR r3](ZBEND_RULES.md): точные сокеты, общий spatial corridor, straight-through alignment/Branch, controlled transit crossings и Multi Input slots/multiplicity. Имена/usage подтверждены автором, Blender File остается прозрачным. Видео рассмотрено по кадрам, аудио не расшифровано, голосовые замечания OPEN. Следующий шаг — небольшой исправленный макет с регрессиями, после обсуждения с автором. Исходник продукта и blockout не изменены, gate не пройден.
+
+## IMPLEMENTATION — согласованный стандарт и рабочие подзадачи (15.12.2026)
+
+Автор подтвердил принципы BLOCKOUT-01 и исправил пример верхней пары Multi Input. Нормативная фиксация: [ZBR r4](ZBEND_RULES.md), ZBR-08/14. Переходим непосредственно к реализации Z-Bend, а не к новой длительной фазе проектирования. Известные проблемы toolkit (port calibration, shared corridors, native multi-input slots, excess reroutes, GUI/cancel) остаются обязательными исправлениями. Скелет и ручной обзор не доказывают продуктовую готовность. 
+
+P0–P5 выше остаются совместными категориями; W01–W08 — ограниченные пакеты работ по зависимостям, **не отдельные dev-версии**. Перед изменением блока сверить фактические source/target UML и typed endpoints по crosswalk, не откладывать layout/Bundle/reuse/field scopes до конца. Leaf dependencies создавать снизу вверх непосредственно перед потребителями; общий Tool определяется один раз, не нужен дополнительный этап создания всех 80 кандидатов. При появлении нового доказанного общего Tool обновить обе карты и owning packet. W01 включает первые настоящие компоненты, ROOT не переписывается изолированно. Сохранить неизменяемый reference/dev3. Изменения только в рабочем DF3; никаких Actions или release. Не переносить старые экспериментальные ветки.
+
+| ID | Пакет | Источник | Зависимость | Статус |
+|---|---|---|---|---|
+| W01 | Общий инструментарий + первый реальный срез | ZBR-01/06–12; B001–B005, часть B000 | MAP-01 + BLOCKOUT-01 review | OPEN |
+| W02 | Guide, solver и Straight Margins | B006–B018 | W01 | OPEN |
+| W03 | Length Mapping и Freeze | B019–B030 | W02 | OPEN |
+| W04 | Thickness, Supports и Cut Plan | B031–B042; wrapper B035 split | W03 | OPEN |
+| W05 | Original Islands, нарезка, деформация и cleanup | B043–B059; B035 transaction | W04 | OPEN |
+| W06 | Triangulation | B060–B082 | W05 | OPEN |
+| W07 | Restore, Anchor, Preview, Bounds и ROOT | B083–B087; B000/B035 integration | W06 | OPEN |
+| W08 | Интегральная приемка и handoff | G00–G10, ZBR-14 | W07 | OPEN |
+
+### Объем и критерий завершения каждого пакета
+
+#### W01 — Общий инструментарий + первый реальный срез
+
+**Работа:** Встроить минимально достаточные проверенные helpers BLOCKOUT-01 в Part A рабочего draft, исправить port model / shared corridor / straight-through / Multi Input, сохранить progress; зафиксировать порядок публичных интерфейсов и canonical schemas. Не переносить demo fixtures в продукт. Сразу реализовать реальные C.Selective, C.Prepare, C.Size и нужные leaf Tools, build/test bottom-up. Сверить точные поля, типы, IDs и guards по обеим картам. Не тратить отдельный цикл на расширение макета.
+
+**Локальная приемка:** ROOT public interface snapshot (51 controls), exact selected/bypass/realize, axis/mirror, actual/design/effective bounds, size modes; compare native component oracle and real layout; targeted regression fixtures including corrected Multi Input. First complete local slice, not a full product version.
+
+**Целевые ID из DF3_UML/CROSSWALK:** C.Selective, C.Prepare, C.Size, T.IndependentDistances, T.LinkedDistances
+
+#### W02 — Guide, solver и Straight Margins
+
+**Работа:** Сначала leaf Profile/Chord, Five Point Seed, native topology, PCR, measurement, exact cases; затем C.GuideInput/C.EqualChord/C.BuildGuide/C.Margins. Явные артефакты до/после margins, lazy valid/supported branches. Сохранить нативные Repeat scopes и порядок формул.
+
+**Локальная приемка:** Original/exact profiles, regular solver convergence, signed geometry, endpoints, station order, snap margins, flat/bent guide and length against dev.3; all local visual rules.
+
+**Целевые ID из DF3_UML/CROSSWALK:** C.GuideInput, C.EqualChord, C.BuildGuide, C.Margins, F.FivePointSeed, F.NativeBevelTopology, F.FinishRegular, F.ExactProfile, F.StationPair, F.ChordMeasure, F.PCR, F.RankMargins, T.Profile, T.ProfileChord
+
+#### W03 — Length Mapping и Freeze
+
+**Работа:** Leaf affine/paired map, interval/root certificates; four original candidate branches auto/unsnapped manual/Fit Snap/Exterior Snap, preserve selection and exact guards. Canonical MAP_ITEMS Bundle at actual producer, shared definition not shared evaluations.
+
+**Локальная приемка:** Knots/stations, map forward/inverse, protected intervals, width/bias, alignment, manual/auto, Snap Freeze and original validity/fallback, same numeric witnesses; local layout.
+
+**Целевые ID из DF3_UML/CROSSWALK:** C.Mapping, F.AutoMap, F.FixedAllocation, F.RankFit, F.RankExterior, T.AffineMap, T.PairedMap, T.CheckedInterval, T.PositiveRoot
+
+#### W04 — Thickness, Supports и Cut Plan
+
+**Работа:** Main/Offset/Uniform table, limits/snap, 4 boundaries/6 comparisons, region blend, original map and fallback; support station/plane records, canonical full-domain plan and Flat wire. Extract real repeat patterns only after context proof. Preserve order and separate validity contracts.
+
+**Локальная приемка:** Main exact/no zones, shoulder normals and Start/End transitions, snap and rejection flags, knots/stations, support gaps/planes, ordered cut rows/Flat Guide and fallback. Native per-stage tests and local layout.
+
+**Целевые ID из DF3_UML/CROSSWALK:** C.Thickness, C.Supports, C.CutPlan, F.SectionTable, F.SnapCenters, F.ResolveBoundary, F.EndRegion, F.SupportStations, F.PlanarRows, F.BasePlan, F.FollowUnion, T.BoundaryCompatible, T.SectionSample, T.ExactBlend
+
+#### W05 — Original Islands, нарезка, деформация и cleanup
+
+**Работа:** Leaf UVLinearity/DeformSections; native X/planar cuts, birth/classification/seam evidence and shared certified cleanup; in C.Islands preserve original-island Repeat, nested legacy/peel, exact states and complete checkpoints, no cross-island merge. Work in small subcommits for X-cut and planar support inside same packet, not separate versions.
+
+**Локальная приемка:** Sliced/cutters and bend/planar final outputs; actual native topology, loose data, UV, attributes/materials/normals, rollback of failed iteration/last complete mesh; scopes and real routing within Repeat.
+
+**Целевые ID из DF3_UML/CROSSWALK:** C.Islands, F.FilterPlan, F.XCut, F.XBirth, F.ClassifySlice, F.ClassifyPlanar, F.CleanupCertified, F.SeamAgreement, F.PlanarCut, F.PlanarBirth, T.UVLinearity, T.DeformSections
+
+#### W06 — Triangulation
+
+**Работа:** Reflection, N-gon cycles/convex/simple, native Beauty/Clip/Fan and feasibility; quad cycle/diagonal witness; regular strip graph/roots/parity/alternate transfer; native emitter. Divide into native witness, quad/alternate, output subcommits if needed. Preserve disabled/Beauty short path and exact recovery.
+
+**Локальная приемка:** Actual oriented triangles/diagonals, n-gons/quads, reflected symmetry, alternate parity, degenerate/native attributes and fallbacks, no unnecessary evaluation; local depth and layout.
+
+**Целевые ID из DF3_UML/CROSSWALK:** C.Triangulate, F.Reflection, F.NgonCycles, F.Convex, F.Simple, F.NgonBeauty, F.CommonFeasibility, F.NgonClip, F.NgonFan, F.QuadCycle, F.QuadDiagonals, F.RegularStrip, F.StripComponents, F.StripGraph, F.StripRoots, F.StripParity, F.AlternateTransfer, F.EmitTriangles, T.FanPose, T.ComparePoints
+
+#### W07 — Restore, Anchor, Preview, Bounds и ROOT
+
+**Работа:** Restore selected only, initial-guide anchor/delta, placement, raw and bypass lanes; early Display Request, one Preview & Output for six modes and validity/diagnostics; viewport-only Show Bounds. Connect already-built components in ROOT, audit 51 controls, canonical Bundles/ports, all caller scopes and native lazy demand. ROOT public interface is designed in W01; final wiring/verification here, not redesign from scratch.
+
+**Локальная приемка:** Every display/mask/realize/only-selective/anchor/axis/mirror mode, exact raw/bypass fallback, warning activation/precedence, render/apply, stacked modifiers, actual root + all-tree layout.
+
+**Целевые ID из DF3_UML/CROSSWALK:** ROOT, C.DisplayRequest, C.RestoreSelected, C.ResolveAnchor, C.FinalPosition, C.BoundsDisplay, C.PreviewOutput, F.SelectDisplay, F.OutputStatus
+
+#### W08 — Интегральная приемка и handoff
+
+**Работа:** Rebuild exact final source, whole native A/B against pinned dev.3 and historical 207+27 corpus, V01–V16, fixtures and manual visual review of all trees, performance, save/reopen, progress/cancel/error, final crosswalk and metrics. Fix actual defects in owning block and rerun dependent gates, not an independent late layout pass.
+
+**Локальная приемка:** All mandatory PASS with actual evidence, no blockers/estimates as PASS; only then assign next dev version. Release separately authorized.
+
+**Целевые ID из DF3_UML/CROSSWALK:** Все ранее созданные определения/вызовы, включая новые проверенные Tools.
+
+### Общий протокол коммита
+Каждый пакет при необходимости делится на небольшие логические коммиты, а не на самостоятельные продукты. До изменения: прочитать ZBR/AGENTS/карты, сверить исходные строки и фактические links; согласовать typed ports, scopes и общие Tools. При реализации: написать/доработать соответствующие Part A/B, завершить дерево снизу вверх, выполнить routing сразу, сравнить логические endpoints и native output с исходной областью/независимым oracle. Сохранить конкретные команды, source hash и PASS/FAIL/BLOCKED по локальным проверкам, обновить DF3_UML и DF3_CROSSWALK по фактическим source ranges и зависимостям, статус пакета здесь. Интегральные тесты по мере доступности, неизменные критерии G00–G10; не заявлять PASS непроверенных частей. Если нужно исправить ранний пакет, сделать локальный fix и rerun consumers. Не создавать новый параллельный план и не заменять выполнение работ документацией.
+
+Покрытие первой проектной карты проверено машинно: 83 из 83 существующих целевых ID имеют ровно один owning пакет W01–W07. Новые shared Tools могут добавляться только с явным соответствием; B035 и B000 — исходные области, разделенные между несколькими целевыми компонентами. Все 88 исходных деревьев по-прежнему трассируются через crosswalk. Статус фиксации: **RULES AGREED / IMPLEMENTATION OPEN**, исходники в данном коммите не изменены, новых native/GUI тестов нет. Следующее фактическое действие W01, не очередная общая исследовательская фаза.
