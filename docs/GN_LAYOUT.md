@@ -59,3 +59,6 @@
 
 ## R44 — актуальное дополнение (15.12.2026)
 Вся раскладка подчиняется [PRODUCT_CONTRACT C01/C05](PRODUCT_CONTRACT.md) и [DF3_ROUTING](DF3_ROUTING.md). R18/R19 остаются в силе (semantic decomposition, no N/L thresholds, canonical Bundles, local inputs, collapse/repack, actual GUI checks); ограничение <=4 дерева включая ROOT имеет приоритет над рекурсивным разбиением. Новые группы/Frames и маршрутизация проектируются вместе. Перенос legacy layout или обход gate не допускается. Предыдущие абзацы про Actions исторические, действуют LOCAL_PIPELINE и запрет Actions.
+
+## 15.12.2026 — актуальный стандарт ZBR
+[ZBEND_RULES.md](ZBEND_RULES.md), ZBR-03–12, уточняет обязательные правила и дополняет исторический M11: 4 уровня, hidden groups, semantic names, no Tool Library, placement от ключевых fork/join, ordered routing, bounded iterations и cooperative progress. Ранние проектные параметры не имеют приоритета. Правила одни для всех деревьев; статусы реализации фиксируются в активной DF3.

@@ -41,3 +41,6 @@ All G00–G10 NOT RUN for DF3 candidate (no candidate code yet). Only baseline G
 
 ## MAP-FIRST prerequisite (author clarification)
 Before implementation, review all source/target diagrams and crosswalk, not just ROOT: [DEV3_UML](DEV3_UML.md), [DF3_UML](DF3_UML.md), [DF3_CROSSWALK](DF3_CROSSWALK.json). Exact source reference is reference/dev3/z_bend.py; target source coordinates remain OPEN until built. Design DAG <=4 is not a native PASS. MAP-01 native baseline inventory exists; all candidate G00–G10 remain unpassed. See DF3_PLAN MAP-01. Maintain both maps and the crosswalk together with every code edit.
+
+## 15.12.2026 — ZBR: дополнительные обязательные проверки
+[ZBEND_RULES.md](ZBEND_RULES.md) ZBR-14 применяется совместно с G00–G10. G01/G02/G06: semantic names, hidden internal dot prefix, false modifier/tool/asset/fake user, one used definition per build, no disconnected Tool Library; save/reopen, Tab, visibility and independence. G05/G06/G08: finite calibrated layout iterations, per-pass evidence, best valid snapshot, no runaway/legacy fallback. G07/G08: native GUI progress and cooperative slices, no user intervention, same CLI engine, cancel/failure cleanup, no persistent timer/addon dependency. Эти проверки NOT RUN; gate не ослаблен и новая версия не назначена.
