@@ -1,6 +1,8 @@
 # Z-Bend
 
 > **DF3 — актуальная линия разработки (15.12.2026).** Исходный dev.3 заморожен как единственный эталон. [Обязательный контракт каждой версии](docs/PRODUCT_CONTRACT.md) · [Полный план и UML](docs/DF3_PLAN.md) · [Правила связей](docs/DF3_ROUTING.md) · [Критерии приемки](docs/DF3_ACCEPTANCE.md). Эта ветка пока содержит только документацию поверх исходника dev.3; старые версии/планы — история, не основание переносить код. Нового билда нет.
+> **MAP-01:** [Карта исходного dev.3](docs/DEV3_UML.md) · [Целевая карта](docs/DF3_UML.md) · [База соответствий](docs/DF3_CROSSWALK.json) · [Неизменяемый исходник](reference/dev3/z_bend.py). Целевая структура пока проект; текущий скрипт совпадает с эталоном.
+
 
 
 **Z-Bend 0.1.0 для Blender 5.3.0** — первая рабочая версия, принятая автором после ручного тестирования TEST24. Она включает Selective/Final Position, Only Selective во всех Preview, Cleanup Cut Vertices, совместную работу Straight Margins и Freeze, исправленное правило R42 (0.02 только для конфликтующих входов). Алгоритмы, параметры и номера сокетов совпадают с принятым TEST24; изменено только версионное оформление. [Релиз 0.1.0](https://github.com/OleksGubanov/Z-Bend/releases/tag/v0.1.0) · [Скачать z_bend.py](https://github.com/OleksGubanov/Z-Bend/releases/download/v0.1.0/z_bend.py) · [Состояние проверок и ограничения](docs/RELEASE_0.1.0.md) · [Предыдущий стабильный эталон pre.5](https://github.com/OleksGubanov/Z-Bend/releases/tag/v0.1.0-pre.5)

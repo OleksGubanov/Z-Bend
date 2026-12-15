@@ -37,3 +37,7 @@ Only when ALL required G00–G09 pass with evidence may assign next new version/
 
 ## Initial status
 All G00–G10 NOT RUN for DF3 candidate (no candidate code yet). Only baseline Git identity confirmed. Prior dev.4–7 reports are reference data, not accepted checks. This is a plan and binding acceptance policy, not test evidence.
+
+
+## MAP-FIRST prerequisite (author clarification)
+Before implementation, review all source/target diagrams and crosswalk, not just ROOT: [DEV3_UML](DEV3_UML.md), [DF3_UML](DF3_UML.md), [DF3_CROSSWALK](DF3_CROSSWALK.json). Exact source reference is reference/dev3/z_bend.py; target source coordinates remain OPEN until built. Design DAG <=4 is not a native PASS. MAP-01 native baseline inventory exists; all candidate G00–G10 remain unpassed. See DF3_PLAN MAP-01. Maintain both maps and the crosswalk together with every code edit.
