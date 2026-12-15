@@ -1,0 +1,97 @@
+{
+  "checkpoint": "G3-83-ANCHOR-ISLANDS",
+  "baseline_commit": "a905543f621d6bebc172074f455f963f6f7df28e",
+  "baseline_blob": "40af22641ded53b043a93439a24ebeab44bf220b",
+  "baseline_sha256": "2748833e2340922272e61dde265fec1603b1b48003affadaab61ba4c5798b4dd",
+  "candidate_blob": "8b41344184789ade105d2896c68bb16fc37847de",
+  "candidate_sha256": "0a222feaffa1a39393d86307db0630acc9badcfd1ebb73dc4b0081c1f2a06b4b",
+  "test_blob": "1ad938808ae9c89325423075e880e69e7d7ae4e0",
+  "test_sha256": "0e87fbdcd6ac92c3741377b3ab3ec57d3fcea116fc47250efcfe532a83188d91",
+  "blender": [
+    5,
+    3,
+    0
+  ],
+  "build": "02f0899d78e3",
+  "threads": 2,
+  "scope": "Three generated fixture types, targeted direct native A/B; full regression and GUI layout gate pending",
+  "cases": 115,
+  "geometry_and_warning_multiset_pass": 115,
+  "warning_order_equal": 114,
+  "warning_order_only_differences": [
+    "box/angle/180"
+  ],
+  "warning_messages": [
+    "Bend angles beyond 120 degrees can produce folded faces.",
+    "Bend sections could not be calculated. Showing the original mesh."
+  ],
+  "public_socket_ids_equal": 51,
+  "comparison_precision_decimal_places": 7,
+  "signatures": [
+    "coordinate and POINT attributes",
+    "edges and EDGE attributes",
+    "oriented face cycles and CORNER/FACE data",
+    "UV A and UV B",
+    "corner normals",
+    "materials, smooth, sharp, seam",
+    "attribute schema",
+    "custom normals flag"
+  ],
+  "structures": [
+    {
+      "root_nodes": 124,
+      "root_links": 298,
+      "trees": 88,
+      "max_tree_levels": 9,
+      "nodes": 8326,
+      "links": 14567
+    },
+    {
+      "root_nodes": 88,
+      "root_links": 238,
+      "trees": 89,
+      "max_tree_levels": 7,
+      "nodes": 8306,
+      "links": 14530
+    }
+  ],
+  "local_raw_report_sha256": "37497e6c4dc95b0caf7244df57a8fb31321dd7fa8a212e75e2841279dfe0fe0d",
+  "native_geometry_targeted_pass": true,
+  "full_gate": false,
+  "gui_layout": false,
+  "manual_qa_ready": false,
+  "layout_probe": {
+    "global_layered": "rejected: 46260 x 3530 estimated units, 1273 crossings, 10620 segments",
+    "sparse_compact": "rejected: no complete route after 3 bounded width attempts",
+    "native_local_layered": [
+      {
+        "stage": "Display request",
+        "logical_nodes": 13,
+        "logical_links": 20,
+        "estimated_width": 3120,
+        "legacy_width": 1925,
+        "estimated_crossings": 10,
+        "reroutes": 218
+      },
+      {
+        "stage": "Restore selected",
+        "logical_nodes": 21,
+        "logical_links": 32,
+        "estimated_width": 5980,
+        "legacy_width": 4685,
+        "estimated_crossings": 13,
+        "reroutes": 348
+      },
+      {
+        "stage": "Final position",
+        "logical_nodes": 4,
+        "logical_links": 6,
+        "estimated_width": 1840,
+        "legacy_width": 1235,
+        "estimated_crossings": 5,
+        "reroutes": 79
+      }
+    ],
+    "integrated": false
+  }
+}

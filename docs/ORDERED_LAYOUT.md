@@ -113,3 +113,6 @@ Local CPython: 12/12 tests PASS, including existing 873 exhaustive permutations,
 
 ## Third checkpoint — real generator
 [dev.6 ROOT extraction and native targeted A/B](FLAT_ROOT_DEV6.md) implements the first UML-driven changes in the standalone generator, with 115/115 geometry + warning multiset matches against exact dev.3. Maximum depth remains eight trees including ROOT; layout routing not integrated. Manual backbone, automatic local channels; reject excessively wide global layer permutation prototype. Full gate closed.
+
+## Fourth checkpoint — dev.7
+[Anchor and island dispatch](FLAT_ROOT_DEV7.md): exact dev.3 native targeted A/B 115/115 geometry and warning multiset matches; maximum tree levels including ROOT reduced to seven. Raw Geometry input no longer duplicated at ROOT. Bounds and resolved anchor explicit. Compact global routing failed to complete; native local layered probes had excessive reroutes. Both rejected, not installed. Manual semantic backbone and bounded local channel routing remain the chosen approach. Full gate closed.

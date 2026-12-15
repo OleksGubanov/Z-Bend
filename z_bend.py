@@ -18,8 +18,8 @@ import json
 import time
 import traceback
 
-CHECKPOINT = "G3-82-FLAT-ROOT"
-VERSION = "0.1.1-dev.6"
+CHECKPOINT = "G3-83-ANCHOR-ISLANDS"
+VERSION = "0.1.1-dev.7"
 # Historical test harnesses read TEST_BUILD; keep this metadata alias only.
 TEST_BUILD = VERSION
 # Independent compile-time trials; not public sockets.
@@ -579,6 +579,8 @@ class Graph:
         for link in list(self.tree.links):
             source, target=link.from_node, link.to_node
             if source.bl_idname!="NodeGroupInput" or link.to_socket.is_multi_input:
+                continue
+            if self.tree["Z_Bend_stage"]=="ROOT" and link.from_socket.identifier==self.io["geo"].identifier:
                 continue
             band=(depth[target.name]-depth[source.name]-1)//8
             if band<1:
@@ -3642,12 +3644,18 @@ def build_repeat_choice(bpy,legacy,peel):
         (("geo","Original island","GEO"),("plan","Validated ordered cut plan","GEO"),
          ("plan_valid","Cut plan valid","BOOL"),("collect","Collect actual cutters","BOOL"),("cleanup","Cleanup Cut Vertices","BOOL")),
         (("cut","Sliced island","GEO"),("valid","All partition checks pass","BOOL"),("cutters","Applied X cutters","GEO")))
+    chosen=repeat_choice_outputs(g,i,legacy,peel)
+    for key,value in chosen.items():g.put(g.ins(o,key),value)
+    return g
+
+
+def repeat_choice_outputs(g,i,legacy,peel):
+    """Keep the existing two complete Repeat algorithms, no dispatcher tree."""
     args={k:i[k] for k in ("geo","plan","plan_valid","collect")}
     old=g.call("OFF pre.4 center-out repeat",legacy,**args)
     new=g.call("ON ascending local peel",peel,cleanup=True,**args)
-    for key,kind in (("cut","GEOMETRY"),("valid","BOOLEAN"),("cutters","GEOMETRY")):
-        g.put(g.ins(o,key),g.switch("Explicit selected slicing path "+key,kind,i["cleanup"],old[key],new[key]))
-    return g
+    return {key:g.switch("Explicit selected slicing path "+key,kind,i["cleanup"],old[key],new[key])
+            for key,kind in (("cut","GEOMETRY"),("valid","BOOLEAN"),("cutters","GEOMETRY"))}
 
 
 def build_axis_repeat(bpy,cut, *, guard=False, birth=None, cleanup=None, pair=None):
@@ -4732,7 +4740,7 @@ def capture_triangle_source(g,geo):
     return g.output(g.wire(n,Geometry=geo,Name=TRI_SOURCE,Value=pos))
 
 
-def build_island_slicing(bpy,plan,repeat, *, follow=False, post=None, canonical=False):
+def build_island_slicing(bpy,plan,repeat, *, follow=False, post=None, canonical=False, repeat_variants=None):
     """D07/D08: dispatch immutable original selected mesh islands independently.
     All islands use the same global mapping and section table. No Join weld.
     A zero-span island has an empty strict-interior cut plan, not a fallback.
@@ -4747,7 +4755,7 @@ def build_island_slicing(bpy,plan,repeat, *, follow=False, post=None, canonical=
             ("knots","Mapping knots","GEO"),("sections","Section table","GEO"),("valid_in","Validated finalized rows","BOOL"))
     elif follow:fields+=(("support_rows","Support rows","GEO"),("support_valid","Supports valid","BOOL"))
     fields+=(("collect","Collect actual cutters","BOOL"),)
-    if "cleanup" in repeat.io:fields+=(("cleanup","Cleanup Cut Vertices","BOOL"),)
+    if repeat_variants or "cleanup" in repeat.io:fields+=(("cleanup","Cleanup Cut Vertices","BOOL"),)
     outputs=(("cut","All original sliced islands","GEO"),("valid","All plans valid","BOOL"),("cutters","All pre-bend cutters","GEO"))
     if post:
         fields+=(("planes","Post-deform planes","GEO"),("planes_valid","Planes valid","BOOL"),("angle","Angle","ANGLE"),("depth","Curve Depth","DIST"))
@@ -4784,8 +4792,9 @@ def build_island_slicing(bpy,plan,repeat, *, follow=False, post=None, canonical=
         extra={k:i[k] for k in ("support_rows","support_valid")} if follow else {}
         p=g.call("Plan restricted to this original island",plan,stations=i["stations"],knots=i["knots"],
             sections=i["sections"],valid_in=i["valid_in"],min_x=lo,max_x=hi,optimize=i["optimize"],**extra)
-    cleanup_args={"cleanup":i["cleanup"]} if "cleanup" in repeat.io else {}
-    sliced=g.call("Slice only this island",repeat,geo=component,plan=p["plan"],plan_valid=p["valid"],collect=i["collect"],**cleanup_args)
+    cleanup_args={"cleanup":i["cleanup"]} if repeat_variants or "cleanup" in repeat.io else {}
+    args=dict(geo=component,plan=p["plan"],plan_valid=p["valid"],collect=i["collect"],**cleanup_args)
+    sliced=repeat_choice_outputs(g,args,*repeat_variants) if repeat_variants else g.call("Slice only this island",repeat,**args)
     island_valid=and_all(g,"Actual plan and partition checks",p["valid"],sliced["valid"])
     result=empty_when(g,"Discard invalid island output",island_valid,sliced["cut"])
     valid=g.boolean("Accumulate every island validity","AND",g.output(ri,"AllValid"),island_valid)
@@ -7359,16 +7368,17 @@ def build_mapping_choice(bpy,automatic,unsnapped,fit_snap,fixed_snap):
     return g
 
 
-def build_origin_anchor(bpy):
+def build_origin_anchor(bpy, *, resolve_only=False):
     """Translate only the supplied branch using the guide before Straight Margins.
 
     Public Result supplies restored selected geometry, never its bypass.
     Bent Guide supplies its standalone preview.
     """
-    fields=(("geo","Finished geometry","GEO"),("active","Place output","BOOL"),("guide","Original guide","GEO"),
-            ("mode","Anchor","INT"),("before","Length before","DIST"),("axis","Bend axis","INT"),
-            ("invert","Invert bend","BOOL"),("offset","Local offset","VECTOR"))
-    g,i,o=stage(bpy,"Origin Anchor",fields,(("result","Placed geometry","GEO"),))
+    fields=(("guide","Original guide","GEO"),("mode","Anchor","INT"),("before","Length before","DIST"),
+            ("axis","Bend axis","INT"),("invert","Invert bend","BOOL"),("offset","Local offset","VECTOR"))
+    if not resolve_only:fields=(("geo","Finished geometry","GEO"),("active","Place output","BOOL"))+fields
+    outputs=(("delta","Local translation","VECTOR"),) if resolve_only else (("result","Placed geometry","GEO"),)
+    g,i,o=stage(bpy,"Resolve anchor" if resolve_only else "Origin Anchor",fields,outputs)
     guide=i["guide"]
     pos=g.output(g.node("Position","GeometryNodeInputPosition"),"Position")
     index=g.output(g.node("Station index","GeometryNodeInputIndex"),"Index")
@@ -7405,9 +7415,21 @@ def build_origin_anchor(bpy):
     factors=g.combine("Invert length",g.switch("Length sign","FLOAT",i["invert"],1.,-1.),1.,1.)
     local=axis_coordinates(g,g.vector_math("Orient anchor","MULTIPLY",point,factors),i["axis"],inverse=True)
     delta=g.vector_math("Place anchor at offset","SUBTRACT",i["offset"],local)
+    if resolve_only:g.put(g.ins(o,"delta"),delta)
+    else:g.put(g.ins(o,"result"),apply_anchor(g,i["geo"],i["active"],delta))
+    return g
+
+
+def apply_anchor(g,geo,active,delta):
     move=g.node("Translate finished geometry","GeometryNodeTransform")
-    g.wire(move,Geometry=i["geo"],Translation=delta)
-    g.put(g.ins(o,"result"),g.switch("Positioned output","GEOMETRY",i["active"],i["geo"],g.output(move)))
+    g.wire(move,Geometry=geo,Translation=delta)
+    return g.switch("Positioned output","GEOMETRY",active,geo,g.output(move))
+
+
+def build_apply_anchor(bpy):
+    g,i,o=stage(bpy,"Final position",(("geo","Finished geometry","GEO"),("active","Place output","BOOL"),("delta","Local translation","VECTOR")),
+        (("result","Placed geometry","GEO"),))
+    g.put(g.ins(o,"result"),apply_anchor(g,i["geo"],i["active"],i["delta"]))
     return g
 
 
@@ -7641,14 +7663,12 @@ def build_display_request(bpy):
     return g
 
 
-def build_root_display(bpy,preview,bounds,anchor,messages):
+def build_root_display(bpy,preview,messages):
     fields=(("raw","Original geometry","GEO"),("bypass","Untouched bypass","GEO"),("placed","Positioned selected result","GEO"),
         ("selected_ok","Selected result available","BOOL"),("result_valid","Result valid","BOOL"),
         ("mode","Preview index","INT"),("is_result","Result requested","BOOL"),("setup_active","Bounds setup active","BOOL"),
         ("only","Only Selective","BOOL"),("axis","Working axis","INT"),("invert","Invert Bend","BOOL"),("radius","Point Size","DIST"),
-        ("min","Design Min","VECTOR"),("max","Design Max","VECTOR"),("defined","Design bounds defined","BOOL"),
-        ("mx","Mirror X","BOOL"),("my","Mirror Y","BOOL"),("mz","Mirror Z","BOOL"),
-        ("anchor_guide","Initial bend guide","GEO"),("anchor_mode","Origin Anchor","INT"),("before","Length Before","DIST"),("offset","Anchor Offset","VECTOR"),
+        ("setup","Bounds display","GEO"),("bounds","Bounds valid","BOOL"),("delta","Local anchor translation","VECTOR"),
         ("angle","Angle","ANGLE"),("checks","Cut checks","BUNDLE"),("map","Mapping","BUNDLE"),
         ("selected","Has selected faces","BOOL"),("guide","Initial guide valid","BOOL"),("margins","Margins valid","BOOL"),
         ("tri_enabled","Triangulate","BOOL"),("tri_valid","Triangles valid","BOOL"))
@@ -7660,12 +7680,12 @@ def build_root_display(bpy,preview,bounds,anchor,messages):
     joined=g.join("Join positioned selection and untouched bypass",i["placed"],i["bypass"])
     result=g.switch("Exact all-False final bypass","GEOMETRY",i["selected_ok"],i["bypass"],joined)
     result=g.switch("Only selective Result","GEOMETRY",i["only"],result,i["placed"])
-    b=g.call("Bounds on raw source",bounds,geo=i["raw"],**{k:i[k] for k in ("min","max","defined","axis","mx","my","mz")})
     keys=("bent","flat","prepared","sliced","cutters")
     p=g.call("Select stage and restore preview",preview,mode=i["mode"],axis=i["axis"],invert=i["invert"],radius=i["radius"],
         **{name:i[name] for k in keys for name in (k,k+"_valid")})
-    bent_position=g.call("Bent Guide final position",anchor,geo=p["preview"],active=True,guide=i["anchor_guide"],
-        mode=i["anchor_mode"],before=i["before"],axis=i["axis"],invert=i["invert"],offset=i["offset"])["result"]
+    bent_move=g.node("Position Bent Guide","GeometryNodeTransform")
+    g.wire(bent_move,Geometry=p["preview"],Translation=i["delta"])
+    bent_position=g.output(bent_move)
     is_bent=g.compare("Bent preview","EQUAL",i["mode"],1,"INT")
     position=g.switch("Position only Bent Guide preview","GEOMETRY",is_bent,p["preview"],bent_position)
     preview_joined=g.join("Join preview and untouched bypass",position,i["bypass"])
@@ -7673,7 +7693,7 @@ def build_root_display(bpy,preview,bounds,anchor,messages):
     valid=g.switch("Requested public output valid","BOOLEAN",i["is_result"],p["valid"],i["result_valid"])
     normal=g.switch("Positioned Result or preview with bypass","GEOMETRY",i["is_result"],shown,result)
     normal=g.switch("Invalid stage shows exact incoming geometry","GEOMETRY",valid,i["raw"],normal)
-    status=g.call("Bounds override and messages",messages,normal=normal,setup=b["setup"],preview=p["valid"],bounds=b["valid"],
+    status=g.call("Bounds override and messages",messages,normal=normal,setup=i["setup"],preview=p["valid"],bounds=i["bounds"],
         **{k:i[k] for k in ("setup_active","is_result","selected","angle","guide","margins","map","checks","tri_enabled","tri_valid")})
     for k,_,_ in outputs:g.put(g.ins(o,k),status[k])
     return g
@@ -7832,7 +7852,6 @@ def generate(obj=None):
         paired_cleanup=build_peel_pair(bpy,slice_cleanup,boundary_agreement,runtime=True);groups.append(paired_cleanup)
         legacy_repeat=build_axis_repeat(bpy,cut,guard=True);groups.append(legacy_repeat)
         peel_repeat=build_axis_repeat(bpy,cut,guard=True,birth=slice_birth,cleanup=slice_cleanup,pair=paired_cleanup);groups.append(peel_repeat)
-        repeat=build_repeat_choice(bpy,legacy_repeat,peel_repeat);groups.append(repeat)
         sections=build_section_table(bpy);groups.append(sections)
         zone_snap=build_thickness_zone_snap(bpy);groups.append(zone_snap)
         zone_limits=build_thickness_zone_limits(bpy,zone_snap);groups.append(zone_limits)
@@ -7853,7 +7872,8 @@ def generate(obj=None):
         support_guides=build_support_guides(bpy,support_stations,planar_rows);groups.append(support_guides)
         planar_cut=build_axis_cut(bpy,planar=True);groups.append(planar_cut)
         planar_repeat=build_planar_support_repeat(bpy,planar_cut,birth=support_birth,cleanup=support_cleanup);groups.append(planar_repeat)
-        islands=build_island_slicing(bpy,filter_plan,repeat,canonical=True,post=(paired_field,deform,planar_repeat));groups.append(islands)
+        islands=build_island_slicing(bpy,filter_plan,legacy_repeat,canonical=True,post=(paired_field,deform,planar_repeat),
+            repeat_variants=(legacy_repeat,peel_repeat));groups.append(islands)
         display_request=build_display_request(bpy);groups.append(display_request)
         request=root.call("Display request",display_request,mode=values["preview"],show=values["show_bounds"])
         mapped=root.unpack("Augmented mapping",MAP_ITEMS,zone["mapped_out"])
@@ -7917,20 +7937,23 @@ def generate(obj=None):
         # R02 / author correction after TEST20: Final Position belongs to
         # the selected branch. Use the existing D12 restored selected output
         # (not its joined result) and preserve the bypass verbatim.
-        anchor=build_origin_anchor(bpy);groups.append(anchor)
+        anchor=build_origin_anchor(bpy,resolve_only=True);groups.append(anchor)
         anchor_args=dict(guide=unified_out["bent"],mode=values["origin_anchor"],before=lengths[0],
                          axis=values["axis"],invert=values["invert"],offset=values["anchor_offset"])
-        placed_selected=root.call("Final position",anchor,geo=finished["selected"],active=selected_ok,**anchor_args)["result"]
+        delta=root.call("Resolve anchor",anchor,**anchor_args)["delta"]
+        apply=build_apply_anchor(bpy);groups.append(apply)
+        placed_selected=root.call("Final position",apply,geo=finished["selected"],active=selected_ok,delta=delta)["result"]
         bounds=build_bounds_preview(bpy);groups.append(bounds)
+        bound_preview=root.call("Bounds display",bounds,geo=root.outs(i,"geo"),min=prepared["design_min"],max=prepared["design_max"],
+            defined=root.boolean("Custom or actual selected bounds","OR",use_custom,split["has_faces"]),
+            axis=values["axis"],mx=values["mirror_x"],my=values["mirror_y"],mz=values["mirror_z"])
         preview=build_preview_candidate(bpy);groups.append(preview)
         display=build_public_output(bpy);groups.append(display)
-        output_group=build_root_display(bpy,preview,bounds,anchor,display);groups.append(output_group)
+        output_group=build_root_display(bpy,preview,display);groups.append(output_group)
         status=root.call("Preview and Output",output_group,raw=root.outs(i,"geo"),bypass=split["bypass"],placed=placed_selected,
             selected_ok=selected_ok,result_valid=result_valid,mode=values["preview"],is_result=request["is_result"],setup_active=request["setup"],
             only=values["only_selective"],axis=values["axis"],invert=values["invert"],radius=values["point_size"],
-            min=prepared["design_min"],max=prepared["design_max"],defined=root.boolean("Custom or actual selected bounds","OR",use_custom,split["has_faces"]),
-            mx=values["mirror_x"],my=values["mirror_y"],mz=values["mirror_z"],anchor_guide=unified_out["bent"],anchor_mode=values["origin_anchor"],
-            before=lengths[0],offset=values["anchor_offset"],angle=values["angle"],checks=cut_checks,map=mapping,
+            setup=bound_preview["setup"],bounds=bound_preview["valid"],delta=delta,angle=values["angle"],checks=cut_checks,map=mapping,
             selected=split["has_faces"],guide=unified_out["valid"],margins=after["valid"],tri_enabled=values["triangulate"],tri_valid=triangulated["complete"],
             bent=after["bent"],bent_valid=after["valid"],flat=full["wire"],flat_valid=full["valid"],prepared=prepared["geo_out"],prepared_valid=split["has_faces"],
             sliced=processed["cut"],sliced_valid=processed["valid"],cutters=root.join("Prepared mesh and actual slicing cutters",prepared["geo_out"],processed["cutters"]),
