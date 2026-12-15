@@ -1,0 +1,2141 @@
+{
+  "version": [
+    5,
+    3,
+    0
+  ],
+  "build": "02f0899d78e3",
+  "baseline_sha256": "2748833e2340922272e61dde265fec1603b1b48003affadaab61ba4c5798b4dd",
+  "source_sha256": "506f7c95047e2fe0ef0fe6eafc3324233944d945f1decbee7cd428d0953e3e0f",
+  "test_sha256": "d96ac62e36fb06f93b4c0113e41a424cec20988770a0524c9d2698b2f5ba0971",
+  "fixtures": {
+    "wall_3m": "fbe8e907e502381db5d9f87676ef9e34522e35fc95a401a754d3e4984819338b",
+    "wall_opening": "dc6fdce83e3b28a95b8d89cfb339c416d8ad61f658880e384dd07ee3833bbcf6",
+    "wall_thick": "fbe8e907e502381db5d9f87676ef9e34522e35fc95a401a754d3e4984819338b",
+    "window_frame": "0669529ff365456d090dbb524947486c7c85f1a152134d4ff2f5e0eae849eac5",
+    "awning": "9fd940215f252ea982ad3df9301b46e4f1d1a8802779830df2e9780d658b9858",
+    "cornice": "4360bb7e57ca38b405e51c7016941ec145b83d471a3b60435b6e8ce293dc3fae"
+  },
+  "graphs": [
+    {
+      "groups": 88,
+      "nodes": 8320,
+      "links": 14567,
+      "frames": 6
+    },
+    {
+      "groups": 89,
+      "nodes": 8111,
+      "links": 14217,
+      "frames": 6
+    }
+  ],
+  "socket_ids": {
+    "alignment": "Socket_28",
+    "anchor_offset": "Socket_55",
+    "angle": "Socket_10",
+    "axis": "Socket_3",
+    "bias": "Socket_32",
+    "bounds_max": "Socket_23",
+    "bounds_min": "Socket_22",
+    "bounds_mode": "Socket_21",
+    "cleanup_cuts": "Socket_56",
+    "curve_depth": "Socket_19",
+    "custom_length": "Socket_27",
+    "freeze": "Socket_34",
+    "invert": "Socket_4",
+    "length": "Socket_11",
+    "length_mode": "Socket_26",
+    "manual": "Socket_30",
+    "margins": "Socket_37",
+    "mirror_x": "Socket_5",
+    "mirror_y": "Socket_6",
+    "mirror_z": "Socket_7",
+    "only_selective": "Socket_57",
+    "optimize": "Socket_18",
+    "origin_anchor": "Socket_53",
+    "placement": "Socket_29",
+    "point_size": "Socket_50",
+    "preview": "Socket_49",
+    "profile": "Socket_16",
+    "radius": "Socket_14",
+    "realize": "Socket_51",
+    "segments": "Socket_17",
+    "selective": "Socket_1",
+    "setback": "Socket_13",
+    "show_bounds": "Socket_24",
+    "size_mode": "Socket_12",
+    "snap_freeze": "Socket_35",
+    "snap_margins": "Socket_38",
+    "snap_rule": "Socket_48",
+    "straight_length": "Socket_15",
+    "support_end": "Socket_41",
+    "support_gap": "Socket_42",
+    "support_placement": "Socket_43",
+    "support_start": "Socket_40",
+    "thickness_compensation": "Socket_9",
+    "thickness_end": "Socket_60",
+    "thickness_snap": "Socket_62",
+    "thickness_start": "Socket_59",
+    "thickness_transition": "Socket_63",
+    "thickness_zones": "Socket_61",
+    "tri_method": "Socket_46",
+    "triangulate": "Socket_45",
+    "width": "Socket_31"
+  },
+  "timing": false,
+  "cases": [
+    {
+      "case": "default/Result",
+      "model": "window_frame",
+      "options": {
+        "preview": "Result"
+      },
+      "counts": [
+        295,
+        482,
+        196
+      ],
+      "messages": [],
+      "equal": true
+    },
+    {
+      "case": "zones/Result",
+      "model": "window_frame",
+      "options": {
+        "preview": "Result",
+        "thickness_compensation": 0.0,
+        "thickness_start": 100.0,
+        "thickness_end": 100.0,
+        "thickness_zones": [
+          0.4,
+          0.4
+        ],
+        "thickness_transition": [
+          0.2,
+          0.2
+        ]
+      },
+      "counts": [
+        385,
+        636,
+        260
+      ],
+      "messages": [],
+      "equal": true
+    },
+    {
+      "case": "default/Bent Guide",
+      "model": "window_frame",
+      "options": {
+        "preview": "Bent Guide"
+      },
+      "counts": [
+        11,
+        10,
+        0
+      ],
+      "messages": [],
+      "equal": true
+    },
+    {
+      "case": "zones/Bent Guide",
+      "model": "window_frame",
+      "options": {
+        "preview": "Bent Guide",
+        "thickness_compensation": 0.0,
+        "thickness_start": 100.0,
+        "thickness_end": 100.0,
+        "thickness_zones": [
+          0.4,
+          0.4
+        ],
+        "thickness_transition": [
+          0.2,
+          0.2
+        ]
+      },
+      "counts": [
+        11,
+        10,
+        0
+      ],
+      "messages": [],
+      "equal": true
+    },
+    {
+      "case": "default/Flat Guide",
+      "model": "window_frame",
+      "options": {
+        "preview": "Flat Guide"
+      },
+      "counts": [
+        11,
+        10,
+        0
+      ],
+      "messages": [],
+      "equal": true
+    },
+    {
+      "case": "zones/Flat Guide",
+      "model": "window_frame",
+      "options": {
+        "preview": "Flat Guide",
+        "thickness_compensation": 0.0,
+        "thickness_start": 100.0,
+        "thickness_end": 100.0,
+        "thickness_zones": [
+          0.4,
+          0.4
+        ],
+        "thickness_transition": [
+          0.2,
+          0.2
+        ]
+      },
+      "counts": [
+        15,
+        14,
+        0
+      ],
+      "messages": [],
+      "equal": true
+    },
+    {
+      "case": "default/Prepared Mesh",
+      "model": "window_frame",
+      "options": {
+        "preview": "Prepared Mesh"
+      },
+      "counts": [
+        52,
+        77,
+        34
+      ],
+      "messages": [],
+      "equal": true
+    },
+    {
+      "case": "zones/Prepared Mesh",
+      "model": "window_frame",
+      "options": {
+        "preview": "Prepared Mesh",
+        "thickness_compensation": 0.0,
+        "thickness_start": 100.0,
+        "thickness_end": 100.0,
+        "thickness_zones": [
+          0.4,
+          0.4
+        ],
+        "thickness_transition": [
+          0.2,
+          0.2
+        ]
+      },
+      "counts": [
+        52,
+        77,
+        34
+      ],
+      "messages": [],
+      "equal": true
+    },
+    {
+      "case": "default/Sliced Mesh",
+      "model": "window_frame",
+      "options": {
+        "preview": "Sliced Mesh"
+      },
+      "counts": [
+        295,
+        482,
+        196
+      ],
+      "messages": [],
+      "equal": true
+    },
+    {
+      "case": "zones/Sliced Mesh",
+      "model": "window_frame",
+      "options": {
+        "preview": "Sliced Mesh",
+        "thickness_compensation": 0.0,
+        "thickness_start": 100.0,
+        "thickness_end": 100.0,
+        "thickness_zones": [
+          0.4,
+          0.4
+        ],
+        "thickness_transition": [
+          0.2,
+          0.2
+        ]
+      },
+      "counts": [
+        385,
+        636,
+        260
+      ],
+      "messages": [],
+      "equal": true
+    },
+    {
+      "case": "default/Slicing Cutters",
+      "model": "window_frame",
+      "options": {
+        "preview": "Slicing Cutters"
+      },
+      "counts": [
+        241,
+        266,
+        97
+      ],
+      "messages": [],
+      "equal": true
+    },
+    {
+      "case": "zones/Slicing Cutters",
+      "model": "window_frame",
+      "options": {
+        "preview": "Slicing Cutters",
+        "thickness_compensation": 0.0,
+        "thickness_start": 100.0,
+        "thickness_end": 100.0,
+        "thickness_zones": [
+          0.4,
+          0.4
+        ],
+        "thickness_transition": [
+          0.2,
+          0.2
+        ]
+      },
+      "counts": [
+        307,
+        332,
+        119
+      ],
+      "messages": [],
+      "equal": true
+    },
+    {
+      "case": "snap/Previous/0",
+      "model": "window_frame",
+      "options": {
+        "thickness_compensation": 0.0,
+        "thickness_start": 100.0,
+        "thickness_end": 100.0,
+        "thickness_zones": [
+          1.1,
+          0.0
+        ],
+        "thickness_transition": [
+          0.1,
+          0.1
+        ],
+        "thickness_snap": true,
+        "snap_rule": "Previous"
+      },
+      "counts": [
+        349,
+        572,
+        232
+      ],
+      "messages": [],
+      "equal": true
+    },
+    {
+      "case": "snap/Previous/1",
+      "model": "window_frame",
+      "options": {
+        "thickness_compensation": 0.0,
+        "thickness_start": 100.0,
+        "thickness_end": 100.0,
+        "thickness_zones": [
+          0.0,
+          1.1
+        ],
+        "thickness_transition": [
+          0.1,
+          0.1
+        ],
+        "thickness_snap": true,
+        "snap_rule": "Previous"
+      },
+      "counts": [
+        349,
+        572,
+        232
+      ],
+      "messages": [],
+      "equal": true
+    },
+    {
+      "case": "snap/Previous/2",
+      "model": "window_frame",
+      "options": {
+        "thickness_compensation": 0.0,
+        "thickness_start": 100.0,
+        "thickness_end": 100.0,
+        "thickness_zones": [
+          1.1,
+          1.1
+        ],
+        "thickness_transition": [
+          0.1,
+          0.1
+        ],
+        "thickness_snap": true,
+        "snap_rule": "Previous"
+      },
+      "counts": [
+        403,
+        662,
+        268
+      ],
+      "messages": [],
+      "equal": true
+    },
+    {
+      "case": "snap/Previous/3",
+      "model": "window_frame",
+      "options": {
+        "thickness_compensation": 0.0,
+        "thickness_start": 100.0,
+        "thickness_end": 100.0,
+        "thickness_zones": [
+          0.01,
+          0.0
+        ],
+        "thickness_transition": [
+          0.1,
+          0.1
+        ],
+        "thickness_snap": true,
+        "snap_rule": "Previous"
+      },
+      "counts": [
+        349,
+        572,
+        232
+      ],
+      "messages": [
+        [
+          "WARNING",
+          "Thickness Compensation zone distances were limited to the available mapped length."
+        ]
+      ],
+      "equal": true
+    },
+    {
+      "case": "snap/Previous/4",
+      "model": "window_frame",
+      "options": {
+        "thickness_compensation": 0.0,
+        "thickness_start": 100.0,
+        "thickness_end": 100.0,
+        "thickness_zones": [
+          0.0,
+          0.01
+        ],
+        "thickness_transition": [
+          0.1,
+          0.1
+        ],
+        "thickness_snap": true,
+        "snap_rule": "Previous"
+      },
+      "counts": [
+        349,
+        572,
+        232
+      ],
+      "messages": [
+        [
+          "WARNING",
+          "Thickness Compensation zone distances were limited to the available mapped length."
+        ]
+      ],
+      "equal": true
+    },
+    {
+      "case": "snap/Nearest/0",
+      "model": "window_frame",
+      "options": {
+        "thickness_compensation": 0.0,
+        "thickness_start": 100.0,
+        "thickness_end": 100.0,
+        "thickness_zones": [
+          1.1,
+          0.0
+        ],
+        "thickness_transition": [
+          0.1,
+          0.1
+        ],
+        "thickness_snap": true,
+        "snap_rule": "Nearest"
+      },
+      "counts": [
+        349,
+        572,
+        232
+      ],
+      "messages": [],
+      "equal": true
+    },
+    {
+      "case": "snap/Nearest/1",
+      "model": "window_frame",
+      "options": {
+        "thickness_compensation": 0.0,
+        "thickness_start": 100.0,
+        "thickness_end": 100.0,
+        "thickness_zones": [
+          0.0,
+          1.1
+        ],
+        "thickness_transition": [
+          0.1,
+          0.1
+        ],
+        "thickness_snap": true,
+        "snap_rule": "Nearest"
+      },
+      "counts": [
+        349,
+        572,
+        232
+      ],
+      "messages": [],
+      "equal": true
+    },
+    {
+      "case": "snap/Nearest/2",
+      "model": "window_frame",
+      "options": {
+        "thickness_compensation": 0.0,
+        "thickness_start": 100.0,
+        "thickness_end": 100.0,
+        "thickness_zones": [
+          1.1,
+          1.1
+        ],
+        "thickness_transition": [
+          0.1,
+          0.1
+        ],
+        "thickness_snap": true,
+        "snap_rule": "Nearest"
+      },
+      "counts": [
+        403,
+        662,
+        268
+      ],
+      "messages": [],
+      "equal": true
+    },
+    {
+      "case": "snap/Nearest/3",
+      "model": "window_frame",
+      "options": {
+        "thickness_compensation": 0.0,
+        "thickness_start": 100.0,
+        "thickness_end": 100.0,
+        "thickness_zones": [
+          0.01,
+          0.0
+        ],
+        "thickness_transition": [
+          0.1,
+          0.1
+        ],
+        "thickness_snap": true,
+        "snap_rule": "Nearest"
+      },
+      "counts": [
+        349,
+        572,
+        232
+      ],
+      "messages": [
+        [
+          "WARNING",
+          "Thickness Compensation zone distances were limited to the available mapped length."
+        ]
+      ],
+      "equal": true
+    },
+    {
+      "case": "snap/Nearest/4",
+      "model": "window_frame",
+      "options": {
+        "thickness_compensation": 0.0,
+        "thickness_start": 100.0,
+        "thickness_end": 100.0,
+        "thickness_zones": [
+          0.0,
+          0.01
+        ],
+        "thickness_transition": [
+          0.1,
+          0.1
+        ],
+        "thickness_snap": true,
+        "snap_rule": "Nearest"
+      },
+      "counts": [
+        349,
+        572,
+        232
+      ],
+      "messages": [
+        [
+          "WARNING",
+          "Thickness Compensation zone distances were limited to the available mapped length."
+        ]
+      ],
+      "equal": true
+    },
+    {
+      "case": "snap/Next/0",
+      "model": "window_frame",
+      "options": {
+        "thickness_compensation": 0.0,
+        "thickness_start": 100.0,
+        "thickness_end": 100.0,
+        "thickness_zones": [
+          1.1,
+          0.0
+        ],
+        "thickness_transition": [
+          0.1,
+          0.1
+        ],
+        "thickness_snap": true,
+        "snap_rule": "Next"
+      },
+      "counts": [
+        349,
+        572,
+        232
+      ],
+      "messages": [],
+      "equal": true
+    },
+    {
+      "case": "snap/Next/1",
+      "model": "window_frame",
+      "options": {
+        "thickness_compensation": 0.0,
+        "thickness_start": 100.0,
+        "thickness_end": 100.0,
+        "thickness_zones": [
+          0.0,
+          1.1
+        ],
+        "thickness_transition": [
+          0.1,
+          0.1
+        ],
+        "thickness_snap": true,
+        "snap_rule": "Next"
+      },
+      "counts": [
+        349,
+        572,
+        232
+      ],
+      "messages": [],
+      "equal": true
+    },
+    {
+      "case": "snap/Next/2",
+      "model": "window_frame",
+      "options": {
+        "thickness_compensation": 0.0,
+        "thickness_start": 100.0,
+        "thickness_end": 100.0,
+        "thickness_zones": [
+          1.1,
+          1.1
+        ],
+        "thickness_transition": [
+          0.1,
+          0.1
+        ],
+        "thickness_snap": true,
+        "snap_rule": "Next"
+      },
+      "counts": [
+        403,
+        662,
+        268
+      ],
+      "messages": [],
+      "equal": true
+    },
+    {
+      "case": "snap/Next/3",
+      "model": "window_frame",
+      "options": {
+        "thickness_compensation": 0.0,
+        "thickness_start": 100.0,
+        "thickness_end": 100.0,
+        "thickness_zones": [
+          0.01,
+          0.0
+        ],
+        "thickness_transition": [
+          0.1,
+          0.1
+        ],
+        "thickness_snap": true,
+        "snap_rule": "Next"
+      },
+      "counts": [
+        349,
+        572,
+        232
+      ],
+      "messages": [
+        [
+          "WARNING",
+          "Thickness Compensation zone distances were limited to the available mapped length."
+        ]
+      ],
+      "equal": true
+    },
+    {
+      "case": "snap/Next/4",
+      "model": "window_frame",
+      "options": {
+        "thickness_compensation": 0.0,
+        "thickness_start": 100.0,
+        "thickness_end": 100.0,
+        "thickness_zones": [
+          0.0,
+          0.01
+        ],
+        "thickness_transition": [
+          0.1,
+          0.1
+        ],
+        "thickness_snap": true,
+        "snap_rule": "Next"
+      },
+      "counts": [
+        349,
+        572,
+        232
+      ],
+      "messages": [
+        [
+          "WARNING",
+          "Thickness Compensation zone distances were limited to the available mapped length."
+        ]
+      ],
+      "equal": true
+    },
+    {
+      "case": "shoulder/1/-1",
+      "model": "wall_thick",
+      "options": {
+        "angle": -1.5707963267948966,
+        "segments": 1,
+        "thickness_compensation": 0.0,
+        "thickness_start": 100.0,
+        "thickness_end": 100.0,
+        "thickness_zones": [
+          0.4,
+          0.4
+        ],
+        "thickness_transition": [
+          0.2,
+          0.2
+        ]
+      },
+      "counts": [
+        96,
+        150,
+        60
+      ],
+      "messages": [],
+      "equal": true
+    },
+    {
+      "case": "shoulder/1/1",
+      "model": "wall_thick",
+      "options": {
+        "angle": 1.5707963267948966,
+        "segments": 1,
+        "thickness_compensation": 0.0,
+        "thickness_start": 100.0,
+        "thickness_end": 100.0,
+        "thickness_zones": [
+          0.4,
+          0.4
+        ],
+        "thickness_transition": [
+          0.2,
+          0.2
+        ]
+      },
+      "counts": [
+        96,
+        150,
+        60
+      ],
+      "messages": [],
+      "equal": true
+    },
+    {
+      "case": "shoulder/2/-1",
+      "model": "wall_thick",
+      "options": {
+        "angle": -1.5707963267948966,
+        "segments": 2,
+        "thickness_compensation": 0.0,
+        "thickness_start": 100.0,
+        "thickness_end": 100.0,
+        "thickness_zones": [
+          0.4,
+          0.4
+        ],
+        "thickness_transition": [
+          0.2,
+          0.2
+        ]
+      },
+      "counts": [
+        108,
+        170,
+        68
+      ],
+      "messages": [],
+      "equal": true
+    },
+    {
+      "case": "shoulder/2/1",
+      "model": "wall_thick",
+      "options": {
+        "angle": 1.5707963267948966,
+        "segments": 2,
+        "thickness_compensation": 0.0,
+        "thickness_start": 100.0,
+        "thickness_end": 100.0,
+        "thickness_zones": [
+          0.4,
+          0.4
+        ],
+        "thickness_transition": [
+          0.2,
+          0.2
+        ]
+      },
+      "counts": [
+        108,
+        170,
+        68
+      ],
+      "messages": [],
+      "equal": true
+    },
+    {
+      "case": "shoulder/8/-1",
+      "model": "wall_thick",
+      "options": {
+        "angle": -1.5707963267948966,
+        "segments": 8,
+        "thickness_compensation": 0.0,
+        "thickness_start": 100.0,
+        "thickness_end": 100.0,
+        "thickness_zones": [
+          0.4,
+          0.4
+        ],
+        "thickness_transition": [
+          0.2,
+          0.2
+        ]
+      },
+      "counts": [
+        180,
+        290,
+        116
+      ],
+      "messages": [],
+      "equal": true
+    },
+    {
+      "case": "shoulder/8/1",
+      "model": "wall_thick",
+      "options": {
+        "angle": 1.5707963267948966,
+        "segments": 8,
+        "thickness_compensation": 0.0,
+        "thickness_start": 100.0,
+        "thickness_end": 100.0,
+        "thickness_zones": [
+          0.4,
+          0.4
+        ],
+        "thickness_transition": [
+          0.2,
+          0.2
+        ]
+      },
+      "counts": [
+        180,
+        290,
+        116
+      ],
+      "messages": [],
+      "equal": true
+    },
+    {
+      "case": "shoulder/12/-1",
+      "model": "wall_thick",
+      "options": {
+        "angle": -1.5707963267948966,
+        "segments": 12,
+        "thickness_compensation": 0.0,
+        "thickness_start": 100.0,
+        "thickness_end": 100.0,
+        "thickness_zones": [
+          0.4,
+          0.4
+        ],
+        "thickness_transition": [
+          0.2,
+          0.2
+        ]
+      },
+      "counts": [
+        228,
+        370,
+        148
+      ],
+      "messages": [],
+      "equal": true
+    },
+    {
+      "case": "shoulder/12/1",
+      "model": "wall_thick",
+      "options": {
+        "angle": 1.5707963267948966,
+        "segments": 12,
+        "thickness_compensation": 0.0,
+        "thickness_start": 100.0,
+        "thickness_end": 100.0,
+        "thickness_zones": [
+          0.4,
+          0.4
+        ],
+        "thickness_transition": [
+          0.2,
+          0.2
+        ]
+      },
+      "counts": [
+        228,
+        370,
+        148
+      ],
+      "messages": [],
+      "equal": true
+    },
+    {
+      "case": "shoulder/24/-1",
+      "model": "wall_thick",
+      "options": {
+        "angle": -1.5707963267948966,
+        "segments": 24,
+        "thickness_compensation": 0.0,
+        "thickness_start": 100.0,
+        "thickness_end": 100.0,
+        "thickness_zones": [
+          0.4,
+          0.4
+        ],
+        "thickness_transition": [
+          0.2,
+          0.2
+        ]
+      },
+      "counts": [
+        372,
+        610,
+        244
+      ],
+      "messages": [],
+      "equal": true
+    },
+    {
+      "case": "shoulder/24/1",
+      "model": "wall_thick",
+      "options": {
+        "angle": 1.5707963267948966,
+        "segments": 24,
+        "thickness_compensation": 0.0,
+        "thickness_start": 100.0,
+        "thickness_end": 100.0,
+        "thickness_zones": [
+          0.4,
+          0.4
+        ],
+        "thickness_transition": [
+          0.2,
+          0.2
+        ]
+      },
+      "counts": [
+        372,
+        610,
+        244
+      ],
+      "messages": [],
+      "equal": true
+    },
+    {
+      "case": "mixed/Result",
+      "model": "wall_opening",
+      "options": {
+        "preview": "Result",
+        "axis": "Y",
+        "invert": true,
+        "only_selective": true,
+        "triangulate": true,
+        "support_start": true,
+        "support_end": true,
+        "anchor_offset": [
+          0.25,
+          0.5,
+          0.125
+        ],
+        "thickness_compensation": 0.0,
+        "thickness_start": 100.0,
+        "thickness_end": 100.0,
+        "thickness_zones": [
+          0.4,
+          0.4
+        ],
+        "thickness_transition": [
+          0.2,
+          0.2
+        ]
+      },
+      "counts": [
+        1324,
+        2969,
+        1668
+      ],
+      "messages": [],
+      "equal": true
+    },
+    {
+      "case": "invalid/Result",
+      "model": "window_frame",
+      "options": {
+        "preview": "Result",
+        "manual": true,
+        "width": -100.0,
+        "thickness_compensation": 0.0,
+        "thickness_start": 100.0,
+        "thickness_end": 100.0,
+        "thickness_zones": [
+          0.4,
+          0.4
+        ],
+        "thickness_transition": [
+          0.2,
+          0.2
+        ]
+      },
+      "counts": [
+        52,
+        77,
+        34
+      ],
+      "messages": [
+        [
+          "ERROR",
+          "Mapping / Freeze / Snap could not be calculated. Showing the original mesh."
+        ]
+      ],
+      "equal": true
+    },
+    {
+      "case": "none/Result",
+      "model": "window_frame",
+      "options": {
+        "preview": "Result",
+        "selective": false,
+        "thickness_compensation": 0.0,
+        "thickness_start": 100.0,
+        "thickness_end": 100.0,
+        "thickness_zones": [
+          0.4,
+          0.4
+        ],
+        "thickness_transition": [
+          0.2,
+          0.2
+        ]
+      },
+      "counts": [
+        52,
+        77,
+        34
+      ],
+      "messages": [],
+      "equal": true
+    },
+    {
+      "case": "mixed/Bent Guide",
+      "model": "wall_opening",
+      "options": {
+        "preview": "Bent Guide",
+        "axis": "Y",
+        "invert": true,
+        "only_selective": true,
+        "triangulate": true,
+        "support_start": true,
+        "support_end": true,
+        "anchor_offset": [
+          0.25,
+          0.5,
+          0.125
+        ],
+        "thickness_compensation": 0.0,
+        "thickness_start": 100.0,
+        "thickness_end": 100.0,
+        "thickness_zones": [
+          0.4,
+          0.4
+        ],
+        "thickness_transition": [
+          0.2,
+          0.2
+        ]
+      },
+      "counts": [
+        11,
+        10,
+        0
+      ],
+      "messages": [],
+      "equal": true
+    },
+    {
+      "case": "invalid/Bent Guide",
+      "model": "window_frame",
+      "options": {
+        "preview": "Bent Guide",
+        "manual": true,
+        "width": -100.0,
+        "thickness_compensation": 0.0,
+        "thickness_start": 100.0,
+        "thickness_end": 100.0,
+        "thickness_zones": [
+          0.4,
+          0.4
+        ],
+        "thickness_transition": [
+          0.2,
+          0.2
+        ]
+      },
+      "counts": [
+        11,
+        10,
+        0
+      ],
+      "messages": [],
+      "equal": true
+    },
+    {
+      "case": "none/Bent Guide",
+      "model": "window_frame",
+      "options": {
+        "preview": "Bent Guide",
+        "selective": false,
+        "thickness_compensation": 0.0,
+        "thickness_start": 100.0,
+        "thickness_end": 100.0,
+        "thickness_zones": [
+          0.4,
+          0.4
+        ],
+        "thickness_transition": [
+          0.2,
+          0.2
+        ]
+      },
+      "counts": [
+        63,
+        87,
+        34
+      ],
+      "messages": [],
+      "equal": true
+    },
+    {
+      "case": "mixed/Flat Guide",
+      "model": "wall_opening",
+      "options": {
+        "preview": "Flat Guide",
+        "axis": "Y",
+        "invert": true,
+        "only_selective": true,
+        "triangulate": true,
+        "support_start": true,
+        "support_end": true,
+        "anchor_offset": [
+          0.25,
+          0.5,
+          0.125
+        ],
+        "thickness_compensation": 0.0,
+        "thickness_start": 100.0,
+        "thickness_end": 100.0,
+        "thickness_zones": [
+          0.4,
+          0.4
+        ],
+        "thickness_transition": [
+          0.2,
+          0.2
+        ]
+      },
+      "counts": [
+        15,
+        14,
+        0
+      ],
+      "messages": [],
+      "equal": true
+    },
+    {
+      "case": "invalid/Flat Guide",
+      "model": "window_frame",
+      "options": {
+        "preview": "Flat Guide",
+        "manual": true,
+        "width": -100.0,
+        "thickness_compensation": 0.0,
+        "thickness_start": 100.0,
+        "thickness_end": 100.0,
+        "thickness_zones": [
+          0.4,
+          0.4
+        ],
+        "thickness_transition": [
+          0.2,
+          0.2
+        ]
+      },
+      "counts": [
+        52,
+        77,
+        34
+      ],
+      "messages": [
+        [
+          "ERROR",
+          "Requested preview unavailable. Showing the original mesh."
+        ]
+      ],
+      "equal": true
+    },
+    {
+      "case": "none/Flat Guide",
+      "model": "window_frame",
+      "options": {
+        "preview": "Flat Guide",
+        "selective": false,
+        "thickness_compensation": 0.0,
+        "thickness_start": 100.0,
+        "thickness_end": 100.0,
+        "thickness_zones": [
+          0.4,
+          0.4
+        ],
+        "thickness_transition": [
+          0.2,
+          0.2
+        ]
+      },
+      "counts": [
+        52,
+        77,
+        34
+      ],
+      "messages": [
+        [
+          "ERROR",
+          "Requested preview unavailable. Showing the original mesh."
+        ]
+      ],
+      "equal": true
+    },
+    {
+      "case": "mixed/Prepared Mesh",
+      "model": "wall_opening",
+      "options": {
+        "preview": "Prepared Mesh",
+        "axis": "Y",
+        "invert": true,
+        "only_selective": true,
+        "triangulate": true,
+        "support_start": true,
+        "support_end": true,
+        "anchor_offset": [
+          0.25,
+          0.5,
+          0.125
+        ],
+        "thickness_compensation": 0.0,
+        "thickness_start": 100.0,
+        "thickness_end": 100.0,
+        "thickness_zones": [
+          0.4,
+          0.4
+        ],
+        "thickness_transition": [
+          0.2,
+          0.2
+        ]
+      },
+      "counts": [
+        356,
+        643,
+        310
+      ],
+      "messages": [],
+      "equal": true
+    },
+    {
+      "case": "invalid/Prepared Mesh",
+      "model": "window_frame",
+      "options": {
+        "preview": "Prepared Mesh",
+        "manual": true,
+        "width": -100.0,
+        "thickness_compensation": 0.0,
+        "thickness_start": 100.0,
+        "thickness_end": 100.0,
+        "thickness_zones": [
+          0.4,
+          0.4
+        ],
+        "thickness_transition": [
+          0.2,
+          0.2
+        ]
+      },
+      "counts": [
+        52,
+        77,
+        34
+      ],
+      "messages": [],
+      "equal": true
+    },
+    {
+      "case": "none/Prepared Mesh",
+      "model": "window_frame",
+      "options": {
+        "preview": "Prepared Mesh",
+        "selective": false,
+        "thickness_compensation": 0.0,
+        "thickness_start": 100.0,
+        "thickness_end": 100.0,
+        "thickness_zones": [
+          0.4,
+          0.4
+        ],
+        "thickness_transition": [
+          0.2,
+          0.2
+        ]
+      },
+      "counts": [
+        52,
+        77,
+        34
+      ],
+      "messages": [
+        [
+          "ERROR",
+          "Requested preview unavailable. Showing the original mesh."
+        ]
+      ],
+      "equal": true
+    },
+    {
+      "case": "mixed/Sliced Mesh",
+      "model": "wall_opening",
+      "options": {
+        "preview": "Sliced Mesh",
+        "axis": "Y",
+        "invert": true,
+        "only_selective": true,
+        "triangulate": true,
+        "support_start": true,
+        "support_end": true,
+        "anchor_offset": [
+          0.25,
+          0.5,
+          0.125
+        ],
+        "thickness_compensation": 0.0,
+        "thickness_start": 100.0,
+        "thickness_end": 100.0,
+        "thickness_zones": [
+          0.4,
+          0.4
+        ],
+        "thickness_transition": [
+          0.2,
+          0.2
+        ]
+      },
+      "counts": [
+        1250,
+        2148,
+        921
+      ],
+      "messages": [],
+      "equal": true
+    },
+    {
+      "case": "invalid/Sliced Mesh",
+      "model": "window_frame",
+      "options": {
+        "preview": "Sliced Mesh",
+        "manual": true,
+        "width": -100.0,
+        "thickness_compensation": 0.0,
+        "thickness_start": 100.0,
+        "thickness_end": 100.0,
+        "thickness_zones": [
+          0.4,
+          0.4
+        ],
+        "thickness_transition": [
+          0.2,
+          0.2
+        ]
+      },
+      "counts": [
+        52,
+        77,
+        34
+      ],
+      "messages": [
+        [
+          "ERROR",
+          "Requested preview unavailable. Showing the original mesh."
+        ]
+      ],
+      "equal": true
+    },
+    {
+      "case": "none/Sliced Mesh",
+      "model": "window_frame",
+      "options": {
+        "preview": "Sliced Mesh",
+        "selective": false,
+        "thickness_compensation": 0.0,
+        "thickness_start": 100.0,
+        "thickness_end": 100.0,
+        "thickness_zones": [
+          0.4,
+          0.4
+        ],
+        "thickness_transition": [
+          0.2,
+          0.2
+        ]
+      },
+      "counts": [
+        52,
+        77,
+        34
+      ],
+      "messages": [
+        [
+          "ERROR",
+          "Requested preview unavailable. Showing the original mesh."
+        ]
+      ],
+      "equal": true
+    },
+    {
+      "case": "mixed/Slicing Cutters",
+      "model": "wall_opening",
+      "options": {
+        "preview": "Slicing Cutters",
+        "axis": "Y",
+        "invert": true,
+        "only_selective": true,
+        "triangulate": true,
+        "support_start": true,
+        "support_end": true,
+        "anchor_offset": [
+          0.25,
+          0.5,
+          0.125
+        ],
+        "thickness_compensation": 0.0,
+        "thickness_start": 100.0,
+        "thickness_end": 100.0,
+        "thickness_zones": [
+          0.4,
+          0.4
+        ],
+        "thickness_transition": [
+          0.2,
+          0.2
+        ]
+      },
+      "counts": [
+        941,
+        1228,
+        505
+      ],
+      "messages": [],
+      "equal": true
+    },
+    {
+      "case": "invalid/Slicing Cutters",
+      "model": "window_frame",
+      "options": {
+        "preview": "Slicing Cutters",
+        "manual": true,
+        "width": -100.0,
+        "thickness_compensation": 0.0,
+        "thickness_start": 100.0,
+        "thickness_end": 100.0,
+        "thickness_zones": [
+          0.4,
+          0.4
+        ],
+        "thickness_transition": [
+          0.2,
+          0.2
+        ]
+      },
+      "counts": [
+        52,
+        77,
+        34
+      ],
+      "messages": [
+        [
+          "ERROR",
+          "Requested preview unavailable. Showing the original mesh."
+        ]
+      ],
+      "equal": true
+    },
+    {
+      "case": "none/Slicing Cutters",
+      "model": "window_frame",
+      "options": {
+        "preview": "Slicing Cutters",
+        "selective": false,
+        "thickness_compensation": 0.0,
+        "thickness_start": 100.0,
+        "thickness_end": 100.0,
+        "thickness_zones": [
+          0.4,
+          0.4
+        ],
+        "thickness_transition": [
+          0.2,
+          0.2
+        ]
+      },
+      "counts": [
+        52,
+        77,
+        34
+      ],
+      "messages": [
+        [
+          "ERROR",
+          "Requested preview unavailable. Showing the original mesh."
+        ]
+      ],
+      "equal": true
+    },
+    {
+      "case": "edges/0",
+      "model": "window_frame",
+      "options": {
+        "thickness_compensation": 0.0,
+        "thickness_start": 100.0,
+        "thickness_end": 100.0,
+        "thickness_zones": [
+          0.4,
+          0.4
+        ],
+        "thickness_transition": [
+          0.0,
+          0.0
+        ]
+      },
+      "counts": [
+        295,
+        482,
+        196
+      ],
+      "messages": [
+        [
+          "WARNING",
+          "Thickness Compensation: a differing end zone requires a positive Transition Length. Main used on that side."
+        ]
+      ],
+      "equal": true
+    },
+    {
+      "case": "edges/1",
+      "model": "window_frame",
+      "options": {
+        "thickness_compensation": 0.0,
+        "thickness_start": 100.0,
+        "thickness_end": 100.0,
+        "thickness_zones": [
+          2.0,
+          2.0
+        ],
+        "thickness_transition": [
+          0.2,
+          0.2
+        ]
+      },
+      "counts": [
+        403,
+        662,
+        268
+      ],
+      "messages": [
+        [
+          "WARNING",
+          "Thickness Compensation zone distances were limited to the available mapped length."
+        ]
+      ],
+      "equal": true
+    },
+    {
+      "case": "edges/2",
+      "model": "window_frame",
+      "options": {
+        "thickness_compensation": 0.0,
+        "thickness_start": 100.0,
+        "thickness_end": 100.0,
+        "thickness_zones": [
+          0.900001,
+          0.0
+        ],
+        "thickness_transition": [
+          0.2,
+          0.2
+        ]
+      },
+      "counts": [
+        295,
+        482,
+        196
+      ],
+      "messages": [
+        [
+          "WARNING",
+          "Thickness Compensation: requested zones cannot be represented safely. Showing the complete Main compensation."
+        ]
+      ],
+      "equal": true
+    },
+    {
+      "case": "edges/3",
+      "model": "window_frame",
+      "options": {
+        "thickness_compensation": 0.0,
+        "thickness_start": 100.0,
+        "thickness_end": 100.0,
+        "thickness_zones": [
+          1.1,
+          1.1
+        ],
+        "thickness_transition": [
+          0.2,
+          0.2
+        ]
+      },
+      "counts": [
+        349,
+        572,
+        232
+      ],
+      "messages": [],
+      "equal": true
+    },
+    {
+      "case": "edges/4",
+      "model": "window_frame",
+      "options": {
+        "thickness_compensation": 56.0,
+        "thickness_start": 22.0,
+        "thickness_end": 91.0,
+        "thickness_zones": [
+          0.4,
+          0.4
+        ],
+        "thickness_transition": [
+          0.2,
+          0.2
+        ]
+      },
+      "counts": [
+        385,
+        636,
+        260
+      ],
+      "messages": [],
+      "equal": true
+    },
+    {
+      "case": "edges/5",
+      "model": "window_frame",
+      "options": {
+        "thickness_compensation": 100.0,
+        "thickness_start": 100.0,
+        "thickness_end": 100.0,
+        "thickness_zones": [
+          0.4,
+          0.4
+        ],
+        "thickness_transition": [
+          0.2,
+          0.2
+        ]
+      },
+      "counts": [
+        295,
+        482,
+        196
+      ],
+      "messages": [],
+      "equal": true
+    },
+    {
+      "case": "edges/6",
+      "model": "window_frame",
+      "options": {
+        "thickness_compensation": 0.0,
+        "thickness_start": 100.0,
+        "thickness_end": 100.0,
+        "thickness_zones": [
+          0.4,
+          0.4
+        ],
+        "thickness_transition": [
+          0.2,
+          0.2
+        ],
+        "segments": 1,
+        "angle": 0.0
+      },
+      "counts": [
+        169,
+        276,
+        116
+      ],
+      "messages": [],
+      "equal": true
+    },
+    {
+      "case": "edges/7",
+      "model": "window_frame",
+      "options": {
+        "thickness_compensation": 0.0,
+        "thickness_start": 100.0,
+        "thickness_end": 100.0,
+        "thickness_zones": [
+          0.4,
+          0.4
+        ],
+        "thickness_transition": [
+          0.2,
+          0.2
+        ],
+        "margins": [
+          1.1,
+          1.2
+        ]
+      },
+      "counts": [
+        304,
+        501,
+        206
+      ],
+      "messages": [],
+      "equal": true
+    },
+    {
+      "case": "edges/8",
+      "model": "window_frame",
+      "options": {
+        "thickness_compensation": 0.0,
+        "thickness_start": 100.0,
+        "thickness_end": 100.0,
+        "thickness_zones": [
+          0.4,
+          0.4
+        ],
+        "thickness_transition": [
+          0.2,
+          0.2
+        ],
+        "margins": [
+          1.1,
+          1.2
+        ],
+        "snap_margins": true
+      },
+      "counts": [
+        304,
+        501,
+        206
+      ],
+      "messages": [],
+      "equal": true
+    },
+    {
+      "case": "edges/9",
+      "model": "window_frame",
+      "options": {
+        "thickness_compensation": 0.0,
+        "thickness_start": 100.0,
+        "thickness_end": 100.0,
+        "thickness_zones": [
+          0.4,
+          0.4
+        ],
+        "thickness_transition": [
+          0.2,
+          0.2
+        ],
+        "freeze": [
+          0.4,
+          0.5
+        ],
+        "snap_freeze": true,
+        "manual": true,
+        "width": -15.0
+      },
+      "counts": [
+        385,
+        636,
+        260
+      ],
+      "messages": [],
+      "equal": true
+    },
+    {
+      "case": "edges/10",
+      "model": "window_frame",
+      "options": {
+        "thickness_compensation": 0.0,
+        "thickness_start": 100.0,
+        "thickness_end": 100.0,
+        "thickness_zones": [
+          0.4,
+          0.4
+        ],
+        "thickness_transition": [
+          0.2,
+          0.2
+        ],
+        "length_mode": "Original Length",
+        "alignment": "Bend Middle",
+        "placement": 0.1
+      },
+      "counts": [
+        241,
+        392,
+        160
+      ],
+      "messages": [
+        [
+          "WARNING",
+          "Thickness Compensation zone distances were limited to the available mapped length."
+        ]
+      ],
+      "equal": true
+    },
+    {
+      "case": "edges/11",
+      "model": "window_frame",
+      "options": {
+        "thickness_compensation": 0.0,
+        "thickness_start": 100.0,
+        "thickness_end": 100.0,
+        "thickness_zones": [
+          0.4,
+          0.4
+        ],
+        "thickness_transition": [
+          0.2,
+          0.2
+        ],
+        "length_mode": "Custom Length",
+        "custom_length": 1.6,
+        "placement": 0.4,
+        "bias": -0.2,
+        "manual": true
+      },
+      "counts": [
+        241,
+        398,
+        166
+      ],
+      "messages": [],
+      "equal": true
+    },
+    {
+      "case": "edges/12",
+      "model": "window_frame",
+      "options": {
+        "thickness_compensation": 0.0,
+        "thickness_start": 100.0,
+        "thickness_end": 100.0,
+        "thickness_zones": [
+          0.4,
+          0.4
+        ],
+        "thickness_transition": [
+          0.2,
+          0.2
+        ],
+        "bounds_mode": "Custom",
+        "bounds_min": [
+          2.0,
+          0.5,
+          1.0
+        ],
+        "bounds_max": [
+          -2.0,
+          -0.5,
+          -1.0
+        ]
+      },
+      "counts": [
+        115,
+        186,
+        80
+      ],
+      "messages": [],
+      "equal": true
+    },
+    {
+      "case": "edges/13",
+      "model": "window_frame",
+      "options": {
+        "thickness_compensation": 0.0,
+        "thickness_start": 100.0,
+        "thickness_end": 100.0,
+        "thickness_zones": [
+          0.4,
+          0.4
+        ],
+        "thickness_transition": [
+          0.2,
+          0.2
+        ],
+        "only_selective": true,
+        "show_bounds": true
+      },
+      "counts": [
+        60,
+        89,
+        34
+      ],
+      "messages": [],
+      "equal": true
+    },
+    {
+      "case": "edges/14",
+      "model": "window_frame",
+      "options": {
+        "thickness_compensation": 0.0,
+        "thickness_start": 100.0,
+        "thickness_end": 100.0,
+        "thickness_zones": [
+          0.4,
+          0.4
+        ],
+        "thickness_transition": [
+          0.2,
+          0.2
+        ],
+        "axis": "X",
+        "mirror_y": true,
+        "mirror_z": true
+      },
+      "counts": [
+        361,
+        596,
+        244
+      ],
+      "messages": [],
+      "equal": true
+    },
+    {
+      "case": "edges/15",
+      "model": "window_frame",
+      "options": {
+        "thickness_compensation": 0.0,
+        "thickness_start": 100.0,
+        "thickness_end": 100.0,
+        "thickness_zones": [
+          0.4,
+          0.4
+        ],
+        "thickness_transition": [
+          0.2,
+          0.2
+        ],
+        "angle": 2.443460952792061
+      },
+      "counts": [
+        385,
+        636,
+        260
+      ],
+      "messages": [
+        [
+          "WARNING",
+          "Bend angles beyond 120 degrees can produce folded faces."
+        ]
+      ],
+      "equal": true
+    },
+    {
+      "case": "edges/16",
+      "model": "window_frame",
+      "options": {
+        "thickness_compensation": 0.0,
+        "thickness_start": 100.0,
+        "thickness_end": 100.0,
+        "thickness_zones": [
+          0.4,
+          0.4
+        ],
+        "thickness_transition": [
+          0.2,
+          0.2
+        ],
+        "profile": 0.31,
+        "setback": [
+          0.55,
+          0.35
+        ]
+      },
+      "counts": [
+        385,
+        636,
+        260
+      ],
+      "messages": [],
+      "equal": true
+    },
+    {
+      "case": "edges/17",
+      "model": "window_frame",
+      "options": {
+        "thickness_compensation": 0.0,
+        "thickness_start": 100.0,
+        "thickness_end": 100.0,
+        "thickness_zones": [
+          0.4,
+          0.4
+        ],
+        "thickness_transition": [
+          0.2,
+          0.2
+        ],
+        "triangulate": true,
+        "support_start": true,
+        "support_end": true,
+        "support_placement": "Follow Profile"
+      },
+      "counts": [
+        439,
+        988,
+        558
+      ],
+      "messages": [],
+      "equal": true
+    },
+    {
+      "case": "edges/18",
+      "model": "window_frame",
+      "options": {
+        "thickness_compensation": 0.0,
+        "thickness_start": 100.0,
+        "thickness_end": 100.0,
+        "thickness_zones": [
+          0.4,
+          0.4
+        ],
+        "thickness_transition": [
+          0.2,
+          0.2
+        ],
+        "triangulate": true,
+        "tri_method": "Symmetric Alternate",
+        "support_start": true,
+        "support_end": true
+      },
+      "counts": [
+        439,
+        988,
+        558
+      ],
+      "messages": [],
+      "equal": true
+    },
+    {
+      "case": "edges/19",
+      "model": "window_frame",
+      "options": {
+        "thickness_compensation": 0.0,
+        "thickness_start": 100.0,
+        "thickness_end": 100.0,
+        "thickness_zones": [
+          0.4,
+          0.4
+        ],
+        "thickness_transition": [
+          0.2,
+          0.2
+        ],
+        "cleanup_cuts": false,
+        "optimize": false,
+        "curve_depth": 0.07
+      },
+      "counts": [
+        385,
+        636,
+        260
+      ],
+      "messages": [],
+      "equal": true
+    }
+  ]
+}

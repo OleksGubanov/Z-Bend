@@ -1,5 +1,9 @@
 # Z-Bend
 
+> **Ветка `оптимизация` · 0.1.1-dev.4 · Blender 5.3.0**
+> [Исследование, замеры до и после и ограничения](docs/OPTIMIZATION_RESEARCH.md) · [Генератор модификатора](z_bend.py) · [Все группы Geometry Nodes](docs/evidence/optimization/GROUPS.md)
+> Основа ветки — `impl/thickness-compensation` на `a905543`. Сохранены 51 параметр, компенсация толщины на концах и проволочные маркеры. Bent Guide, Flat Guide и Prepared Mesh обходят нарезку. Экспериментальная сборка G3-80. Стабильный релиз 0.1.0 остаётся без изменений.
+
 **Z-Bend 0.1.0 для Blender 5.3.0** — первая рабочая версия, принятая автором после ручного тестирования TEST24. Она включает Selective/Final Position, Only Selective во всех Preview, Cleanup Cut Vertices, совместную работу Straight Margins и Freeze, исправленное правило R42 (0.02 только для конфликтующих входов). Алгоритмы, параметры и номера сокетов совпадают с принятым TEST24; изменено только версионное оформление. [Релиз 0.1.0](https://github.com/OleksGubanov/Z-Bend/releases/tag/v0.1.0) · [Скачать z_bend.py](https://github.com/OleksGubanov/Z-Bend/releases/download/v0.1.0/z_bend.py) · [Состояние проверок и ограничения](docs/RELEASE_0.1.0.md) · [Предыдущий стабильный эталон pre.5](https://github.com/OleksGubanov/Z-Bend/releases/tag/v0.1.0-pre.5)
 
 > **Разработка без GitHub Actions.** Actions отключены; не включать и не использовать платные сервисы. [Локальный pipeline](docs/LOCAL_PIPELINE.md) заменяет исторические CI-инструкции ниже. После выпуска 0.1.0 не менять принятую версию. Оптимизация в независимых исследовательских ветках с A/B против 0.1.0; прежние pre.5 и TEST17/22/24 сохраняются.

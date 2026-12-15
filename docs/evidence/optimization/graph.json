@@ -1,0 +1,504 @@
+{
+  "versions": [
+    "0.1.1-dev.3",
+    "0.1.1-dev.4"
+  ],
+  "totals": [
+    {
+      "nodes": 8320,
+      "links": 14567,
+      "frames": 6,
+      "repeats": 32,
+      "boolean": 4,
+      "nearest": 33,
+      "sample": 429,
+      "stats": 132,
+      "store": 193
+    },
+    {
+      "nodes": 8111,
+      "links": 14217,
+      "frames": 6,
+      "repeats": 32,
+      "boolean": 4,
+      "nearest": 28,
+      "sample": 399,
+      "stats": 130,
+      "store": 193
+    }
+  ],
+  "by_type": {
+    "FunctionNodeBooleanMath": [
+      1581,
+      1570
+    ],
+    "FunctionNodeCompare": [
+      1560,
+      1535
+    ],
+    "FunctionNodeIntegerMath": [
+      10,
+      10
+    ],
+    "GeometryNodeAccumulateField": [
+      14,
+      14
+    ],
+    "GeometryNodeAttributeDomainSize": [
+      91,
+      78
+    ],
+    "GeometryNodeAttributeStatistic": [
+      132,
+      130
+    ],
+    "GeometryNodeBoundBox": [
+      5,
+      5
+    ],
+    "GeometryNodeCaptureAttribute": [
+      12,
+      12
+    ],
+    "GeometryNodeCornersOfEdge": [
+      2,
+      2
+    ],
+    "GeometryNodeCornersOfFace": [
+      60,
+      60
+    ],
+    "GeometryNodeCornersOfVertex": [
+      5,
+      5
+    ],
+    "GeometryNodeCurveLength": [
+      1,
+      1
+    ],
+    "GeometryNodeCurvePrimitiveLine": [
+      1,
+      1
+    ],
+    "GeometryNodeCurveToMesh": [
+      4,
+      4
+    ],
+    "GeometryNodeDeleteGeometry": [
+      72,
+      72
+    ],
+    "GeometryNodeEdgesOfVertex": [
+      10,
+      8
+    ],
+    "GeometryNodeEdgesToFaceGroups": [
+      1,
+      1
+    ],
+    "GeometryNodeFaceOfCorner": [
+      11,
+      11
+    ],
+    "GeometryNodeFieldAtIndex": [
+      44,
+      44
+    ],
+    "GeometryNodeFieldMinAndMax": [
+      3,
+      3
+    ],
+    "GeometryNodeFieldOnDomain": [
+      1,
+      1
+    ],
+    "GeometryNodeFlipFaces": [
+      2,
+      2
+    ],
+    "GeometryNodeGeometryToInstance": [
+      1,
+      1
+    ],
+    "GeometryNodeGetAttributeNames": [
+      1,
+      1
+    ],
+    "GeometryNodeGroup": [
+      168,
+      174
+    ],
+    "GeometryNodeInputIndex": [
+      53,
+      52
+    ],
+    "GeometryNodeInputMeshEdgeNeighbors": [
+      11,
+      11
+    ],
+    "GeometryNodeInputMeshEdgeVertices": [
+      6,
+      6
+    ],
+    "GeometryNodeInputMeshFaceArea": [
+      2,
+      2
+    ],
+    "GeometryNodeInputMeshFaceIsPlanar": [
+      1,
+      1
+    ],
+    "GeometryNodeInputMeshFaceNeighbors": [
+      18,
+      18
+    ],
+    "GeometryNodeInputMeshIsland": [
+      3,
+      3
+    ],
+    "GeometryNodeInputMeshVertexNeighbors": [
+      14,
+      13
+    ],
+    "GeometryNodeInputNamedAttribute": [
+      301,
+      285
+    ],
+    "GeometryNodeInputNormal": [
+      3,
+      3
+    ],
+    "GeometryNodeInputPosition": [
+      53,
+      53
+    ],
+    "GeometryNodeInputShortestEdgePaths": [
+      1,
+      1
+    ],
+    "GeometryNodeInstanceOnPoints": [
+      1,
+      1
+    ],
+    "GeometryNodeIsViewport": [
+      1,
+      1
+    ],
+    "GeometryNodeJoinGeometry": [
+      26,
+      26
+    ],
+    "GeometryNodeListGetItem": [
+      1,
+      1
+    ],
+    "GeometryNodeListLength": [
+      1,
+      1
+    ],
+    "GeometryNodeMenuSwitch": [
+      10,
+      10
+    ],
+    "GeometryNodeMergeByDistance": [
+      7,
+      7
+    ],
+    "GeometryNodeMeshBevel": [
+      1,
+      1
+    ],
+    "GeometryNodeMeshBoolean": [
+      4,
+      4
+    ],
+    "GeometryNodeMeshCircle": [
+      2,
+      2
+    ],
+    "GeometryNodeMeshCube": [
+      1,
+      1
+    ],
+    "GeometryNodeMeshIcoSphere": [
+      1,
+      1
+    ],
+    "GeometryNodeMeshLine": [
+      17,
+      17
+    ],
+    "GeometryNodeMeshToCurve": [
+      2,
+      2
+    ],
+    "GeometryNodeMeshToPoints": [
+      10,
+      10
+    ],
+    "GeometryNodeOffsetCornerInFace": [
+      12,
+      12
+    ],
+    "GeometryNodePointsToVertices": [
+      10,
+      10
+    ],
+    "GeometryNodeProximity": [
+      2,
+      2
+    ],
+    "GeometryNodeRealizeInstances": [
+      2,
+      2
+    ],
+    "GeometryNodeRemoveAttribute": [
+      5,
+      5
+    ],
+    "GeometryNodeRepeatInput": [
+      32,
+      32
+    ],
+    "GeometryNodeRepeatOutput": [
+      32,
+      32
+    ],
+    "GeometryNodeReverseCurve": [
+      1,
+      1
+    ],
+    "GeometryNodeSampleCurve": [
+      2,
+      2
+    ],
+    "GeometryNodeSampleIndex": [
+      429,
+      399
+    ],
+    "GeometryNodeSampleNearest": [
+      33,
+      28
+    ],
+    "GeometryNodeSeparateComponents": [
+      1,
+      1
+    ],
+    "GeometryNodeSeparateGeometry": [
+      16,
+      16
+    ],
+    "GeometryNodeSetPosition": [
+      50,
+      50
+    ],
+    "GeometryNodeSortElements": [
+      4,
+      4
+    ],
+    "GeometryNodeSplineParameter": [
+      1,
+      1
+    ],
+    "GeometryNodeStoreNamedAttribute": [
+      193,
+      193
+    ],
+    "GeometryNodeSwitch": [
+      802,
+      793
+    ],
+    "GeometryNodeTransferAttributes": [
+      1,
+      1
+    ],
+    "GeometryNodeTransform": [
+      1,
+      1
+    ],
+    "GeometryNodeTriangulate": [
+      7,
+      7
+    ],
+    "GeometryNodeVertexOfCorner": [
+      3,
+      3
+    ],
+    "GeometryNodeWarning": [
+      8,
+      8
+    ],
+    "NodeCombineBundle": [
+      6,
+      6
+    ],
+    "NodeFrame": [
+      6,
+      6
+    ],
+    "NodeGroupInput": [
+      220,
+      223
+    ],
+    "NodeGroupOutput": [
+      88,
+      89
+    ],
+    "NodeSeparateBundle": [
+      7,
+      7
+    ],
+    "ShaderNodeCombineXYZ": [
+      120,
+      113
+    ],
+    "ShaderNodeMath": [
+      1359,
+      1283
+    ],
+    "ShaderNodeSeparateXYZ": [
+      93,
+      91
+    ],
+    "ShaderNodeVectorMath": [
+      437,
+      418
+    ]
+  },
+  "public_ids": {
+    "alignment": "Socket_28",
+    "anchor_offset": "Socket_55",
+    "angle": "Socket_10",
+    "axis": "Socket_3",
+    "bias": "Socket_32",
+    "bounds_max": "Socket_23",
+    "bounds_min": "Socket_22",
+    "bounds_mode": "Socket_21",
+    "cleanup_cuts": "Socket_56",
+    "curve_depth": "Socket_19",
+    "custom_length": "Socket_27",
+    "freeze": "Socket_34",
+    "invert": "Socket_4",
+    "length": "Socket_11",
+    "length_mode": "Socket_26",
+    "manual": "Socket_30",
+    "margins": "Socket_37",
+    "mirror_x": "Socket_5",
+    "mirror_y": "Socket_6",
+    "mirror_z": "Socket_7",
+    "only_selective": "Socket_57",
+    "optimize": "Socket_18",
+    "origin_anchor": "Socket_53",
+    "placement": "Socket_29",
+    "point_size": "Socket_50",
+    "preview": "Socket_49",
+    "profile": "Socket_16",
+    "radius": "Socket_14",
+    "realize": "Socket_51",
+    "segments": "Socket_17",
+    "selective": "Socket_1",
+    "setback": "Socket_13",
+    "show_bounds": "Socket_24",
+    "size_mode": "Socket_12",
+    "snap_freeze": "Socket_35",
+    "snap_margins": "Socket_38",
+    "snap_rule": "Socket_48",
+    "straight_length": "Socket_15",
+    "support_end": "Socket_41",
+    "support_gap": "Socket_42",
+    "support_placement": "Socket_43",
+    "support_start": "Socket_40",
+    "thickness_compensation": "Socket_9",
+    "thickness_end": "Socket_60",
+    "thickness_snap": "Socket_62",
+    "thickness_start": "Socket_59",
+    "thickness_transition": "Socket_63",
+    "thickness_zones": "Socket_61",
+    "tri_method": "Socket_46",
+    "triangulate": "Socket_45",
+    "width": "Socket_31"
+  },
+  "outside_generate": [
+    "build_flat_guide",
+    "build_forced_quad_symmetry",
+    "build_native_polygon_proxy_witness",
+    "build_proxy_atlas_witness",
+    "build_quad_beauty_witness",
+    "build_quad_cycle_witness",
+    "build_strip_components_witness",
+    "build_strip_root_witness",
+    "index_vector_table"
+  ],
+  "unreachable_before": {
+    "D03 Prepare": [
+      "Negative Z"
+    ],
+    "D06 Straight Margins candidate": [
+      "Active snapped margin request",
+      "No active Snap Straights"
+    ],
+    "D06 Before Margins pair rank": [
+      "Bend length"
+    ],
+    "D06 Unsnapped preserved Manual placement": [
+      "Start and bend Affine entire End Freeze inside bend",
+      "Bend and end Affine entire Start Freeze inside bend"
+    ],
+    "D11 Actual n-gon BEAUTY compatibility witness": [
+      "Actual triangulated mesh sizes",
+      "Actual original FACE count"
+    ],
+    "D11 Native common polygon interval feasibility": [
+      "Actual source mesh domain size"
+    ],
+    "D11 Actual n-gon CLIP compatibility witness": [
+      "Actual triangulated mesh sizes",
+      "Actual original FACE count"
+    ],
+    "D11 Actual n-gon CLIP fan compatibility witness": [
+      "Actual triangulated mesh sizes",
+      "Actual original FACE count"
+    ],
+    "D11 Indexed quad cycle witness": [
+      "Number of actual faces",
+      "Upper negative radius",
+      "Upper key before lower bound"
+    ],
+    "D11 Planar quad diagonal witness": [
+      "Corner plane relative 1",
+      "Signed corner plane distance 1",
+      "Absolute corner plane distance 1",
+      "Within diagnostic plane 1",
+      "Corner plane relative 2",
+      "Signed corner plane distance 2",
+      "Absolute corner plane distance 2",
+      "Within diagnostic plane 2",
+      "Corner plane relative 3",
+      "Signed corner plane distance 3",
+      "Absolute corner plane distance 3",
+      "Within diagnostic plane 3",
+      "Planar quadrilateral witness 1",
+      "Planar quadrilateral witness 2",
+      "Planar quadrilateral witness 3",
+      "Planar quadrilateral witness 4",
+      "Planar quadrilateral witness 5"
+    ],
+    "D12 Restore and join": [
+      "Negative X",
+      "Negative Y"
+    ],
+    "Origin Anchor": [
+      "Negative X",
+      "Negative Y"
+    ],
+    "D13 Bounds setup": [
+      "Negative X",
+      "Negative Y"
+    ],
+    "D13 Internal Preview selector": [
+      "Negative X",
+      "Negative Y"
+    ]
+  },
+  "unreachable_after": {}
+}
