@@ -87,7 +87,7 @@ def main(path):
         assert len(wire) == count and error < EPS, (amount, wire)
         record(f"screenshot/{amount}", stations=count, start=wire[0], end=wire[-1], fixed_endpoint_error=error)
 
-    # Read the point-cloud markers independently of the wire mesh.
+    # Read the marker instance centers independently of the wire mesh.
     settings(origin_anchor="Middle", anchor_offset=OFFSET)
     wire = result("Bent Guide")["vertices"]
     probe = bpy.data.node_groups.new("Read preview markers", "GeometryNodeTree")
@@ -98,7 +98,9 @@ def main(path):
     parts = probe.nodes.new("GeometryNodeSeparateComponents")
     convert = probe.nodes.new("GeometryNodePointsToVertices")
     probe.links.new(source_node.outputs["Geometry"], parts.inputs["Geometry"])
-    probe.links.new(parts.outputs["Point Cloud"], convert.inputs["Points"])
+    centers = probe.nodes.new("GeometryNodeInstancesToPoints")
+    probe.links.new(parts.outputs["Instances"], centers.inputs["Instances"])
+    probe.links.new(centers.outputs["Points"], convert.inputs["Points"])
     probe.links.new(convert.outputs["Mesh"], sink.inputs["Geometry"])
     read_points = obj.modifiers.new("Read markers", "NODES")
     read_points.node_group = probe

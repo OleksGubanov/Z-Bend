@@ -62,20 +62,22 @@ def public_build():
     assert report["status"]=="ASSEMBLED_UNVERIFIED",report
     assert report["build_graph"]=="ASSEMBLED_UNVERIFIED",report
     assert report["ready_for_manual_test"] and not report["manual_qa_ready"] and mod.show_viewport and mod.show_render
-    assert report["modifier_inputs_verified"]==46,report
+    assert report["modifier_inputs_verified"]==len(z.PARAMS)==51,report
     tree=mod.node_group
-    assert z.VERSION=="0.1.0" and report["release_version"]==z.VERSION
-    assert mod.name=="Z-Bend [0.1.0]" and tree.name=="Z-Bend | 0.1.0",(mod.name,tree.name)
-    assert tree.description.startswith("Z-Bend 0.1.0.")
+    assert z.VERSION=="0.1.1-dev.4" and report["release_version"]==z.VERSION
+    assert mod.name==f"Z-Bend [{z.VERSION}]" and tree.name==f"Z-Bend | {z.VERSION}",(mod.name,tree.name)
+    assert tree.description.startswith(f"Z-Bend {z.VERSION}.")
     ids=json.loads(tree["Z_Bend_public_socket_ids"])
     sockets=[s for s in tree.interface.items_tree if s.item_type=="SOCKET" and s.in_out=="INPUT"]
-    assert len(sockets)==47,[(s.name,s.identifier) for s in sockets]
+    assert len(sockets)==52,[(s.name,s.identifier) for s in sockets]
+    assert ids["thickness_compensation"]=="Socket_9" and [ids[k] for k in z.THICKNESS_ZONE_KEYS]==[f"Socket_{n}" for n in range(59,64)]
     assert ids["origin_anchor"]=="Socket_53" and ids["placement"]=="Socket_29",ids
     panel_order=[s.name for s in tree.interface.items_tree if s.item_type=="PANEL"]
     assert panel_order[:2]==["Final Position","Orientation"],panel_order
     position_panel=[s for s in sockets if s.parent and s.parent.name=="Final Position"]
     assert [s.name for s in position_panel]==["Origin Anchor","Anchor Offset"]
-    assert [s.identifier for s in sockets[1:]]==[ids[p.key] for p in z.PARAMS]
+    panels=['']+[name for name,_ in z.PANELS]
+    assert [s.identifier for s in sockets[1:]]==[ids[p.key] for panel in panels for p in z.PARAMS if p.panel==panel]
     for p in z.PARAMS:
         s=next(s for s in sockets if s.identifier==ids[p.key])
         assert s.name==p.label
@@ -4819,14 +4821,11 @@ def native_preview_selector():
     result=h.call("Actual D13 candidate",child,mode=i["mode"],axis=i["axis"],invert=i["invert"],radius=i["radius"],**payload)
     parts=h.node("Read actual components","GeometryNodeSeparateComponents");h.wire(parts,Geometry=result["preview"])
     h.put(h.ins(o,"mesh"),h.output(parts,"Mesh"))
-    cloud=h.output(parts,"Point Cloud")
-    # Read the actual native point radius field before converting to mesh
-    # for an independent host-visible diagnostic. Preserve the coordinates.
-    radius=h.output(h.node("Actual native point radius","GeometryNodeInputRadius"),"Radius")
-    cloud=z.store_point(h,"Retain native radius for witness ONLY",cloud,"Z_Bend_S","FLOAT",radius)
-    vertices=h.node("Expose point cloud to fixture only","GeometryNodePointsToVertices")
-    h.wire(vertices,Points=cloud)
-    h.put(h.ins(o,"points"),h.output(vertices,"Mesh"))
+    # Realize only the isolated marker component in this test fixture.
+    # A marker must be a faceless mesh instance at each supplied station.
+    markers=h.node("Inspect actual guide marker mesh","GeometryNodeRealizeInstances")
+    h.wire(markers,Geometry=h.output(parts,"Instances"))
+    h.put(h.ins(o,"points"),h.output(markers))
     state=h.node("Validity witness","GeometryNodeMeshLine");h.wire(state,Count=1)
     h.put(h.ins(o,"state"),h.set_position("Actual validity witness",h.output(state,"Mesh"),h.combine("Boolean as X",result["valid"],0.)))
     h.finish()
@@ -4855,8 +4854,10 @@ def native_preview_selector():
         if mode in (1,2):
             expected=[restore((mode*10.+k,1.+k*.5,2.+k*.25),axis,mode==1 and invert) for k in range(3)]
             assert a["verts"]==expected and not a["faces"] and {frozenset(e) for e in a["edges"]}=={frozenset((0,1)),frozenset((1,2))},(args,a)
-            assert b["verts"]==expected and not b["faces"] and not b["edges"],(args,b)
-            assert all(abs(v-max(r,1e-5))<1e-7 for v in b["attrs"]["Z_Bend_S"]) and len(b["attrs"]["Z_Bend_S"])==3,(args,b)
+            assert len(b["verts"])==36 and len(b["edges"])==90 and not b["faces"],(args,b)
+            for p in expected:
+                nearby=[v for v in b["verts"] if math.dist(v,p)<.25]
+                assert len(nearby)==12 and all(abs(math.dist(v,p)-max(r,1e-5))<3e-6 for v in nearby),(args,b)
             assert "Z_Bend_Station" not in a["attrs"] and "Z_Bend_Station" not in b["attrs"],(args,a,b)
         else:
             expected=V if mode==0 else [restore((p[0]+mode*10.,p[1],p[2]),axis) for p in V]

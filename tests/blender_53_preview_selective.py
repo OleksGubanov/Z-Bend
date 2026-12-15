@@ -43,9 +43,12 @@ for module in (old,z):
     ids=json.loads(mod.node_group["Z_Bend_public_socket_ids"])
     objects.append((obj,mod,ids))
 a,b=objects
-assert a[2]=={k:b[2][k] for k in a[2]}
+# TEST22 Offset Bend and dev.4 Main=100% occupy the same socket.
+assert old.BY_KEY["bend_mode"].default=="Offset Bend" and z.BY_KEY["thickness_compensation"].default==100.
+assert a[2]=={k:b[2]["thickness_compensation" if k=="bend_mode" else k] for k in a[2]}
 sockets=[s for s in b[1].node_group.interface.items_tree if s.item_type=="SOCKET" and s.in_out=="INPUT"]
-assert [s.identifier for s in sockets[1:]]==[b[2][p.key] for p in z.PARAMS],[(s.name,s.identifier) for s in sockets]
+panels=['']+[name for name,_ in z.PANELS]
+assert [s.identifier for s in sockets[1:]]==[b[2][p.key] for panel in panels for p in z.PARAMS if p.panel==panel],[(s.name,s.identifier) for s in sockets]
 assert b[1].properties.inputs.__getattribute__(b[2]["only_selective"]).value is False
 rows=[]
 def rec(case,**data):
@@ -73,7 +76,14 @@ def evaluate(item,markers=False):
         for d in ("INPUT","OUTPUT"):tree.interface.new_socket(name="Geometry",in_out=d,socket_type="NodeSocketGeometry")
         i=tree.nodes.new("NodeGroupInput");o=tree.nodes.new("NodeGroupOutput")
         sep=tree.nodes.new("GeometryNodeSeparateComponents");c=tree.nodes.new("GeometryNodePointsToVertices")
-        tree.links.new(i.outputs["Geometry"],sep.inputs["Geometry"]);tree.links.new(sep.outputs["Point Cloud"],c.inputs["Points"]);tree.links.new(c.outputs["Mesh"],o.inputs["Geometry"])
+        tree.links.new(i.outputs["Geometry"],sep.inputs["Geometry"])
+        points=sep.outputs["Point Cloud"]
+        if "thickness_zones" in ids:
+            # The author-approved wire marker instances replace TEST22 points.
+            centers=tree.nodes.new("GeometryNodeInstancesToPoints")
+            tree.links.new(sep.outputs["Instances"],centers.inputs["Instances"])
+            points=centers.outputs["Points"]
+        tree.links.new(points,c.inputs["Points"]);tree.links.new(c.outputs["Mesh"],o.inputs["Geometry"])
         probe=obj.modifiers.new("Read point cloud","NODES");probe.node_group=tree
     try:
         obj.update_tag();dg=bpy.context.evaluated_depsgraph_get();dg.update()

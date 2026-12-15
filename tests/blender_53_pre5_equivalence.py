@@ -85,7 +85,15 @@ for module in (old,z):
     assert not report["errors"],report["errors"]
     ids=json.loads(mod.node_group["Z_Bend_public_socket_ids"])
     objects.append((obj,mod,ids))
-assert objects[0][2]=={k:objects[1][2][k] for k in objects[0][2]},"Existing public socket IDs changed"
+reference_ids=objects[0][2].copy()
+if "bend_mode" in reference_ids and "thickness_compensation" in objects[1][2]:
+    # Historical Offset Bend and the new Main=100% occupy the same ID.
+    # These fixtures leave both zones inactive. Never skip an ID check.
+    assert old.BY_KEY["bend_mode"].default=="Offset Bend"
+    assert z.BY_KEY["thickness_compensation"].default==100.
+    assert z.BY_KEY["thickness_zones"].default==(0.,0.)
+    reference_ids["thickness_compensation"]=reference_ids.pop("bend_mode")
+assert reference_ids=={k:objects[1][2][k] for k in reference_ids},"Existing public socket IDs changed"
 rows=[]
 def record(label,settings,src):
     results=[];warnings=[];stats=[]
