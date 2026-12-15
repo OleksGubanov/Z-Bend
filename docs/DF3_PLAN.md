@@ -1,0 +1,153 @@
+# DF3 — единый план целевого модификатора
+15.12.2026. План исполнения R44: [контракт](PRODUCT_CONTRACT.md), [маршрутизация](DF3_ROUTING.md), [единый gate](DF3_ACCEPTANCE.md). Не переносить реализацию из dev.4–7. Эта ветка начинается с точного dev.3; новые исходники пока не изменены. Все шаги ниже — совместные части одного кандидата, а не независимые версии.
+
+## P0 — инвентаризация, эталон, исходные доказательства
+- Зафиксировать исходник dev.3 (commit/blob/SHA256 из C00), target Blender 5.3.0 build 02f0899d78e3. Сгенерировать baseline, сохранить .blend/test manifests и логи локально, не коммитить бинарник Blender. Измерить весь реально достижимый group DAG, реальные scopes (tree/Frame/Repeat), public/internal sockets, Bundles, логические endpoints/multi-input occurrence order, unused ports, field contexts, actual group call paths including alternate modes; no guessing from Python functions. Distinguish callable group definitions vs instances and physical reroutes vs logical links; frames counted separately. Static source scan alone not proof.
+- Historical baseline report: 88 reachable definitions incl ROOT, 8 calls / 9 trees deepest path, 8320 non-frame nodes, 6 Frames, 14567 links, 2436 long links, 60 unused internal sockets, ROOT 124 nodes/298 links. Re-measure current runtime; do not treat reports as current facts. See archived comparison reference below.
+- Build exact dev.3 comparison suite before changing code. Repeat all existing required cases, including historic 132+75=207 direct tests and 27 return-to-settings, plus independent V01–V16 and real modular meshes. Preserve old assertions and scope, restore fixture sources and pinned hashes; if missing, recover or block, not substitute and count as same.
+- Audit all groups: purpose, typed in/out and producer/consumer, call depth, semantically equivalent patterns, one-use wrappers, oversized areas, internal dead ports, warning/guards. Record table per group: source ID, proposed component, new level, field scope, operation preservation and routing method, test case. Record all deep paths and closure of >4. No new version before complete audit + implementation + full gate.
+
+## P1 — ROOT + data contracts (manual architecture, automatic wire placement together)
+```mermaid
+flowchart LR
+ I[Raw Input] --> S[Selective]
+ S -->|Selected| P[Prepare Mesh and Bounds]
+ I --> R[Display Request]
+ D[Decode Bend Size] --> G[Build Guide]
+ G --> M[Straight Margins]
+ P -->|Effective Bounds| L[Map Length]
+ M --> L
+ L --> T[Thickness Sections]
+ M --> T
+ T --> U[Resolve Supports]
+ U --> C[Build Cut Plan]
+ T --> C
+ P -->|Prepared Mesh| J[Process Islands]
+ C --> J
+ T --> J
+ R -.-> J
+ J --> K[Triangulate]
+ T --> K
+ K --> E[Restore Selected]
+ E --> F[Final Position]
+ G --> A[Resolve Anchor]
+ A --> F
+ P --> B[Bounds Display]
+ I --> B
+ F --> O[Preview and Output]
+ I -->|Exact raw recovery| O
+ S -->|Unchanged Bypass| O
+ P -->|Prepared| O
+ M -->|Bent| O
+ C -->|Flat| O
+ J -->|Sliced and Cutters| O
+ B --> O
+ A --> O
+ R --> O
+ O --> Z[Group Output]
+```
+Conceptual view, not complete socket-level wiring. Keep checks/status flows from all actual producers; implement detailed interfaces before wiring. Manual semantic placement: raw/bypass reserved uninterrupted lower lane, geometry main central/lower pipeline, math guide/map/sections in upper/central lane, display-control top lane, preview candidates into one right-hand component, warnings separately near output. Avoid duplicate raw Geometry input. Local public Group Inputs only used sockets adjacent to consumer; small decode blocks may be Frames or leaf groups. Never add a common pipeline wrapper. Preserve schema/IDs of MAP_ITEMS (Knots, Stations, Valid) and CUT_CHECKS (Sections, Support stations, Flat guide, Slices, Bend, Planar supports) as long as semantics unchanged. Typed fields interface planned and verified against actual dev.3 source. Guard flags and stage artifact availability explicit, not assumed from only final Result.
+
+| Component | Producer/consumer intent |
+|---|---|
+| Display Request | mode + Show Bounds + Is Viewport -> demand flags, no candidate geometry; early lazy gates for cuts/deform/tri/status; no cycles |
+| Selective | raw, FACE mask, realize -> selected surface, unchanged bypass, has_faces |
+| Prepare Mesh & Bounds | selected, orientation/mirror, bounds mode/input -> working mesh, Design/Effective bounds and validity; raw never transformed |
+| Decode Bend Size/Build Guide | pair controls and profile/angle/segments -> initial guide pair and length/status; exact special and general cases |
+| Straight Margins | initial guides, independent margins, snap -> adjusted pair, length/valid |
+| Map Length | prepared effective min/max, after-margins guide, mode, alignment/offset/manual/freeze/snap -> one chosen map Bundle |
+| Thickness Sections | mapping and guide, weights/zones/transition/snap -> augmented station map, section table and flags; unchanged knots |
+| Resolve Supports | map/guide + supports config -> station rows, planar planes, validity |
+| Build Cut Plan | augmented stations/knots + sections + support rows + optimize -> final canonical rows, wire Flat Guide, validity |
+| Process Islands | prepared, canonical plan, knots, sections, support planes, controls -> actual cut, cutters, complete bent, final planar candidate and statuses; one original-island transaction |
+| Triangulate | last complete mesh + mapping/sections/reference + method -> result and status |
+| Restore Selected | selected only -> local-space, reserved attributes removed; no bypass |
+| Resolve Anchor/Final Position | initial guide + anchor/axis/invert/offset -> shared local delta; apply to selected result only, same delta for Bent Guide |
+| Bounds Display | raw + Design Bounds + axis/mirror -> raw plus wire/status; viewport override only |
+| Preview & Output | raw/bypass + result and 5 other candidates + status + controls -> single geometry output and diagnostics |
+
+Preview:
+```mermaid
+flowchart LR
+ P[Stage geometry and stage validity] --> S[Select candidate and status]
+ S --> R[Restore non-Result coordinates]
+ R --> M[Guide markers only]
+ M --> A[Bent Guide anchor only]
+ A --> J[Join untouched bypass unless Only Selective]
+ J --> F[Invalid: exact raw recovery]
+ B[Bounds display] --> O[Viewport Bounds override]
+ F --> O
+ O --> G[Output]
+```
+Result already restored and positioned; not processed twice. Validate all-false semantics, Only Selective, candidate-specific guards, warning precedence and optional recovery. Demand matrix (target intended, not yet verified performance): Result needs full pipeline; Bent needs guide + margins; Prepared needs Selective/Prepare; Flat needs mapping/sections/supports/plan but no island processing; Sliced/Cutters need actual slice path (preserve original per-island transaction, do not arbitrarily split); Bounds needs raw/design min/max wire, not full model. Render ordinary selected mode even if Show Bounds checked. Prove actual lazy evaluation on native dirty timings and stage evidence; no new debug in shipping graph.
+
+## P2 — flatten ALL components with layout, not just ROOT
+Every extraction must have typed interface, local frames/ports, route zones/capacity, logical validation, and direct A/B in same working draft. Record proposed depth and actual depth after build. L2 components can call L3 Functions and L4 leaf tools directly; L3 can call L4 tools only. If a function itself needs sub-algorithms with dependencies, promote these to sibling L3 calls at L2 or inline unique portions in semantic Frames. Native repeat bodies must remain in same per-island scope, not lifted as unrelated global functions. Never reduce depth by wholesale flattening into an unreadable unframed graph.
+
+| Region / current dev.3 builders | Intended decomposition / responsibilities |
+|---|---|
+| D01/D02/D03 (size, selective, prepare, bounds) | simple native operations and frames, share distance pair decoding and coordinate conversion where exact; use direct leaf tools |
+| D04/D05 (guide pair candidate, general/special guide, seed, bent guide, profile field/delta, PCR, chord measure, equal chord, station pair) | expose regular/exact alternatives and station pairing, no dispatcher chains; lift shared profile/evaluation functions to appropriate sibling region; preserve equal-chord Repeat and endpoint semantics |
+| D06 Straight Margins (snap straights, conversions) | request/limits, rank compatible stations, rebuild guide; separate meaningful frames, common Snap tools only when semantic match |
+| D06 Map Length (affine/paired field, automatic, manual fixed/unsnapped, checked interval, positive root, fit joint, exterior joint, mapping choice) | four candidate branches side by side, common interface, choose once; preserve eligibility/ranking and native repeat solver; no eager wrong-branch eval |
+| D09 Thickness (section table, thickness zone snap/limits, thickness zones, deform sections) | Main/offset/uniform tables, limits, four named boundaries Start outer/inner, End inner/outer, compare/dedup, augment stations, shared end-region blend, section output; same no-zone Main, exact 0/1 blends and actual shoulder normals |
+| D07/D10 Supports/Plan (support stations, planar rows, follow union/plan, finalized flat candidate, filter plan) | expose support resolution and full plan at ROOT, local per-island filter inside island scope; merge only exact mandatory station duplicates, unchanged cut source |
+| D08/D10 Process Islands (axis cut, birth, cleanup UV, cleanup one, cleanup slice vertices, boundary agreement, peel pair, repeat choice, axis repeat, island slicing, planar support repeat) | remove dispatcher wrappers; inside L2 native Repeat keep source island, immutable plan, ascending peel/legacy branches, provenance birth, clean/certify both halves, final weld, deform and optional planar support. Promote native Repeat bodies/operations appropriately; L3 independent dissolve/cleanup operation and L4 UV linearity/other leaf tools. Preserve pair acceptance, rollback and last-complete checkpoints. Do not split into three global loops. |
+| D11 (reflection witness, quad cycle, general cycle/convex/simple, common feasibility, quad diagonal, triangulation, fan pose/native n-gon, coordinate order, quad plan, alternate parity, regular strip, components, graph, roots, transfer, n-gon/symmetric/final topology) | visible reflection -> n-gon and quad candidate/certification -> alternate strip/component/phase -> native emission -> validity/recovery; disabled/Beauty bypass irrelevant work, actual native triangulation. Reuse identical check of actual n-gon triangles across Beauty/Clip/Clip Fan only after proof. Preserve reflection and corner/cycle order. No extra topology. |
+| D12/D13 (finish, origin anchor, preview candidate, public output) | restore selected and cleanup; resolve delta once, apply separately; one display group (all candidates), bounds wire, switch/markers/validity/warnings. Leaf helpers, no repeated transformations or bypass join inside Restore. |
+
+Known deepest path in dev.3: ROOT -> D06 D10 Support candidate -> Original island pipeline -> Local peel or pre.4 comparison -> Local ascending peel guarded -> Clean and certify both halves -> Cleanup slice vertices -> Dissolve one internal point -> Cleanup UV linearity. Target example ROOT -> Process Islands -> Dissolve One Point -> Check UV Linearity (4). This is a planning example, not sufficient to certify the whole graph. Inventory every other >4 path and solve within scope. Keep legacy helpers only outside the shipped reachable product graph if historical tests require them, never instantiate unused groups silently.
+```mermaid
+flowchart LR
+ R[ROOT L1] --> I[Process Islands L2: native Repeat zones]
+ I --> D[Dissolve One Point L3]
+ D --> U[Check UV Linearity L4: native nodes]
+```
+
+## P3 — tool extraction inventory (in parallel with P2)
+Previous static text-site counts are leads, not measurements of current GN instances. Recount exact dev.3 generated instances and equivalent subgraphs across all reachable trees. Review repeated math, vector, boolean, sampling, geometry, validation, start/end and candidate symmetry, including 3–4-node blocks; record count/signature/domain/precision and consumers. Tool criterion C03. Candidate table:
+| Tool | Prior source sites / action |
+|---|---|
+| Has Flag (divide/floor/floored modulo/compare) | 24, exact int/tag semantics |
+| Vector Scale Add | 17, same operation order |
+| Safe Positive Denominator | 13; not substitute for signed span |
+| Is Finite | 11, retain float bound |
+| Project Difference dot(P-O,D) | 10 |
+| Conditional Validity | 10 |
+| Normalize Offset | 10 |
+| Distance Within Tolerance | 7 |
+| Scalar Scale Add | 7 |
+| Add If | 7 |
+| Parity | 7, modulo types distinct |
+| Abs Difference | 6+, recheck actual motif |
+| In Closed Interval | 28 candidate source sites |
+| In Open Interval | 14 |
+| Select Exact Value | 8, preserve endpoint semantics |
+| Last Point Index | 6; domain/context |
+| Select Matching Integer | 6 |
+| And All | frequent multi-node 3+ inputs; exact typed semantics; 2-input native not group |
+| Axis Coordinates / Sample Section Basis | 5 prior sites; shared semantic rule |
+| Resolve Transition Boundary, Compare Transition Boundaries, Blend Section Vectors | 4/6/8 calls in dev.5 research; recreate from dev.3 only after verifying actual repeated rules, exact endpoints |
+| Resolve End Region | same rule on two sides; avoid accidental differences |
+| Verify Native N-gon Triangles | 3 candidate modes; keep distinct geometry sources |
+Search more: distance/squared distance, sign and endpoint guards, station samples, port matching, index/interval algebra, unit conversions, positive-root/feasibility subexpressions, provenance and domain checks, geometry-native patterns. Do not bundle a single node or semantically different occurrences. Give tool input/output examples and independent tests; no L4->L4 calls. Count actual saved nodes/links/port overhead and readable local footprint, never a blind quota.
+
+## P4 — shared layout/router integrated during P1–P3
+Follow DF3_ROUTING. Before any large extraction create bounded test regions based on actual dev.3: simple leaf, multi-source turn, fanout branch, multi-input geometry, dense Repeat and large solver. Implement minimum sufficient standalone generator helpers in z_bend.py; no separate addon/mandatory package. First small regions verify layout in actual Blender and compare logical connections, then use same primitive contract in ROOT and all Components/Functions/Tools, not a one-off manual layout. Use manual semantic layout constraints for large pieces, automatic local ranks, lane calculation, metrics and routing. After each stage build validate whole reachable graph and record unfulfilled requirements; unversioned draft only. No rejected trial router carried over. Do not postpone routing after all nesting changes; choose interfaces and port order together with zones, redo routing whenever decomposition changes.
+
+## P5 — integrated validation and version
+Run G00–G10 from DF3_ACCEPTANCE, preserve baseline full test corpus. Inspect all groups at actual readable viewport and verify product without Python, geometry A/B and warning behavior, performance and human maintenance tasks. If any requirement fails fix in draft, don't assign next dev number. Publish only on separate permission; development acceptance != release acceptance. Track actual execution, status, failure evidence and action below.
+
+## Execution state (initial)
+| Step | State | Evidence / next action |
+|---|---|---|
+| P0 baseline identity | fixed | exact commit/blob; fresh runtime audit and corpus retrieval pending |
+| P0 full baseline DAG and all port manifests | pending | generate and audit exact dev.3 |
+| P1 ROOT / detailed schema / routing constraints | planned | diagrams above; no code changes in DF3 |
+| P2 all components depth<=4 | planned | inventory actual call DAG, redesign in scope |
+| P3 complete tool search/extraction | planned | candidate list only |
+| P4 routing for all trees | planned | shared rules; prototypes reference only |
+| P5 all gates | blocked until implementation | no new version assigned |
+
+## Reference-only history (do not merge)
+[dev.4/5 research and comparison](https://github.com/OleksGubanov/Z-Bend/blob/3b761526e173ff3663eee7f9cd9fca21110c57d0/docs/FINAL_PRODUCT_PLAN.md), [full prior comparison manifest](https://github.com/OleksGubanov/Z-Bend/blob/3b761526e173ff3663eee7f9cd9fca21110c57d0/docs/evidence/product/comparison.json), [connection analysis](https://github.com/OleksGubanov/Z-Bend/blob/3b761526e173ff3663eee7f9cd9fca21110c57d0/docs/CONNECTIONS.md), [ordered routing research and corrections](https://github.com/OleksGubanov/Z-Bend/blob/080e8a628910021093002c21d6f352050fcdef2f/docs/ORDERED_LAYOUT.md), [dev.6](https://github.com/OleksGubanov/Z-Bend/blob/f6bbfab0d74e7f602f12a3d9a974ef856557104e/docs/FLAT_ROOT_DEV6.md), [dev.7](https://github.com/OleksGubanov/Z-Bend/blob/3b761526e173ff3663eee7f9cd9fca21110c57d0/docs/FLAT_ROOT_DEV7.md). dev.4/5 had 207 scoped direct matches; dev.6/7 had 115 targeted native matches and warning-order differences, depth 8/7 including ROOT, no accepted layout. These are not transferable passes. Rejected global permutation: estimated 46260 x 3530, 1273 crossings, 10620 segments; local probes excessive reroutes (79 for 6 links); sparse trial failed complete routing. Do not copy any of these implementations. Reference their failure modes and rerun independently.

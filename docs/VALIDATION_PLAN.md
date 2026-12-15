@@ -113,3 +113,6 @@ Independent exact root brackets vs interval root cover (800 reused model cases, 
 
 ## G3-02 (26.11.2026)
 [Implementation 02](IMPLEMENTATION_02.md): D01 size modes, exact halfturn seed, native Bevel scoped to round/flat symmetric with two positive shoulders, local guide seam stitch, single-chain orientation, negative chord reflection, matching Flat Guide station IDs/S/Role. Profile/degenerate/asymmetric general solver and D06 onward remain open. 18/18 host tests, 8 required native checkpoint categories pending actual results. Workflow pull_request instrumentation only, manual gate remains false. No R-contract change or merge.
+
+## R44 — integrated gate для каждой версии (15.12.2026)
+V01–V16 и применимые независимые/нативные проверки сохраняются. Дополнительно [DF3_ACCEPTANCE G00–G10](DF3_ACCEPTANCE.md) требует прямое сравнение с exact dev.3, все 207 исторических сценариев и 27 возвратов, проверку 51 публичного control, глубины <=4, логических/физических links, маршрутизации и фактического GUI всех деревьев. Все обязательные требования проверяются одновременно до назначения новой версии скрипта. Никаких Actions: только локальный target Blender 5.3.0 build 02f0899d78e3. Статус NOT RUN; это план, не доказательство.
