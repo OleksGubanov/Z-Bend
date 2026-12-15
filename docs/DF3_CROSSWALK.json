@@ -28792,5 +28792,17 @@
     "native_ab": "NOT_RUN",
     "layout": "NOT_RUN",
     "version_gate": "BLOCKED"
+  },
+  "diagnostics": {
+    "BLOCKOUT_01": {
+      "source": "tools/df3_blockout.py",
+      "source_git_blob": "d41d602ae09db55fb21ececa3567e18dcaafa6d5",
+      "evidence": "docs/evidence/product/df3-blockout-01.json",
+      "status": "DIAGNOSTIC_ONLY",
+      "actual_trees": 14,
+      "actual_max_levels": 4,
+      "domain_migration_status": "OPEN",
+      "note": "Shared visual toolkit fixture, not a source-to-target migration of any Bxxx geometry. No target_source promotion."
+    }
   }
 }

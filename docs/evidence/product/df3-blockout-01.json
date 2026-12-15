@@ -1,0 +1,189 @@
+{
+  "checkpoint": "BLOCKOUT-01",
+  "status": "DIAGNOSTIC_NOT_PRODUCT_ACCEPTANCE",
+  "source": "tools/df3_blockout.py",
+  "source_git_blob": "d41d602ae09db55fb21ececa3567e18dcaafa6d5",
+  "source_sha256": "875a87d34849903c7d05319de514602ed075ff0a05bf6f82fb38d56ea1213315",
+  "rules_blob": "4861d4239807a9eac74cdf3c1e84dece41e40811",
+  "blender": "5.3.0",
+  "build": "02f0899d78e3",
+  "threads": 2,
+  "trees": 14,
+  "max_levels_including_root": 4,
+  "logical_links": 100,
+  "reroutes": 164,
+  "root_logical_links": 9,
+  "root_reroutes": 0,
+  "logical_endpoint_and_multi_input_order_checks": true,
+  "hidden_internal_groups_and_used_definitions": true,
+  "interface_move_ids_preserved": true,
+  "primitive_assertions": {
+    "ordered_peak3_precedence4": true,
+    "disjoint_lane_reuse3": true,
+    "elbow": true,
+    "native_track_reuse_tracks": 2
+  },
+  "native_independent_before_after_equal": true,
+  "native_reopen_without_script": true,
+  "native_parameter_cases": [
+    {
+      "inputs": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "z": 0.39
+    },
+    {
+      "inputs": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "z": 0.06
+    },
+    {
+      "inputs": [
+        -1,
+        2.5,
+        4,
+        -2
+      ],
+      "z": 0.135
+    },
+    {
+      "inputs": [
+        5,
+        1,
+        0,
+        3
+      ],
+      "z": 0.34
+    }
+  ],
+  "native_output": {
+    "vertices": 6,
+    "edges": 6,
+    "faces": 2
+  },
+  "gui": {
+    "all_tree_dimensions_recorded": 14,
+    "body_overlaps": 0,
+    "reroute_to_reroute_segment_body_hits": 0,
+    "scope": "one virtual GUI viewport, normalized native dimensions, excludes endpoint adapters and Frame bodies",
+    "modal_running_observed": true,
+    "session_cleared": true,
+    "operator_unregistered": true,
+    "observed_launch_to_completion_poll_seconds": 2.138268983000671,
+    "max_atomic_step_seconds": 0.0948695740007679,
+    "operator_event_timer_property_fix": true
+  },
+  "tree_layout": [
+    {
+      "name": "Affine",
+      "logical": 4,
+      "reroutes": 6,
+      "modeled_crossings": 0,
+      "status": "ESTIMATE_PASS"
+    },
+    {
+      "name": "Straight",
+      "logical": 4,
+      "reroutes": 0,
+      "modeled_crossings": 0,
+      "status": "ESTIMATE_PASS"
+    },
+    {
+      "name": "Turn Down",
+      "logical": 4,
+      "reroutes": 8,
+      "modeled_crossings": 0,
+      "status": "ESTIMATE_PASS"
+    },
+    {
+      "name": "Turn Up",
+      "logical": 4,
+      "reroutes": 8,
+      "modeled_crossings": 0,
+      "status": "ESTIMATE_PASS"
+    },
+    {
+      "name": "Track Reuse",
+      "logical": 8,
+      "reroutes": 16,
+      "modeled_crossings": 0,
+      "status": "ESTIMATE_PASS"
+    },
+    {
+      "name": "Cross",
+      "logical": 2,
+      "reroutes": 6,
+      "modeled_crossings": 1,
+      "status": "ESTIMATE_PASS"
+    },
+    {
+      "name": "Branch",
+      "logical": 3,
+      "reroutes": 3,
+      "modeled_crossings": 0,
+      "status": "ESTIMATE_PASS"
+    },
+    {
+      "name": "Obstacle and Reuse",
+      "logical": 4,
+      "reroutes": 8,
+      "modeled_crossings": 0,
+      "status": "ESTIMATE_PASS"
+    },
+    {
+      "name": "Repeat",
+      "logical": 4,
+      "reroutes": 6,
+      "modeled_crossings": 0,
+      "status": "ESTIMATE_PASS"
+    },
+    {
+      "name": "Multi Input",
+      "logical": 5,
+      "reroutes": 7,
+      "modeled_crossings": 0,
+      "status": "ESTIMATE_PASS"
+    },
+    {
+      "name": "Prepare",
+      "logical": 6,
+      "reroutes": 0,
+      "modeled_crossings": 0,
+      "status": "ESTIMATE_PASS"
+    },
+    {
+      "name": "Route Cases",
+      "logical": 35,
+      "reroutes": 80,
+      "modeled_crossings": 5,
+      "status": "ESTIMATE_PASS"
+    },
+    {
+      "name": "Output",
+      "logical": 8,
+      "reroutes": 16,
+      "modeled_crossings": 0,
+      "status": "ESTIMATE_PASS"
+    },
+    {
+      "name": "Blockout",
+      "logical": 9,
+      "reroutes": 0,
+      "modeled_crossings": 0,
+      "status": "ESTIMATE_PASS"
+    }
+  ],
+  "limitations": [
+    "Port-center and final socket adapter offsets estimated; small direct slopes visible in GUI.",
+    "Route Cases five unclassified perpendicular crossings and 80 reroutes for 35 logical links. Requires more compact placement and dedicated Cross zones.",
+    "No exhaustive actual port/Frame/Repeat boundary validator, blocked exterior/mixed-shift cases, GUI cancel/error injection or full iteration budget calibration.",
+    "Only one virtual viewport profile. No full native product A/B or G00–G10 acceptance. z_bend.py and reference/dev3 unchanged."
+  ]
+}

@@ -3814,3 +3814,17 @@ flowchart LR
 ## Контроль перед кодом
 
 Все 88 исходных деревьев имеют плановое назначение, все 531 области ссылаются на одно или несколько целевых ID. Это первый проход полного покрытия, не подтверждение 14 567 поштучных целевых связей. Приоритет OPEN: точные границы переноса B007/B031/B035/B051/B059/B084/B086; повторные native запросы и lazy demand; новая структура scope Repeat; все новые typed port endpoints; unused ports только после проверки; польза каждого Tool. Не назначать L4 библиотеке новые вызовы. Перед реализацией каждого блока уточнить обе схемы и записи базы, указать исходные порты/линии и целевые порты/линии, затем native A/B и layout той же целостной сборки. После реализации всех компонентов — G00–G10 без исключений. Не менять dev.3. Не выпускать версию.
+
+## BLOCKOUT-01 — diagnostic only, not replacement of target UML
+[Diagnostic script](../tools/df3_blockout.py) · [Evidence](evidence/product/df3-blockout-01.json) · [ZBR revision 2](ZBEND_RULES.md). Actual standalone mock: ROOT -> C.Prepare -> C.Route Cases -> C.Output; C.Route Cases calls F.Straight, Turn Down, Turn Up, Track Reuse, Cross, Branch, Obstacle and Reuse, Repeat; C.Output calls F.Multi Input. F.Obstacle and Reuse and F.Repeat share T.Affine. One canonical Demo.Stream Bundle (Mesh, A, B, C, D, Valid) packed in Prepare, unchanged transit through Route Cases, consumed in Output; scalar Signal separate. Four levels. Mock node IDs and source ranges are not actual Z-Bend target IDs, leave target_source OPEN. The blockout exercises the common toolkit without claiming that DF3 product ports/flows or geometry have been implemented.
+```mermaid
+flowchart LR
+ I[Input] --> P[Prepare and pack]
+ P -->|Stream Bundle| C[Route Cases]
+ C -->|Same Stream| O[Output]
+ C -->|Signal| O
+ O --> G[Group Output]
+ C -.-> F[Route fixture Functions]
+ F -.-> T[Shared Affine Tool]
+```
+
