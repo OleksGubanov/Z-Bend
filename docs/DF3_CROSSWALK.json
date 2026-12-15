@@ -30095,5 +30095,535 @@
     "exact_endpoints": "OPEN",
     "native_layout": "NOT_RUN",
     "target_source": null
+  },
+  "internal_flow_reviews": {
+    "source_size": {
+      "status": "PROPOSED_AUTHOR_REVIEW",
+      "source_groups": [
+        "B001",
+        "B002",
+        "B003",
+        "B004",
+        "B005"
+      ],
+      "source_nodes": 144,
+      "source_links": 260,
+      "contracts": [
+        {
+          "id": "DistancePair",
+          "representation": "LOGICAL_TWO_DIST_SOCKETS",
+          "fields": [
+            {
+              "key": "first",
+              "type": "DIST",
+              "meaning": "First / Start / Before",
+              "unit": "BU"
+            },
+            {
+              "key": "second",
+              "type": "DIST",
+              "meaning": "Second / End / After",
+              "unit": "BU"
+            }
+          ],
+          "producer": [
+            "T.IndependentDistances",
+            "T.LinkedDistances"
+          ],
+          "guarantee": "Both nonnegative. Only LinkedDistances replaces clamped second == 0 with first. Different decoder semantics, same value shape; no native Bundle by default."
+        },
+        {
+          "id": "SourceBounds",
+          "representation": "NATIVE_BUNDLE_CANDIDATE",
+          "fields": [
+            {
+              "key": "design_min",
+              "type": "VECTOR",
+              "meaning": "Ordered design lower (Auto or Custom)",
+              "unit": "BU; working space"
+            },
+            {
+              "key": "design_max",
+              "type": "VECTOR",
+              "meaning": "Ordered design upper",
+              "unit": "BU; working space"
+            },
+            {
+              "key": "effective_min",
+              "type": "VECTOR",
+              "meaning": "Design lower, exact zero span padded only",
+              "unit": "BU; working space"
+            },
+            {
+              "key": "effective_max",
+              "type": "VECTOR",
+              "meaning": "Design upper, exact zero span padded only",
+              "unit": "BU; working space"
+            }
+          ],
+          "producer": [
+            "C.Prepare"
+          ],
+          "consumers": [
+            {
+              "id": "C.Mapping",
+              "fields": [
+                "effective_min.X",
+                "effective_max.X"
+              ]
+            },
+            {
+              "id": "C.Triangulate",
+              "fields": [
+                "effective_min.X",
+                "effective_max.X"
+              ]
+            },
+            {
+              "id": "C.BoundsDisplay",
+              "fields": [
+                "design_min",
+                "design_max"
+              ]
+            }
+          ],
+          "guarantee": "Actual extrema remain in local Frame; B004 actual_min/max have no ROOT consumers. Do not add HasFaces to bounds or conflate Design/Effective. Native demand and field semantics OPEN."
+        },
+        {
+          "id": "BendDimensions",
+          "representation": "NATIVE_BUNDLE_CANDIDATE",
+          "fields": [
+            {
+              "key": "length_before",
+              "type": "DIST",
+              "meaning": "Decoded original incoming length",
+              "unit": "BU"
+            },
+            {
+              "key": "length_after",
+              "type": "DIST",
+              "meaning": "Decoded original outgoing length",
+              "unit": "BU"
+            },
+            {
+              "key": "setback_before",
+              "type": "DIST",
+              "meaning": "Effective incoming setback",
+              "unit": "BU"
+            },
+            {
+              "key": "setback_after",
+              "type": "DIST",
+              "meaning": "Effective outgoing setback",
+              "unit": "BU"
+            }
+          ],
+          "producer": [
+            "C.Size"
+          ],
+          "consumers": [
+            {
+              "id": "C.GuideInput",
+              "fields": [
+                "length_before",
+                "length_after",
+                "setback_before",
+                "setback_after"
+              ]
+            },
+            {
+              "id": "C.BuildGuide",
+              "fields": [
+                "length_before",
+                "length_after",
+                "setback_before",
+                "setback_after"
+              ]
+            }
+          ],
+          "guarantee": "One complete dimensional result. Length pair also remains accessible at original decoder for Anchor; do not route Anchor through Size merely to get length_before. No menu or angle added just for transport."
+        },
+        {
+          "id": "BendSizeContext",
+          "representation": "LOCAL_NATIVE_BUNDLE_CANDIDATE",
+          "fields": [
+            {
+              "key": "shorter_length",
+              "type": "DIST",
+              "meaning": "min(l0,l1)",
+              "unit": "BU"
+            },
+            {
+              "key": "same_setback",
+              "type": "BOOL",
+              "meaning": "Equality of decoded setback requests"
+            },
+            {
+              "key": "same_radius",
+              "type": "BOOL",
+              "meaning": "Equality of decoded radii"
+            },
+            {
+              "key": "same_straight",
+              "type": "BOOL",
+              "meaning": "Equality of converted l0-h0 and l1-h1, not raw h0/h1"
+            },
+            {
+              "key": "half_sine",
+              "type": "FLOAT",
+              "meaning": "sin(abs(angle)*0.5)"
+            },
+            {
+              "key": "half_cosine",
+              "type": "FLOAT",
+              "meaning": "Canonical nonnegative cosine; exact halfturn zero"
+            },
+            {
+              "key": "safe_denominator",
+              "type": "FLOAT",
+              "meaning": "Half cosine if positive, otherwise one"
+            },
+            {
+              "key": "use_radius",
+              "type": "BOOL",
+              "meaning": "mode == 1"
+            },
+            {
+              "key": "use_straight",
+              "type": "BOOL",
+              "meaning": "mode == 2"
+            }
+          ],
+          "producer": [
+            "C.Size / shared context Frame"
+          ],
+          "consumers": [
+            {
+              "id": "F.SizeSide@Before",
+              "fields": "all"
+            },
+            {
+              "id": "F.SizeSide@After",
+              "fields": "all"
+            }
+          ],
+          "guarantee": "Context from same request and two sides; no geometry or field transport. Both instances receive identical context. Compare exact float equality and preserve native evaluation. If pack overhead or eager evaluation is harmful, use original separate scalar sockets."
+        }
+      ],
+      "groups": [
+        {
+          "id": "T.IndependentDistances",
+          "source": [
+            "B001"
+          ],
+          "lines": [
+            [
+              841,
+              855
+            ]
+          ],
+          "role": "existing Tool",
+          "signature": {
+            "inputs": [
+              "pair:PAIR"
+            ],
+            "outputs": [
+              "first:DIST",
+              "second:DIST"
+            ]
+          },
+          "logical_contract": "DistancePair",
+          "flow": [
+            "Separate XY",
+            "Parallel max(X,0), max(Y,0)",
+            "Group Output"
+          ],
+          "composition": "Two short Pipeline branches; local, no additional groups.",
+          "guards": [
+            "No inheritance for clamped second zero."
+          ],
+          "calls": "B000.K01,K03,K08,K09; freeze, margins, thickness_zones, thickness_transition"
+        },
+        {
+          "id": "T.LinkedDistances",
+          "source": [
+            "B002"
+          ],
+          "lines": [
+            [
+              841,
+              855
+            ]
+          ],
+          "role": "existing Tool",
+          "signature": {
+            "inputs": [
+              "pair:PAIR"
+            ],
+            "outputs": [
+              "first:DIST",
+              "second:DIST"
+            ]
+          },
+          "logical_contract": "DistancePair",
+          "flow": [
+            "Separate XY",
+            "Parallel max(X,0), max(Y,0)",
+            "Exact zero comparison on clamped second",
+            "Switch second = first if zero, else second",
+            "Group Output"
+          ],
+          "composition": "Pipeline + local Switch. First is also output and Switch true input.",
+          "guards": [
+            "Inheritance after clamping; never treat this as independent distance decoder."
+          ],
+          "calls": "B000.K02,K04,K05,K06,K07; length, radius, setback, straight_length, support_gap"
+        },
+        {
+          "id": "C.Selective",
+          "source": [
+            "B003"
+          ],
+          "lines": [
+            [
+              702,
+              750
+            ]
+          ],
+          "role": "existing Component",
+          "signature": {
+            "inputs": [
+              "geometry:GEO",
+              "selection:BOOL FACE field",
+              "realize:BOOL"
+            ],
+            "outputs": [
+              "selected:GEO",
+              "bypass:GEO",
+              "has_faces:BOOL"
+            ]
+          },
+          "flow": [
+            "Optional Realize Switch -> Separate Components",
+            "Mesh fork: selected surface remove loose EDGE then loose POINT -> Separate FACE -> Selected",
+            "Selected -> face count >0 -> HasFaces",
+            "Original Mesh fork: capture EDGE face count then POINT vertex degree -> Delete selected FACE ONLY_FACE -> delete formerly attached edges now face-free -> delete formerly attached points now edge-free",
+            "Join cleaned FALSE mesh and enabled non-mesh components in original order",
+            "HasFaces Switch: false = source after optional Realize, true = joined complement -> Bypass"
+          ],
+          "composition": "Pipeline inside each branch; geometry fork before destructive operations. Selected and Bypass separate native sockets; HasFaces guard separate.",
+          "guards": [
+            "Capture before any destructive operation; preserve FACE mask context, anonymous attributes, native delete modes and Join order.",
+            "All-false returns source after optional Realize, not reconstructed geometry; ROOT Raw recovery remains distinct."
+          ],
+          "calls": "B000.K10; C.Prepare.selected; C.PreviewOutput.bypass; has_faces to Mapping and output/diagnostics"
+        },
+        {
+          "id": "C.Prepare",
+          "source": [
+            "B004"
+          ],
+          "lines": [
+            [
+              753,
+              800
+            ]
+          ],
+          "role": "existing Component",
+          "signature": {
+            "inputs": [
+              "selected:GEO",
+              "axis:INT",
+              "mirror_x:BOOL",
+              "mirror_y:BOOL",
+              "mirror_z:BOOL",
+              "custom:BOOL",
+              "custom_min:VECTOR",
+              "custom_max:VECTOR"
+            ],
+            "outputs": [
+              "prepared:GEO",
+              "bounds:BUNDLE(SourceBounds)"
+            ]
+          },
+          "baseline_outputs": [
+            "geo_out",
+            "actual_min",
+            "actual_max",
+            "design_min",
+            "design_max",
+            "eff_min",
+            "eff_max"
+          ],
+          "flow": [
+            "Mirror factor switches + XOR parity; transform Position by factors",
+            "Axis permutation T (X=(z,y,-x); Y=(x,z,-y); Z=identity) -> Set Position -> Flip Faces if odd mirror parity -> Prepared",
+            "Prepared -> Actual BoundBox min/max",
+            "Custom entered min/max -> componentwise ordered min/max",
+            "Two original Custom Switches -> Design min/max",
+            "Independent XYZ exact-zero interval padding -> Effective min/max",
+            "Pack SourceBounds at producer"
+          ],
+          "composition": "Geometry Pipeline on upper row; branch from Prepared down toward Actual; parallel Custom branch; align actual/custom by Design Switch inputs; Effective padding downstream; pack at right. Actual local, not output.",
+          "guards": [
+            "No Invert in Prepare; no Bypass; min/max in working space.",
+            "Actual extrema remain unchanged. Exact equality, padding ±0.00005 only for equal endpoints. Native Bundle demand OPEN."
+          ],
+          "calls": "B000.K11; Prepared -> Islands/Prepared & Cutters previews; SourceBounds -> Mapping/Triangulate/BoundsDisplay"
+        },
+        {
+          "id": "T.EffectiveInterval",
+          "source": [
+            "B004"
+          ],
+          "lines": [
+            [
+              793,
+              799
+            ]
+          ],
+          "role": "candidate leaf Tool; three axis instances",
+          "signature": {
+            "inputs": [
+              "minimum:FLOAT",
+              "maximum:FLOAT"
+            ],
+            "outputs": [
+              "effective_min:FLOAT",
+              "effective_max:FLOAT"
+            ]
+          },
+          "flow": [
+            "Compare exact equal",
+            "False -> original min/max",
+            "True -> min-0.00005, max+0.00005",
+            "Two native Float Switches -> outputs"
+          ],
+          "composition": "Short Pipeline with parallel output branches; reuse only if field/type/demand tests pass.",
+          "guards": [
+            "No epsilon comparison or near-zero clamping; original arithmetic and Float socket semantics."
+          ],
+          "calls": "C.Prepare X/Y/Z; candidate, not inserted into target DAG"
+        },
+        {
+          "id": "C.Size",
+          "source": [
+            "B005"
+          ],
+          "lines": [
+            [
+              932,
+              973
+            ]
+          ],
+          "role": "existing Component",
+          "signature": {
+            "inputs": [
+              "length:DistancePair",
+              "requested_setback:DistancePair",
+              "radius:DistancePair",
+              "straight_length:DistancePair",
+              "mode:INT",
+              "angle:ANGLE"
+            ],
+            "outputs": [
+              "dimensions:BUNDLE(BendDimensions)"
+            ]
+          },
+          "baseline_outputs": [
+            "s0",
+            "s1"
+          ],
+          "flow": [
+            "Angle Frame abs -> half -> sin/cos, exact halfturn canonical cosine, safe denominator",
+            "Symmetry Frame shorter length, equal setback/radius, converted straight[j]=length[j]-straight[j], compare converted values",
+            "Mode Frame mode==1, mode==2",
+            "Pack shared BendSizeContext once",
+            "Two parallel F.SizeSide calls Before/After: same context, distinct side values",
+            "Pack BendDimensions at producer: original decoded lengths and effective setbacks"
+          ],
+          "composition": "Independent shared-context regions feed two horizontally aligned side calls; short local Pipeline within each region; output pair aligned Before then After.",
+          "guards": [
+            "Exact halfturn cosine 0; nonnegative cosine otherwise; safe denom = cos>0 ? cos:1.",
+            "Equal converted straight requests, not equal raw straight lengths.",
+            "No duplicate angle/symmetry calculation; no replace original mode switches with menu/Index Switch without proof."
+          ],
+          "calls": "B000.K12; C.GuideInput/C.BuildGuide dimensions; Anchor original length decoder unchanged"
+        },
+        {
+          "id": "F.SizeSide",
+          "source": [
+            "B005"
+          ],
+          "lines": [
+            [
+              954,
+              972
+            ]
+          ],
+          "role": "candidate Function L3, two instances",
+          "signature": {
+            "inputs": [
+              "context:BUNDLE(BendSizeContext)",
+              "length:DIST",
+              "requested_setback:DIST",
+              "radius:DIST",
+              "converted_straight:DIST"
+            ],
+            "outputs": [
+              "effective_setback:DIST"
+            ]
+          },
+          "flow": [
+            "Setback: cap_a = same_setback ? shorter_length : length; s_setback = min(requested_setback,cap_a)",
+            "Radius: cap_r = same_radius ? shorter_length : length; num=radius*half_sine; limit=cap_r*half_cosine; at_cap=(num>=limit); s_radius=at_cap?cap_r:num/safe_denominator; radius==0?0:s_radius",
+            "Straight Length: cap_h = same_straight ? shorter_length : length; s_straight = min(max(converted_straight,0),cap_h)",
+            "Radius Switch: use_radius ? s_radius : s_setback",
+            "Straight Switch: use_straight ? s_straight : radius_switch",
+            "Output effective_setback"
+          ],
+          "composition": "Three independent mode branches, Radius longest extends left; Setback and Straight start later aligned near consumers; original sequential Switch chain at right. Local Group Input/Separate Bundle references near relevant operation; no recalculation of shared context.",
+          "guards": [
+            "Precompare radius numerator to cap*cos before divide; at exact halfturn positive radius saturates, zero radius exactly zero.",
+            "Preserve comparison >=, native Float arithmetic order, original guards and exact branch priority."
+          ],
+          "calls": "C.Size Before / After; candidate not inserted into target DAG"
+        }
+      ],
+      "additional_reuse_candidate": {
+        "id": "T.ToObjectSpace",
+        "source_lines": [
+          823,
+          7406,
+          7425,
+          7459
+        ],
+        "source_helper": [
+          753,
+          768
+        ],
+        "signature": "Position:VECTOR field/value, Axis:INT -> Position:VECTOR",
+        "status": "DEFERRED_TO_OUTPUT_REVIEW",
+        "reason": "Four inverse-axis call sites. Forward used once in B004, keep as Frame; distinguish field contexts and preserve signed permutation. No new wrapper solely for symmetry."
+      },
+      "root_delta": {
+        "status": "PROPOSED_NOT_APPLIED",
+        "replace": [
+          "C.Prepare actual/design/effective output list -> Prepared + SourceBounds; actual local",
+          "C.Size s0/s1 -> BendDimensions including decoded lengths",
+          "C.GuideInput/C.BuildGuide consume BendDimensions",
+          "C.Mapping/C.Triangulate/C.BoundsDisplay unpack needed SourceBounds fields"
+        ],
+        "unchanged": [
+          "C.Selective separate outputs",
+          "51 public control keys",
+          "Original length decoder remains direct Anchor input",
+          "83 existing target IDs and call DAG until author review"
+        ]
+      },
+      "native": "NOT_RUN",
+      "physical_layout": "OPEN",
+      "target_source": null
+    }
   }
 }
