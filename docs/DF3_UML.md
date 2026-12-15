@@ -3828,3 +3828,7 @@ flowchart LR
  F -.-> T[Shared Affine Tool]
 ```
 
+
+
+## DATA-FLOW-FIRST — ROOT contract review (15.12.2026)
+[Data Flow.md](Data%20Flow.md), §10–11, уточняет согласованную макросхему и предварительные контракты 19 Components + 2 shared pair Tools. Machine-readable: `DF3_CROSSWALK.json / root_flow_review`. Все 51 public controls покрыты ссылками; семантический dependency graph из 21 definitions / 56 pairs ацикличен. Это не exact native endpoints, target source ranges или finished layout. Уточнения: B036 Supports не получает Section Table; B039 напрямую производит Flat/valid; отдельные original/section mapping; B007/B015 canonical topology sharing только кандидат; B086 fixed-mode lazy branches сохранить. C.PreviewOutput пока semantic region, граница native groups OPEN. При расхождении с первоначальным рисунком использовать §10; физические пересечения не оценены. W01.1–W01.3 не база; не начинать partial implementation до полной DATA-FLOW-FIRST / FULL-LAYOUT-FIRST подготовки. Все G00–G10 сохранены.
