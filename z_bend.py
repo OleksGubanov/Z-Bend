@@ -1,9 +1,9 @@
-"""Z-Bend 0.1.1-dev.4 — Blender 5.3.x ONLY.
+"""Z-Bend 0.1.1-dev.5 — Blender 5.3.x ONLY.
 
 Run Script on an active mesh in Object Mode. Builds a NEW independent GN
 modifier; enables it only after graph assembly and link checks succeed.
 Python constructs nodes; all geometry computation is in Geometry Nodes.
-Optimization study. Preserves dev.3 shoulder normals, centered zones and wire markers.
+Compact calculation groups. Retains dev.4 public controls and geometry.
 Preview replaces the output for viewport, Render and Apply.
 """
 from __future__ import annotations
@@ -18,8 +18,8 @@ import json
 import time
 import traceback
 
-CHECKPOINT = "G3-80-OPTIMIZATION"
-VERSION = "0.1.1-dev.4"
+CHECKPOINT = "G3-81-CONNECTIONS"
+VERSION = "0.1.1-dev.5"
 # Historical test harnesses read TEST_BUILD; keep this metadata alias only.
 TEST_BUILD = VERSION
 # Independent compile-time trials; not public sockets.
@@ -29,7 +29,6 @@ OPT21_DEFORM_CAPTURE = True
 OPT21_LAZY_MESSAGES = True
 OPT21_RUNTIME_CLASS = True
 OPT21_LAZY_ROOT = True
-OPT21_ISOLATED_PREVIEW = True
 OPT21_DIRECT_PREVIEW_CHECKS = True
 EPS_MERGE = 1e-6
 EPS_GUIDE = 1e-5
@@ -580,7 +579,7 @@ class Graph:
             source, target=link.from_node, link.to_node
             if source.bl_idname!="NodeGroupInput" or link.to_socket.is_multi_input:
                 continue
-            band=(depth[target.name]-depth[source.name]-1)//8
+            band=(depth[target.name]-depth[source.name]-1)//4
             if band<1:
                 continue
             key=(source.name,band)
@@ -4031,7 +4030,8 @@ def build_thickness_zone_limits(bpy,snapper):
     both=and_all(g,"Both active sides",*active)
     cap=maximum("Nonnegative capacity",0.,g.switch("Single or two-sided capacity","FLOAT",both,L,sub("Reserve for competing sides",L,RESERVE)))
     largest=maximum("Largest active center",*z)
-    normalized=[divide("Normalize "+k,v,largest) for k,v in zip(("z0","z1","h0","h1"),z+h)]
+    denominator=g.switch("Shared normalization denominator","FLOAT",pos("Active center exists",largest),1.,largest)
+    normalized=[g.math("Normalize "+k,"DIVIDE",v,denominator) for k,v in zip(("z0","z1","h0","h1"),z+h)]
     total=add("Normalized total footprint",add("Normalized centers",normalized[0],normalized[1]),add("Normalized halves",normalized[2],normalized[3]))
     unit=divide("Safe proportional unit",cap,total)
     scale=g.compare("Proportional limiting needed","GREATER_THAN",largest,unit)
@@ -4122,7 +4122,74 @@ def build_thickness_sampler(bpy):
     return g
 
 
-def build_thickness_zones(bpy,sections,paired,limits,*,sampler=None):
+def build_section_blend(bpy):
+    """Reuse field interpolation without numerical changes at either endpoint."""
+    g=Graph(bpy,"Z-Bend | Blend section vectors","D09 Blend section vectors")
+    for key,label,kind in (("a","First","VECTOR"),("b","Second","VECTOR"),("f","Weight","FLOAT")):
+        g.interface(key,label,kind,field=True)
+    g.interface("value","Basis","VECTOR","OUTPUT")
+    inputs=g.inputs()
+    a,b,f=(g.outs(inputs,k) for k in ("a","b","f"))
+    delta=g.vector_math("Difference","SUBTRACT",b,a)
+    value=g.vector_math("Interpolation","ADD",a,vscale(g,"Weighted delta",delta,f))
+    value=g.switch("Exact first","VECTOR",g.compare("At zero","EQUAL",f,0.),value,a)
+    value=g.switch("Exact second","VECTOR",g.compare("At one","EQUAL",f,1.),value,b)
+    g.put(g.ins(g.outputs(),"value"),value)
+    return g
+
+
+def build_transition_boundary(bpy,paired):
+    """A scalar station lookup, shared by both edges of both end zones."""
+    g,i,o=stage(bpy,"D09 Resolve transition boundary",
+        (("knots","Mapping knots","GEO"),("stations","Original stations","GEO"),("s","Reference S","FLOAT")),
+        (("x","Source X","FLOAT"),("exact","Original station","BOOL"),("safe","Compatible","BOOL")))
+    knots,stations,S=i["knots"],i["stations"],i["s"]
+    sfield=read_point(g,"Original S",MAP_S,"FLOAT")
+    xfield=read_point(g,"Original X",MAP_X,"FLOAT")
+    key="Boundary"
+    eq=lambda k,a,b:g.compare(k,"EQUAL",a,b)
+    OR=lambda k,a,b:g.boolean(k,"OR",a,b)
+    safe_checks=[]
+    X=g.call(key+" inverse through actual map",paired,knots=knots,x=S,inverse=True)["value"]
+    nearest=g.node(key+" nearest original station","GeometryNodeSampleNearest",domain="POINT")
+    g.wire(nearest,Geometry=stations,Sample_Position=g.combine(key+" source query",X,0.))
+    j=g.output(nearest,"Index")
+    ns=sample_point(g,key+" nearest original S",stations,sfield,j,"FLOAT")
+    nx=sample_point(g,key+" nearest original X",stations,xfield,j,"FLOAT")
+    exact=eq(key+" exact original S",S,ns)
+    X=g.switch(key+" preserve exact station X","FLOAT",exact,X,nx)
+    query=g.combine("Exact source coordinate",X,0.)
+    for label,geo in (("Station",stations),("Knot",knots)):
+        search=g.node(key+" nearest "+label,"GeometryNodeSampleNearest",domain="POINT")
+        g.wire(search,Geometry=geo,Sample_Position=query)
+        idx=g.output(search,"Index")
+        sx=sample_point(g,key+" "+label+" X",geo,xfield,idx,"FLOAT")
+        ss=sample_point(g,key+" "+label+" S",geo,sfield,idx,"FLOAT")
+        delta=g.math(key+" "+label+" distance","ABSOLUTE",g.math(key+" "+label+" X difference","SUBTRACT",X,sx))
+        same=and_all(g,key+" same "+label,eq(key+" same "+label+" X",X,sx),eq(key+" same "+label+" S",S,ss))
+        separated=OR(key+" "+label+" separated or identical",same,g.compare(key+" "+label+" above dedup epsilon","GREATER_THAN",delta,EPS_GUIDE))
+        safe_checks.append(separated)
+    g.put(g.ins(o,"x"),X)
+    g.put(g.ins(o,"exact"),exact)
+    g.put(g.ins(o,"safe"),and_all(g,"Both lookups compatible",*safe_checks))
+    return g
+
+
+def build_transition_pair(bpy):
+    """Exact equality is allowed. Distinct stations must clear the original X tolerance."""
+    g,i,o=stage(bpy,"D09 Compare transition boundaries",
+        (("s","S","FLOAT"),("x","X","FLOAT"),("other_s","Earlier S","FLOAT"),("other_x","Earlier X","FLOAT")),
+        (("same","Same station","BOOL"),("safe","Compatible","BOOL")))
+    same=g.boolean("Identical pair","AND",g.compare("Same S","EQUAL",i["s"],i["other_s"]),
+                   g.compare("Same X","EQUAL",i["x"],i["other_x"]))
+    delta=g.math("Distance","ABSOLUTE",g.math("X difference","SUBTRACT",i["x"],i["other_x"]))
+    g.put(g.ins(o,"same"),same)
+    g.put(g.ins(o,"safe"),g.boolean("Same or separated","OR",same,
+          g.compare("Positive separation","GREATER_THAN",delta,EPS_GUIDE)))
+    return g
+
+
+def build_thickness_zones(bpy,sections,paired,limits,*,sampler=None,boundary_groups=None):
     """Augment immutable stations and build matching piecewise-affine sections.
     Only new mandatory cuts are added; D06 knots and the Bent Guide stay intact.
     Unsafe near-distinct mandatory rows retain the complete Main result with warning.
@@ -4144,41 +4211,31 @@ def build_thickness_zones(bpy,sections,paired,limits,*,sampler=None):
     any_active=OR("Any active zone",lim["active0"],lim["active1"])
     # Always preserve original rows, including the original endpoints and guide tags.
     stations=mapped["stations"];knots=mapped["knots"]
-    sfield=read_point(g,"Original S",MAP_S,"FLOAT");xfield=read_point(g,"Original X",MAP_X,"FLOAT")
+    sfield=read_point(g,"Original S",MAP_S,"FLOAT")
     tagfield=read_point(g,"Original station tags",GUIDE_TAG,"INT")
+    if boundary_groups is None:
+        boundary_groups=(build_transition_boundary(bpy,paired),build_transition_pair(bpy),build_section_blend(bpy))
+        for child in boundary_groups:child.finish()
+    resolver,compare,blend=boundary_groups
+    cross_active=g.boolean("Both zones active","AND",lim["active0"],lim["active1"])
+    singleton=g.node("Transition station template","GeometryNodeMeshLine");g.wire(singleton,Count=1)
     mandatory=False;safe_checks=[];new_rows=[];previous=[]
     for key,act in (("l0",lim["active0"]),("l1",lim["active0"]),("r0",lim["active1"]),("r1",lim["active1"])):
         S=lim[key]
-        X=g.call(key+" inverse through actual map",paired,knots=knots,x=S,inverse=True)["value"]
-        nearest=g.node(key+" nearest original station","GeometryNodeSampleNearest",domain="POINT")
-        g.wire(nearest,Geometry=stations,Sample_Position=g.combine(key+" source query",X,0.))
-        j=g.output(nearest,"Index")
-        ns=sample_point(g,key+" nearest original S",stations,sfield,j,"FLOAT")
-        nx=sample_point(g,key+" nearest original X",stations,xfield,j,"FLOAT")
-        exact=eq(key+" exact original S",S,ns)
-        X=g.switch(key+" preserve exact station X","FLOAT",exact,X,nx)
+        boundary=g.call(key+" resolve boundary",resolver,knots=knots,stations=stations,s=S)
+        X,exact=boundary["x"],boundary["exact"]
+        safe_checks.append(g.switch(key+" check only active boundary","BOOLEAN",act,True,boundary["safe"]))
         mandatory=OR(key+" existing mandatory union",mandatory,and_all(g,key+" original station mandatory",act,eq(key+" original station at boundary",sfield,S)))
-        for label,geo in (("Station",stations),("Knot",knots)):
-            search=g.node(key+" nearest "+label,"GeometryNodeSampleNearest",domain="POINT")
-            g.wire(search,Geometry=geo,Sample_Position=g.combine(key+" "+label+" query",X,0.))
-            idx=g.output(search,"Index")
-            sx=sample_point(g,key+" "+label+" X",geo,xfield,idx,"FLOAT")
-            ss=sample_point(g,key+" "+label+" S",geo,sfield,idx,"FLOAT")
-            delta=g.math(key+" "+label+" distance","ABSOLUTE",g.math(key+" "+label+" X difference","SUBTRACT",X,sx))
-            same=and_all(g,key+" same "+label,eq(key+" same "+label+" X",X,sx),eq(key+" same "+label+" S",S,ss))
-            separated=OR(key+" "+label+" separated or identical",same,g.compare(key+" "+label+" above dedup epsilon","GREATER_THAN",delta,EPS_GUIDE))
-            safe_checks.append(OR(key+" inactive or "+label+" compatible",NOT(key+" inactive "+label,act),separated))
         duplicate=False
         for oldkey,oldS,oldX,oldact in previous:
-            same=and_all(g,key+" same "+oldkey,eq(key+" equal S "+oldkey,S,oldS),eq(key+" equal X "+oldkey,X,oldX))
-            duplicate=OR(key+" duplicate "+oldkey,duplicate,and_all(g,key+" active identical "+oldkey,oldact,same))
-            delta=g.math(key+" distance "+oldkey,"ABSOLUTE",g.math(key+" X difference "+oldkey,"SUBTRACT",X,oldX))
-            safe_checks.append(OR(key+" compatible with "+oldkey,NOT(key+" either inactive "+oldkey,and_all(g,key+" both active "+oldkey,act,oldact)),
-                OR(key+" equal or separate "+oldkey,same,g.compare(key+" positive separation "+oldkey,"GREATER_THAN",delta,EPS_GUIDE))))
+            match=g.call(key+" compare "+oldkey,compare,s=S,x=X,other_s=oldS,other_x=oldX)
+            repeated=and_all(g,key+" active identical "+oldkey,oldact,match["same"])
+            duplicate=OR(key+" duplicate "+oldkey,duplicate,repeated) if duplicate is not False else repeated
+            both=act if act==oldact else cross_active
+            safe_checks.append(g.switch(key+" compatible with "+oldkey,"BOOLEAN",both,True,match["safe"]))
         previous.append((key,S,X,act))
         keep=and_all(g,key+" new active mandatory row",act,NOT(key+" not original station",exact),NOT(key+" not previous boundary",duplicate))
-        line=g.node(key+" singleton","GeometryNodeMeshLine");g.wire(line,Count=1)
-        row=store_point(g,key+" store S",g.output(line,"Mesh"),MAP_S,"FLOAT",S)
+        row=store_point(g,key+" store S",g.output(singleton,"Mesh"),MAP_S,"FLOAT",S)
         row=store_point(g,key+" store X",row,MAP_X,"FLOAT",X)
         row=store_point(g,key+" mark mandatory",row,GUIDE_TAG,"INT",TAG_THICKNESS)
         row=g.set_position(key+" source position",row,g.combine(key+" source X",X,0.))
@@ -4201,7 +4258,7 @@ def build_thickness_zones(bpy,sections,paired,limits,*,sampler=None):
     # End zones use the true shoulder normal, not the legacy Offset miter
     # interpolated along that shoulder. Keep the unmodified Main table.
     guide=i["guide"]
-    guide_tags=read_point(g,"Actual guide roles",GUIDE_TAG,"INT")
+    guide_tags=tagfield
     A=point_stat(g,"Actual start shoulder boundary",guide,sfield,tag_flag(g,"Actual A role",guide_tags,TAG_A))
     B=point_stat(g,"Actual end shoulder boundary",guide,sfield,tag_flag(g,"Actual B role",guide_tags,TAG_B))
     size=g.node("Original section count","GeometryNodeAttributeDomainSize",component="MESH")
@@ -4209,10 +4266,7 @@ def build_thickness_zones(bpy,sections,paired,limits,*,sampler=None):
     last=g.math("Original last section","SUBTRACT",g.output(size,"Point Count"),1.)
     tangent=read_point(g,"Actual outer shoulder tangent",SECTION_T,"FLOAT_VECTOR")
     def mix(k,a,b,f):
-        value=g.vector_math(k+" interpolation","ADD",a,vscale(g,k+" weighted delta",
-            g.vector_math(k+" difference","SUBTRACT",b,a),f))
-        value=g.switch(k+" exact first","VECTOR",eq(k+" at zero",f,0.),value,a)
-        return g.switch(k+" exact second","VECTOR",eq(k+" at one",f,1.),value,b)
+        return g.call(k,blend,a=a,b=b,f=f)["value"]
     def region(k,weight,outer,inner,boundary,index,start_side):
         t=sample_point(g,k+" actual tangent",offset["table"],tangent,index,"FLOAT_VECTOR")
         tx,ty,_=g.xyz(k+" tangent components",t)
@@ -6151,7 +6205,7 @@ def build_convex_pair_fan_pose(bpy):
     g.put(g.ins(o,"mesh"),posed);return g
 
 
-def build_ngon_native_witness(bpy, *, ngon_method="BEAUTY", only_ngons=False, runtime=False, fan_pose=None):
+def build_ngon_native_witness(bpy, *, ngon_method="BEAUTY", only_ngons=False, runtime=False, fan_pose=None, certificate=None):
     """Actual reflected native n-gon triangles on certified convex domain.
 
     Record original FACE and CORNER identities prior to native operation.
@@ -6179,6 +6233,32 @@ def build_ngon_native_witness(bpy, *, ngon_method="BEAUTY", only_ngons=False, ru
     if fan_pose:
         native=g.set_position("Exact original positions from native POINT lineage",native,
             read_point(g,"Carried unposed point position",TRI_FAN_ORIGINAL,"FLOAT_VECTOR"))
+    if certificate is None:
+        result,witness=ngon_evidence(g,src,native,ix,count,runtime,only_ngons)
+    else:
+        if not (runtime and only_ngons):raise BuildError("Shared certificate requires the runtime n-gon domain")
+        verified=g.call("Verify actual native triangles",certificate,source=src,triangles=native)
+        result,witness=verified["mesh"],verified["native"]
+    g.put(g.ins(o,"mesh"),result)
+    g.put(g.ins(o,"native"),witness)
+    return g
+
+
+def build_ngon_certificate(bpy):
+    """One definition shared by Beauty, Clip and the isolated fan trial."""
+    g,i,o=stage(bpy,"D11 Verify native n-gon triangles",
+        (("source","Original faces","GEO"),("triangles","Native triangles","GEO")),
+        (("mesh","Certified source faces","GEO"),("native","Verified triangles","GEO")))
+    ix=g.output(g.node("Actual domain index","GeometryNodeInputIndex"),"Index")
+    count=g.output(g.node("Actual polygon corner count","GeometryNodeInputMeshFaceNeighbors"),"Vertex Count")
+    result,witness=ngon_evidence(g,i["source"],i["triangles"],ix,count,True,True)
+    g.put(g.ins(o,"mesh"),result)
+    g.put(g.ins(o,"native"),witness)
+    return g
+
+
+def ngon_evidence(g,src,native,ix,count,runtime,only_ngons):
+    """Compare each emitted child with its reflected mate and certify each parent."""
     def sample(key,geo,domain,kind,value,address):
         n=g.node(key,"GeometryNodeSampleIndex",domain=domain,data_type=kind,clamp=False)
         g.wire(n,Geometry=geo,Value=value,Index=address);return g.output(n,"Value")
@@ -6195,12 +6275,15 @@ def build_ngon_native_witness(bpy, *, ngon_method="BEAUTY", only_ngons=False, ru
         n=g.node(key+" actual corner","GeometryNodeCornersOfFace");g.wire(n,Face_Index=face,Weights=ix,Sort_Index=k)
         return sample(key+" actual inherited ordinal",native,"CORNER","INT",own_ord,g.output(n,"Corner Index"))
     A=[corner("Actual child A "+str(k),ix,k) for k in range(3)]
-    valid_child=and_all(g,"Actual valid child ordinal set",g.compare("Native child exactly triangle","EQUAL",count,3,"INT"),
+    is_triangle=g.compare("Native child exactly triangle","EQUAL",count,3,"INT")
+    valid_child=and_all(g,"Actual valid child ordinal set",is_triangle,
         *(g.compare("Original ordinal nonnegative "+str(k),"GREATER_EQUAL",a,0,"INT") for k,a in enumerate(A)),
         *(g.compare("Original ordinal inside boundary "+str(k),"LESS_THAN",a,n_original,"INT") for k,a in enumerate(A)),
         *(g.compare("Distinct ordinal "+str(k),"NOT_EQUAL",A[k],A[(k+1)%3],"INT") for k in range(3)))
-    C=[g.math("Reflect original ordinal "+str(k),"MODULO",g.math("Positive reversal offset "+str(k),"SUBTRACT",
-         g.math("Shift plus original count "+str(k),"ADD",shift,n_original),a),g.math("Safe original size "+str(k),"MAXIMUM",n_original,1.))
+    shifted=g.math("Shift plus original count","ADD",shift,n_original)
+    divisor=g.math("Safe original size","MAXIMUM",n_original,1.)
+    C=[g.math("Reflect original ordinal "+str(k),"MODULO",
+              g.math("Positive reversal offset "+str(k),"SUBTRACT",shifted,a),divisor)
        for k,a in enumerate(A)]
     initial=store_face(g,"Initialize native child hit count",native,TRI_NGON_CHILD_HITS,0)
     initial=store_face(g,"Record actual child ordinal certification",initial,TRI_NGON_CHILD_SCOPE,valid_child)
@@ -6218,7 +6301,7 @@ def build_ngon_native_witness(bpy, *, ngon_method="BEAUTY", only_ngons=False, ru
     if runtime and only_ngons:
         children,F,child_address=private_addresses("Actual n-gon children",native,
             and_all(g,"Only child triangles of a five-plus parent",
-                g.compare("Native child triangle","EQUAL",count,3,"INT"),
+                is_triangle,
                 g.compare("Native child n-gon parent","GREATER_EQUAL",n_original,5,"INT")))
     else:
         size=g.node("Actual triangulated mesh sizes","GeometryNodeAttributeDomainSize",component="MESH");g.wire(size,Geometry=native)
@@ -6241,7 +6324,6 @@ def build_ngon_native_witness(bpy, *, ngon_method="BEAUTY", only_ngons=False, ru
     old=read_point(g,"Previous native child hit count",TRI_NGON_CHILD_HITS,"INT")
     out=store_face(g,"Accumulate actual reflected native child hit",prev,TRI_NGON_CHILD_HITS,g.math("Add native child match","ADD",old,hit))
     g.wire(ro,Geometry=out);witness=g.output(ro,"Geometry")
-    g.put(g.ins(o,"native"),witness)
     initial=store_face(g,"Initialize original native compatible evidence",src,TRI_NGON_NATIVE_OK,0)
     initial=store_face(g,"Initialize actual emission evidence",initial,TRI_NGON_EMITTED,0)
     if runtime and only_ngons:
@@ -6254,8 +6336,7 @@ def build_ngon_native_witness(bpy, *, ngon_method="BEAUTY", only_ngons=False, ru
     j=g.output(ri,"Iteration")
     if runtime and only_ngons:
         j=sample("Actual n-gon parent FACE",parents,"POINT","INT",parent_address,j)
-    own=read_point(g,"Actual native child parent identity",TRI_BEAUTY_PARENT,"INT")
-    selection=g.compare("Child of current original FACE","EQUAL",own,j,"INT")
+    selection=g.compare("Child of current original FACE","EQUAL",own_parent,j,"INT")
     ok=and_all(g,"Actual child origin and unique reflected match",read_point(g,"Actual child scope",TRI_NGON_CHILD_SCOPE,"INT"),
         g.compare("One actual reflected native triangle","EQUAL",read_point(g,"Completed native child hits",TRI_NGON_CHILD_HITS,"INT"),1,"INT"))
     def stat(key,value):
@@ -6265,19 +6346,20 @@ def build_ngon_native_witness(bpy, *, ngon_method="BEAUTY", only_ngons=False, ru
     good=stat("Number of unique actual reflected child triangles",ok)
     nverts=sample("Actual current original polygon size",src,"FACE","INT",count,j)
     expected=g.math("Expected original triangle count","SUBTRACT",nverts,2.)
-    complete=and_all(g,"Every actual original child triangle is uniquely mirrored",g.compare("Expected native child count","EQUAL",total,expected),
+    correct_count=g.compare("Expected native child count","EQUAL",total,expected)
+    current=g.compare("Current FACE address","EQUAL",ix,j,"INT")
+    complete=and_all(g,"Every actual original child triangle is uniquely mirrored",correct_count,
         g.compare("Every child certified","EQUAL",total,good))
     old=read_point(g,"Previous original native compatibility",TRI_NGON_NATIVE_OK,"INT")
     out=store_face(g,"Store parent actual child-set compatibility",prev,TRI_NGON_NATIVE_OK,
-        g.switch("Update only current original FACE","INT",g.compare("Current FACE address","EQUAL",ix,j,"INT"),old,complete))
+        g.switch("Update only current original FACE","INT",current,old,complete))
     # The exact native output also verifies real triangle count and
     # inherited source corner ordinals for authorized unmatched faces.
-    correct_count=g.compare("Expected emitted child count","EQUAL",total,expected)
     ordinals=stat("Number of valid native child ordinal sets",read_point(g,"Actual child ordinal scope only",TRI_NGON_CHILD_SCOPE,"INT"))
     emitted=and_all(g,"Actual child count and ordinal evidence",correct_count,g.compare("All children valid ordinals","EQUAL",ordinals,total))
     old_emit=read_point(g,"Previous native emission evidence",TRI_NGON_EMITTED,"INT")
     out=store_face(g,"Write actual emission certificate",out,TRI_NGON_EMITTED,
-        g.switch("Update emission evidence for current FACE","INT",g.compare("Emission FACE address","EQUAL",ix,j,"INT"),old_emit,emitted))
+        g.switch("Update emission evidence for current FACE","INT",current,old_emit,emitted))
     g.wire(ro,Geometry=out)
     result=g.output(ro,"Geometry")
     own=read_point(g,"Actual own complete native child set",TRI_NGON_NATIVE_OK,"INT")
@@ -6291,8 +6373,7 @@ def build_ngon_native_witness(bpy, *, ngon_method="BEAUTY", only_ngons=False, ru
     # actual native triangles match; no general product quality policy.
     result=store_face(g,"Store reciprocal native n-gon compatibility class",result,TRI_NGON_NATIVE_OK,
         g.switch("Actual native class or unknown scope","INT",own_scope,-1,g.boolean("Both actual native child sets compatible","AND",own,remote)))
-    g.put(g.ins(o,"mesh"),result)
-    return g
+    return result,witness
 
 
 # Host-proved uniquely triangulatable diagnostic proxy templates. Each
@@ -7502,12 +7583,16 @@ def build_preview_candidate(bpy):
     # using the stage-selected reflection before any geometry is decorated.
     is_bent=g.compare("Bent Guide selected","EQUAL",i["mode"],1,"INT")
     local=axis_coordinates(g,g.switch("Reflection only for bent guide","VECTOR",is_bent,pos,reflected),i["axis"],inverse=True)
-    nonresult=i["bent"]
-    selected_valid=i["result_valid"]
-    for j,k in enumerate(modes):
-        active=g.compare("Preview choice "+k,"EQUAL",i["mode"],j,"INT")
-        selected_valid=g.switch("Validity "+k,"BOOLEAN",active,selected_valid,i[k+"_valid"])
-        if j>1:nonresult=g.switch("Select "+k,"GEOMETRY",active,nonresult,i[k])
+    def requested(key,kind,items):
+        selector=g.node(key,"GeometryNodeIndexSwitch",data_type=kind)
+        selector.index_switch_items.clear()
+        for _ in items:selector.index_switch_items.new()
+        g.wire(selector,Index=i["mode"])
+        for j,item in enumerate(items):
+            if item is not None:g.put(socket(selector.inputs,str(j)),item)
+        return g.output(selector,"Output")
+    selected_valid=requested("Selected stage status","BOOLEAN",[i[k+"_valid"] for k in modes])
+    nonresult=requested("Requested preview only","GEOMETRY",[None]+[i[k] for k in modes[1:]])
     recognized=and_all(g,"Known Preview index",g.compare("Preview lower","GREATER_EQUAL",i["mode"],0,"INT"),
                   g.compare("Preview upper","LESS_EQUAL",i["mode"],len(modes)-1,"INT"))
     axis_ok=and_all(g,"Known working axis",g.compare("Axis lower","GREATER_EQUAL",i["axis"],0,"INT"),
@@ -7681,6 +7766,70 @@ def modifier_messages(root, status):
         root.wire(warning,Show=status[key],Message=message)
 
 
+def compact_stages(groups,root):
+    """Keep the transitive dependencies of the modifier, including warnings.
+
+    A shared group needs the union of the ports used by its live calls. An
+    unused call must not pull in its own inputs when another call is live.
+    This only runs on fresh groups in generate(), never on standalone fixtures.
+    """
+    trees={g.tree:g for g in groups}
+    upstream=defaultdict(list)
+    deferred=defaultdict(list)
+    required=[]
+    routes={}
+    for g in groups:
+        ports={}
+        calls=set()
+        for n in g.nodes.values():
+            if n.type in {"GROUP_INPUT","GROUP_OUTPUT"}:
+                ports[n.name]=g
+                required.append((g,n.name))
+            elif n.type=="GROUP":
+                ports[n.name]=trees[n.node_tree]
+                calls.add(n.name)
+            elif n.bl_idname=="GeometryNodeWarning":
+                required.append((g,n.name))
+            elif n.type=="REPEAT_INPUT":
+                # Keep all state channels and the iteration count together.
+                upstream[g,n.paired_output.name].append((g,n.name))
+        def endpoint(name,uid):
+            return (ports[name],uid,"port") if name in ports else (g,name)
+        routes[g]=[]
+        for source,out_id,target,in_id in g.routes:
+            dest=endpoint(target,in_id)
+            deps=[endpoint(source,out_id)]
+            if source in calls:deps.append((g,source))
+            if target in calls:deferred[g,target].append((dest,deps))
+            else:upstream[dest].extend(deps)
+            routes[g].append(dest)
+    required.extend((root,s.identifier,"port") for s in root.io.values())
+    used=set()
+    while required:
+        item=required.pop()
+        if item in used:continue
+        used.add(item)
+        required.extend(upstream[item])
+        for port,deps in deferred.get(item,()):
+            if port in used:required.extend(deps)
+            else:upstream[port].extend(deps)
+
+    for g in groups:
+        g.routes=[r for r,d in zip(g.routes,routes[g]) if d in used and (g,r[2]) in used]
+        for key,n in list(g.nodes.items()):
+            if (g,n.name) not in used:
+                del g.nodes[key]
+                g.tree.nodes.remove(n)
+        if g is root:continue
+        # Blender can invalidate RNA references after editing the interface.
+        unused=[(k,s.identifier) for k,s in g.io.items() if (g,s.identifier,"port") not in used]
+        for key,uid in unused:
+            del g.io[key]
+            del g.io_kind[key]
+            s=next(s for s in g.tree.interface.items_tree if s.item_type=="SOCKET" and s.identifier==uid)
+            g.tree.interface.remove(s)
+
+
 def generate(obj=None):
     """Build a NEW independent Z-Bend modifier. Returns (modifier, report).
     No data mutation before target/object checks. Preserve disabled partial
@@ -7825,7 +7974,10 @@ def generate(obj=None):
         zone_snap=build_thickness_zone_snap(bpy);groups.append(zone_snap)
         zone_limits=build_thickness_zone_limits(bpy,zone_snap);groups.append(zone_limits)
         sampler=build_thickness_sampler(bpy);groups.append(sampler)
-        zone_sections=build_thickness_zones(bpy,sections,paired_field,zone_limits,sampler=sampler);groups.append(zone_sections)
+        boundaries=(build_transition_boundary(bpy,paired_field),build_transition_pair(bpy),build_section_blend(bpy))
+        groups.extend(boundaries)
+        zone_sections=build_thickness_zones(bpy,sections,paired_field,zone_limits,sampler=sampler,boundary_groups=boundaries)
+        groups.append(zone_sections)
         side_weights={key:root.math(key+" uniform weight","DIVIDE",
             root.math(key+" remaining percentage","SUBTRACT",100.,values[key]),100.) for key in ("thickness_start","thickness_end")}
         zone=root.call("Thickness compensation",zone_sections,guide=after["bent"],guide_valid=after["valid"],map=mapping,main=uniform_weight,
@@ -7875,10 +8027,11 @@ def generate(obj=None):
         convex=build_general_convex_witness(bpy);groups.append(convex)
         simple=build_general_simple_witness(bpy);groups.append(simple)
         common=build_ngon_common_feasibility(bpy,runtime=True);groups.append(common)
-        native_ngons=build_ngon_native_witness(bpy,only_ngons=True,runtime=True);groups.append(native_ngons)
-        clip_ngons=build_ngon_native_witness(bpy,ngon_method="CLIP",only_ngons=True,runtime=True);groups.append(clip_ngons)
+        certificate=build_ngon_certificate(bpy);groups.append(certificate)
+        native_ngons=build_ngon_native_witness(bpy,only_ngons=True,runtime=True,certificate=certificate);groups.append(native_ngons)
+        clip_ngons=build_ngon_native_witness(bpy,ngon_method="CLIP",only_ngons=True,runtime=True,certificate=certificate);groups.append(clip_ngons)
         fan_pose=build_convex_pair_fan_pose(bpy);groups.append(fan_pose)
-        fan_native=build_ngon_native_witness(bpy,ngon_method="CLIP",only_ngons=True,runtime=True,fan_pose=fan_pose);groups.append(fan_native)
+        fan_native=build_ngon_native_witness(bpy,ngon_method="CLIP",only_ngons=True,runtime=True,fan_pose=fan_pose,certificate=certificate);groups.append(fan_native)
         ngons=build_ngon_topology(bpy,cycles,convex,simple,common,native_ngons,alternate_native=clip_ngons,fan_native=fan_native);groups.append(ngons)
         topology=build_symmetric_topology(bpy,ordinary,strip,membership,graph,roots,solve,transfer,tri,ngons=ngons);groups.append(topology)
         triangulate=build_final_topology(bpy,reflection,topology,external_sections=True);groups.append(triangulate)
@@ -7919,39 +8072,17 @@ def generate(obj=None):
             defined=root.boolean("Custom or actual selected bounds","OR",use_custom,split["has_faces"]),
             axis=values["axis"],mx=values["mirror_x"],my=values["mirror_y"],mz=values["mirror_z"])
         preview=build_preview_candidate(bpy);groups.append(preview)
-        if OPT21_ISOLATED_PREVIEW:
-            # One independently demanded geometry route per preview. The
-            # dynamic group accepting all six stage inputs was observed to
-            # evaluate the complete bend while displaying Prepared Mesh.
-            # Fixed-mode copies share the same D13 node tree; no duplication
-            # of its implementation or change of coordinate/validity rules.
-            preview_inputs=(
-                ("bent",after["bent"],after["valid"]),
-                ("flat",candidate["flat"],candidate["preview_flat_valid"] if OPT21_DIRECT_PREVIEW_CHECKS else checks["flat"]),
-                ("prepared",prepared["geo_out"],split["has_faces"]),
-                ("sliced",candidate["sliced"],candidate["preview_slicing_valid"] if OPT21_DIRECT_PREVIEW_CHECKS else checks["slicing"]),
-                ("cutters",root.join("Prepared mesh and actual slicing cutters",prepared["geo_out"],candidate["cutters"]),
-                 root.boolean("Prepared mesh and complete cutters valid","AND",split["has_faces"],candidate["preview_slicing_valid"] if OPT21_DIRECT_PREVIEW_CHECKS else checks["slicing"])),
-            )
-            chosen_geo=None
-            chosen_valid=False
-            for mode,(key,mesh,valid) in enumerate(preview_inputs,1):
-                branch=root.call("D13 isolated "+key,preview,mode=mode,
-                    axis=values["axis"],invert=values["invert"],radius=values["point_size"],
-                    **{key:mesh,key+"_valid":valid})
-                use=root.compare("Request only "+key,"EQUAL",values["preview"],mode,"INT")
-                chosen_geo=root.switch("Dispatch "+key,"GEOMETRY",use,chosen_geo,branch["preview"])
-                chosen_valid=root.switch("Validity of requested "+key,"BOOLEAN",use,chosen_valid,branch["valid"])
-            preview_out={"preview":chosen_geo,"valid":chosen_valid}
-        else:
-            preview_out=root.call("D13 Requested preview",preview,mode=values["preview"],
-                axis=values["axis"],invert=values["invert"],radius=values["point_size"],
-                result=positioned_result,result_valid=result_valid,
-                bent=after["bent"],bent_valid=after["valid"],flat=candidate["flat"],flat_valid=checks["flat"],
-                prepared=prepared["geo_out"],prepared_valid=split["has_faces"],
-                sliced=candidate["sliced"],sliced_valid=checks["slicing"],
-                cutters=root.join("Prepared mesh and actual slicing cutters",prepared["geo_out"],candidate["cutters"]),
-                cutters_valid=root.boolean("Prepared mesh and complete cutters valid","AND",split["has_faces"],checks["slicing"]))
+        # Result has its own route. D13 receives only preview payloads, and
+        # the upstream cut gate already protects modes 1–3 from D08.
+        flat_ok=candidate["preview_flat_valid"] if OPT21_DIRECT_PREVIEW_CHECKS else checks["flat"]
+        slice_ok=candidate["preview_slicing_valid"] if OPT21_DIRECT_PREVIEW_CHECKS else checks["slicing"]
+        preview_out=root.call("D13 Requested preview",preview,mode=values["preview"],
+            axis=values["axis"],invert=values["invert"],radius=values["point_size"],
+            bent=after["bent"],bent_valid=after["valid"],flat=candidate["flat"],flat_valid=flat_ok,
+            prepared=prepared["geo_out"],prepared_valid=split["has_faces"],
+            sliced=candidate["sliced"],sliced_valid=slice_ok,
+            cutters=root.join("Prepared mesh and actual slicing cutters",prepared["geo_out"],candidate["cutters"]),
+            cutters_valid=root.boolean("Prepared mesh and complete cutters valid","AND",split["has_faces"],slice_ok))
         # Normal Advanced preview behavior is unchanged. Show Bounds is a
         # separate viewport-only setup override, so no cut/deform is needed
         # to see the raw mesh and its design bounds.
@@ -7992,6 +8123,7 @@ def generate(obj=None):
         if missing:raise BuildError(f"Unconnected public controls: {missing}")
         links=root.ins(o,"result").links
         if len(links)!=1 or links[0].from_socket!=output:raise BuildError("Public output is not the requested Result/Preview")
+        compact_stages(groups,root)
         for g in groups:report["stages"].append(g.finish())
         report["build_graph"]="ASSEMBLED_UNVERIFIED"
         ids=finalize_public_interface(root)

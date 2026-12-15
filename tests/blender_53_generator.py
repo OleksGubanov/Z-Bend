@@ -64,7 +64,7 @@ def public_build():
     assert report["ready_for_manual_test"] and not report["manual_qa_ready"] and mod.show_viewport and mod.show_render
     assert report["modifier_inputs_verified"]==len(z.PARAMS)==51,report
     tree=mod.node_group
-    assert z.VERSION=="0.1.1-dev.4" and report["release_version"]==z.VERSION
+    assert z.VERSION=="0.1.1-dev.5" and report["release_version"]==z.VERSION
     assert mod.name==f"Z-Bend [{z.VERSION}]" and tree.name==f"Z-Bend | {z.VERSION}",(mod.name,tree.name)
     assert tree.description.startswith(f"Z-Bend {z.VERSION}.")
     ids=json.loads(tree["Z_Bend_public_socket_ids"])

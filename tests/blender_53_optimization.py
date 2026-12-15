@@ -23,8 +23,11 @@ args = sys.argv[sys.argv.index("--") + 1:]
 baseline, destination = map(Path, args[:2])
 timing = "--timing" in args
 base_hash = sha256(baseline.read_bytes()).hexdigest()
-assert base_hash == "2748833e2340922272e61dde265fec1603b1b48003affadaab61ba4c5798b4dd"
-spec = importlib.util.spec_from_file_location("z_bend_dev3", baseline)
+assert base_hash in {
+    "2748833e2340922272e61dde265fec1603b1b48003affadaab61ba4c5798b4dd",  # dev.3
+    "506f7c95047e2fe0ef0fe6eafc3324233944d945f1decbee7cd428d0953e3e0f",  # dev.4
+}
+spec = importlib.util.spec_from_file_location("z_bend_reference", baseline)
 reference = sys.modules[spec.name] = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(reference)
 assert [vars(p) for p in current.PARAMS] == [vars(p) for p in reference.PARAMS]
