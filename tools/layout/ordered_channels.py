@@ -1,7 +1,8 @@
 """Z-Bend layout experiment: ordered orthogonal channels, integer grid, no bpy.
 
 Coordinates use Y down. Each net is independent and has one port on each side.
-Fan-out, obstacles outside a reserved channel and Blender realization are separate.
+Supports isolated same-source fan-out to one column. Global obstacles and
+Blender realization are separate.
 """
 from dataclasses import dataclass
 
@@ -72,7 +73,7 @@ def route_channel(source, target):
     order, final = _order(source), _order(target)
     if order == final:
         return _ordered(source, target)
-    # Normalized lanes leave a free middle row for an orthogonal crossing.
+    # Normalized lanes leave clearance for an outside detour.
     rows = [4*i for i in range(len(order))]
     normal = dict(zip(order, rows))
     initial = _ordered(source, normal)
@@ -94,10 +95,11 @@ def route_channel(source, target):
         for i in pairs:
             a, b = order[i:i+2]
             lo, hi = rows[i:i+2]
-            mid = (lo+hi)//2
-            # Two bends on B, four on A: exactly one interior H/V crossing.
-            _append(paths[a], [(x+1,lo),(x+1,mid),(x+3,mid),(x+3,hi),(x+4,hi)])
+            # Route the ordinary B turn first. A goes around its outside,
+            # then crosses B's outgoing horizontal segment exactly once.
+            outside = lo-2
             _append(paths[b], [(x+2,hi),(x+2,lo),(x+4,lo)])
+            _append(paths[a], [(x+1,lo),(x+1,outside),(x+3,outside),(x+3,hi),(x+4,hi)])
             order[i:i+2] = b, a
             swapped.update((a,b))
         for i,n in enumerate(order):
@@ -140,3 +142,91 @@ def validate(channel, source, target):
                     raise ValueError("Foreign corner/port touch")
                 crossings += 1
     return crossings
+
+
+@dataclass(frozen=True)
+class Branch:
+    width: int
+    paths: dict
+
+    @property
+    def edges(self):
+        # Shared edges are emitted once, with junctions explicitly split.
+        return tuple(dict.fromkeys(e for p in self.paths.values() for e in zip(p,p[1:])))
+
+
+def route_branch(source_y, targets, *, shared=True):
+    """One source, distinct target rows on a common right boundary, free zone.
+
+    Shared mode uses one vertical stem per direction, with taps nearest to
+    farthest. Separate mode turns farther targets earlier on the main spine.
+    The latter is an option for future obstacle-aware routing, not a default.
+    """
+    if type(source_y) is not int or not targets:
+        raise ValueError("Integer source and at least one target required")
+    order = _order(targets)
+    sides = [[n for n in order if (targets[n]-source_y)*d > 0] for d in (-1,1)]
+    if shared:
+        width = 2 if any(sides) else 1
+        paths = {}
+        for n in order:
+            y = targets[n]
+            p = [(0,source_y)]
+            if width == 2:
+                p.append((1,source_y))
+                if y != source_y:
+                    taps = sorted((targets[k] for k in order if min(y,source_y) <= targets[k] <= max(y,source_y)
+                                   and targets[k] != source_y), key=lambda v: abs(v-source_y))
+                    p.extend((1,v) for v in taps)
+            p.append((width,y))
+            paths[n] = p
+        return Branch(width,paths)
+    lane = {}
+    for side in sides:
+        for i,n in enumerate(sorted(side,key=lambda k: -abs(targets[k]-source_y)),1):
+            lane[n] = i
+    width = max(lane.values(),default=0)+1
+    spine = sorted(set(lane.values()))
+    paths = {}
+    for n in order:
+        y = targets[n]
+        x = lane.get(n,width)
+        p = [(0,source_y)]+[(k,source_y) for k in spine if k <= x]
+        if y != source_y:
+            p.append((x,y))
+        p.append((width,y))
+        paths[n] = p
+    return Branch(width,paths)
+
+
+def validate_branch(branch, source_y, targets):
+    """Check the emitted same-source tree, including junctions and no overlaps."""
+    if branch.width < 1 or set(branch.paths) != set(targets):
+        raise ValueError("Wrong branch endpoints")
+    root = (0,source_y)
+    parents = {}
+    children = {}
+    for n,p in branch.paths.items():
+        if p[0] != root or p[-1] != (branch.width,targets[n]) or len(p) != len(set(p)):
+            raise ValueError("Wrong endpoints or cyclic path")
+    segments = []
+    for a,b in branch.edges:
+        if a == b or (a[0] != b[0] and a[1] != b[1]) or b[0] < a[0]:
+            raise ValueError("Nonorthogonal, empty or backwards edge")
+        if b == root or (b in parents and parents[b] != a):
+            raise ValueError("Multiple parents in branch tree")
+        parents[b] = a
+        children.setdefault(a,set()).add(b)
+        h = a[1] == b[1]
+        fixed = a[1] if h else a[0]
+        lo,hi = sorted((a[0],b[0]) if h else (a[1],b[1]))
+        segments.append((a,b,h,fixed,lo,hi))
+    for i,(a,b,h,f,lo,hi) in enumerate(segments):
+        for c,d,j,g,l,r in segments[i+1:]:
+            if h == j:
+                if f == g and max(lo,l) < min(hi,r):
+                    raise ValueError("Overlapping branch edges")
+            elif lo <= g <= hi and l <= f <= r:
+                if not ({a,b} & {c,d}):
+                    raise ValueError("Unsplit branch intersection")
+    return sum(len(v) > 1 for v in children.values())

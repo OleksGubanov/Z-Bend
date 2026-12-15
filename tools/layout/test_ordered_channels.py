@@ -1,7 +1,7 @@
 import itertools
 import random
 import unittest
-from ordered_channels import route_channel, validate
+from ordered_channels import route_channel, validate, route_branch, validate_branch
 
 
 class OrderedChannelsTests(unittest.TestCase):
@@ -51,9 +51,46 @@ class OrderedChannelsTests(unittest.TestCase):
         self.assertEqual(self.check({},{}).width,1)
         self.assertEqual(self.check({'a':-3},{'a':-3}).zones[0][0],'STRAIGHT_H')
 
+    def test_cross_outside_detour(self):
+        c=self.check(dict(a=0,b=4),dict(a=4,b=0))
+        self.assertEqual(c.paths["a"], [(0,0),(2,0),(2,-2),(4,-2),(4,4),(6,4)])
+        self.assertEqual(c.paths["b"], [(0,4),(3,4),(3,0),(6,0)])
+
     def test_invalid_ports(self):
         for a,b in [({'a':0,'b':0},{'a':1,'b':2}),({'a':0},{'b':1}),({'a':0.5},{'a':1})]:
             with self.assertRaises(ValueError): route_channel(a,b)
+
+
+class BranchTests(unittest.TestCase):
+    def test_shared_stem(self):
+        targets=dict(top=0,middle=4,bottom=8)
+        c=route_branch(0,targets)
+        self.assertEqual(c.width,2)
+        self.assertEqual(c.paths['bottom'],[(0,0),(1,0),(1,4),(1,8),(2,8)])
+        self.assertEqual(validate_branch(c,0,targets),2)
+        self.assertEqual(len(c.edges),6)
+
+    def test_separate_far_first(self):
+        targets=dict(top=0,middle=4,bottom=8)
+        c=route_branch(0,targets,shared=False)
+        self.assertEqual(c.paths['bottom'],[(0,0),(1,0),(1,8),(3,8)])
+        self.assertEqual(c.paths['middle'],[(0,0),(1,0),(2,0),(2,4),(3,4)])
+        self.assertEqual(validate_branch(c,0,targets),2)
+
+    def test_branch_random(self):
+        rng=random.Random(74)
+        for _ in range(250):
+            source=rng.randint(-20,20)
+            targets=dict(enumerate(rng.sample(range(-40,40),rng.randint(1,15))))
+            for shared in (True,False):
+                c=route_branch(source,targets,shared=shared)
+                validate_branch(c,source,targets)
+                self.assertEqual(sum(1 for n,p in c.paths.items() if p[-1]==(c.width,targets[n])),len(targets))
+                self.assertEqual(c,route_branch(source,dict(reversed(list(targets.items()))),shared=shared))
+
+    def test_branch_invalid(self):
+        for y,targets in [(0,{}),(0,{'a':2,'b':2}),(0.5,{'a':0})]:
+            with self.assertRaises(ValueError): route_branch(y,targets)
 
 
 if __name__ == '__main__':

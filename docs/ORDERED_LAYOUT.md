@@ -73,14 +73,22 @@ Preserve bundle order before compactness. For downward H-V-H shifts, upper outsi
 | STRAIGHT_V | rotated straight | planned |
 | TURN | ordered H-V-H offset, zero crossings | prototype |
 | ELBOW | 90-degree bundle turn, inner/outer preserved | planned |
-| CROSS | explicit adjacent swaps, interior H/V crossings only | prototype |
-| BRANCH | directed same-source trunk and tap | planned |
+| CROSS | simple turn and outside detour; explicit adjacent swaps, interior H/V crossings only | prototype |
+| BRANCH | directed same-source stem and taps, or farther-first separate turns | free common-column prototype |
 | PORT | grid anchor and short actual socket adapter | planned |
 | OBSTACLE | node rectangle plus margin | planned |
 
 ![Ordered offset and crossing zone](images/ordered_channels.svg)
 
 For distinct fixed port rows in a free two-sided channel, closed overlapping vertical intervals impose precedence: lower-before-upper X for downward, mirrored for upward. Width follows longest precedence chain in the restricted H-V-H model, not simply peak overlap. Example green [0,6], blue [2,8], orange [4,12], purple [10,14]: peak overlap 3 but precedence chain 4; 4 lanes give zero crossings. If purple starts at 13 it can reuse orange's lane, yielding 3 lanes. Lane pitch S, edge margin M: W=2M+(N-1)S. Prototype integer grid uses unit margin. If order changes, normalize rows, swap inverted adjacent pairs in dedicated CROSS blocks, then apply ordered output offsets. Disjoint swaps share a block. Crossings equal inversion count for the isolated channel. No foreign corner/junction touch or collinear overlap. Not a global optimality claim.
+
+### Author correction — Cross and Branch (15 December)
+
+For CROSS, route a simple H-V-H turn first. Treat this route and its protected corners as constraints on the other line. Prefer a U-shaped outside detour instead of two opposing steps through the middle. For normalized adjacent rows lo and hi=lo+4, use B: (0,hi) → (2,hi) → (2,lo) → (4,lo); A: (0,lo) → (1,lo) → (1,lo-2) → (3,lo-2) → (3,hi) → (4,hi). There is exactly one proper interior crossing at (3,lo), with no junction. This uses reserved exterior clearance. The free-zone kernel now realizes this shape; arbitrary obstacle-aware contour selection, mirrored detours when blocked and general placement remain future integration work. This replaces the former inside staircase; it is a readability correction, not a claim of fewer bends or smaller area.
+
+For same-source BRANCH, order downward separate bends from deepest to shallowest along X; mirror for upward. A lower branch turns earlier, a higher branch later. Prefer a shared vertical stem where the consumers share a clear column, with explicit taps and no duplicate collinear edges. When the stem cannot be shared, choose the ordered separate pattern. The isolated branch kernel supports both forms, distinct integer target rows on a common right boundary. It emits per-target paths and deduplicated directed edges split at all junctions. The validator checks endpoints, orthogonality, single parents, no overlapping edges or unsplit intersections. Distinct scopes, arbitrary obstacles, equal-row multi-input occurrences and global occupancy are not implemented here.
+
+![Cross and branch primitives](images/cross_branch_primitives.svg)
 
 ## Global model
 ```mermaid
@@ -99,3 +107,6 @@ Logical validator follows reroute chains, preserves ordered multi-input multiset
 
 ## First checkpoint
 `tools/layout/ordered_channels.py` implements isolated two-sided free-channel kernel, no bpy. Run `cd tools/layout && python -m unittest -v test_ordered_channels.py`. Local CPython: 7 tests PASS, 873 exhaustive permutations of 1–6 nets, 250 seeded irregular cases of 2–15 nets, author example, mirrored shift, track reuse and invalid inputs. Checks endpoints, orthogonality, foreign overlap/touch, crossing count equals inversion count, deterministic paths. No native Blender test or global fan-out/obstacle routing yet. Next: grid occupancy and trunk branch implementation, ROOT and complex group tests, native integration and direct A/B. z_bend.py unchanged. Direct git DNS unavailable; connector used for commit.
+
+## Second checkpoint — corrected primitives
+Local CPython: 12/12 tests PASS, including existing 873 exhaustive permutations, 250 irregular channel cases, exact outside detour coordinates, two branch fixtures and 250 random fan-out layouts checked in both shared and separate modes (500 cases). Deterministic results under reversed target insertion order. Source and tests uploaded as the exact locally tested Git blobs aa76a3c2761f3013b1f0b4ba8fbb267fdb30b353 and 892a134feb13c2d43d5e316b1c384bf4cd1442d2. No Blender run; no claim of global routing or finished modifier. Next integrate sparse occupancy, safe contour choice and shared trunk taps into real generated trees. z_bend.py, main and releases remain unchanged. No Actions.
