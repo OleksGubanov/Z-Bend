@@ -28804,5 +28804,1296 @@
       "domain_migration_status": "OPEN",
       "note": "Shared visual toolkit fixture, not a source-to-target migration of any Bxxx geometry. No target_source promotion."
     }
+  },
+  "root_flow_review": {
+    "state": "ROOT_SEMANTIC_CONTRACT_DRAFT_NOT_ACCEPTED",
+    "basis": "exact dev.3 root source L7639–7983, B035 L4890–4955, B007/B015/B019/B083–B087, native inventory MAP-01 and previous Data Flow QA",
+    "root_geometry_sources": [
+      "C.Selective",
+      "C.BoundsDisplay",
+      "C.PreviewOutput"
+    ],
+    "external_inputs": [
+      "Raw Geometry",
+      "Is Viewport"
+    ],
+    "notes": "Not an exact target socket manifest. T.* dependencies refer to named call instances of pair decoders. C.PreviewOutput is a semantic region; final lazy call boundaries are OPEN. No native run in this turn.",
+    "records": [
+      {
+        "id": "C.DisplayRequest",
+        "lane": "Control / near output",
+        "source_groups": [
+          "B000"
+        ],
+        "public_controls": [
+          "preview",
+          "show_bounds"
+        ],
+        "dependencies": [],
+        "outputs": [
+          {
+            "key": "preview_mode",
+            "type": "INT"
+          },
+          {
+            "key": "setup_active",
+            "type": "BOOL"
+          },
+          {
+            "key": "is_result",
+            "type": "BOOL"
+          },
+          {
+            "key": "is_bent",
+            "type": "BOOL"
+          },
+          {
+            "key": "collect_cutters",
+            "type": "BOOL"
+          },
+          {
+            "key": "zone_requested",
+            "type": "BOOL"
+          }
+        ],
+        "composition": "Preview decode + viewport predicate; compact Pipeline and local Switch. No geometry. Keep lazy predicates, not blanket evaluate requests.",
+        "layout": "Local mode predicates at output; collect flag at Islands. Do not duplicate computed predicates.",
+        "state": "PROPOSED_SEMANTIC_CONTRACT",
+        "target_source": null
+      },
+      {
+        "id": "T.IndependentDistances",
+        "lane": "Local parameter",
+        "source_groups": [
+          "B001"
+        ],
+        "public_controls": [
+          "freeze",
+          "margins",
+          "thickness_zones",
+          "thickness_transition"
+        ],
+        "dependencies": [],
+        "outputs": [
+          {
+            "key": "first",
+            "type": "DIST"
+          },
+          {
+            "key": "second",
+            "type": "DIST"
+          }
+        ],
+        "composition": "Four local instances; clamp each separately. Pipeline; no second-zero inheritance.",
+        "layout": "At respective consumer, no parameter bus.",
+        "state": "PROPOSED_SEMANTIC_CONTRACT",
+        "target_source": null
+      },
+      {
+        "id": "T.LinkedDistances",
+        "lane": "Local parameter",
+        "source_groups": [
+          "B002"
+        ],
+        "public_controls": [
+          "length",
+          "setback",
+          "radius",
+          "straight_length",
+          "support_gap"
+        ],
+        "dependencies": [],
+        "outputs": [
+          {
+            "key": "first",
+            "type": "DIST"
+          },
+          {
+            "key": "second",
+            "type": "DIST"
+          }
+        ],
+        "composition": "Five local instances; preserve second-zero inheritance. Pipeline + small Switch.",
+        "layout": "Length pair shared when used by Size, Guide, Anchor; other calls at respective consumer.",
+        "state": "PROPOSED_SEMANTIC_CONTRACT",
+        "target_source": null
+      },
+      {
+        "id": "C.Selective",
+        "lane": "Mesh M1",
+        "source_groups": [
+          "B003"
+        ],
+        "public_controls": [
+          "selective",
+          "realize"
+        ],
+        "dependencies": [],
+        "outputs": [
+          {
+            "key": "selected",
+            "type": "GEO"
+          },
+          {
+            "key": "bypass",
+            "type": "GEO"
+          },
+          {
+            "key": "has_faces",
+            "type": "BOOL"
+          }
+        ],
+        "composition": "Raw + optional Realize → surface/loose classification → selected and complement. Pipeline + Branch; exact all-false.",
+        "layout": "Selected adjacent to Prepare; bypass exits below, has_faces separate control. Raw is sole input geometry producer.",
+        "state": "PROPOSED_SEMANTIC_CONTRACT",
+        "target_source": null
+      },
+      {
+        "id": "C.Prepare",
+        "lane": "Mesh M2",
+        "source_groups": [
+          "B004"
+        ],
+        "public_controls": [
+          "axis",
+          "mirror_x",
+          "mirror_y",
+          "mirror_z",
+          "bounds_mode",
+          "bounds_min",
+          "bounds_max"
+        ],
+        "dependencies": [
+          {
+            "producer": "C.Selective",
+            "values": [
+              "selected"
+            ]
+          }
+        ],
+        "outputs": [
+          {
+            "key": "prepared",
+            "type": "GEO"
+          },
+          {
+            "key": "actual_min",
+            "type": "VECTOR"
+          },
+          {
+            "key": "actual_max",
+            "type": "VECTOR"
+          },
+          {
+            "key": "design_min",
+            "type": "VECTOR"
+          },
+          {
+            "key": "design_max",
+            "type": "VECTOR"
+          },
+          {
+            "key": "eff_min",
+            "type": "VECTOR"
+          },
+          {
+            "key": "eff_max",
+            "type": "VECTOR"
+          }
+        ],
+        "composition": "Mirror, working axis, winding, then actual/custom bounds and effective zero span. Geometry Pipeline + Actual/Custom Branch. Bounds Bundle candidate only; separate prepared.",
+        "layout": "Prepared points to Islands; effective X pair to Mapping and Triangulate, design pair to Bounds. Actual fields remain distinct even if no ROOT consumer.",
+        "state": "PROPOSED_SEMANTIC_CONTRACT",
+        "target_source": null
+      },
+      {
+        "id": "C.Size",
+        "lane": "Model G1",
+        "source_groups": [
+          "B005"
+        ],
+        "public_controls": [
+          "angle",
+          "size_mode"
+        ],
+        "dependencies": [
+          {
+            "producer": "T.LinkedDistances",
+            "values": [
+              "length",
+              "setback",
+              "radius",
+              "straight_length"
+            ]
+          }
+        ],
+        "outputs": [
+          {
+            "key": "s0",
+            "type": "DIST"
+          },
+          {
+            "key": "s1",
+            "type": "DIST"
+          }
+        ],
+        "composition": "Shared half-angle and shorter length; parallel Before/After; Setback/Radius/Straight branches converge at original mode Switch. Preserve radius guard before divide.",
+        "layout": "Near GuideInput; s0/s1 ordered Before/After. SizeSide extraction PROPOSED, not W01 source.",
+        "state": "PROPOSED_SEMANTIC_CONTRACT",
+        "target_source": null
+      },
+      {
+        "id": "C.GuideInput",
+        "lane": "Model G2a",
+        "source_groups": [
+          "B007",
+          "B008",
+          "B009",
+          "B015"
+        ],
+        "public_controls": [
+          "angle",
+          "profile",
+          "segments"
+        ],
+        "dependencies": [
+          {
+            "producer": "C.Size",
+            "values": [
+              "s0",
+              "s1"
+            ]
+          },
+          {
+            "producer": "T.LinkedDistances",
+            "values": [
+              "length"
+            ]
+          }
+        ],
+        "outputs": [
+          {
+            "key": "canonical_curve",
+            "type": "GEO"
+          },
+          {
+            "key": "canonical_valid",
+            "type": "BOOL"
+          },
+          {
+            "key": "regular_base",
+            "type": "GEO"
+          },
+          {
+            "key": "regular_table",
+            "type": "GEO"
+          },
+          {
+            "key": "regular_supported",
+            "type": "BOOL"
+          },
+          {
+            "key": "scale",
+            "type": "FLOAT"
+          },
+          {
+            "key": "normalized_before",
+            "type": "FLOAT"
+          },
+          {
+            "key": "normalized_after",
+            "type": "FLOAT"
+          },
+          {
+            "key": "magnitude",
+            "type": "FLOAT"
+          }
+        ],
+        "composition": "Canonical native seed/Bevel; regular domain and normalized solver inputs. Independent short normalization and topology paths. B007 and B015 use same literal canonical arguments and N; one producer candidate only after field/lazy proof.",
+        "layout": "Canonical curve for exact path; regular Base/Table for numerical path. Never feed regular-only geometry into exact branch.",
+        "state": "PROPOSED_SEMANTIC_CONTRACT",
+        "target_source": null
+      },
+      {
+        "id": "C.EqualChord",
+        "lane": "Model G2b",
+        "source_groups": [
+          "B010",
+          "B011",
+          "B012",
+          "B013",
+          "B014"
+        ],
+        "public_controls": [
+          "angle",
+          "segments"
+        ],
+        "dependencies": [
+          {
+            "producer": "C.GuideInput",
+            "values": [
+              "regular_table",
+              "normalized_before",
+              "normalized_after",
+              "magnitude"
+            ]
+          }
+        ],
+        "outputs": [
+          {
+            "key": "solved_table",
+            "type": "GEO"
+          },
+          {
+            "key": "solver_valid",
+            "type": "BOOL"
+          },
+          {
+            "key": "spread",
+            "type": "FLOAT"
+          }
+        ],
+        "composition": "Numerical solve only; native Repeat and PCR; no exact-case fallback. Pipeline through ordered table and iterative state.",
+        "layout": "Adjacent to GuideInput and BuildGuide; preserve Repeat boundary and output certificate.",
+        "state": "PROPOSED_SEMANTIC_CONTRACT",
+        "target_source": null
+      },
+      {
+        "id": "C.BuildGuide",
+        "lane": "Model G2c",
+        "source_groups": [
+          "B006",
+          "B007",
+          "B015",
+          "B016"
+        ],
+        "public_controls": [
+          "angle",
+          "profile",
+          "segments"
+        ],
+        "dependencies": [
+          {
+            "producer": "C.GuideInput",
+            "values": [
+              "canonical_curve",
+              "canonical_valid",
+              "regular_base",
+              "regular_supported",
+              "scale",
+              "normalized_before",
+              "normalized_after",
+              "magnitude"
+            ]
+          },
+          {
+            "producer": "C.EqualChord",
+            "values": [
+              "solved_table",
+              "solver_valid",
+              "spread"
+            ]
+          },
+          {
+            "producer": "C.Size",
+            "values": [
+              "s0",
+              "s1"
+            ]
+          },
+          {
+            "producer": "T.LinkedDistances",
+            "values": [
+              "length"
+            ]
+          }
+        ],
+        "outputs": [
+          {
+            "key": "bent",
+            "type": "GEO"
+          },
+          {
+            "key": "flat",
+            "type": "GEO"
+          },
+          {
+            "key": "curve",
+            "type": "GEO"
+          },
+          {
+            "key": "length",
+            "type": "DIST"
+          },
+          {
+            "key": "valid",
+            "type": "BOOL"
+          }
+        ],
+        "composition": "Regular finish vs exact case → native exact-scope Switch → ordered StationPair. Branch with short Pipelines. Candidate scope selection, not solver-failure fallback.",
+        "layout": "Original bent forks to Margins and ResolveAnchor. Keep pre-Margins artifact intact.",
+        "state": "PROPOSED_SEMANTIC_CONTRACT",
+        "target_source": null
+      },
+      {
+        "id": "C.Margins",
+        "lane": "Model G3",
+        "source_groups": [
+          "B017",
+          "B018"
+        ],
+        "public_controls": [
+          "snap_margins",
+          "snap_rule"
+        ],
+        "dependencies": [
+          {
+            "producer": "C.BuildGuide",
+            "values": [
+              "bent",
+              "flat",
+              "length",
+              "valid"
+            ]
+          },
+          {
+            "producer": "T.IndependentDistances",
+            "values": [
+              "margins"
+            ]
+          }
+        ],
+        "outputs": [
+          {
+            "key": "bent",
+            "type": "GEO"
+          },
+          {
+            "key": "flat",
+            "type": "GEO"
+          },
+          {
+            "key": "length",
+            "type": "DIST"
+          },
+          {
+            "key": "valid",
+            "type": "BOOL"
+          },
+          {
+            "key": "supported",
+            "type": "BOOL"
+          },
+          {
+            "key": "m0_out",
+            "type": "DIST"
+          },
+          {
+            "key": "m1_out",
+            "type": "DIST"
+          },
+          {
+            "key": "snap_found",
+            "type": "BOOL"
+          },
+          {
+            "key": "violations",
+            "type": "INT"
+          },
+          {
+            "key": "sym_grid",
+            "type": "BOOL"
+          }
+        ],
+        "composition": "Start/End boundary branches, coupled rank, rebuild and validity Pipeline. Keep joint pair rank and semantic stations.",
+        "layout": "After-Margins Bent feeds Mapping, Thickness, Supports, Triangulate, Bent preview. Direct validity tap. Flat/diagnostic outputs retained for contract audit; no artificial ROOT consumers.",
+        "state": "PROPOSED_SEMANTIC_CONTRACT",
+        "target_source": null
+      },
+      {
+        "id": "C.Mapping",
+        "lane": "Model G4",
+        "source_groups": [
+          "B019",
+          "B020",
+          "B022",
+          "B023",
+          "B027",
+          "B029"
+        ],
+        "public_controls": [
+          "length_mode",
+          "custom_length",
+          "alignment",
+          "placement",
+          "manual",
+          "width",
+          "bias",
+          "snap_freeze",
+          "snap_rule"
+        ],
+        "dependencies": [
+          {
+            "producer": "C.Margins",
+            "values": [
+              "bent",
+              "length",
+              "valid"
+            ]
+          },
+          {
+            "producer": "C.Selective",
+            "values": [
+              "has_faces"
+            ]
+          },
+          {
+            "producer": "C.Prepare",
+            "values": [
+              "eff_min",
+              "eff_max"
+            ]
+          },
+          {
+            "producer": "T.IndependentDistances",
+            "values": [
+              "freeze"
+            ]
+          }
+        ],
+        "outputs": [
+          {
+            "key": "mapping",
+            "type": "BUNDLE"
+          }
+        ],
+        "composition": "Auto → Manual dependency (valid,q,r,target_length,f0/f1,anchor); Fit Snap and Exterior Snap separate; switches manual vs auto, fit vs fixed, active snap. Preserve actual distinct Auto calls in snapped contexts.",
+        "layout": "Place at convergence of after-guide, effective source X and has_faces. Original Mapping remains available for warnings; no common bundle of unrelated heavy outputs.",
+        "state": "PROPOSED_SEMANTIC_CONTRACT",
+        "target_source": null
+      },
+      {
+        "id": "C.Thickness",
+        "lane": "Model G5",
+        "source_groups": [
+          "B031",
+          "B032",
+          "B033",
+          "B034"
+        ],
+        "public_controls": [
+          "thickness_compensation",
+          "thickness_start",
+          "thickness_end",
+          "thickness_snap",
+          "snap_rule"
+        ],
+        "dependencies": [
+          {
+            "producer": "C.Margins",
+            "values": [
+              "bent",
+              "valid"
+            ]
+          },
+          {
+            "producer": "C.Mapping",
+            "values": [
+              "mapping"
+            ]
+          },
+          {
+            "producer": "T.IndependentDistances",
+            "values": [
+              "thickness_zones",
+              "thickness_transition"
+            ]
+          }
+        ],
+        "outputs": [
+          {
+            "key": "section_mapping",
+            "type": "BUNDLE"
+          },
+          {
+            "key": "section_table",
+            "type": "GEO"
+          },
+          {
+            "key": "sections_valid",
+            "type": "BOOL"
+          },
+          {
+            "key": "limited",
+            "type": "BOOL"
+          },
+          {
+            "key": "zero",
+            "type": "BOOL"
+          },
+          {
+            "key": "snap_failed",
+            "type": "BOOL"
+          },
+          {
+            "key": "rejected",
+            "type": "BOOL"
+          }
+        ],
+        "composition": "Main reference table and zone limits; boundary candidates, compatibility and Start/End blend; guarded Main fallback. Branch + Pipeline. Preserve knots, augment stations only as source does.",
+        "layout": "Section model trunk to Cut Plan, Islands, Triangulate; enriched mapping to Supports, Cut Plan and paired-field consumers. Original Mapping remains separate.",
+        "state": "PROPOSED_SEMANTIC_CONTRACT",
+        "target_source": null
+      },
+      {
+        "id": "C.Supports",
+        "lane": "Model G6 side branch",
+        "source_groups": [
+          "B035",
+          "B036",
+          "B037",
+          "B038"
+        ],
+        "public_controls": [
+          "support_start",
+          "support_end",
+          "support_placement"
+        ],
+        "dependencies": [
+          {
+            "producer": "C.Margins",
+            "values": [
+              "bent",
+              "valid"
+            ]
+          },
+          {
+            "producer": "C.Thickness",
+            "values": [
+              "section_mapping"
+            ]
+          },
+          {
+            "producer": "T.LinkedDistances",
+            "values": [
+              "support_gap"
+            ]
+          }
+        ],
+        "outputs": [
+          {
+            "key": "rows",
+            "type": "GEO"
+          },
+          {
+            "key": "planes",
+            "type": "GEO"
+          },
+          {
+            "key": "valid",
+            "type": "BOOL"
+          },
+          {
+            "key": "stations_valid",
+            "type": "BOOL"
+          },
+          {
+            "key": "planes_valid",
+            "type": "BOOL"
+          }
+        ],
+        "composition": "Common positive-gap support stations → Follow Profile rows / Planar records. B036 inputs guide and mapping knots/valid, not section table. No new sections dependency.",
+        "layout": "Adjacent to Cut Plan and Islands; rows/placement validity to plan, planes/plane validity to post-bend transaction, stations_valid to diagnostics.",
+        "state": "PROPOSED_SEMANTIC_CONTRACT",
+        "target_source": null
+      },
+      {
+        "id": "C.CutPlan",
+        "lane": "Model G7",
+        "source_groups": [
+          "B035",
+          "B039",
+          "B040",
+          "B041",
+          "B042"
+        ],
+        "public_controls": [
+          "optimize"
+        ],
+        "dependencies": [
+          {
+            "producer": "C.Thickness",
+            "values": [
+              "section_mapping",
+              "section_table",
+              "sections_valid"
+            ]
+          },
+          {
+            "producer": "C.Supports",
+            "values": [
+              "rows",
+              "valid"
+            ]
+          }
+        ],
+        "outputs": [
+          {
+            "key": "rows",
+            "type": "GEO"
+          },
+          {
+            "key": "flat",
+            "type": "GEO"
+          },
+          {
+            "key": "flat_valid",
+            "type": "BOOL"
+          },
+          {
+            "key": "sections_ok",
+            "type": "BOOL"
+          }
+        ],
+        "composition": "Compute original B035 shared upstream ok = Mapping.Valid AND Sections.Valid. Ordered base → Follow union → canonical full-domain rows and actual wire. Pipeline with optional Follow Branch.",
+        "layout": "Above Islands input; direct Flat Preview tap from producer. sections_ok to CUT_CHECKS; do not route Flat through Islands.",
+        "state": "PROPOSED_SEMANTIC_CONTRACT",
+        "target_source": null
+      },
+      {
+        "id": "C.Islands",
+        "lane": "Mesh M3",
+        "source_groups": [
+          "B035",
+          "B043",
+          "B044",
+          "B045",
+          "B046",
+          "B047",
+          "B048",
+          "B049",
+          "B050",
+          "B051",
+          "B052",
+          "B053",
+          "B054",
+          "B055",
+          "B056",
+          "B057",
+          "B058",
+          "B059"
+        ],
+        "public_controls": [
+          "cleanup_cuts",
+          "angle",
+          "curve_depth"
+        ],
+        "dependencies": [
+          {
+            "producer": "C.Prepare",
+            "values": [
+              "prepared"
+            ]
+          },
+          {
+            "producer": "C.CutPlan",
+            "values": [
+              "rows",
+              "flat_valid"
+            ]
+          },
+          {
+            "producer": "C.Thickness",
+            "values": [
+              "section_mapping",
+              "section_table"
+            ]
+          },
+          {
+            "producer": "C.Supports",
+            "values": [
+              "planes",
+              "planes_valid"
+            ]
+          },
+          {
+            "producer": "C.DisplayRequest",
+            "values": [
+              "collect_cutters"
+            ]
+          }
+        ],
+        "outputs": [
+          {
+            "key": "sliced",
+            "type": "GEO"
+          },
+          {
+            "key": "cutters",
+            "type": "GEO"
+          },
+          {
+            "key": "slice_valid",
+            "type": "BOOL"
+          },
+          {
+            "key": "bent",
+            "type": "GEO"
+          },
+          {
+            "key": "planar_mesh",
+            "type": "GEO"
+          },
+          {
+            "key": "planar_valid",
+            "type": "BOOL"
+          },
+          {
+            "key": "bend_valid",
+            "type": "BOOL"
+          },
+          {
+            "key": "complete_mesh",
+            "type": "GEO"
+          }
+        ],
+        "composition": "Original Island Repeat → strict rows → legacy/peel choice → X cut/cleanup → mapping/deform → optional Planar → accumulate; B035 complete-or-pre-Planar switch. No partial island publication.",
+        "layout": "Prepared main trunk enters left; rows and model from above, planes near actual post-deform consumer. Separate early sliced/cutters outputs and guards; no premature packaging.",
+        "state": "PROPOSED_SEMANTIC_CONTRACT",
+        "target_source": null
+      },
+      {
+        "id": "C.Triangulate",
+        "lane": "Mesh M4",
+        "source_groups": [
+          "B060",
+          "B061",
+          "B062",
+          "B063",
+          "B064",
+          "B065",
+          "B066",
+          "B067",
+          "B068",
+          "B069",
+          "B070",
+          "B071",
+          "B072",
+          "B073",
+          "B074",
+          "B075",
+          "B076",
+          "B077",
+          "B078",
+          "B079",
+          "B080",
+          "B081",
+          "B082"
+        ],
+        "public_controls": [
+          "triangulate",
+          "tri_method",
+          "angle",
+          "curve_depth"
+        ],
+        "dependencies": [
+          {
+            "producer": "C.Islands",
+            "values": [
+              "complete_mesh",
+              "bend_valid"
+            ]
+          },
+          {
+            "producer": "C.Thickness",
+            "values": [
+              "section_mapping",
+              "section_table",
+              "sections_valid"
+            ]
+          },
+          {
+            "producer": "C.Margins",
+            "values": [
+              "bent"
+            ]
+          },
+          {
+            "producer": "C.Prepare",
+            "values": [
+              "eff_min",
+              "eff_max"
+            ]
+          }
+        ],
+        "outputs": [
+          {
+            "key": "mesh",
+            "type": "GEO"
+          },
+          {
+            "key": "complete",
+            "type": "BOOL"
+          }
+        ],
+        "composition": "Disabled/Beauty/Symmetric/Alternate; actual reflection witness and topology-dependent checks; preserve last complete mesh. Branch, then native emit.",
+        "layout": "Immediately after Islands. Read same section model and effective X, not a separately recalculated reflection model.",
+        "state": "PROPOSED_SEMANTIC_CONTRACT",
+        "target_source": null
+      },
+      {
+        "id": "C.RestoreSelected",
+        "lane": "Mesh M5",
+        "source_groups": [
+          "B000",
+          "B083"
+        ],
+        "public_controls": [
+          "axis",
+          "invert"
+        ],
+        "dependencies": [
+          {
+            "producer": "C.Triangulate",
+            "values": [
+              "mesh"
+            ]
+          },
+          {
+            "producer": "C.Selective",
+            "values": [
+              "has_faces"
+            ]
+          },
+          {
+            "producer": "C.Islands",
+            "values": [
+              "bend_valid"
+            ]
+          }
+        ],
+        "outputs": [
+          {
+            "key": "selected_local",
+            "type": "GEO"
+          },
+          {
+            "key": "selected_ok",
+            "type": "BOOL"
+          }
+        ],
+        "composition": "selected_ok = original lazy has_faces ? bend_valid : false; empty invalid selected; canonical J/T inverse, winding, reserved attributes only on selected.",
+        "layout": "Pipeline. Bypass never enters Restore. Do not remove user attrs or alter exact all-false.",
+        "state": "PROPOSED_SEMANTIC_CONTRACT",
+        "target_source": null
+      },
+      {
+        "id": "C.ResolveAnchor",
+        "lane": "Anchor side branch",
+        "source_groups": [
+          "B084"
+        ],
+        "public_controls": [
+          "origin_anchor",
+          "anchor_offset",
+          "axis",
+          "invert"
+        ],
+        "dependencies": [
+          {
+            "producer": "C.BuildGuide",
+            "values": [
+              "bent"
+            ]
+          },
+          {
+            "producer": "T.LinkedDistances",
+            "values": [
+              "length"
+            ]
+          }
+        ],
+        "outputs": [
+          {
+            "key": "delta",
+            "type": "VECTOR"
+          }
+        ],
+        "composition": "Start/Middle/End/Corner independent choices → J/T inverse → delta. Preserve arc-length middle calculation and lazy other paths.",
+        "layout": "Branch above Place; receives ORIGINAL pre-Margins Bent. Reuse delta only on demanded Result/Bent.",
+        "state": "PROPOSED_SEMANTIC_CONTRACT",
+        "target_source": null
+      },
+      {
+        "id": "C.FinalPosition",
+        "lane": "Mesh M6",
+        "source_groups": [
+          "B084"
+        ],
+        "public_controls": [],
+        "dependencies": [
+          {
+            "producer": "C.RestoreSelected",
+            "values": [
+              "selected_local",
+              "selected_ok"
+            ]
+          },
+          {
+            "producer": "C.ResolveAnchor",
+            "values": [
+              "delta"
+            ]
+          }
+        ],
+        "outputs": [
+          {
+            "key": "placed_selected",
+            "type": "GEO"
+          }
+        ],
+        "composition": "One translate and active Switch; definition reusable for Bent Preview with active=true, no transform Bypass.",
+        "layout": "Adjacent to Restore and output region. Additional call for Bent preview must be gated by preview selection.",
+        "state": "PROPOSED_SEMANTIC_CONTRACT",
+        "target_source": null
+      },
+      {
+        "id": "C.BoundsDisplay",
+        "lane": "Output independent branch",
+        "source_groups": [
+          "B085"
+        ],
+        "public_controls": [
+          "axis",
+          "mirror_x",
+          "mirror_y",
+          "mirror_z",
+          "bounds_mode"
+        ],
+        "dependencies": [
+          {
+            "producer": "C.Prepare",
+            "values": [
+              "design_min",
+              "design_max"
+            ]
+          },
+          {
+            "producer": "C.Selective",
+            "values": [
+              "has_faces"
+            ]
+          }
+        ],
+        "outputs": [
+          {
+            "key": "setup",
+            "type": "GEO"
+          },
+          {
+            "key": "valid",
+            "type": "BOOL"
+          }
+        ],
+        "composition": "Raw input + design bounds; defined = custom OR has_faces. Undo orientation/mirror for wire display. Show Bounds only via request.",
+        "layout": "Near output on independent Raw/Bounds lane. No Mapping/Cut dependency.",
+        "state": "PROPOSED_SEMANTIC_CONTRACT",
+        "target_source": null
+      },
+      {
+        "id": "C.PreviewOutput",
+        "lane": "Output region",
+        "source_groups": [
+          "B000",
+          "B083",
+          "B084",
+          "B086",
+          "B087"
+        ],
+        "public_controls": [
+          "preview",
+          "only_selective",
+          "point_size",
+          "axis",
+          "invert",
+          "angle",
+          "triangulate"
+        ],
+        "dependencies": [
+          {
+            "producer": "C.DisplayRequest",
+            "values": [
+              "preview_mode",
+              "setup_active",
+              "is_result",
+              "is_bent",
+              "zone_requested"
+            ]
+          },
+          {
+            "producer": "C.Selective",
+            "values": [
+              "bypass",
+              "has_faces"
+            ]
+          },
+          {
+            "producer": "C.Prepare",
+            "values": [
+              "prepared"
+            ]
+          },
+          {
+            "producer": "C.BuildGuide",
+            "values": [
+              "valid"
+            ]
+          },
+          {
+            "producer": "C.Margins",
+            "values": [
+              "bent",
+              "valid"
+            ]
+          },
+          {
+            "producer": "C.Mapping",
+            "values": [
+              "mapping"
+            ]
+          },
+          {
+            "producer": "C.Thickness",
+            "values": [
+              "limited",
+              "zero",
+              "snap_failed",
+              "rejected"
+            ]
+          },
+          {
+            "producer": "C.Supports",
+            "values": [
+              "stations_valid"
+            ]
+          },
+          {
+            "producer": "C.CutPlan",
+            "values": [
+              "flat",
+              "flat_valid",
+              "sections_ok"
+            ]
+          },
+          {
+            "producer": "C.Islands",
+            "values": [
+              "sliced",
+              "cutters",
+              "slice_valid",
+              "bend_valid",
+              "planar_valid"
+            ]
+          },
+          {
+            "producer": "C.Triangulate",
+            "values": [
+              "complete"
+            ]
+          },
+          {
+            "producer": "C.RestoreSelected",
+            "values": [
+              "selected_ok"
+            ]
+          },
+          {
+            "producer": "C.ResolveAnchor",
+            "values": [
+              "delta"
+            ]
+          },
+          {
+            "producer": "C.FinalPosition",
+            "values": [
+              "placed_selected"
+            ]
+          },
+          {
+            "producer": "C.BoundsDisplay",
+            "values": [
+              "setup",
+              "valid"
+            ]
+          }
+        ],
+        "outputs": [
+          {
+            "key": "result",
+            "type": "GEO"
+          },
+          {
+            "key": "failed",
+            "type": "BOOL"
+          },
+          {
+            "key": "reason",
+            "type": "STRING"
+          },
+          {
+            "key": "planar_failed",
+            "type": "BOOL"
+          },
+          {
+            "key": "tri_failed",
+            "type": "BOOL"
+          },
+          {
+            "key": "large_angle",
+            "type": "BOOL"
+          },
+          {
+            "key": "zone_warning_flags",
+            "type": "BOOL×4"
+          }
+        ],
+        "composition": "Semantic region, NOT commitment to one eager wrapper. Preserve five fixed B086 mode instances and native geometry/validity Switches, Result/Preview separate join and Only Selective, exact Raw recovery then viewport override. Cut checks only for requested Result; direct early preview validity. Warning order/text unchanged.",
+        "layout": "Fan-in aligned at right by actual switch input order; Raw and Bypass separate lower paths. Geometry stage tap rail and diagnostics kept apart. Final physical grouping and lazy test OPEN.",
+        "state": "PROPOSED_SEMANTIC_CONTRACT",
+        "target_source": null
+      }
+    ],
+    "semantic_dag": {
+      "nodes": 21,
+      "producer_consumer_pairs": 56,
+      "artifact_references": 110,
+      "topological_order": [
+        "C.DisplayRequest",
+        "T.IndependentDistances",
+        "T.LinkedDistances",
+        "C.Selective",
+        "C.Prepare",
+        "C.Size",
+        "C.GuideInput",
+        "C.EqualChord",
+        "C.BuildGuide",
+        "C.Margins",
+        "C.Mapping",
+        "C.Thickness",
+        "C.Supports",
+        "C.CutPlan",
+        "C.Islands",
+        "C.Triangulate",
+        "C.RestoreSelected",
+        "C.ResolveAnchor",
+        "C.FinalPosition",
+        "C.BoundsDisplay",
+        "C.PreviewOutput"
+      ],
+      "all_public_controls_referenced": 51
+    },
+    "exact_endpoints": "OPEN",
+    "native_layout": "NOT_RUN",
+    "target_source": null
   }
 }
