@@ -30,11 +30,13 @@ spec.loader.exec_module(reference)
 assert [vars(p) for p in current.PARAMS] == [vars(p) for p in reference.PARAMS]
 bpy.ops.wm.read_factory_settings(use_empty=True)
 models = {name: qa.source_mesh(qa.ASSETS / file, use) for name, (file, use) in qa.MODELS.items()}
-window = models["window_frame"]
+# Linked mesh users can both become dirty on a single modifier edit.
+# Keep independent datablocks for A and B throughout warmup and timing.
+sources = (models, {name: mesh.copy() for name, mesh in models.items()})
 targets = []
 graphs = []
-for module in (reference, current):
-    obj = bpy.data.objects.new(module.VERSION, window)
+for module, library in zip((reference, current), sources):
+    obj = bpy.data.objects.new(module.VERSION, library["window_frame"])
     bpy.context.scene.collection.objects.link(obj)
     mod, report = module.generate(obj)
     assert not report["errors"] and report["modifier_inputs_verified"] == 51
@@ -70,11 +72,12 @@ def signature(mesh):
 
 
 def case(name, model="window_frame", **options):
-    for obj, mod, ids in targets:
-        obj.data = models[model]
+    for (obj, mod, ids), library in zip(targets, sources):
+        obj.data = library[model]
         for p in current.PARAMS:
             getattr(mod.properties.inputs, ids[p.key]).value = options.get(p.key, p.default)
         obj.update_tag()
+    assert targets[0][0].data != targets[1][0].data
     bpy.context.view_layer.update()  # neither object remains dirty
     samples = [[], []]
     for rep in range(12 if timing else 1):
