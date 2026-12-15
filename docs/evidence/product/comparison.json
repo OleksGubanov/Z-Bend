@@ -1,0 +1,913 @@
+{
+  "blender": "5.3.0",
+  "build": "02f0899d78e3",
+  "threads": 2,
+  "baseline": "0.1.1-dev.3",
+  "source_commit": "a905543f621d6bebc172074f455f963f6f7df28e",
+  "snapshots": {
+    "0.1.1-dev.3": {
+      "source_sha256": "2748833e2340922272e61dde265fec1603b1b48003affadaab61ba4c5798b4dd",
+      "groups": 88,
+      "totals": {
+        "nodes": 8320,
+        "links": 14567,
+        "backwards": 0,
+        "long_links": 2436,
+        "spans": 44484,
+        "unused": 60,
+        "inputs": 220,
+        "frames": 6,
+        "calls": 168,
+        "warnings": 8,
+        "obstructions": 1921
+      },
+      "root": {
+        "nodes": 124,
+        "links": 298,
+        "backwards": 0,
+        "long_links": 55,
+        "spans": 874,
+        "unused": 0,
+        "inputs": 18,
+        "frames": 0,
+        "calls": 28,
+        "warnings": 8,
+        "obstructions": 72
+      },
+      "max_call_depth": 8,
+      "deepest_path": [
+        "ROOT",
+        "D06 D10 Support candidate",
+        "D08 D10 Original island pipeline",
+        "D08 Local peel or pre.4 comparison",
+        "D08 Local ascending peel guarded",
+        "D08 Clean and certify both halves",
+        "D08 Cleanup slice vertices",
+        "D08 D10 Dissolve one internal point",
+        "D08 D10 Cleanup UV linearity"
+      ],
+      "large_unframed": {
+        "D11 Regular source strip edge witness": {
+          "nodes": 303,
+          "links": 536,
+          "backwards": 0,
+          "long_links": 49,
+          "spans": 1208,
+          "unused": 0,
+          "inputs": 1,
+          "frames": 0,
+          "calls": 0,
+          "warnings": 0,
+          "obstructions": 51
+        },
+        "D11 Quad symmetric plan witness": {
+          "nodes": 221,
+          "links": 418,
+          "backwards": 0,
+          "long_links": 48,
+          "spans": 1021,
+          "unused": 0,
+          "inputs": 1,
+          "frames": 0,
+          "calls": 23,
+          "warnings": 0,
+          "obstructions": 64
+        },
+        "D11 Indexed quad cycle witness": {
+          "nodes": 320,
+          "links": 584,
+          "backwards": 0,
+          "long_links": 106,
+          "spans": 3036,
+          "unused": 0,
+          "inputs": 5,
+          "frames": 0,
+          "calls": 0,
+          "warnings": 0,
+          "obstructions": 101
+        },
+        "D08 D10 Dissolve one internal point": {
+          "nodes": 212,
+          "links": 352,
+          "backwards": 0,
+          "long_links": 67,
+          "spans": 1502,
+          "unused": 0,
+          "inputs": 5,
+          "frames": 0,
+          "calls": 1,
+          "warnings": 0,
+          "obstructions": 42
+        },
+        "Thickness compensation sections": {
+          "nodes": 666,
+          "links": 1232,
+          "backwards": 0,
+          "long_links": 298,
+          "spans": 4446,
+          "unused": 0,
+          "inputs": 2,
+          "frames": 0,
+          "calls": 8,
+          "warnings": 0,
+          "obstructions": 347
+        },
+        "D06 Automatic mapping candidate": {
+          "nodes": 240,
+          "links": 408,
+          "backwards": 0,
+          "long_links": 91,
+          "spans": 1241,
+          "unused": 3,
+          "inputs": 4,
+          "frames": 0,
+          "calls": 2,
+          "warnings": 0,
+          "obstructions": 64
+        },
+        "D06 Straight Margins candidate": {
+          "nodes": 291,
+          "links": 551,
+          "backwards": 0,
+          "long_links": 163,
+          "spans": 2894,
+          "unused": 7,
+          "inputs": 7,
+          "frames": 0,
+          "calls": 1,
+          "warnings": 0,
+          "obstructions": 137
+        }
+      },
+      "thickness_subtotal": {
+        "nodes": 666,
+        "links": 1232
+      },
+      "thickness_included": [
+        "Thickness compensation sections"
+      ]
+    },
+    "0.1.1-dev.4": {
+      "source_sha256": "506f7c95047e2fe0ef0fe6eafc3324233944d945f1decbee7cd428d0953e3e0f",
+      "groups": 89,
+      "totals": {
+        "nodes": 8111,
+        "links": 14217,
+        "backwards": 0,
+        "long_links": 2369,
+        "spans": 43353,
+        "unused": 60,
+        "inputs": 223,
+        "frames": 6,
+        "calls": 174,
+        "warnings": 8,
+        "obstructions": 1795
+      },
+      "root": {
+        "nodes": 125,
+        "links": 300,
+        "backwards": 0,
+        "long_links": 55,
+        "spans": 878,
+        "unused": 0,
+        "inputs": 18,
+        "frames": 0,
+        "calls": 28,
+        "warnings": 8,
+        "obstructions": 66
+      },
+      "max_call_depth": 8,
+      "deepest_path": [
+        "ROOT",
+        "D06 D10 Support candidate",
+        "D08 D10 Original island pipeline",
+        "D08 Local peel or pre.4 comparison",
+        "D08 Local ascending peel guarded",
+        "D08 Clean and certify both halves",
+        "D08 Cleanup slice vertices",
+        "D08 D10 Dissolve one internal point",
+        "D08 D10 Cleanup UV linearity"
+      ],
+      "large_unframed": {
+        "D11 Regular source strip edge witness": {
+          "nodes": 303,
+          "links": 536,
+          "backwards": 0,
+          "long_links": 49,
+          "spans": 1208,
+          "unused": 0,
+          "inputs": 1,
+          "frames": 0,
+          "calls": 0,
+          "warnings": 0,
+          "obstructions": 51
+        },
+        "D11 Quad symmetric plan witness": {
+          "nodes": 221,
+          "links": 418,
+          "backwards": 0,
+          "long_links": 48,
+          "spans": 1021,
+          "unused": 0,
+          "inputs": 1,
+          "frames": 0,
+          "calls": 23,
+          "warnings": 0,
+          "obstructions": 64
+        },
+        "D11 Indexed quad cycle witness": {
+          "nodes": 317,
+          "links": 580,
+          "backwards": 0,
+          "long_links": 106,
+          "spans": 3032,
+          "unused": 0,
+          "inputs": 5,
+          "frames": 0,
+          "calls": 0,
+          "warnings": 0,
+          "obstructions": 94
+        },
+        "D08 D10 Dissolve one internal point": {
+          "nodes": 205,
+          "links": 345,
+          "backwards": 0,
+          "long_links": 66,
+          "spans": 1486,
+          "unused": 0,
+          "inputs": 5,
+          "frames": 0,
+          "calls": 1,
+          "warnings": 0,
+          "obstructions": 42
+        },
+        "Thickness compensation sections": {
+          "nodes": 487,
+          "links": 908,
+          "backwards": 0,
+          "long_links": 224,
+          "spans": 3257,
+          "unused": 0,
+          "inputs": 3,
+          "frames": 0,
+          "calls": 14,
+          "warnings": 0,
+          "obstructions": 223
+        },
+        "D06 Automatic mapping candidate": {
+          "nodes": 240,
+          "links": 408,
+          "backwards": 0,
+          "long_links": 91,
+          "spans": 1241,
+          "unused": 3,
+          "inputs": 4,
+          "frames": 0,
+          "calls": 2,
+          "warnings": 0,
+          "obstructions": 64
+        },
+        "D06 Straight Margins candidate": {
+          "nodes": 288,
+          "links": 547,
+          "backwards": 0,
+          "long_links": 163,
+          "spans": 2891,
+          "unused": 7,
+          "inputs": 7,
+          "frames": 0,
+          "calls": 1,
+          "warnings": 0,
+          "obstructions": 128
+        }
+      },
+      "thickness_subtotal": {
+        "nodes": 521,
+        "links": 965
+      },
+      "thickness_included": [
+        "Thickness compensation sections",
+        "Sample section basis"
+      ]
+    },
+    "0.1.1-dev.5": {
+      "source_sha256": "ac11b1b39a457082da4e055f6f87cd84381d73b82f46f08eda363f3eb6bcfa78",
+      "groups": 93,
+      "totals": {
+        "nodes": 7575,
+        "links": 13006,
+        "backwards": 0,
+        "long_links": 1630,
+        "spans": 36074,
+        "unused": 0,
+        "inputs": 336,
+        "frames": 6,
+        "calls": 180,
+        "warnings": 8,
+        "obstructions": 1367
+      },
+      "root": {
+        "nodes": 109,
+        "links": 251,
+        "backwards": 0,
+        "long_links": 39,
+        "spans": 678,
+        "unused": 0,
+        "inputs": 21,
+        "frames": 0,
+        "calls": 24,
+        "warnings": 8,
+        "obstructions": 38
+      },
+      "max_call_depth": 8,
+      "deepest_path": [
+        "ROOT",
+        "D06 D10 Support candidate",
+        "D08 D10 Original island pipeline",
+        "D08 Local peel or pre.4 comparison",
+        "D08 Local ascending peel guarded",
+        "D08 Clean and certify both halves",
+        "D08 Cleanup slice vertices",
+        "D08 D10 Dissolve one internal point",
+        "D08 D10 Cleanup UV linearity"
+      ],
+      "large_unframed": {
+        "D11 Regular source strip edge witness": {
+          "nodes": 304,
+          "links": 536,
+          "backwards": 0,
+          "long_links": 46,
+          "spans": 1193,
+          "unused": 0,
+          "inputs": 2,
+          "frames": 0,
+          "calls": 0,
+          "warnings": 0,
+          "obstructions": 41
+        },
+        "D11 Quad symmetric plan witness": {
+          "nodes": 221,
+          "links": 418,
+          "backwards": 0,
+          "long_links": 48,
+          "spans": 1021,
+          "unused": 0,
+          "inputs": 1,
+          "frames": 0,
+          "calls": 23,
+          "warnings": 0,
+          "obstructions": 64
+        },
+        "D11 Indexed quad cycle witness": {
+          "nodes": 318,
+          "links": 580,
+          "backwards": 0,
+          "long_links": 105,
+          "spans": 3027,
+          "unused": 0,
+          "inputs": 6,
+          "frames": 0,
+          "calls": 0,
+          "warnings": 0,
+          "obstructions": 105
+        },
+        "D08 D10 Dissolve one internal point": {
+          "nodes": 206,
+          "links": 345,
+          "backwards": 0,
+          "long_links": 64,
+          "spans": 1474,
+          "unused": 0,
+          "inputs": 6,
+          "frames": 0,
+          "calls": 1,
+          "warnings": 0,
+          "obstructions": 39
+        },
+        "Thickness compensation sections": {
+          "nodes": 256,
+          "links": 509,
+          "backwards": 0,
+          "long_links": 81,
+          "spans": 1593,
+          "unused": 0,
+          "inputs": 3,
+          "frames": 0,
+          "calls": 28,
+          "warnings": 0,
+          "obstructions": 85
+        },
+        "D06 Automatic mapping candidate": {
+          "nodes": 239,
+          "links": 397,
+          "backwards": 0,
+          "long_links": 56,
+          "spans": 1042,
+          "unused": 0,
+          "inputs": 7,
+          "frames": 0,
+          "calls": 2,
+          "warnings": 0,
+          "obstructions": 61
+        },
+        "D06 Straight Margins candidate": {
+          "nodes": 288,
+          "links": 530,
+          "backwards": 0,
+          "long_links": 134,
+          "spans": 2537,
+          "unused": 0,
+          "inputs": 12,
+          "frames": 0,
+          "calls": 1,
+          "warnings": 0,
+          "obstructions": 112
+        }
+      },
+      "thickness_subtotal": {
+        "nodes": 345,
+        "links": 657
+      },
+      "thickness_included": [
+        "Thickness compensation sections",
+        "D09 Blend section vectors",
+        "Sample section basis",
+        "D09 Compare transition boundaries",
+        "D09 Resolve transition boundary"
+      ]
+    }
+  },
+  "public_socket_ids": {
+    "alignment": "Socket_28",
+    "anchor_offset": "Socket_55",
+    "angle": "Socket_10",
+    "axis": "Socket_3",
+    "bias": "Socket_32",
+    "bounds_max": "Socket_23",
+    "bounds_min": "Socket_22",
+    "bounds_mode": "Socket_21",
+    "cleanup_cuts": "Socket_56",
+    "curve_depth": "Socket_19",
+    "custom_length": "Socket_27",
+    "freeze": "Socket_34",
+    "invert": "Socket_4",
+    "length": "Socket_11",
+    "length_mode": "Socket_26",
+    "manual": "Socket_30",
+    "margins": "Socket_37",
+    "mirror_x": "Socket_5",
+    "mirror_y": "Socket_6",
+    "mirror_z": "Socket_7",
+    "only_selective": "Socket_57",
+    "optimize": "Socket_18",
+    "origin_anchor": "Socket_53",
+    "placement": "Socket_29",
+    "point_size": "Socket_50",
+    "preview": "Socket_49",
+    "profile": "Socket_16",
+    "radius": "Socket_14",
+    "realize": "Socket_51",
+    "segments": "Socket_17",
+    "selective": "Socket_1",
+    "setback": "Socket_13",
+    "show_bounds": "Socket_24",
+    "size_mode": "Socket_12",
+    "snap_freeze": "Socket_35",
+    "snap_margins": "Socket_38",
+    "snap_rule": "Socket_48",
+    "straight_length": "Socket_15",
+    "support_end": "Socket_41",
+    "support_gap": "Socket_42",
+    "support_placement": "Socket_43",
+    "support_start": "Socket_40",
+    "thickness_compensation": "Socket_9",
+    "thickness_end": "Socket_60",
+    "thickness_snap": "Socket_62",
+    "thickness_start": "Socket_59",
+    "thickness_transition": "Socket_63",
+    "thickness_zones": "Socket_61",
+    "tri_method": "Socket_46",
+    "triangulate": "Socket_45",
+    "width": "Socket_31"
+  },
+  "direct_comparisons": {
+    "0.1.1-dev.4": {
+      "pre5_equivalence": {
+        "passed": 132,
+        "script_sha256": "374ac184ed39b667856b7c182dd5c74258e4e0d8a2f300c94c039a593623b67f",
+        "report_sha256": "c7566086aae997e4734b90200f52443d2d558a53a936a2d233fe7610e1aa7768"
+      },
+      "optimization": {
+        "passed": 75,
+        "script_sha256": "d96ac62e36fb06f93b4c0113e41a424cec20988770a0524c9d2698b2f5ba0971",
+        "report_sha256": "3ef0f2d73875e6d1cb661989817a1b53fb85b43061e3d85f8e9473f94ff2fc05"
+      }
+    },
+    "0.1.1-dev.5": {
+      "pre5_equivalence": {
+        "passed": 132,
+        "script_sha256": "374ac184ed39b667856b7c182dd5c74258e4e0d8a2f300c94c039a593623b67f",
+        "report_sha256": "4042f3422031d5cba3f7753f4fffa35e4aadb5701373c208bfa278725b4d2881"
+      },
+      "optimization": {
+        "passed": 75,
+        "script_sha256": "dba7edc358c766d738f92b1217e748496f15252b85c3b1d56cf6315c6cbce028",
+        "report_sha256": "71b22026db5c1f2bef0021d7f5526c8a330287913af339d6ecf6666580906bb1"
+      }
+    }
+  },
+  "case_names": {
+    "pre5_equivalence": [
+      "window/sliced/1",
+      "window/sliced/6",
+      "window/sliced/7",
+      "window/sliced/8",
+      "window/sliced/12",
+      "window/sliced/24",
+      "window/Beauty/6",
+      "window/Symmetric/6",
+      "window/Symmetric Alternate/6",
+      "window/Beauty/7",
+      "window/Symmetric/7",
+      "window/Symmetric Alternate/7",
+      "window/Beauty/8",
+      "window/Symmetric/8",
+      "window/Symmetric Alternate/8",
+      "window/Beauty/12",
+      "window/Symmetric/12",
+      "window/Symmetric Alternate/12",
+      "window/Beauty/24",
+      "window/Symmetric/24",
+      "window/Symmetric Alternate/24",
+      "window/Planar/Beauty",
+      "window/Planar/Symmetric",
+      "window/Planar/Symmetric Alternate",
+      "window/Follow Profile/Beauty",
+      "window/Follow Profile/Symmetric",
+      "window/Follow Profile/Symmetric Alternate",
+      "window/custom/sliced",
+      "window/custom/symmetric",
+      "window/legacy_off",
+      "support_dissolve/sliced/1",
+      "support_dissolve/sliced/6",
+      "support_dissolve/sliced/7",
+      "support_dissolve/sliced/8",
+      "support_dissolve/sliced/12",
+      "support_dissolve/sliced/24",
+      "support_dissolve/Beauty/6",
+      "support_dissolve/Symmetric/6",
+      "support_dissolve/Symmetric Alternate/6",
+      "support_dissolve/Beauty/7",
+      "support_dissolve/Symmetric/7",
+      "support_dissolve/Symmetric Alternate/7",
+      "support_dissolve/Beauty/8",
+      "support_dissolve/Symmetric/8",
+      "support_dissolve/Symmetric Alternate/8",
+      "support_dissolve/Beauty/12",
+      "support_dissolve/Symmetric/12",
+      "support_dissolve/Symmetric Alternate/12",
+      "support_dissolve/Beauty/24",
+      "support_dissolve/Symmetric/24",
+      "support_dissolve/Symmetric Alternate/24",
+      "support_dissolve/Planar/Beauty",
+      "support_dissolve/Planar/Symmetric",
+      "support_dissolve/Planar/Symmetric Alternate",
+      "support_dissolve/Follow Profile/Beauty",
+      "support_dissolve/Follow Profile/Symmetric",
+      "support_dissolve/Follow Profile/Symmetric Alternate",
+      "support_dissolve/custom/sliced",
+      "support_dissolve/custom/symmetric",
+      "support_dissolve/legacy_off",
+      "all_planar/sliced/1",
+      "all_planar/sliced/6",
+      "all_planar/sliced/7",
+      "all_planar/sliced/8",
+      "all_planar/sliced/12",
+      "all_planar/sliced/24",
+      "all_planar/Beauty/6",
+      "all_planar/Symmetric/6",
+      "all_planar/Symmetric Alternate/6",
+      "all_planar/Beauty/7",
+      "all_planar/Symmetric/7",
+      "all_planar/Symmetric Alternate/7",
+      "all_planar/Beauty/8",
+      "all_planar/Symmetric/8",
+      "all_planar/Symmetric Alternate/8",
+      "all_planar/Beauty/12",
+      "all_planar/Symmetric/12",
+      "all_planar/Symmetric Alternate/12",
+      "all_planar/Beauty/24",
+      "all_planar/Symmetric/24",
+      "all_planar/Symmetric Alternate/24",
+      "all_planar/Planar/Beauty",
+      "all_planar/Planar/Symmetric",
+      "all_planar/Planar/Symmetric Alternate",
+      "all_planar/Follow Profile/Beauty",
+      "all_planar/Follow Profile/Symmetric",
+      "all_planar/Follow Profile/Symmetric Alternate",
+      "all_planar/custom/sliced",
+      "all_planar/custom/symmetric",
+      "all_planar/legacy_off",
+      "wall_3m/untriangulated",
+      "wall_3m/sliced",
+      "wall_3m/symmetric",
+      "wall_3m/alternate",
+      "wall_3m/beauty",
+      "wall_3m/supports_y",
+      "wall_opening/untriangulated",
+      "wall_opening/sliced",
+      "wall_opening/symmetric",
+      "wall_opening/alternate",
+      "wall_opening/beauty",
+      "wall_opening/supports_y",
+      "wall_thick/untriangulated",
+      "wall_thick/sliced",
+      "wall_thick/symmetric",
+      "wall_thick/alternate",
+      "wall_thick/beauty",
+      "wall_thick/supports_y",
+      "awning/untriangulated",
+      "awning/sliced",
+      "awning/symmetric",
+      "awning/alternate",
+      "awning/beauty",
+      "awning/supports_y",
+      "cornice/untriangulated",
+      "cornice/sliced",
+      "cornice/symmetric",
+      "cornice/alternate",
+      "cornice/beauty",
+      "cornice/supports_y",
+      "window_4_islands/untriangulated",
+      "window_4_islands/sliced",
+      "window_4_islands/symmetric",
+      "window_4_islands/alternate",
+      "window_4_islands/beauty",
+      "window_4_islands/supports_y",
+      "window_8_islands/untriangulated",
+      "window_8_islands/sliced",
+      "window_8_islands/symmetric",
+      "window_8_islands/alternate",
+      "window_8_islands/beauty",
+      "window_8_islands/supports_y"
+    ],
+    "optimization": [
+      "default/Result",
+      "zones/Result",
+      "default/Bent Guide",
+      "zones/Bent Guide",
+      "default/Flat Guide",
+      "zones/Flat Guide",
+      "default/Prepared Mesh",
+      "zones/Prepared Mesh",
+      "default/Sliced Mesh",
+      "zones/Sliced Mesh",
+      "default/Slicing Cutters",
+      "zones/Slicing Cutters",
+      "snap/Previous/0",
+      "snap/Previous/1",
+      "snap/Previous/2",
+      "snap/Previous/3",
+      "snap/Previous/4",
+      "snap/Nearest/0",
+      "snap/Nearest/1",
+      "snap/Nearest/2",
+      "snap/Nearest/3",
+      "snap/Nearest/4",
+      "snap/Next/0",
+      "snap/Next/1",
+      "snap/Next/2",
+      "snap/Next/3",
+      "snap/Next/4",
+      "shoulder/1/-1",
+      "shoulder/1/1",
+      "shoulder/2/-1",
+      "shoulder/2/1",
+      "shoulder/8/-1",
+      "shoulder/8/1",
+      "shoulder/12/-1",
+      "shoulder/12/1",
+      "shoulder/24/-1",
+      "shoulder/24/1",
+      "mixed/Result",
+      "invalid/Result",
+      "none/Result",
+      "mixed/Bent Guide",
+      "invalid/Bent Guide",
+      "none/Bent Guide",
+      "mixed/Flat Guide",
+      "invalid/Flat Guide",
+      "none/Flat Guide",
+      "mixed/Prepared Mesh",
+      "invalid/Prepared Mesh",
+      "none/Prepared Mesh",
+      "mixed/Sliced Mesh",
+      "invalid/Sliced Mesh",
+      "none/Sliced Mesh",
+      "mixed/Slicing Cutters",
+      "invalid/Slicing Cutters",
+      "none/Slicing Cutters",
+      "edges/0",
+      "edges/1",
+      "edges/2",
+      "edges/3",
+      "edges/4",
+      "edges/5",
+      "edges/6",
+      "edges/7",
+      "edges/8",
+      "edges/9",
+      "edges/10",
+      "edges/11",
+      "edges/12",
+      "edges/13",
+      "edges/14",
+      "edges/15",
+      "edges/16",
+      "edges/17",
+      "edges/18",
+      "edges/19"
+    ]
+  },
+  "return_to_settings": {
+    "passed_by_version": {
+      "0.1.1-dev.3": 27,
+      "0.1.1-dev.4": 27,
+      "0.1.1-dev.5": 27
+    },
+    "baseline": {
+      "angle_deg": 90,
+      "segments": 8,
+      "main": 0,
+      "start": 100,
+      "end": 100,
+      "zones": [
+        0.4,
+        0.4
+      ],
+      "transition": [
+        0.2,
+        0.2
+      ]
+    },
+    "edits": [
+      {
+        "angle_deg": 77,
+        "segments": 4
+      },
+      {
+        "preview": "Prepared Mesh",
+        "thickness_zones": [
+          0,
+          0
+        ]
+      },
+      {
+        "selective": false
+      }
+    ],
+    "counts_order": [
+      "vertices",
+      "edges",
+      "polygons"
+    ],
+    "common_rows": [
+      {
+        "model": "window_frame",
+        "mode": "Result",
+        "counts": [
+          385,
+          636,
+          260
+        ],
+        "messages": [],
+        "matches": [
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "model": "window_frame",
+        "mode": "Sliced Mesh",
+        "counts": [
+          385,
+          636,
+          260
+        ],
+        "messages": [],
+        "matches": [
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "model": "window_frame",
+        "mode": "Flat Guide",
+        "counts": [
+          15,
+          14,
+          0
+        ],
+        "messages": [],
+        "matches": [
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "model": "wall_opening",
+        "mode": "Result",
+        "counts": [
+          1250,
+          2148,
+          921
+        ],
+        "messages": [],
+        "matches": [
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "model": "wall_opening",
+        "mode": "Sliced Mesh",
+        "counts": [
+          1250,
+          2148,
+          921
+        ],
+        "messages": [],
+        "matches": [
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "model": "wall_opening",
+        "mode": "Flat Guide",
+        "counts": [
+          15,
+          14,
+          0
+        ],
+        "messages": [],
+        "matches": [
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "model": "cornice",
+        "mode": "Result",
+        "counts": [
+          210,
+          338,
+          138
+        ],
+        "messages": [],
+        "matches": [
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "model": "cornice",
+        "mode": "Sliced Mesh",
+        "counts": [
+          210,
+          338,
+          138
+        ],
+        "messages": [],
+        "matches": [
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "model": "cornice",
+        "mode": "Flat Guide",
+        "counts": [
+          15,
+          14,
+          0
+        ],
+        "messages": [],
+        "matches": [
+          true,
+          true,
+          true
+        ]
+      }
+    ]
+  },
+  "scope": "Evaluated meshes and messages. No edge index requirement, manual QA, GPU timing or release approval."
+}
