@@ -1,4 +1,4 @@
-"""Z-Bend 1.3 / Transit Mapping — Blender 5.3.x ONLY.
+"""Z-Bend 1.4 / Local Transit — Blender 5.3.x ONLY.
 
 Run Script on an active mesh in Object Mode. Builds a NEW independent GN
 modifier; enables it only after graph assembly and link checks succeed.
@@ -18,8 +18,8 @@ import json
 import time
 import traceback
 
-CHECKPOINT = "1.3-TRANSIT"
-VERSION = "1.3 | Transit Mapping"
+CHECKPOINT = "1.4-LOCAL"
+VERSION = "1.4 | Local Transit"
 # Historical test harnesses read TEST_BUILD; keep this metadata alias only.
 TEST_BUILD = VERSION
 # Independent compile-time trials; not public sockets.
@@ -116,8 +116,8 @@ PARAMS = (
     P("only_selective","Advanced","Only Selective","BOOL",False,description="Hide the unchanged bypass in the selected Preview, including Result. Affects Render/Apply; invalid-stage recovery and Show Bounds are unchanged."),
     P("point_size","Advanced","Point Size","DIST",.025,(0.,None)),
     P("realize","Advanced","Realize Instances","BOOL",False),
-    P("thickness_start","Thickness Compensation","Start","PERCENT",0.,(0.,100.),description="Compensation from the mapped start up to the nearer Start Cut."),
-    P("thickness_end","Thickness Compensation","End","PERCENT",0.,(0.,100.),description="Compensation from the mapped end up to the nearer End Cut."),
+    P("thickness_start","Thickness Compensation","Start","PERCENT",100.,(0.,100.),description="Compensation from the mapped start up to the nearer Start Cut."),
+    P("thickness_end","Thickness Compensation","End","PERCENT",100.,(0.,100.),description="Compensation from the mapped end up to the nearer End Cut."),
     P("thickness_start_cuts","Thickness Compensation","Start Transit","PAIR",(0.,0.),(0.,None),description="Two distances from the start, in either order. Constrained between Freeze and the arc. Equal values disable this transit."),
     P("thickness_start_scale","Thickness Compensation","Start Scale","PERCENT",100.,(.01,None),description="Source span before bending. A smaller value uses a shorter part of the original mesh."),
     P("thickness_end_cuts","Thickness Compensation","End Transit","PAIR",(0.,0.),(0.,None),description="Two distances from the end, in either order. Constrained between Freeze and the arc. Equal values disable this transit."),
@@ -126,7 +126,12 @@ PARAMS = (
     P("thickness_end_scale","Thickness Compensation","End Scale","PERCENT",100.,(.01,None),description="Source span before bending, measured from the end."),
     P("thickness_end_pivot","Thickness Compensation","End Pivot","FLOAT",.5,(0.,1.),description="0 holds the outer cut, 1 holds the cut towards the bend. Boundary contacts stay fixed."),
     P("thickness_end_angles","Thickness Compensation","End Cut Angle","ANGLES",(0.,0.),(-pi/2+.001,pi/2-.001),description="X and Y rotate their corresponding cuts around the guide. Boundary contacts stay square."),
+    P("transit_mode","Thickness Compensation","Transit Mode","MENU","Automatic",entries=("Automatic","Manual"),description="Automatic links a cut to the Freeze boundary and places the other on the remaining straight arm. Manual uses independent distances and angles in Advanced > Manual Transit."),
+    P("transit_symmetric","Thickness Compensation","Symmetric","BOOL",True,description="Use Position for both arms. Automatic angles are mirrored for equal compensation."),
+    P("transit_position","Thickness Compensation","Position","PERCENT",57.4,(0.,100.),description="Free cut on the start arm or both arms. 0 disables this transition. 100 reaches the arc."),
+    P("transit_end_position","Thickness Compensation","End Position","PERCENT",57.4,(0.,100.),description="Independent end cut when Symmetric is off. Measured from the end Freeze to the arc."),
 )
+AUTO_TRANSIT_KEYS=("transit_mode","transit_symmetric","transit_position","transit_end_position")
 THICKNESS_ZONE_KEYS=tuple(p.key for p in PARAMS if p.panel=="Thickness Compensation" and p.key!="thickness_compensation")
 INHERITED = frozenset(("length","setback","radius","straight_length","support_gap"))
 INDEPENDENT = frozenset(("freeze","margins","thickness_start_cuts","thickness_end_cuts"))
@@ -2895,7 +2900,8 @@ def build_transit_coordinate(bpy):
 
     D07 records use the nominal X chart. Every row in a given interval
     (including a Follow Profile support) inherits the two bracketing planes.
-    D08 cuts the original, unwarped mesh and D09 reads the inverse chart.
+    D08 cuts the original mesh. D09 uses this chart for row lookup and
+    for immediate neighbours at risk of reversing a triangle.
     """
     g=Graph(bpy,"Z-Bend | Transit coordinates","Transit coordinates")
     g.interface("table","Section controls","GEO")
@@ -4004,6 +4010,8 @@ def build_section_table(bpy):
 TAG_THICKNESS=32
 
 TRANSITION_INPUTS=(
+    ("auto","Automatic placement","BOOL"),("position0","Start fraction","FLOAT"),
+    ("position1","End fraction","FLOAT"),("turn","Bend angle","ANGLE"),
     ("x0","Start X","DIST"),("y0","Start Y","DIST"),("scale0","Start Scale","PERCENT"),
     ("pivot0","Start Pivot","FLOAT"),("angles0","Start Cut Angle","ANGLES"),
     ("x1","End X","DIST"),("y1","End Y","DIST"),("scale1","End Scale","PERCENT"),
@@ -4153,9 +4161,29 @@ def build_thickness_zone_limits(bpy,side):
     arms=[]
     for j,(name,flag,near,far) in enumerate((("start",TAG_A,"l0","l1"),("end",TAG_B,"r1","r0"))):
         s=point_stat(g,name+" arc",i["stations"],S,tag_flag(g,name+" arc tag",tag,flag))
+        # Automatic is expressed in the unscaled station chart, including
+        # actual snapped Freeze boundaries and the end of the opposite Freeze.
+        outer,other=(hi,lo) if j else (lo,hi)
+        inner=g.math(name+" available end","MAXIMUM" if j else "MINIMUM",s,other)
+        span=g.math(name+" straight span","SUBTRACT",outer if j else inner,inner if j else outer)
+        fraction=i["position"+str(j)]
+        offset=g.math(name+" chosen span","MULTIPLY",fraction,span)
+        free=g.math(name+" free distance","ADD",i["f"+str(j)],offset)
+        usable=and_all(g,name+" free cut available",g.compare(name+" nonempty","GREATER_THAN",offset,EPS_GUIDE),
+            g.compare(name+" arm exists","GREATER_THAN",span,EPS_GUIDE))
+        interior=g.compare(name+" away from arc","GREATER_THAN",g.math(name+" remaining","SUBTRACT",span,offset),EPS_GUIDE)
+        contrast=g.math(name+" thickness difference","SUBTRACT",i["main"],i[name])
+        angle=g.math(name+" compensated angle","MULTIPLY",contrast,
+                     g.math(name+" mirrored quarter turn","MULTIPLY",i["turn"],-.25 if j else .25))
+        tilt=g.switch(name+" square at contact","FLOAT",and_all(g,name+" can rotate",usable,interior),0.,angle)
+        overrides=dict(x=g.switch(name+" outer contact","FLOAT",usable,0.,i["f"+str(j)]),
+                       y=g.switch(name+" inner distance","FLOAT",usable,0.,free),
+                       scale=100.,pivot=.5,angles=g.combine(name+" automatic tilt",0.,tilt))
+        controls={k:g.switch(name+" automatic "+k,"VECTOR" if k=="angles" else "FLOAT",
+                              i["auto"],i[k+str(j)],v) for k,v in overrides.items()}
         out=g.call(name+" transit",side,knots=i["knots"],stations=i["stations"],end=bool(j),
             start=q,stop=r,lower=lo,upper=hi,arc=s,different=g.compare(name+" different","NOT_EQUAL",i[name],i["main"]),
-            **{k:i[k+str(j)] for k in ("x","y","scale","pivot","angles")},**{k:i[k] for k in ("ymin","ymax","origin")})
+            **controls,**{k:i[k] for k in ("ymin","ymax","origin")})
         arms.append(out)
         for key,val in zip(TRANSIT_DATA[3*j:3*j+3],("outer","inner","slope")):g.put(g.ins(o,key),out[val])
         g.put(g.ins(o,"active"+str(j)),out["active"])
@@ -4911,7 +4939,113 @@ def capture_triangle_source(g,geo):
     return g.output(g.wire(n,Geometry=geo,Name=TRI_SOURCE,Value=pos))
 
 
-def build_island_slicing(bpy,plan,repeat, *, follow=False, post=None, canonical=False, transit=None):
+def build_local_transit(bpy,transit):
+    """Q140B: place active rows and keep the remaining points at source X
+    wherever the bracketing cuts allow it. The previous inverse map orders
+    the physical planes only. It must not stretch the rest of the island.
+    """
+    g,i,o=stage(bpy,"D09 Local transit",
+        (("mesh","Sliced island","GEO"),("rows","Canonical rows","GEO"),
+         ("table","Transit controls","GEO"),("min","Island lower X","FLOAT"),("max","Island upper X","FLOAT")),
+        (("result","Adjusted island","GEO"),))
+    pos=g.output(g.node("Sliced point","GeometryNodeInputPosition"),"Position")
+    x,y,z=g.xyz("Source XYZ",pos)
+    q=g.call("Ordered source query",transit,table=i["table"],x=x,y=y)["nominal"]
+    near=g.node("Nearest nominal section","GeometryNodeSampleNearest",domain="POINT")
+    g.wire(near,Geometry=i["rows"],Sample_Position=g.combine("Section query",q,0.))
+    j=g.output(near,"Index")
+    attr=read_point(g,"Nominal row X",MAP_X,"FLOAT")
+    def sample(key,index):return sample_point(g,key,i["rows"],attr,index,"FLOAT")
+    before=g.compare("Below nearest","LESS_THAN",q,sample("Closest row X",j))
+    idx=g.switch("Lower section index","INT",before,j,g.math("Preceding row","SUBTRACT",j,1.))
+    a=sample("Left X",idx);b=sample("Right X",g.math("Following row","ADD",idx,1.))
+    def section(key,target):
+        row=g.call(key+" plane",transit,table=i["table"],x=target,y=y)
+        physical=plane_x(g,key,row["source"],y,dict(tilt=row["slope"],axis_y=row["depth"]))
+        dx=g.math(key+" difference","SUBTRACT",physical,target)
+        active=and_all(g,key+" cut on island",
+            g.compare(key+" after first","GREATER_THAN",target,i["min"]),
+            g.compare(key+" before last","LESS_THAN",target,i["max"]),
+            g.compare(key+" displaced","GREATER_THAN",g.math(key+" distance","ABSOLUTE",dx),EPS_MERGE))
+        return physical,active
+    A,left=section("Left",a);B,right=section("Right",b)
+    span=g.math("Source interval","SUBTRACT",B,A)
+    width=g.math("Nominal interval","SUBTRACT",b,a)
+    active=and_all(g,"Valid affected interval",g.boolean("Either cut moves","OR",left,right),
+        g.compare("Increasing cut positions","GREATER_THAN",span,0.),
+        g.compare("Increasing targets","GREATER_THAN",width,0.),
+        g.compare("In lower bound","GREATER_EQUAL",q,a),g.compare("In upper bound","LESS_EQUAL",q,b))
+    # Intersect the admissible slope ranges from both ends. The closest
+    # feasible value to x leaves distant vertices exactly where they were.
+    # Retain a positive slope even in an unusually tight source interval.
+    rate=g.math("Interval ratio","DIVIDE",width,span)
+    slow=g.math("Compression bound","MINIMUM",.25,rate)
+    fast=g.math("Expansion bound","MAXIMUM",4.,rate)
+    dl=g.math("From left plane","MAXIMUM",0.,g.math("Left gap","SUBTRACT",x,A))
+    dr=g.math("From right plane","MAXIMUM",0.,g.math("Right gap","SUBTRACT",B,x))
+    def limit(key,op,dl_rate,dr_rate):
+        l=g.math(key+" from left","ADD",a,g.math(key+" left delta","MULTIPLY",dl,dl_rate))
+        r=g.math(key+" from right","SUBTRACT",b,g.math(key+" right delta","MULTIPLY",dr,dr_rate))
+        return g.math(key+" envelope",op,l,r)
+    lower=limit("Lower","MAXIMUM",slow,fast)
+    upper=limit("Upper","MINIMUM",fast,slow)
+    candidate=g.math("Keep closest X","MINIMUM",upper,g.math("Respect lower limit","MAXIMUM",x,lower))
+    for k,dist,target in (("Left",dl,a),("Right",dr,b)):
+        candidate=g.switch(k+" exact contact","FLOAT",g.compare(k+" coincident","LESS_EQUAL",dist,EPS_MERGE),candidate,target)
+    xn=g.switch("Local movement only","FLOAT",active,x,candidate)
+    # Ordering along X is insufficient for a thin, oblique triangle.
+    # Capture the two choices once, on the source. A temporary triangulation
+    # is used only to test signed area. It must never feed the output mesh.
+    points=g.node("Cache local X and neighbouring X","GeometryNodeCaptureAttribute",domain="POINT")
+    points.capture_items.clear()
+    for label in ("Local","Neighbour"):points.capture_items.new("FLOAT",label)
+    g.wire(points,Geometry=i["mesh"],Local=xn,
+           Neighbour=g.switch("Keep inactive sections fixed","FLOAT",active,x,q))
+    src=g.output(points)
+    delta=g.math("Requested movement","SUBTRACT",g.output(points,"Local"),x)
+    moving=g.compare("This island has moving cuts","GREATER_THAN",
+        point_stat(g,"Largest movement",src,g.math("Absolute movement","ABSOLUTE",delta)),EPS_MERGE)
+    triangles=triangulate_native(g,"Winding probe only",src,True,"BEAUTY")
+    normal=g.output(g.node("Triangle normal","GeometryNodeInputNormal"),"Normal")
+    area=g.output(g.node("Triangle area","GeometryNodeInputMeshFaceArea"),"Area")
+    saved=g.node("Remember source triangle orientation","GeometryNodeCaptureAttribute",domain="FACE")
+    saved.capture_items.clear()
+    saved.capture_items.new("VECTOR","Initial normal");saved.capture_items.new("FLOAT","Initial area")
+    g.wire(saved,Geometry=triangles,Initial_normal=normal,Initial_area=area)
+    original=g.output(saved)
+    signed=g.math("Projected triangle area","MULTIPLY",area,vdot(g,"Relative orientation",normal,g.output(saved,"Initial normal")))
+    initial=g.output(saved,"Initial area")
+    defined=g.compare("Has source area","GREATER_THAN",initial,EPS_MERGE**2)
+    ratio=g.math("Area relative to input","DIVIDE",signed,initial)
+    at_risk=and_all(g,"Oblique triangle conflict",defined,g.compare("Losing orientation","LESS_THAN",ratio,.02))
+    probe=g.set_position("Test local X",original,g.combine("Local trial",g.output(points,"Local"),y,z))
+    incident=g.node("Faces needing neighbours","GeometryNodeFieldOnDomain",data_type="FLOAT",domain="FACE")
+    g.wire(incident,Value=at_risk)
+    index=g.output(g.node("Same point index","GeometryNodeInputIndex"),"Index")
+    hits=sample_point(g,"Incident conflicts",probe,g.output(incident,"Value"),index,"FLOAT")
+    more=g.compare("Include neighbouring vertex","GREATER_THAN",hits,0.)
+    resolved=g.switch("Share motion at conflict","FLOAT",more,g.output(points,"Local"),g.output(points,"Neighbour"))
+    # Recheck shared vertices. Only X changes, hence projected area is
+    # affine in the displacement. Limit any residual reversal and report it.
+    check=g.set_position("Test incident correction",original,g.combine("Corrected trial",resolved,y,z))
+    stat=g.node("Remaining area deficits","GeometryNodeAttributeStatistic",domain="FACE",data_type="FLOAT")
+    deficit=g.math("Area loss","SUBTRACT",1.,ratio)
+    g.wire(stat,Geometry=check,Selection=defined,Attribute=deficit)
+    worst=g.output(stat,"Max")
+    limited=g.compare("Residual winding conflict","GREATER_THAN",worst,.98)
+    factor=g.math("Keep positive signed area","DIVIDE",.98,worst)
+    reduced=g.math("Bounded displacement","ADD",x,g.math("Scaled delta","MULTIPLY",factor,
+        g.math("Neighbour displacement","SUBTRACT",resolved,x)))
+    final=g.switch("Respect orientation","FLOAT",limited,resolved,reduced)
+    warning=g.node("Report residual transit limit","GeometryNodeWarning",warning_type="WARNING")
+    g.wire(warning,Show=g.switch("Only moving islands","BOOLEAN",moving,False,limited),
+           Message="Transit reduced on this island to preserve triangle orientation. Reduce Scale or Cut Angle.")
+    adjusted=g.set_position("Place affected points",src,g.combine("Local XYZ",final,y,z))
+    g.put(g.ins(o,"result"),g.switch("Bypass stationary islands","GEOMETRY",moving,i["mesh"],adjusted))
+    return g
+
+
+def build_island_slicing(bpy,plan,repeat, *, follow=False, post=None, canonical=False, transit=None, local=None):
     """D07/D08: dispatch immutable original selected mesh islands independently.
     All islands use the same global mapping and section table. No Join weld.
     A zero-span island has an empty strict-interior cut plan, not a fallback.
@@ -4984,7 +5118,9 @@ def build_island_slicing(bpy,plan,repeat, *, follow=False, post=None, canonical=
         pos=g.output(g.node("Sliced component vertex","GeometryNodeInputPosition"),"Position")
         x,y,z=g.xyz("Sliced source coordinate",pos)
         prepared=result
-        if transit:
+        if local:
+            prepared=g.call("Local transit correction",local,mesh=result,rows=i["rows"],table=i["sections"],min=lo,max=hi)["result"]
+        elif transit:
             # UV interpolation already happened on the untouched source.
             # Capture the same nominal coordinates that D11 evaluates.
             x=g.call("Restore section abscissa",transit,table=i["sections"],x=x,y=y)["nominal"]
@@ -7904,6 +8040,7 @@ def generate(obj=None):
         root.tree.interface.move(thickness_panel,panels["Bounds"].position)
         root.tree.interface.move_to_parent(root.io["thickness_compensation"],thickness_panel,0)
         for key in THICKNESS_ZONE_KEYS:
+            if key in AUTO_TRANSIT_KEYS:continue
             p=BY_KEY[key]
             root.interface(p.key,p.label,p.kind,default=p.default,panel=thickness_panel,limits=p.limits,description=p.description)
         # Keep the accepted Start/End pair identifiers 61 and 63. Retire Snap Zones.
@@ -7912,6 +8049,14 @@ def generate(obj=None):
         p=BY_KEY["invert_selective"]
         inv=root.interface(p.key,p.label,p.kind,default=p.default,description=p.description)
         root.tree.interface.move(inv,root.io["selective"].position+1)
+        for key in AUTO_TRANSIT_KEYS:
+            p=BY_KEY[key]
+            root.interface(key,p.label,p.kind,default=p.default,panel=thickness_panel,limits=p.limits,description=p.description)
+        detail=root.tree.interface.new_panel(name="Manual Transit",default_closed=True)
+        root.tree.interface.move_to_parent(detail,panels["Advanced"],len(panels["Advanced"].interface_items))
+        for arm_key in ("start","end"):
+            for opt in ("cuts","scale","pivot","angles"):
+                root.tree.interface.move_to_parent(root.io["thickness_"+arm_key+"_"+opt],detail,len(detail.interface_items))
         i=root.inputs();o=root.outputs()
         # Keep a panel's inputs near their consumers.
         local_inputs={name:root.node(name+" inputs","NodeGroupInput") for name in panels}
@@ -8000,7 +8145,12 @@ def generate(obj=None):
         zone_sections=build_thickness_zones(bpy,sections,paired_field,zone_limits);groups.append(zone_sections)
         side_weights={key:root.math(key+" uniform weight","DIVIDE",
             root.math(key+" remaining percentage","SUBTRACT",100.,values[key]),100.) for key in ("thickness_start","thickness_end")}
+        auto_mode=root.compare("Automatic transit","EQUAL",values["transit_mode"],0,"INT")
+        position=root.math("Position fraction","MULTIPLY",values["transit_position"],.01)
+        end_position=root.switch("Link arm fractions","FLOAT",values["transit_symmetric"],
+            root.math("End position fraction","MULTIPLY",values["transit_end_position"],.01),position)
         zone=root.call("Thickness compensation",zone_sections,guide=after["bent"],guide_valid=after["valid"],map=mapping,main=uniform_weight,
+            auto=auto_mode,position0=position,position1=end_position,turn=values["angle"],
             start=side_weights["thickness_start"],end=side_weights["thickness_end"],
             x0=pairs["thickness_start_cuts"][0],y0=pairs["thickness_start_cuts"][1],
             x1=pairs["thickness_end_cuts"][0],y1=pairs["thickness_end_cuts"][1],
@@ -8026,7 +8176,8 @@ def generate(obj=None):
         support_guides=build_support_guides(bpy,support_stations,planar_rows);groups.append(support_guides)
         planar_cut=build_axis_cut(bpy,planar=True);groups.append(planar_cut)
         planar_repeat=build_planar_support_repeat(bpy,planar_cut,birth=support_birth,cleanup=support_cleanup);groups.append(planar_repeat)
-        islands=build_island_slicing(bpy,filter_plan,repeat,canonical=True,transit=transit,post=(paired_field,deform,planar_repeat));groups.append(islands)
+        local=build_local_transit(bpy,transit);groups.append(local)
+        islands=build_island_slicing(bpy,filter_plan,repeat,canonical=True,transit=transit,local=local,post=(paired_field,deform,planar_repeat));groups.append(islands)
         paired_pipeline=build_paired_deform_pipeline(bpy,sections,filter_plan,islands,paired_field,deform,
             supports=support_stations,planar=planar_rows,finalized=finalized,recover=True,support_guides=support_guides,external_sections=True);groups.append(paired_pipeline)
         support_args=dict(start=values["support_start"],end=values["support_end"],placement=values["support_placement"],
@@ -8205,7 +8356,7 @@ def generate(obj=None):
     if root is not None:root.tree["Z_Bend_BuildReport"]=json.dumps(report,ensure_ascii=False,allow_nan=False)
     print("ZB_BUILD_REPORT "+json.dumps(report,ensure_ascii=False,allow_nan=False),flush=True)
     if report["ready_for_manual_test"]:
-        print(f"Z-Bend {VERSION} assembled. Experimental build; native Blender validation has not been run. Preview replaces Render/Apply output.",flush=True)
+        print(f"Z-Bend {VERSION} assembled. Experimental build. Assembly only. Preview replaces Render/Apply output.",flush=True)
     else:
         print(report.get("traceback","Z-Bend build failed"),flush=True)
     return mod,report

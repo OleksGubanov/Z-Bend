@@ -54,7 +54,7 @@ def length():
     distances=[math.dist(a,b) for a,b in zip(points,points[1:])]
     return sum(distances),distances
 
-set_inputs(origin_anchor="Corner",axis="Z",angle=math.pi/2,size_mode="Radius",radius=(.2,0.),
+set_inputs(transit_mode="Manual",origin_anchor="Corner",axis="Z",angle=math.pi/2,size_mode="Radius",radius=(.2,0.),
            segments=3,length_mode="Original Length",alignment="Bend Middle",invert=True,
            bounds_mode="Custom",bounds_min=(-1.5,-.5,0.),bounds_max=(1.5,.5,3.),
            thickness_compensation=0.,thickness_start=100.,thickness_end=100.,

@@ -27,6 +27,11 @@ assert not report["errors"],report["errors"]
 ids = json.loads(mod.node_group["Z_Bend_public_socket_ids"])
 panel = [s for s in mod.node_group.interface.items_tree if s.item_type=="SOCKET" and s.parent
          and s.parent.name=="Thickness Compensation"]
+assert [s.name for s in panel]==["Main","Start","End","Transit Mode","Symmetric","Position","End Position"]
+manual = [s for s in mod.node_group.interface.items_tree if s.item_type=="SOCKET" and s.parent
+          and s.parent.name=="Manual Transit"]
+assert all(s.parent.parent.name=="Advanced" for s in manual)
+panel=panel[:3]+manual
 assert [s.name for s in panel]==["Main","Start","End","Start Transit","Start Scale","Start Pivot","Start Cut Angle",
                                   "End Transit","End Scale","End Pivot","End Cut Angle"], [s.name for s in panel]
 assert [panel[n].identifier for n in (0,1,2,3,7)]==["Socket_9","Socket_59","Socket_60","Socket_61","Socket_63"]
@@ -35,7 +40,7 @@ assert all(panel[n].dimensions==2 and panel[n].subtype=="EULER" for n in (6,10))
 def set_inputs(**values):
     for key,value in values.items():
         getattr(mod.properties.inputs,ids[key]).value=value
-set_inputs(size_mode="Radius",radius=(.02,0.),segments=1,thickness_start=100.,thickness_end=100.,
+set_inputs(transit_mode="Manual",size_mode="Radius",radius=(.02,0.),segments=1,thickness_start=100.,thickness_end=100.,
            thickness_compensation=0.,length_mode="Original Length",alignment="Bend Middle",
            origin_anchor="Corner",bounds_mode="Custom",bounds_min=(-1.5,-.5,0.),bounds_max=(1.5,.5,3.),invert=True)
 
