@@ -67,6 +67,7 @@ PANELS = (
 # Stable IDs, not labels (the two Distance sockets deliberately share a label).
 PARAMS = (
     P("selective","","Selective","BOOL",True,description="FACE field: only selected faces are processed."),
+    P("invert_selective","","Invert Selective","BOOL",False,description="Process the complement of Selective on faces. The source attribute is not modified."),
     P("origin_anchor","Final Position","Origin Anchor","MENU","Start",entries=("Start","Middle","End","Corner"),
       description="Reference on the original bend guide, before Straight Margins. Middle is halfway along its bend. Corner is the virtual meeting point of the original arms."),
     P("anchor_offset","Final Position","Anchor Offset","VECTOR",(0.,0.,0.),
@@ -7866,7 +7867,7 @@ def generate(obj=None):
         root.tree.description=f"Z-Bend {VERSION}. Reserved attributes Z_Bend_*. Preview replaces Result (Render/Apply)."
         root.interface("geo","Geometry","GEO")
         panels={}
-        for p in (p for p in PARAMS if p.panel!="Final Position" and p.key not in ("cleanup_cuts","only_selective")+THICKNESS_ZONE_KEYS):
+        for p in (p for p in PARAMS if p.panel!="Final Position" and p.key not in ("cleanup_cuts","only_selective","invert_selective")+THICKNESS_ZONE_KEYS):
             # Create panels lazily so Geometry and Selective precede all panels.
             panel_name="Guide Shape" if p.key=="thickness_compensation" else p.panel
             if panel_name and panel_name not in panels:
@@ -7907,6 +7908,10 @@ def generate(obj=None):
             root.interface(p.key,p.label,p.kind,default=p.default,panel=thickness_panel,limits=p.limits,description=p.description)
         # Keep the accepted Start/End pair identifiers 61 and 63. Retire Snap Zones.
         root.tree.interface.move_to_parent(root.io["thickness_end_cuts"],thickness_panel,8)
+        # Append new sockets after the 1.3 interface to preserve public IDs.
+        p=BY_KEY["invert_selective"]
+        inv=root.interface(p.key,p.label,p.kind,default=p.default,description=p.description)
+        root.tree.interface.move(inv,root.io["selective"].position+1)
         i=root.inputs();o=root.outputs()
         # Keep a panel's inputs near their consumers.
         local_inputs={name:root.node(name+" inputs","NodeGroupInput") for name in panels}
@@ -7923,7 +7928,8 @@ def generate(obj=None):
             pair=root.call("Read "+key.replace("_"," "),linked_pair if key in INHERITED else independent_pair,pair=values[key])
             pairs[key]=pair["first"],pair["second"]
         sel=build_selective(bpy);groups.append(sel)
-        split=root.call("D02 Selective",sel,geo=root.outs(i,"geo"),mask=values["selective"],realize=values["realize"])
+        mask=root.boolean("Effective Selective on faces","XOR",values["selective"],values["invert_selective"])
+        split=root.call("D02 Selective",sel,geo=root.outs(i,"geo"),mask=mask,realize=values["realize"])
         prep=build_prepare(bpy);groups.append(prep)
         use_custom=root.compare("Use Custom Bounds","EQUAL",values["bounds_mode"],1,"INT")
         prepared=root.call("D03 Prepare",prep,geo=split["selected"],axis=values["axis"],mx=values["mirror_x"],my=values["mirror_y"],mz=values["mirror_z"],
