@@ -7,14 +7,17 @@ import z_bend as z
 
 class GeneratorContract(unittest.TestCase):
     def test_manifest_ids_order_and_count(self):
-        self.assertEqual(len(z.PARAMS),46)
-        self.assertEqual(len(z.BY_KEY),46)
+        self.assertEqual(len(z.PARAMS),51)
+        self.assertEqual(len(z.BY_KEY),51)
         self.assertEqual(z.PARAMS[0].key,"selective")
         self.assertEqual([name for name,_ in z.PANELS[:2]],["Final Position","Orientation"])
         self.assertEqual([p.key for p in z.PARAMS if p.panel=="Final Position"],["origin_anchor","anchor_offset"])
         self.assertEqual(z.BY_KEY["anchor_offset"].default,(0.,0.,0.))
         self.assertEqual(z.BY_KEY["placement"].panel,"Mapping")
-        self.assertEqual(tuple(dict.fromkeys(p.panel for p in z.PARAMS if p.panel)),tuple(k for k,_ in z.PANELS))
+        self.assertEqual({p.panel for p in z.PARAMS if p.panel},set(dict(z.PANELS)))
+        self.assertEqual([k for k,_ in z.PANELS],["Final Position","Orientation","Guide Shape",
+                         "Thickness Compensation","Bounds","Mapping","Freeze","Straight Margins",
+                         "Supports","Topology","Advanced"])
         self.assertEqual([p.key for p in z.PARAMS if p.label=="Distance"],["freeze","margins"])
 
     def test_exact_angle_and_defaults(self):
@@ -37,9 +40,26 @@ class GeneratorContract(unittest.TestCase):
 
     def test_separate_pair_semantics(self):
         self.assertEqual(z.INHERITED,{"length","setback","radius","straight_length","support_gap"})
-        self.assertEqual(z.INDEPENDENT,{"freeze","margins"})
+        self.assertEqual(z.INDEPENDENT,{"freeze","margins","thickness_start_cuts","thickness_end_cuts"})
         self.assertFalse(z.INHERITED & z.INDEPENDENT)
         self.assertEqual({p.key for p in z.PARAMS if p.kind=="PAIR"},z.INHERITED|z.INDEPENDENT)
+
+    def test_two_independent_cut_intervals(self):
+        pairs=[p for p in z.PARAMS if p.panel=="Thickness Compensation" and p.kind=="PAIR"]
+        self.assertEqual([p.label for p in pairs],["Start Cuts","End Cuts"])
+        self.assertFalse(z.BY_KEY["thickness_snap"].default)
+        for p in pairs:
+            self.assertEqual(p.default,(0.,0.))
+            self.assertEqual(p.limits,(0.,None))
+            self.assertIn(p.key,z.INDEPENDENT)
+        # Check the same min/max expressions that build the native graph.
+        class ScalarGraph:
+            def math(self,key,op,a,b):
+                return {"MINIMUM":min,"MAXIMUM":max}[op](a,b)
+        for x,y,expected in ((1.235,1.485,(1.235,1.485)),(.81,0.,(0.,.81)),
+                             (0.,0.,(0.,0.)),(.6,.6,(.6,.6)),(.81,.22,(.22,.81))):
+            for a,b in ((x,y),(y,x)):
+                self.assertEqual(z.ordered_transition_cuts(ScalarGraph(),"Cuts",a,b),expected)
 
     def test_menu_defaults_and_types(self):
         for p in z.PARAMS:

@@ -1,9 +1,9 @@
-"""Z-Bend 0.1.1-dev.3 — Blender 5.3.x ONLY.
+"""Z-Bend dev.3 / Transition Cuts — Blender 5.3.x ONLY.
 
 Run Script on an active mesh in Object Mode. Builds a NEW independent GN
 modifier; enables it only after graph assembly and link checks succeed.
 Python constructs nodes; all geometry computation is in Geometry Nodes.
-Experimental centered Thickness Compensation zones, corrected shoulder normals and wire guide markers.
+Independent, unordered Start Cuts and End Cuts for Thickness Compensation.
 Preview replaces the output for viewport, Render and Apply.
 """
 from __future__ import annotations
@@ -18,8 +18,8 @@ import json
 import time
 import traceback
 
-CHECKPOINT = "G3-79-ZONE-ENDS"
-VERSION = "0.1.1-dev.3"
+CHECKPOINT = "DEV3-TRANSITION-CUTS"
+VERSION = "0.1.1-dev.3 | Transition Cuts"
 # Historical test harnesses read TEST_BUILD; keep this metadata alias only.
 TEST_BUILD = VERSION
 # Independent compile-time trials; not public sockets.
@@ -115,15 +115,15 @@ PARAMS = (
     P("only_selective","Advanced","Only Selective","BOOL",False,description="Hide the unchanged bypass in the selected Preview, including Result. Affects Render/Apply; invalid-stage recovery and Show Bounds are unchanged."),
     P("point_size","Advanced","Point Size","DIST",.025,(0.,None)),
     P("realize","Advanced","Realize Instances","BOOL",False),
-    P("thickness_start","Thickness Compensation","Start","PERCENT",0.,(0.,100.),description="Start-side compensation. Inactive when Zone Length X is zero."),
-    P("thickness_end","Thickness Compensation","End","PERCENT",0.,(0.,100.),description="End-side compensation. Inactive when Zone Length Y is zero."),
-    P("thickness_zones","Thickness Compensation","Zone Length","PAIR",(0.,0.),(0.,None),description="Transition centers measured independently from the occupied mapped start/end. X = start, Y = end."),
-    P("thickness_snap","Thickness Compensation","Snap Zones","BOOL",False,description="Snap only transition centers to compatible guide stations using Advanced Snap Rule."),
-    P("thickness_transition","Thickness Compensation","Transition Length","PAIR",(0.,0.),(0.,None),description="Full transition widths centered on Zone Length X/Y. Both sides independent."),
+    P("thickness_start","Thickness Compensation","Start","PERCENT",0.,(0.,100.),description="Compensation from the mapped start up to the nearer Start Cut."),
+    P("thickness_end","Thickness Compensation","End","PERCENT",0.,(0.,100.),description="Compensation from the mapped end up to the nearer End Cut."),
+    P("thickness_start_cuts","Thickness Compensation","Start Cuts","PAIR",(0.,0.),(0.,None),description="Two distances from the mapped start. X and Y may cross. The nearer cut uses Start and the farther one uses Main. Equal distances disable this side."),
+    P("thickness_snap","Thickness Compensation","Snap Zones","BOOL",False,description="Snap each cut to a guide station using Advanced > Snap Rule. Keep manual positions if snapping collapses or overlaps a transition."),
+    P("thickness_end_cuts","Thickness Compensation","End Cuts","PAIR",(0.,0.),(0.,None),description="Two distances measured back from the mapped end. X and Y may cross. The nearer cut uses End and the farther one uses Main. Equal distances disable this side."),
 )
-THICKNESS_ZONE_KEYS=("thickness_start","thickness_end","thickness_zones","thickness_snap","thickness_transition")
+THICKNESS_ZONE_KEYS=("thickness_start","thickness_end","thickness_start_cuts","thickness_snap","thickness_end_cuts")
 INHERITED = frozenset(("length","setback","radius","straight_length","support_gap"))
-INDEPENDENT = frozenset(("freeze","margins","thickness_zones","thickness_transition"))
+INDEPENDENT = frozenset(("freeze","margins","thickness_start_cuts","thickness_end_cuts"))
 TYPES = dict(BOOL="NodeSocketBool", MENU="NodeSocketMenu", ANGLE="NodeSocketFloatAngle",
              PAIR="NodeSocketVectorTranslation2D", VECTOR="NodeSocketVectorTranslation",
              FLOAT="NodeSocketFloat", INT="NodeSocketInt", DIST="NodeSocketFloatDistance",
@@ -3905,61 +3905,41 @@ def build_section_table(bpy):
 # The original D06 map, original D09 section builder and D08 are unchanged.
 TAG_THICKNESS=32
 
+TRANSITION_INPUTS=(
+    ("x0","Start X","DIST"),("y0","Start Y","DIST"),
+    ("x1","End X","DIST"),("y1","End Y","DIST"),
+    ("snap","Snap cuts","BOOL"),("rule","Snap rule","INT"))
+
+
+def ordered_transition_cuts(g,key,x,y):
+    """Only sort for evaluation. RNA X/Y and their animation channels stay independent."""
+    return g.math(key+" nearer cut","MINIMUM",x,y),g.math(key+" farther cut","MAXIMUM",x,y)
+
+
 def build_thickness_zone_snap(bpy):
-    """Rank compatible pairs of existing stations; never snap a transition edge."""
+    """Pick one original station in the occupied span. Previous/Next are measured inwards."""
     fields=(("stations","Mapped guide stations","GEO"),("q","Occupied start","FLOAT"),("r","Occupied end","FLOAT"),
-            ("z0","Start center distance","FLOAT"),("z1","End center distance","FLOAT"),
-            ("h0","Start half transition","FLOAT"),("h1","End half transition","FLOAT"),
-            ("active0","Start active","BOOL"),("active1","End active","BOOL"),
-            ("cap","Compatible occupied span","FLOAT"),("rule","Snap rule","INT"))
-    g,i,o=stage(bpy,"Thickness snap centers",fields,
-        (("found","Compatible pair found","BOOL"),("z0_out","Snapped start distance","FLOAT"),("z1_out","Snapped end distance","FLOAT")))
-    add=lambda k,a,b:g.math(k,"ADD",a,b)
-    sub=lambda k,a,b:g.math(k,"SUBTRACT",a,b)
-    eq=lambda k,a,b:g.compare(k,"EQUAL",a,b)
-    NOT=lambda k,a:g.boolean(k,"NOT",a)
-    OR=lambda k,a,b:g.boolean(k,"OR",a,b)
-    ss=read_point(g,"Station reference distance",MAP_S,"FLOAT")
-    size=g.node("Station count","GeometryNodeAttributeDomainSize",component="MESH");g.wire(size,Geometry=i["stations"])
-    n=g.output(size,"Point Count")
-    idx=g.output(g.node("End candidate index","GeometryNodeInputIndex"),"Index")
-    empty=g.delete("Empty incumbent",i["stations"],"POINT","ALL",True)
-    ri,ro,incumbent=repeat_geo(g,"Scan start centers",n,empty)
-    u=sample_point(g,"Start station",i["stations"],ss,g.output(ri,"Iteration"),"FLOAT")
-    v=sample_point(g,"End station",i["stations"],ss,idx,"FLOAT")
-    d0=g.switch("Inactive start fixed at zero","FLOAT",i["active0"],0.,sub("Start relative center",u,i["q"]))
-    d1=g.switch("Inactive end fixed at zero","FLOAT",i["active1"],0.,sub("End relative center",i["r"],v))
-    line=g.node("End candidate row","GeometryNodeMeshLine");g.wire(line,Count=n)
-    row=g.set_position("Candidate relative center pair",g.output(line,"Mesh"),g.combine("Pair coordinates",d0,d1))
-    pair=g.join("Include previous best pair",row,incumbent)
-    x,y,_=g.xyz("Read pair",g.output(g.node("Pair position","GeometryNodeInputPosition"),"Position"))
-    total=add("Pair occupied footprint",add("Start footprint",x,i["h0"]),add("End footprint",y,i["h1"]))
-    keep=and_all(g,"Compatible centers",
-        g.compare("Start half fits","GREATER_EQUAL",x,i["h0"]),g.compare("End half fits","GREATER_EQUAL",y,i["h1"]),
-        g.compare("Pair within capacity","LESS_EQUAL",total,i["cap"]),
-        OR("Start inactive or positive",NOT("Start inactive",i["active0"]),g.compare("Start positive","GREATER_THAN",x,0.)),
-        OR("End inactive or positive",NOT("End inactive",i["active1"]),g.compare("End positive","GREATER_THAN",y,0.)))
-    pair=g.delete("Reject incompatible centers",pair,"POINT","ALL",NOT("Not compatible",keep))
-    def violation(k,d,req,active):
-        before=and_all(g,k+" previous",g.compare(k+" previous rule","EQUAL",i["rule"],0,"INT"),g.compare(k+" after request","GREATER_THAN",d,req))
-        after=and_all(g,k+" next",g.compare(k+" next rule","EQUAL",i["rule"],2,"INT"),g.compare(k+" before request","LESS_THAN",d,req))
-        return and_all(g,k+" directional violation",active,OR(k+" mismatch",before,after))
-    direction=add("Direction violations",violation("Start",x,i["z0"],i["active0"]),violation("End",y,i["z1"],i["active1"]))
-    symmetric=and_all(g,"Symmetric request",i["active0"],i["active1"],eq("Equal requested centers",i["z0"],i["z1"]),eq("Equal transition halves",i["h0"],i["h1"]))
-    asym=g.switch("Exact symmetric candidate priority","FLOAT",and_all(g,"Symmetry mismatch",symmetric,g.compare("Pair differs","NOT_EQUAL",x,y)),0.,1.)
-    error=add("Total center displacement",g.math("Start absolute error","ABSOLUTE",sub("Start error",x,i["z0"])),
-        g.math("End absolute error","ABSOLUTE",sub("End error",y,i["z1"])))
-    for key,metric in (("Direction",direction),("Symmetry",asym),("Distance",error),("Total",total),("Start",x)):
-        best=point_stat(g,"Minimum "+key,pair,metric,output="Min")
-        pair=g.delete("Retain best "+key,pair,"POINT","ALL",g.compare("Not best "+key,"NOT_EQUAL",metric,best))
-    pair=g.delete("One winning pair",pair,"POINT","ALL",g.compare("Not first winner","NOT_EQUAL",idx,0,"INT"))
-    g.wire(ro,Geometry=pair)
-    result=g.output(ro)
-    size=g.node("Winner count","GeometryNodeAttributeDomainSize",component="MESH");g.wire(size,Geometry=result)
-    found=g.compare("Winner exists","EQUAL",g.output(size,"Point Count"),1,"INT")
-    p=sample_point(g,"Winner coordinates",result,g.output(g.node("Winner position","GeometryNodeInputPosition"),"Position"),0,"FLOAT_VECTOR")
-    x,y,_=g.xyz("Winner distances",p)
-    for k,v in (("found",found),("z0_out",x),("z1_out",y)):g.put(g.ins(o,k),v)
+            ("target","Requested station","FLOAT"),("end","From end","BOOL"),("rule","Snap rule","INT"))
+    g,i,o=stage(bpy,"Snap transition cut",fields,(("s","Station","FLOAT"),("found","Station available","BOOL")))
+    s=read_point(g,"Station on original guide",MAP_S,"FLOAT")
+    delta=g.math("From target","SUBTRACT",s,i["target"])
+    distance=g.math("Absolute distance","ABSOLUTE",delta)
+    signed=g.switch("Measure towards Main","FLOAT",i["end"],delta,g.math("From end","MULTIPLY",delta,-1.))
+    previous=g.compare("Previous","EQUAL",i["rule"],0,"INT")
+    following=g.compare("Next","EQUAL",i["rule"],2,"INT")
+    allowed=and_all(g,"Eligible station",
+        g.compare("Inside start","GREATER_EQUAL",s,i["q"]),g.compare("Inside end","LESS_EQUAL",s,i["r"]),
+        g.switch("Previous only","BOOLEAN",previous,True,g.compare("Before target","LESS_EQUAL",signed,0.)),
+        g.switch("Next only","BOOLEAN",following,True,g.compare("After target","GREATER_EQUAL",signed,0.)))
+    best=point_stat(g,"Shortest distance",i["stations"],distance,allowed,"Min")
+    winners=g.boolean("Nearest eligible","AND",allowed,g.compare("Equal best","EQUAL",distance,best))
+    # Break exact ties toward the respective end. Use stored S, without a distance round trip.
+    first=point_stat(g,"First winner",i["stations"],s,winners,"Min")
+    last=point_stat(g,"Last winner",i["stations"],s,winners)
+    pick=g.switch("Prefer nearer end","FLOAT",i["end"],first,last)
+    found=g.compare("Any eligible station","GREATER_THAN",point_stat(g,"Eligible flag",i["stations"],1.,allowed),0.)
+    g.put(g.ins(o,"s"),pick)
+    g.put(g.ins(o,"found"),found)
     return g
 
 
@@ -3967,8 +3947,7 @@ def build_thickness_zone_limits(bpy,snapper):
     """Resolve four distances once in the final occupied reference interval."""
     fields=(("knots","Mapping knots","GEO"),("stations","Mapped guide stations","GEO"),
         ("main","Main uniform weight","FLOAT"),("start","Start uniform weight","FLOAT"),("end","End uniform weight","FLOAT"),
-        ("z0","Start center request","DIST"),("z1","End center request","DIST"),
-        ("t0","Start transition width","DIST"),("t1","End transition width","DIST"),("snap","Snap centers","BOOL"),("rule","Snap rule","INT"))
+        *TRANSITION_INPUTS)
     outputs=(("active0","Start active","BOOL"),("active1","End active","BOOL"),("l0","Start outer boundary","FLOAT"),
         ("l1","Start inner boundary","FLOAT"),("r0","End inner boundary","FLOAT"),("r1","End outer boundary","FLOAT"),
         ("valid","Represented zones valid","BOOL"),("limited","Distances limited","BOOL"),("zero","Missing positive transition","BOOL"),
@@ -3977,7 +3956,7 @@ def build_thickness_zone_limits(bpy,snapper):
     add=lambda k,a,b:g.math(k,"ADD",a,b)
     sub=lambda k,a,b:g.math(k,"SUBTRACT",a,b)
     mul=lambda k,a,b:g.math(k,"MULTIPLY",a,b)
-    minimum=lambda k,a,b:g.math(k,"MINIMUM",a,b)
+    # Use full endpoint distances throughout, including in the capacity check.
     maximum=lambda k,a,b:g.math(k,"MAXIMUM",a,b)
     eq=lambda k,a,b:g.compare(k,"EQUAL",a,b)
     pos=lambda k,a:g.compare(k,"GREATER_THAN",a,0.)
@@ -3991,45 +3970,57 @@ def build_thickness_zone_limits(bpy,snapper):
     q=sample_point(g,"Occupied start",i["knots"],ss,0,"FLOAT")
     r=sample_point(g,"Occupied end",i["knots"],ss,last,"FLOAT")
     L=sub("Occupied length",r,q)
-    z=[];h=[];active=[];zero=[];limited=[]
+    near=[];far=[];active=[];zero=[]
     for j,side in enumerate(("start","end")):
         k=side.title()
-        request=i["z"+str(j)]; width=i["t"+str(j)]
+        a,b=ordered_transition_cuts(g,k,i["x"+str(j)],i["y"+str(j)])
         different=g.compare(k+" differs from Main","NOT_EQUAL",i[side],i["main"])
-        wanted=and_all(g,k+" requested",different,pos(k+" requested center positive",request))
-        use=and_all(g,k+" requested and continuous",wanted,pos(k+" requested transition positive",width))
-        zero.append(and_all(g,k+" requested but missing transition",wanted,NOT(k+" zero transition",pos(k+" width positive for warning",width))))
-        z.append(g.switch(k+" active center","FLOAT",use,0.,request))
-        half=mul(k+" requested half width",width,.5)
-        h.append(g.switch(k+" active half width","FLOAT",use,0.,minimum(k+" half within center",half,request)))
-        limited.append(and_all(g,k+" width limited",use,g.compare(k+" half exceeds distance","GREATER_THAN",half,request)))
+        use=g.boolean(k+" active","AND",different,g.compare(k+" distinct cuts","GREATER_THAN",b,a))
+        zero.append(and_all(g,k+" coincident cuts",different,pos(k+" nonzero request",b),eq(k+" identical",a,b)))
         active.append(use)
+        near.append(g.switch(k+" nearer distance","FLOAT",use,0.,a))
+        far.append(g.switch(k+" farther distance","FLOAT",use,0.,b))
+
+    # Same dev.3 reserve and proportional limiting, only for out-of-range requests.
+    # Normalise before adding to avoid overflow. Every fitting cut keeps its input exactly.
     both=and_all(g,"Both active sides",*active)
     cap=maximum("Nonnegative capacity",0.,g.switch("Single or two-sided capacity","FLOAT",both,L,sub("Reserve for competing sides",L,RESERVE)))
-    largest=maximum("Largest active center",*z)
-    normalized=[divide("Normalize "+k,v,largest) for k,v in zip(("z0","z1","h0","h1"),z+h)]
-    total=add("Normalized total footprint",add("Normalized centers",normalized[0],normalized[1]),add("Normalized halves",normalized[2],normalized[3]))
-    unit=divide("Safe proportional unit",cap,total)
+    largest=maximum("Largest active distance",*far)
+    scaled=[divide("Normalize far "+str(j),v,largest) for j,v in enumerate(far)]
+    unit=divide("Safe proportional unit",cap,add("Total footprint",*scaled))
     scale=g.compare("Proportional limiting needed","GREATER_THAN",largest,unit)
-    vals=[g.switch("Limited "+k,"FLOAT",scale,v,mul("Scaled "+k,n,unit)) for k,v,n in zip(("z0","z1","h0","h1"),z+h,normalized)]
-    z=vals[:2];h=vals[2:]
-    active=[and_all(g,"Effective side "+str(j),active[j],pos("Effective center "+str(j),z[j]),pos("Effective half "+str(j),h[j])) for j in range(2)]
-    # When capacity vanishes, remove that side's footprint instead of leaving a zero-width cut.
-    z=[g.switch("Resolved active center "+str(j),"FLOAT",active[j],0.,z[j]) for j in range(2)]
-    h=[g.switch("Resolved active half "+str(j),"FLOAT",active[j],0.,h[j]) for j in range(2)]
-    any_active=OR("Any effective side",*active)
-    snap=g.call("Rank compatible centers",snapper,stations=i["stations"],q=q,r=r,z0=z[0],z1=z[1],h0=h[0],h1=h[1],
-        active0=active[0],active1=active[1],cap=cap,rule=i["rule"])
-    requested_snap=and_all(g,"Snap requested for active zones",i["snap"],any_active)
-    use_snap=g.switch("Only requested Snap needs a pair","BOOLEAN",requested_snap,False,snap["found"])
-    failed=g.switch("Only active Snap may fail","BOOLEAN",requested_snap,False,NOT("No compatible pair",snap["found"]))
-    z=[g.switch("Effective snapped center "+str(j),"FLOAT",use_snap,z[j],snap["z"+str(j)+"_out"]) for j in range(2)]
-    l0=add("Start outer",q,sub("Start outer relative",z[0],h[0]))
-    l1=add("Start inner",q,add("Start inner relative",z[0],h[0]))
-    r0=sub("End inner",r,add("End inner relative",z[1],h[1]))
-    r1=sub("End outer",r,sub("End outer relative",z[1],h[1]))
+    effective=[]
+    for j in range(2):
+        k=("Start","End")[j]
+        outer=mul(k+" limited near",divide(k+" near fraction",near[j],largest),unit)
+        inner=mul(k+" limited far",scaled[j],unit)
+        a=g.switch(k+" effective near","FLOAT",scale,near[j],outer)
+        b=g.switch(k+" effective far","FLOAT",scale,far[j],inner)
+        active[j]=g.boolean(k+" effective","AND",active[j],pos(k+" positive extent",b))
+        distance=add if j==0 else sub
+        origin=q if j==0 else r
+        effective.extend((distance(k+" outer S",origin,a),distance(k+" inner S",origin,b)))
+    l0,l1,r1,r0=effective
+
+    # Rank each endpoint independently. Never let a failed snap turn two cuts into one.
+    snapped=[];available=[]
+    for j,(key,target) in enumerate(zip(("Start outer","Start inner","End outer","End inner"),effective)):
+        act=active[j//2]
+        snap=g.call(key+" snap",snapper,stations=i["stations"],q=q,r=r,target=target,end=j>=2,rule=i["rule"])
+        snapped.append(g.switch(key+" candidate","FLOAT",act,target,snap["s"]))
+        available.append(OR(key+" found or unused",NOT(key+" unused",act),snap["found"]))
+    a,b,d,c=snapped
+    compatible=and_all(g,"Snapped cuts compatible",*available,
+        OR("Snapped start width",NOT("Start unused",active[0]),g.compare("Start ordered","LESS_THAN",a,b)),
+        OR("Snapped end width",NOT("End unused",active[1]),g.compare("End ordered","LESS_THAN",c,d)),
+        g.compare("Snapped Main fits","GREATER_EQUAL",sub("Snapped Main span",c,b),
+                  g.switch("Snapped reserve","FLOAT",both,0.,RESERVE)))
+    requested_snap=and_all(g,"Snap requested for active zones",i["snap"],OR("Either transition",*active))
+    use_snap=g.switch("Only requested Snap needs stations","BOOLEAN",requested_snap,False,compatible)
+    failed=g.boolean("No compatible snap","AND",requested_snap,NOT("Manual positions",use_snap))
+    l0,l1,r1,r0=[g.switch("Resolve cut "+str(j),"FLOAT",use_snap,raw,snapped[j]) for j,raw in enumerate(effective)]
     finite=[]
-    for key in ("z0","z1","t0","t1"):
+    for key in ("x0","y0","x1","y1"):
         finite.append(and_all(g,key+" finite nonnegative",g.compare(key+" lower","GREATER_EQUAL",i[key],0.),
             g.compare(key+" upper","LESS_EQUAL",i[key],3.402823e38)))
     for key in ("main","start","end"):
@@ -4040,7 +4031,7 @@ def build_thickness_zone_limits(bpy,snapper):
         g.compare("Transitions do not overlap","LESS_EQUAL",l1,r0),
         OR("Start absent or strictly positive width",NOT("Start absent",active[0]),g.compare("Start represented width","GREATER_THAN",l1,l0)),
         OR("End absent or strictly positive width",NOT("End absent",active[1]),g.compare("End represented width","GREATER_THAN",r1,r0)))
-    clipped=OR("Any limitation",scale,OR("Either width limited",*limited))
+    clipped=scale
     for k,v in (("active0",active[0]),("active1",active[1]),("l0",l0),("l1",l1),("r0",r0),("r1",r1),
                 ("valid",valid),("limited",clipped),("zero",OR("Either missing transition",*zero)),("snap_failed",failed)):
         g.put(g.ins(o,k),v)
@@ -4093,15 +4084,14 @@ def build_thickness_zones(bpy,sections,paired,limits):
     """
     fields=(("guide","Final guide","GEO"),("guide_valid","Guide valid","BOOL"),("map","Final mapping","BUNDLE"),
         ("main","Main uniform weight","FLOAT"),("start","Start uniform weight","FLOAT"),("end","End uniform weight","FLOAT"),
-        ("z0","Start center request","DIST"),("z1","End center request","DIST"),
-        ("t0","Start transition width","DIST"),("t1","End transition width","DIST"),("snap","Snap centers","BOOL"),("rule","Snap rule","INT"))
+        *TRANSITION_INPUTS)
     g,i,o=stage(bpy,"Thickness compensation sections",fields,
         (("mapped_out","Mapping with actual section stations","BUNDLE"),("table","Section table","GEO"),("valid","Sections valid","BOOL"),
          ("limited","Distances limited","BOOL"),("zero","Missing transition","BOOL"),("snap_failed","Snap unavailable","BOOL"),("rejected","Zones rejected","BOOL")))
     mapped=g.unpack("Original mapping",MAP_ITEMS,i["map"])
     base=g.call("Unchanged Main sections",sections,guide=i["guide"],guide_valid=i["guide_valid"],mode=i["main"])
     lim=g.call("Resolve actual transition boundaries",limits,knots=mapped["knots"],stations=mapped["stations"],
-        **{k:i[k] for k in ("main","start","end","z0","z1","t0","t1","snap","rule")})
+        **{k:i[k] for k in ("main","start","end",*(key for key,_,_ in TRANSITION_INPUTS))})
     NOT=lambda k,a:g.boolean(k,"NOT",a)
     OR=lambda k,a,b:g.boolean(k,"OR",a,b)
     eq=lambda k,a,b:g.compare(k,"EQUAL",a,b)
@@ -7699,6 +7689,8 @@ def generate(obj=None):
         for key in THICKNESS_ZONE_KEYS:
             p=BY_KEY[key]
             root.interface(p.key,p.label,p.kind,default=p.default,panel=thickness_panel,limits=p.limits,description=p.description)
+        # Keep the dev.3 socket identifiers. Put both distance pairs together in the UI.
+        root.tree.interface.move_to_parent(root.io["thickness_end_cuts"],thickness_panel,4)
         i=root.inputs();o=root.outputs()
         # Keep a panel's inputs near their consumers.
         local_inputs={name:root.node(name+" inputs","NodeGroupInput") for name in panels}
@@ -7783,8 +7775,10 @@ def generate(obj=None):
         side_weights={key:root.math(key+" uniform weight","DIVIDE",
             root.math(key+" remaining percentage","SUBTRACT",100.,values[key]),100.) for key in ("thickness_start","thickness_end")}
         zone=root.call("Thickness compensation",zone_sections,guide=after["bent"],guide_valid=after["valid"],map=mapping,main=uniform_weight,
-            start=side_weights["thickness_start"],end=side_weights["thickness_end"],z0=pairs["thickness_zones"][0],z1=pairs["thickness_zones"][1],
-            t0=pairs["thickness_transition"][0],t1=pairs["thickness_transition"][1],snap=values["thickness_snap"],rule=values["snap_rule"])
+            start=side_weights["thickness_start"],end=side_weights["thickness_end"],
+            x0=pairs["thickness_start_cuts"][0],y0=pairs["thickness_start_cuts"][1],
+            x1=pairs["thickness_end_cuts"][0],y1=pairs["thickness_end_cuts"][1],
+            snap=values["thickness_snap"],rule=values["snap_rule"])
         deform=build_deform_sections(bpy);groups.append(deform)
         plan=build_cut_plan(bpy);groups.append(plan)
         support_stations=build_support_stations(bpy,paired_field);groups.append(support_stations)
@@ -7929,8 +7923,8 @@ def generate(obj=None):
             root.unpack("Original mapping validity for warnings",MAP_ITEMS,mapping)["valid"])
         zone_display=root.switch("Only requested previews need thickness upstream validity","BOOLEAN",zone_requested,False,zone_upstream)
         for key,message in (("limited","Thickness Compensation zone distances were limited to the available mapped length."),
-                            ("zero","Thickness Compensation: a differing end zone requires a positive Transition Length. Main used on that side."),
-                            ("snap_failed","Thickness Compensation: no compatible snapped centers. Unsnapped centers used."),
+                            ("zero","Thickness Compensation: coincident cuts disable that transition. Main used on that side."),
+                            ("snap_failed","Thickness Compensation: incompatible snapped cuts. Manual cut distances retained."),
                             ("rejected","Thickness Compensation: requested zones cannot be represented safely. Showing the complete Main compensation.")):
             warning=root.node("Thickness "+key+" warning","GeometryNodeWarning",warning_type="WARNING")
             root.wire(warning,Show=root.switch("Only displayed thickness "+key,"BOOLEAN",zone_display,False,zone[key]),Message=message)

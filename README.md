@@ -1,5 +1,15 @@
 # Z-Bend
 
+## Ветка dev.3 с независимыми границами переходов
+
+[Скачать настроенный пример для Blender 5.3.x](examples/Z-Bend-Transition-Cuts.blend?raw=true) · [Настройки и ограничения](docs/THICKNESS_COMPENSATION_ZONES.md) · [Генератор](z_bend.py)
+
+В **Thickness Compensation** задавайте расстояния двух резов от начала модуля в **Start Cuts**, а от конца — в **End Cuts**. Оставьте одну координату на месте и двигайте вторую в любую сторону. Порядок X и Y свободный. В примере обе пары выставлены на 1235 и 1485 мм, **Snap Zones** выключен, клетка на исходной перекладине равна 50 мм. Все ноды и контрольная текстура уже внутри файла.
+
+Экспериментальная ветка основана на [0.1.1-dev.3](https://github.com/OleksGubanov/Z-Bend/commit/a905543f621d6bebc172074f455f963f6f7df28e).
+
+## Стабильный релиз и история
+
 **Z-Bend 0.1.0 для Blender 5.3.0** — первая рабочая версия, принятая автором после ручного тестирования TEST24. Она включает Selective/Final Position, Only Selective во всех Preview, Cleanup Cut Vertices, совместную работу Straight Margins и Freeze, исправленное правило R42 (0.02 только для конфликтующих входов). Алгоритмы, параметры и номера сокетов совпадают с принятым TEST24; изменено только версионное оформление. [Релиз 0.1.0](https://github.com/OleksGubanov/Z-Bend/releases/tag/v0.1.0) · [Скачать z_bend.py](https://github.com/OleksGubanov/Z-Bend/releases/download/v0.1.0/z_bend.py) · [Состояние проверок и ограничения](docs/RELEASE_0.1.0.md) · [Предыдущий стабильный эталон pre.5](https://github.com/OleksGubanov/Z-Bend/releases/tag/v0.1.0-pre.5)
 
 > **Разработка без GitHub Actions.** Actions отключены; не включать и не использовать платные сервисы. [Локальный pipeline](docs/LOCAL_PIPELINE.md) заменяет исторические CI-инструкции ниже. После выпуска 0.1.0 не менять принятую версию. Оптимизация в независимых исследовательских ветках с A/B против 0.1.0; прежние pre.5 и TEST17/22/24 сохраняются.
