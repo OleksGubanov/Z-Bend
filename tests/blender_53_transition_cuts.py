@@ -27,9 +27,11 @@ assert not report["errors"],report["errors"]
 ids = json.loads(mod.node_group["Z_Bend_public_socket_ids"])
 panel = [s for s in mod.node_group.interface.items_tree if s.item_type=="SOCKET" and s.parent
          and s.parent.name=="Thickness Compensation"]
-assert [s.name for s in panel]==["Main","Start","End","Start Cuts","End Cuts","Snap Zones"], [s.name for s in panel]
-assert [s.identifier for s in panel]==["Socket_9","Socket_59","Socket_60","Socket_61","Socket_63","Socket_62"]
-assert all(s.dimensions==2 and s.subtype=="TRANSLATION" for s in panel[3:5])
+assert [s.name for s in panel]==["Main","Start","End","Start Transit","Start Scale","Start Pivot","Start Cut Angle",
+                                  "End Transit","End Scale","End Pivot","End Cut Angle"], [s.name for s in panel]
+assert [panel[n].identifier for n in (0,1,2,3,7)]==["Socket_9","Socket_59","Socket_60","Socket_61","Socket_63"]
+assert all(panel[n].dimensions==2 and panel[n].subtype=="TRANSLATION" for n in (3,7))
+assert all(panel[n].dimensions==2 and panel[n].subtype=="EULER" for n in (6,10))
 def set_inputs(**values):
     for key,value in values.items():
         getattr(mod.properties.inputs,ids[key]).value=value
@@ -37,8 +39,8 @@ set_inputs(size_mode="Radius",radius=(.02,0.),segments=1,thickness_start=100.,th
            thickness_compensation=0.,length_mode="Original Length",alignment="Bend Middle",
            origin_anchor="Corner",bounds_mode="Custom",bounds_min=(-1.5,-.5,0.),bounds_max=(1.5,.5,3.),invert=True)
 
-def check(start,end,extra,*,snap=False):
-    set_inputs(thickness_start_cuts=start,thickness_end_cuts=end,preview="Sliced Mesh",thickness_snap=snap)
+def check(start,end,extra):
+    set_inputs(thickness_start_cuts=start,thickness_end_cuts=end,preview="Sliced Mesh")
     out=evaluated(obj)
     xs=sorted(set(round(x,6) for x,y,z in out["vertices"]))
     h=.02/sqrt(2.)
@@ -71,21 +73,10 @@ for optimize in (False,True):
     assert any("coincident" in w.message for w in mod.node_warnings)
     check((0.,0.),(0.,0.),[])
     assert not list(mod.node_warnings)
-    # Equal overflowing footprints each get 1.49 m, keeping the 20 mm Main reserve.
-    check((.5,2.),(2.,.5),[-1.1275,-.01,.01,1.1275])
-    assert any("limited" in w.message for w in mod.node_warnings)
-    # One-segment guide has no distinct snap targets for this pair.
-    assert check(a,a,[-.265,-.015,.015,.265],snap=True)==expected
-    assert any("incompatible" in w.message for w in mod.node_warnings)
-    # Distinct snapped cuts coincide exactly with already existing guide rows.
-    snapped=check((.002,.9),(.9,.002),[],snap=True)
-    assert not list(mod.node_warnings),[w.message for w in mod.node_warnings]
-    assert snapped==check((.9,.002),(.002,.9),[],snap=True)
-    for rule,pair in (("Previous",(.75,1.49)),("Next",(.002,.75))):
-        set_inputs(snap_rule=rule)
-        assert snapped==check(pair,pair[::-1],[],snap=True)
-        assert not list(mod.node_warnings)
-    set_inputs(snap_rule="Nearest")
+    # Each inner edge reuses its original arc plane. No extra row at the centre.
+    check((.5,2.),(2.,.5),[-1.,1.])
+    check((0.,2.),(2.,0.),[])
+    assert not list(mod.node_warnings)
     set_inputs(thickness_start=0.)
     check(a,(0.,0.),[])
     set_inputs(thickness_start=100.)

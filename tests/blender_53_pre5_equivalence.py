@@ -85,9 +85,9 @@ for module in (old,z):
     assert not report["errors"],report["errors"]
     ids=json.loads(mod.node_group["Z_Bend_public_socket_ids"])
     objects.append((obj,mod,ids))
-# dev.3 kept these two socket IDs. These comparisons leave both pairs at zero.
+# The two distance IDs stay fixed. 1.3 retires Snap Zones. Comparisons use zero transit spans.
 rename={"thickness_zones":"thickness_start_cuts","thickness_transition":"thickness_end_cuts"}
-assert objects[0][2]=={k:objects[1][2][rename.get(k,k)] for k in objects[0][2]},"Existing public socket IDs changed"
+assert {k:v for k,v in objects[0][2].items() if k!="thickness_snap"}=={k:objects[1][2][rename.get(k,k)] for k in objects[0][2] if k!="thickness_snap"},"Existing public socket IDs changed"
 rows=[]
 def record(label,settings,src):
     results=[];warnings=[];stats=[]

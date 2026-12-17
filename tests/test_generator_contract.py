@@ -7,8 +7,8 @@ import z_bend as z
 
 class GeneratorContract(unittest.TestCase):
     def test_manifest_ids_order_and_count(self):
-        self.assertEqual(len(z.PARAMS),51)
-        self.assertEqual(len(z.BY_KEY),51)
+        self.assertEqual(len(z.PARAMS),56)
+        self.assertEqual(len(z.BY_KEY),56)
         self.assertEqual(z.PARAMS[0].key,"selective")
         self.assertEqual([name for name,_ in z.PANELS[:2]],["Final Position","Orientation"])
         self.assertEqual([p.key for p in z.PARAMS if p.panel=="Final Position"],["origin_anchor","anchor_offset"])
@@ -46,8 +46,14 @@ class GeneratorContract(unittest.TestCase):
 
     def test_two_independent_cut_intervals(self):
         pairs=[p for p in z.PARAMS if p.panel=="Thickness Compensation" and p.kind=="PAIR"]
-        self.assertEqual([p.label for p in pairs],["Start Cuts","End Cuts"])
-        self.assertFalse(z.BY_KEY["thickness_snap"].default)
+        self.assertEqual([p.label for p in pairs],["Start Transit","End Transit"])
+        self.assertNotIn("thickness_snap",z.BY_KEY)
+        for side in ("start","end"):
+            key="thickness_"+side+"_"
+            self.assertEqual(z.BY_KEY[key+"scale"].default,100.)
+            self.assertEqual(z.BY_KEY[key+"pivot"].default,.5)
+            self.assertEqual(z.BY_KEY[key+"pivot"].limits,(0.,1.))
+            self.assertEqual(z.BY_KEY[key+"angles"].default,(0.,0.))
         for p in pairs:
             self.assertEqual(p.default,(0.,0.))
             self.assertEqual(p.limits,(0.,None))

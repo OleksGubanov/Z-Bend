@@ -1,5 +1,7 @@
 # Thickness Compensation — Transition Cuts
 
+> Архив настроек dev.3. В [Z-Bend 1.3](TRANSIT_1_3.md) поля Start Cuts и End Cuts переименованы, Snap Zones удалён.
+
 Ветка `feature/dev3-transition-cuts` основана на `a905543` (0.1.1-dev.3). В [сцене для Blender 5.3.x](../examples/Z-Bend-Transition-Cuts.blend?raw=true) выбрана демонстрационная рама. Модификатор работает сразу, запускать Python при открытии не требуется.
 
 | Поле | Откуда измерять обе координаты | Значения в примере |

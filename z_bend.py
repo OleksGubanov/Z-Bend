@@ -1,9 +1,9 @@
-"""Z-Bend dev.3 / Transition Cuts — Blender 5.3.x ONLY.
+"""Z-Bend 1.3 / Transit Mapping — Blender 5.3.x ONLY.
 
 Run Script on an active mesh in Object Mode. Builds a NEW independent GN
 modifier; enables it only after graph assembly and link checks succeed.
 Python constructs nodes; all geometry computation is in Geometry Nodes.
-Independent, unordered Start Cuts and End Cuts for Thickness Compensation.
+Source-space transit scales and angled cuts. Custom length preserves Freeze.
 Preview replaces the output for viewport, Render and Apply.
 """
 from __future__ import annotations
@@ -18,8 +18,8 @@ import json
 import time
 import traceback
 
-CHECKPOINT = "DEV3-TRANSITION-CUTS"
-VERSION = "0.1.1-dev.3 | Transition Cuts"
+CHECKPOINT = "1.3-TRANSIT"
+VERSION = "1.3 | Transit Mapping"
 # Historical test harnesses read TEST_BUILD; keep this metadata alias only.
 TEST_BUILD = VERSION
 # Independent compile-time trials; not public sockets.
@@ -93,7 +93,7 @@ PARAMS = (
     P("bounds_max","Bounds","Max","VECTOR",(4.,.5,1.),description="Upper corner in working coordinates after Mirror and Bend Axis."),
     P("show_bounds","Bounds","Show Bounds","BOOL",False,description="Viewport setup: original incoming mesh and the active bounds wire. Turn off before Apply."),
     P("length_mode","Mapping","Length Mode","MENU","Fit Guide",entries=("Fit Guide","Original Length","Custom Length")),
-    P("custom_length","Mapping","Custom Mesh Length","DIST",4.,(0.,None)),
+    P("custom_length","Mapping","Custom Mesh Length","DIST",4.,(0.,None),description="Final path length including Freeze. Resizes only the free path after source cut planning."),
     P("alignment","Mapping","Guide Alignment","MENU","Guide Start",entries=("Guide Start","Bend Start","Bend Middle","Bend End","Guide End")),
     P("placement","Mapping","Placement Offset","DIST",0.),
     P("manual","Mapping","Manual Mapping","BOOL",False),
@@ -117,22 +117,27 @@ PARAMS = (
     P("realize","Advanced","Realize Instances","BOOL",False),
     P("thickness_start","Thickness Compensation","Start","PERCENT",0.,(0.,100.),description="Compensation from the mapped start up to the nearer Start Cut."),
     P("thickness_end","Thickness Compensation","End","PERCENT",0.,(0.,100.),description="Compensation from the mapped end up to the nearer End Cut."),
-    P("thickness_start_cuts","Thickness Compensation","Start Cuts","PAIR",(0.,0.),(0.,None),description="Two distances from the mapped start. X and Y may cross. The nearer cut uses Start and the farther one uses Main. Equal distances disable this side."),
-    P("thickness_snap","Thickness Compensation","Snap Zones","BOOL",False,description="Snap each cut to a guide station using Advanced > Snap Rule. Keep manual positions if snapping collapses or overlaps a transition."),
-    P("thickness_end_cuts","Thickness Compensation","End Cuts","PAIR",(0.,0.),(0.,None),description="Two distances measured back from the mapped end. X and Y may cross. The nearer cut uses End and the farther one uses Main. Equal distances disable this side."),
+    P("thickness_start_cuts","Thickness Compensation","Start Transit","PAIR",(0.,0.),(0.,None),description="Two distances from the start, in either order. Constrained between Freeze and the arc. Equal values disable this transit."),
+    P("thickness_start_scale","Thickness Compensation","Start Scale","PERCENT",100.,(.01,None),description="Source span before bending. A smaller value uses a shorter part of the original mesh."),
+    P("thickness_end_cuts","Thickness Compensation","End Transit","PAIR",(0.,0.),(0.,None),description="Two distances from the end, in either order. Constrained between Freeze and the arc. Equal values disable this transit."),
+    P("thickness_start_pivot","Thickness Compensation","Start Pivot","FLOAT",.5,(0.,1.),description="0 holds the outer cut, 1 holds the cut towards the bend. Boundary contacts stay fixed."),
+    P("thickness_start_angles","Thickness Compensation","Start Cut Angle","ANGLES",(0.,0.),(-pi/2+.001,pi/2-.001),description="X and Y rotate their corresponding cuts around the guide. Boundary contacts stay square."),
+    P("thickness_end_scale","Thickness Compensation","End Scale","PERCENT",100.,(.01,None),description="Source span before bending, measured from the end."),
+    P("thickness_end_pivot","Thickness Compensation","End Pivot","FLOAT",.5,(0.,1.),description="0 holds the outer cut, 1 holds the cut towards the bend. Boundary contacts stay fixed."),
+    P("thickness_end_angles","Thickness Compensation","End Cut Angle","ANGLES",(0.,0.),(-pi/2+.001,pi/2-.001),description="X and Y rotate their corresponding cuts around the guide. Boundary contacts stay square."),
 )
-THICKNESS_ZONE_KEYS=("thickness_start","thickness_end","thickness_start_cuts","thickness_snap","thickness_end_cuts")
+THICKNESS_ZONE_KEYS=tuple(p.key for p in PARAMS if p.panel=="Thickness Compensation" and p.key!="thickness_compensation")
 INHERITED = frozenset(("length","setback","radius","straight_length","support_gap"))
 INDEPENDENT = frozenset(("freeze","margins","thickness_start_cuts","thickness_end_cuts"))
 TYPES = dict(BOOL="NodeSocketBool", MENU="NodeSocketMenu", ANGLE="NodeSocketFloatAngle",
-             PAIR="NodeSocketVectorTranslation2D", VECTOR="NodeSocketVectorTranslation",
+             ANGLES="NodeSocketVectorEuler", PAIR="NodeSocketVectorTranslation2D", VECTOR="NodeSocketVectorTranslation",
              FLOAT="NodeSocketFloat", INT="NodeSocketInt", DIST="NodeSocketFloatDistance",
              PERCENT="NodeSocketFloatPercentage", GEO="NodeSocketGeometry", BUNDLE="NodeSocketBundle")
 # Blender 5.3 interface.new_socket accepts only base socket types. The
 # effective subtype/dimensions must be set on the new interface item.
-BASE_TYPES = {**TYPES, "STRING":"NodeSocketString", "ANGLE":"NodeSocketFloat","DIST":"NodeSocketFloat",
+BASE_TYPES = {**TYPES, "ANGLES":"NodeSocketVector", "STRING":"NodeSocketString", "ANGLE":"NodeSocketFloat","DIST":"NodeSocketFloat",
               "PERCENT":"NodeSocketFloat","PAIR":"NodeSocketVector","VECTOR":"NodeSocketVector"}
-SUBTYPES = {"ANGLE":"ANGLE","DIST":"DISTANCE","PERCENT":"PERCENTAGE","PAIR":"TRANSLATION","VECTOR":"TRANSLATION"}
+SUBTYPES = {"ANGLES":"EULER","ANGLE":"ANGLE","DIST":"DISTANCE","PERCENT":"PERCENTAGE","PAIR":"TRANSLATION","VECTOR":"TRANSLATION"}
 BY_KEY = {p.key:p for p in PARAMS}
 
 # These named items travel together between stages. The native bundle keeps
@@ -433,7 +438,7 @@ class Graph:
         def current():
             return next(item for item in self.tree.interface.items_tree
                         if item.item_type=="SOCKET" and item.identifier==uid)
-        if kind=="PAIR":
+        if kind in ("PAIR","ANGLES"):
             s.dimensions=2
             s=current()
             if s.dimensions!=2:raise BuildError("native 2D vector dimensions unavailable")
@@ -2884,9 +2889,80 @@ def strip_boolean_remnants(g,key,mesh):
     return g.delete(key+" remove face-less points",mesh,"POINT","ALL",no_face)
 
 
+def build_transit_coordinate(bpy):
+    """Two inverse piecewise-linear maps at a fixed working depth.
+
+    D07 records use the nominal X chart. Every row in a given interval
+    (including a Follow Profile support) inherits the two bracketing planes.
+    D08 cuts the original, unwarped mesh and D09 reads the inverse chart.
+    """
+    g=Graph(bpy,"Z-Bend | Transit coordinates","Transit coordinates")
+    g.interface("table","Section controls","GEO")
+    for name in ("x","y"):g.interface(name,name.upper(),"FLOAT",field=True)
+    for k in ("nominal","source","slope","depth"):g.interface(k,k.title(),"FLOAT","OUTPUT")
+    inputs=g.inputs();o=g.outputs()
+    table,x,y=[g.outs(inputs,name) for name in ("table","x","y")]
+    def data(j):
+        key=TRANSIT_DATA[j]
+        vector=sample_point(g,"Get "+key,table,read_point(g,"Read "+key,key,"FLOAT_VECTOR"),0,"FLOAT_VECTOR")
+        return g.xyz("Controls "+key,vector)
+    nominal=x;source=x;slope=0.;depth=0.
+    for j,k in ((0,"Start "),(3,"End ")):
+        L,a,u=data(j);R,b,v=data(j+1);m,n,d=data(j+2)
+        local=x if not j else g.math(k+"reverse","MULTIPLY",x,-1.)
+        def shift(label,c,m):
+            return g.math(k+label+" on plane","ADD",c,g.math(k+label+" shift","MULTIPLY",m,dy))
+        dy=g.math(k+"relative depth","SUBTRACT",y,d)
+        U=shift("first",u,m);V=shift("last",v,n)
+        interior=and_all(g,k+"active interior",g.compare(k+"after limit","GREATER_THAN",local,L),
+            g.compare(k+"before limit","LESS_THAN",local,R))
+        def interpolate(label,x0,x1,targets):
+            # Bracket a point in either direction. Exact endpoints avoid
+            # disagreement between the cutter, seam guard and D09.
+            key=k+label
+            first=g.compare(key+" near","LESS_THAN",local,x0)
+            last=g.compare(key+" far","GREATER_THAN",local,x1)
+            def choose(key0,l,a,b,r):
+                lo=g.switch(key+key0+" lo","FLOAT",first,a,l)
+                hi=g.switch(key+key0+" hi","FLOAT",first,b,a)
+                return (g.switch(key+key0+" lower","FLOAT",last,lo,b),
+                        g.switch(key+key0+" upper","FLOAT",last,hi,r))
+            lo,hi=choose(" input",L,x0,x1,R)
+            t=g.math(key+" factor","DIVIDE",g.math(key+" delta","SUBTRACT",local,lo),g.math(key+" extent","SUBTRACT",hi,lo))
+            values=[]
+            for name,coords in targets:
+                low,high=choose(name,*coords)
+                val=g.math(key+name+" lerp","ADD",low,g.math(key+name+" partial","MULTIPLY",t,
+                    g.math(key+name+" span","SUBTRACT",high,low)))
+                val=g.switch(key+name+" exact end","FLOAT",g.compare(key+name+" at end","EQUAL",local,hi),val,high)
+                if j:val=g.math(key+name+" reflect","MULTIPLY",val,-1.)
+                values.append(val)
+            return values
+        actual,tilt=interpolate(" to mesh",a,b,((" source",(L,u,v,R)),(" slope",(0.,m,n,0.))))
+        mapped,=interpolate(" to guide",U,V,((" base",(L,a,b,R)),))
+        nominal=g.switch(k+"nominal X","FLOAT",interior,nominal,mapped)
+        source=g.switch(k+"axis X","FLOAT",interior,source,actual)
+        slope=g.switch(k+"plane slope","FLOAT",interior,slope,tilt)
+        depth=g.switch(k+"plane depth","FLOAT",interior,depth,d)
+    for key,val in (("nominal",nominal),("source",source),("slope",slope),("depth",depth)):
+        g.put(g.ins(o,key),val)
+    return g
+
+
+def plane_x(g,key,station,y,controls):
+    """X coordinate of the current cutter at depth y, in source space."""
+    if "tilt" not in controls:return station
+    dy=g.math(key+" relative Y","SUBTRACT",y,controls["axis_y"])
+    return g.math(key+" plane X","ADD",station,g.math(key+" plane offset","MULTIPLY",dy,controls["tilt"]))
+
+
+PLANE_INPUTS=(("tilt","Cut slope","FLOAT"),("axis_y","Flat guide Y","FLOAT"))
+
+
+
 def build_axis_cut(bpy, *, diagnostic_local_x=False, diagnostic_right_triangle=False, diagnostic_dyadic_triangle=False, diagnostic_circle=False, planar=False):
-    """D08 primitive: ONE original island, ONE plane X=cut; not full Slicer.
-    No rotation: coordinate permutation makes cutter X exactly equal to CutX.
+    """D08 primitive: one original island and one plane.
+    Evaluate X = station + slope * (Y - guide depth) on the actual cutter.
     Caller must supply a face-only original island and a validated cut plan.
     Production uses the legacy analytical bounding triangle and removes
     generated face-less edges/points before the next Boolean iteration.
@@ -2899,7 +2975,7 @@ def build_axis_cut(bpy, *, diagnostic_local_x=False, diagnostic_right_triangle=F
     batch_x=not (planar or diagnostic_local_x or diagnostic_right_triangle or diagnostic_dyadic_triangle or diagnostic_circle)
     if batch_x:
         fields+=(("defer_weld","Defer X weld to island end","BOOL"),
-                 ("bound_min","Original island min","VECTOR"),("bound_max","Original island max","VECTOR"))
+                 ("bound_min","Original island min","VECTOR"),("bound_max","Original island max","VECTOR"),*PLANE_INPUTS)
     g,i,o=stage(bpy,"D08 Single Island Planar Cut" if planar else "D08 Single Island X Cut",fields,(("cut","Cut mesh","GEO"),("valid","Necessary partition checks pass","BOOL"),("cutter","Actual Boolean cutter","GEO")))
     mark="Z_Bend_CutterOrigin"
     working=i["geo"]
@@ -3009,7 +3085,7 @@ def build_axis_cut(bpy, *, diagnostic_local_x=False, diagnostic_right_triangle=F
         if planar:
             planar_offset=g.vector_math("In-plane triangle offset","ADD",vscale(g,"Transverse offset",uaxis,U),g.combine("Height offset",0.,0.,Z))
             xyz=g.vector_math("Place Planar triangle","ADD",i["p"],planar_offset)
-        else:xyz=g.combine("Exact X plane",cut_x,U,Z)
+        else:xyz=g.combine("Exact X plane",plane_x(g,"Cutter",cut_x,U,i),U,Z)
     cutter=store_face(g,"Mark cutter faces",g.set_position("Place triangle",g.output(circ,"Mesh"),xyz),mark,2)
     # Expose the very same geometry connected to both native Boolean nodes.
     g.put(g.ins(o,"cutter"),cutter)
@@ -3034,6 +3110,7 @@ def build_axis_cut(bpy, *, diagnostic_local_x=False, diagnostic_right_triangle=F
     if planar:signed=vdot(g,"Signed distance to Planar cut",g.vector_math("Relative output position","SUBTRACT",pos,i["p"]),i["n"])
     else:
         x,y,z=g.xyz("Cut mesh X",pos)
+        cut_x=plane_x(g,"Seam",cut_x,y,i)
         if original_edge is not None:
             adjacency=g.node("Edge faces","GeometryNodeInputMeshEdgeNeighbors")
             boundary=g.boolean("New cut boundary","AND",g.compare("New edge","EQUAL",original_edge,0,"INT"),
@@ -3177,6 +3254,7 @@ def build_cut_birth(bpy, *, planar=False):
     fields=(("mesh","After Boolean","GEO"),("prior","Before Boolean","GEO"),
             ("step","One-based Boolean step","INT"),("station","Birth station","FLOAT"))
     if planar:fields+=(("p","Support plane origin","VECTOR"),("n","Support plane normal","VECTOR"))
+    else:fields+=PLANE_INPUTS
     g,i,o=stage(bpy,"D10 Support point and edge birth" if planar else "D08 Slice point and edge birth",fields,(("mesh_out","Marked mesh","GEO"),))
     pos=g.output(g.node("Actual output position","GeometryNodeInputPosition"),"Position")
     nearest=g.node("Nearest pre-step point","GeometryNodeSampleNearest",domain="POINT")
@@ -3186,7 +3264,7 @@ def build_cut_birth(bpy, *, planar=False):
     same=g.compare("Previously existing coordinate","LESS_EQUAL",cleanup_distance(g,"Point difference",pos,prev_pos),EPS_MERGE)
     old=sample_point(g,"Read actual earlier birth",i["prior"],read_point(g,"Earlier birth",attr,"INT"),idx,"INT")
     old_x=sample_point(g,"Read earlier birth plane",i["prior"],read_point(g,"Earlier plane",position,"FLOAT"),idx,"FLOAT")
-    signed=vdot(g,"Signed support distance",g.vector_math("Relative to support","SUBTRACT",pos,i["p"]),i["n"]) if planar else g.math("Signed X distance","SUBTRACT",g.xyz("Cut position",pos)[0],i["station"])
+    signed=vdot(g,"Signed support distance",g.vector_math("Relative to support","SUBTRACT",pos,i["p"]),i["n"]) if planar else g.math("Signed X distance","SUBTRACT",g.xyz("Cut position",pos)[0],plane_x(g,"Birth",i["station"],g.xyz("Birth position",pos)[1],i))
     on=g.compare("At current actual plane","LESS_EQUAL",g.math("Absolute plane distance","ABSOLUTE",signed),EPS_MERGE)
     born=g.switch("Only proven newly created cut point","INT",on,-1,i["step"])
     birth=g.switch("Retain previous point birth","INT",same,born,old)
@@ -3498,14 +3576,21 @@ def build_cleanup_one(bpy,uv_check):
     return g
 
 
-def build_cleanup_slice_vertices(bpy,one, *, planar=False):
+def build_cleanup_slice_vertices(bpy,one, *, planar=False, transit=False):
     fields=(("geo","After last cut","GEO"),("reference","Immutable stage input","GEO"))
     fields+=((("p","Plane origin","VECTOR"),("n","Plane normal","VECTOR")) if planar else (("plan","Original cut plan","GEO"),))
+    if transit:fields+=(("station","Actual cut","FLOAT"),*PLANE_INPUTS)
     g,i,o=stage(bpy,"D10 Cleanup support vertices" if planar else "D08 Cleanup slice vertices",fields,(("mesh","Cleaned cuts","GEO"),))
     pos=g.output(g.node("Classify final station position","GeometryNodeInputPosition"),"Position")
     if planar:
         signed=vdot(g,"Actual support cut signed distance",g.vector_math("Relative to support plane","SUBTRACT",pos,i["p"]),i["n"])
         normal=i["n"]
+    elif transit:
+        x,y,_=g.xyz("Working point",pos)
+        signed=g.math("Actual cut distance","SUBTRACT",x,plane_x(g,"Current",i["station"],y,i))
+        unit=g.node("Normalize plane normal","ShaderNodeVectorMath",operation="NORMALIZE")
+        g.put(unit.inputs[0],g.combine("Plane normal",1.,g.math("Negative slope","MULTIPLY",i["tilt"],-1.)))
+        normal=g.output(unit,"Vector")
     else:
         x=g.xyz("Working X",pos)[0]
         near=g.node("Closest actual plan station","GeometryNodeSampleNearest",domain="POINT")
@@ -3518,7 +3603,7 @@ def build_cleanup_slice_vertices(bpy,one, *, planar=False):
         stamp=read_point(g,"Recorded actual birth station",SLICE_BIRTH_X,"FLOAT")
         on=and_all(g,"Actual and stamped planes agree",on,
             g.compare("Birth station residual","LESS_EQUAL",g.math("Absolute birth residual","ABSOLUTE",
-                g.math("X minus birth station","SUBTRACT",x,stamp)),EPS_MERGE))
+                g.math("X minus birth station","SUBTRACT",i["station"] if transit else x,stamp)),EPS_MERGE))
     marked=cleanup_classify(g,i["geo"],i["reference"],SUPPORT_BIRTH if planar else SLICE_BIRTH,on)
     potential=g.compare("Only proven new interior points","EQUAL",read_point(g,"Read origin class",CLEAN_CLASS,"INT"),2,"INT")
     cnt=point_stat(g,"Bound iterations by all potential new interior points",marked,potential,output="Sum")
@@ -3583,16 +3668,17 @@ def build_peel_pair(bpy,cleanup,agreement, *, runtime=False):
     """
     g,i,o=stage(bpy,"D08 Clean and certify both halves",
         (("geo","Unwelded marked cut pair","GEO"),("reference","Before this cut","GEO"),("plan","Full immutable plan","GEO"),
-         ("x","Current station","FLOAT"),("step","Actual cut ID","INT")),
+         ("x","Current station","FLOAT"),("step","Actual cut ID","INT"),*PLANE_INPUTS),
         (("left","Finalized clean negative half","GEO"),("right","Clean remaining positive half","GEO"),
          ("valid","Compatible new boundary","BOOL"),("removed","Removed point copies","INT")))
     pos=g.output(g.node("Actual output position","GeometryNodeInputPosition"),"Position")
-    px=g.xyz("Working X",pos)[0]
+    px,py,_=g.xyz("Working X",pos)
+    px=g.math("Signed side","SUBTRACT",px,plane_x(g,"Partition",i["x"],py,i))
     fi=g.output(g.node("Actual output face index","GeometryNodeInputIndex"),"Index")
     c=g.node("Rightmost face corner","GeometryNodeCornersOfFace")
     g.wire(c,Face_Index=fi,Weights=g.math("Descending X","MULTIPLY",px,-1.),Sort_Index=0)
     maxx=cleanup_at(g,"Actual rightmost X","CORNER","FLOAT",px,g.output(c,"Corner Index"))
-    choose=g.compare("Faces on positive side","GREATER_THAN",maxx,g.math("Right-hand plane tolerance","ADD",i["x"],EPS_MERGE))
+    choose=g.compare("Faces on positive side","GREATER_THAN",maxx,EPS_MERGE)
     split=g.node("Partition actual unwelded faces by side","GeometryNodeSeparateGeometry",domain="FACE")
     g.wire(split,Geometry=i["geo"],Selection=choose)
     raw_r=g.output(split,"Selection");raw_l=g.output(split,"Inverted")
@@ -3616,7 +3702,8 @@ def build_peel_pair(bpy,cleanup,agreement, *, runtime=False):
         if not (runtime and OPT21_RUNTIME_CLASS):
             no_candidates=store_point(g,key+" mark known noncandidate or previous point",raw,CLEAN_CLASS,"INT",g.switch(key+" known current noncandidate","INT",current,0,1))
             no_candidates=store_point(g,key+" retain actual birth for diagnostics",no_candidates,CLEAN_BIRTH,"INT",birth)
-        full=g.call(key+" full pre.5 procedure only when needed",cleanup,geo=raw,reference=i["reference"],plan=i["plan"])["mesh"]
+        extra=dict(station=i["x"],tilt=i["tilt"],axis_y=i["axis_y"]) if "tilt" in cleanup.io else {}
+        full=g.call(key+" full pre.5 procedure only when needed",cleanup,geo=raw,reference=i["reference"],plan=i["plan"],**extra)["mesh"]
         return g.switch(key+" skip certification on no possible point","GEOMETRY",have,no_candidates,full)
     clean_l=maybe_clean("Negative half",raw_l)
     clean_r=maybe_clean("Positive half",raw_r)
@@ -3640,9 +3727,11 @@ def build_repeat_choice(bpy,legacy,peel):
     """Explicit switch, not an automatic failure fallback. OFF is pre.4."""
     g,i,o=stage(bpy,"D08 Local peel or pre.4 comparison",
         (("geo","Original island","GEO"),("plan","Validated ordered cut plan","GEO"),
-         ("plan_valid","Cut plan valid","BOOL"),("collect","Collect actual cutters","BOOL"),("cleanup","Cleanup Cut Vertices","BOOL")),
+         ("plan_valid","Cut plan valid","BOOL"),("collect","Collect actual cutters","BOOL"),("cleanup","Cleanup Cut Vertices","BOOL"),
+         *((( "table","Transit controls","GEO"),) if "table" in legacy.io else ())),
         (("cut","Sliced island","GEO"),("valid","All partition checks pass","BOOL"),("cutters","Applied X cutters","GEO")))
     args={k:i[k] for k in ("geo","plan","plan_valid","collect")}
+    if "table" in i:args["table"]=i["table"]
     old=g.call("OFF pre.4 center-out repeat",legacy,**args)
     new=g.call("ON ascending local peel",peel,cleanup=True,**args)
     for key,kind in (("cut","GEOMETRY"),("valid","BOOLEAN"),("cutters","GEOMETRY")):
@@ -3650,7 +3739,7 @@ def build_repeat_choice(bpy,legacy,peel):
     return g
 
 
-def build_axis_repeat(bpy,cut, *, guard=False, birth=None, cleanup=None, pair=None):
+def build_axis_repeat(bpy,cut, *, guard=False, birth=None, cleanup=None, pair=None, transit=None):
     """D08 candidate: one original island, validated ordered X cut-plan mesh.
     Plan point X is the cut coordinate; no independent cuts or sorting here.
     X production repeats use previous cleaned, projected but unwelded partitions;
@@ -3665,6 +3754,7 @@ def build_axis_repeat(bpy,cut, *, guard=False, birth=None, cleanup=None, pair=No
     if peeling and (not experimental or "defer_weld" not in cut.io):raise ValueError("Peel requires guarded X cut and provenance")
     fields=(("geo","Original island","GEO"),("plan","Validated ordered cut plan","GEO"),
          ("plan_valid","Cut plan valid","BOOL"),("collect","Collect actual cutters","BOOL"))
+    if transit:fields+=(("table","Transit controls","GEO"),)
     if experimental:fields+=(("cleanup","Cleanup Cut Vertices","BOOL"),)
     g,i,o=stage(bpy,("D08 Local ascending peel" if peeling else "D08 Single Island X Repeat")+(" guarded" if guard else ""),fields,
         (("cut","Sliced island","GEO"),("valid","All partition checks pass","BOOL"),("cutters","Applied X cutters","GEO")))
@@ -3703,16 +3793,21 @@ def build_axis_repeat(bpy,cut, *, guard=False, birth=None, cleanup=None, pair=No
         b=g.node("Immutable original island envelope","GeometryNodeBoundBox")
         g.wire(b,Geometry=i["geo"])
         options=dict(defer_weld=True,bound_min=g.output(b,"Min"),bound_max=g.output(b,"Max"))
-    result=g.call("Cut previous iteration mesh",cut,geo=previous,x=x,**options)
+    plane={}
+    if transit:
+        row=g.call("Source cut from nominal row",transit,table=i["table"],x=x,y=0.)
+        x=row["source"]
+        plane=dict(tilt=row["slope"],axis_y=row["depth"])
+    result=g.call("Cut previous iteration mesh",cut,geo=previous,x=x,**plane,**options)
     valid=and_all(g,"Keep earlier failure sticky",g.output(ri,"AllCutsValid"),result["valid"])
     cut_mesh=result["cut"]
     if experimental:
         born=g.call("Record actual point and edge creation after this Boolean",birth,mesh=cut_mesh,prior=previous,
-            step=g.math("One-based slice step","ADD",it,1.),station=x)["mesh_out"]
+            step=g.math("One-based slice step","ADD",it,1.),station=x,**plane)["mesh_out"]
         cut_mesh=g.switch("Mark birth only with cleanup enabled","GEOMETRY",i["cleanup"],cut_mesh,born)
     if peeling:
         pair_result=g.call("Clean both halves of current cut only",pair,geo=cut_mesh,reference=previous,plan=i["plan"],x=x,
-            step=g.math("Current actual cut ID","ADD",it,1.))
+            step=g.math("Current actual cut ID","ADD",it,1.),**plane)
         valid=and_all(g,"Only compatible paired seams",valid,pair_result["valid"])
         instance=g.node("Store completed piece as a geometry instance","GeometryNodeGeometryToInstance")
         g.wire(instance,Geometry=pair_result["left"])
@@ -3735,7 +3830,9 @@ def build_axis_repeat(bpy,cut, *, guard=False, birth=None, cleanup=None, pair=No
     if batch_x:
         # Only vertices on actual plan planes are eligible; no global mesh weld.
         # Work on this original island only, once after every Boolean operation.
-        px,_,_=g.xyz("Final seam coordinate X",pos)
+        px,py,_=g.xyz("Final seam coordinate X",pos)
+        if transit:
+            px=g.call("Validate in ordered coordinates",transit,table=i["table"],x=px,y=py)["nominal"]
         def closest_station(key,x):
             nearest=g.node(key+" nearest station","GeometryNodeSampleNearest",domain="POINT")
             g.wire(nearest,Geometry=i["plan"],Sample_Position=g.combine(key+" axial coordinate",x,0.,0.))
@@ -3906,135 +4003,164 @@ def build_section_table(bpy):
 TAG_THICKNESS=32
 
 TRANSITION_INPUTS=(
-    ("x0","Start X","DIST"),("y0","Start Y","DIST"),
-    ("x1","End X","DIST"),("y1","End Y","DIST"),
-    ("snap","Snap cuts","BOOL"),("rule","Snap rule","INT"))
+    ("x0","Start X","DIST"),("y0","Start Y","DIST"),("scale0","Start Scale","PERCENT"),
+    ("pivot0","Start Pivot","FLOAT"),("angles0","Start Cut Angle","ANGLES"),
+    ("x1","End X","DIST"),("y1","End Y","DIST"),("scale1","End Scale","PERCENT"),
+    ("pivot1","End Pivot","FLOAT"),("angles1","End Cut Angle","ANGLES"),
+    ("f0","Effective Freeze start","FLOAT"),("f1","Effective Freeze end","FLOAT"),
+    ("ymin","Source depth min","FLOAT"),("ymax","Source depth max","FLOAT"),("origin","Guide depth","FLOAT"))
 
 
 def ordered_transition_cuts(g,key,x,y):
-    """Only sort for evaluation. RNA X/Y and their animation channels stay independent."""
     return g.math(key+" nearer cut","MINIMUM",x,y),g.math(key+" farther cut","MAXIMUM",x,y)
 
 
-def build_thickness_zone_snap(bpy):
-    """Pick one original station in the occupied span. Previous/Next are measured inwards."""
-    fields=(("stations","Mapped guide stations","GEO"),("q","Occupied start","FLOAT"),("r","Occupied end","FLOAT"),
-            ("target","Requested station","FLOAT"),("end","From end","BOOL"),("rule","Snap rule","INT"))
-    g,i,o=stage(bpy,"Snap transition cut",fields,(("s","Station","FLOAT"),("found","Station available","BOOL")))
-    s=read_point(g,"Station on original guide",MAP_S,"FLOAT")
-    delta=g.math("From target","SUBTRACT",s,i["target"])
-    distance=g.math("Absolute distance","ABSOLUTE",delta)
-    signed=g.switch("Measure towards Main","FLOAT",i["end"],delta,g.math("From end","MULTIPLY",delta,-1.))
-    previous=g.compare("Previous","EQUAL",i["rule"],0,"INT")
-    following=g.compare("Next","EQUAL",i["rule"],2,"INT")
-    allowed=and_all(g,"Eligible station",
-        g.compare("Inside start","GREATER_EQUAL",s,i["q"]),g.compare("Inside end","LESS_EQUAL",s,i["r"]),
-        g.switch("Previous only","BOOLEAN",previous,True,g.compare("Before target","LESS_EQUAL",signed,0.)),
-        g.switch("Next only","BOOLEAN",following,True,g.compare("After target","GREATER_EQUAL",signed,0.)))
-    best=point_stat(g,"Shortest distance",i["stations"],distance,allowed,"Min")
-    winners=g.boolean("Nearest eligible","AND",allowed,g.compare("Equal best","EQUAL",distance,best))
-    # Break exact ties toward the respective end. Use stored S, without a distance round trip.
-    first=point_stat(g,"First winner",i["stations"],s,winners,"Min")
-    last=point_stat(g,"Last winner",i["stations"],s,winners)
-    pick=g.switch("Prefer nearer end","FLOAT",i["end"],first,last)
-    found=g.compare("Any eligible station","GREATER_THAN",point_stat(g,"Eligible flag",i["stations"],1.,allowed),0.)
-    g.put(g.ins(o,"s"),pick)
-    g.put(g.ins(o,"found"),found)
+# Each side uses an increasing local coordinate from its end towards the arc.
+# Three uniform vectors per side on the PRIVATE station table hold
+# (limit, nominal, actual) for each cut and (slope A, slope B, depth origin).
+TRANSIT_DATA=tuple("Z_Bend_Transit"+side+key for side in ("Start","End") for key in ("Outer","Inner","Slope"))
+
+
+def build_transit_side(bpy,paired):
+    fields=(("knots","Paired map","GEO"),("stations","Station map","GEO"),("end","End side","BOOL"),
+        ("start","Occupied start","FLOAT"),("stop","Occupied end","FLOAT"),
+        ("lower","After start freeze","FLOAT"),("upper","Before end freeze","FLOAT"),
+        ("arc","Bend contact S","FLOAT"),("different","Different section basis","BOOL"),
+        ("x","Transit X","DIST"),("y","Transit Y","DIST"),("scale","Scale","PERCENT"),
+        ("pivot","Pivot","FLOAT"),("angles","Cut angles","ANGLES"),
+        ("ymin","Minimum Y","FLOAT"),("ymax","Maximum Y","FLOAT"),("origin","Guide depth","FLOAT"))
+    outputs=(("active","Active","BOOL"),("near","Outer S","FLOAT"),("far","Inner S","FLOAT"),
+        ("outer","Outer source control","VECTOR"),("inner","Inner source control","VECTOR"),
+        ("slope","Plane controls","VECTOR"),("limited","Limited","BOOL"),("zero","Coincident","BOOL"))
+    g,i,o=stage(bpy,"Transit on one straight arm",fields,outputs)
+    add=lambda k,a,b:g.math(k,"ADD",a,b)
+    sub=lambda k,a,b:g.math(k,"SUBTRACT",a,b)
+    mul=lambda k,a,b:g.math(k,"MULTIPLY",a,b)
+    low=lambda k,a,b:g.math(k,"MINIMUM",a,b)
+    high=lambda k,a,b:g.math(k,"MAXIMUM",a,b)
+    le=lambda k,a,b:g.compare(k,"LESS_EQUAL",a,b)
+    eq=lambda k,a,b:g.compare(k,"EQUAL",a,b)
+    gt=lambda k,a,b:g.compare(k,"GREATER_THAN",a,b)
+    choose=lambda k,c,a,b:g.switch(k,"FLOAT",c,a,b)
+    either=lambda k,a,b:g.boolean(k,"OR",a,b)
+    side=lambda k,a,b:choose(k,i["end"],a,b)
+    sign=side("Working direction",1.,-1.)
+    orient=lambda k,v:mul(k,v,sign)
+    origin=orient("Arm origin",side("Occupied end selector",i["start"],i["stop"]))
+    left=orient("First possible contact",side("Outer freeze",i["lower"],i["upper"]))
+    right=low("Last possible contact",orient("Arc limit",i["arc"]),
+              orient("Opposite protection",side("Inner freeze",i["upper"],i["lower"])))
+    a,b=ordered_transition_cuts(g,"Order",i["x"],i["y"])
+    def contact(key,s):
+        # Return the exact station at a protected contact. No near-duplicate cutter.
+        s=choose(key+" touch freeze",le(key+" near outer",sub(key+" outer gap",s,left),EPS_GUIDE),s,left)
+        return choose(key+" touch bend",le(key+" near inner",sub(key+" inner gap",right,s),EPS_GUIDE),s,right)
+    A=contact("Near",add("Near requested S",origin,a))
+    B=contact("Far",add("Far requested S",origin,b))
+    zero=and_all(g,"Coincident nonzero request",eq("Same value",a,b),gt("Cut requested",b,0.),i["different"])
+    ax,ay,_=g.xyz("Two plane rotations",i["angles"])
+    neutral=and_all(g,"No source change",eq("No rotation X",ax,0.),eq("No rotation Y",ay,0.),eq("Unit scale",i["scale"],100.))
+    requested=either("Compensation or mapping",i["different"],g.boolean("Mapping edited","NOT",neutral))
+    active=and_all(g,"Distinct inside free shoulder",requested,gt("Nonempty shoulder",right,left),gt("Nonempty transition",B,A))
+    # Direct scale of the source footprint. A pinned contact cannot move or
+    # it would require mapping a positive input interval to a single station.
+    at0=eq("Pinned outer",A,left);at1=eq("Pinned inner",B,right)
+    t=choose("Anchor pinned far",at1,choose("Anchor pinned near",at0,i["pivot"],0.),1.)
+    pivot=add("Fixed pivot",A,mul("Pivot offset",t,sub("Nominal extent",B,A)))
+    k=mul("Scale fraction",i["scale"],.01)
+    def scaled(key,s,pinned):
+        v=add(key+" scaled",pivot,mul(key+" product",k,sub(key+" delta",s,pivot)))
+        exact=either(key+" hold",pinned,eq(key+" neutral",k,1.))
+        return choose(key+" exact",exact,contact(key+" scaled",v),s)
+    u=scaled("Outer",A,at0);v=scaled("Inner",B,at1)
+    valid_span=gt("Enough source width",sub("Scaled span",v,u),EPS_GUIDE)
+    u=choose("Representable outer",valid_span,A,u);v=choose("Representable inner",valid_span,B,v)
+    # Upon reaching an existing end plane use it for both source and target.
+    A=choose("Own outer contact",eq("Reached outer",u,left),A,left)
+    B=choose("Own inner contact",eq("Reached inner",v,right),B,right)
+    outer_s=orient("Near station",A);inner_s=orient("Far station",B)
+    def inverse(key,s):
+        x=g.call(key+" position",paired,knots=i["knots"],x=s,inverse=True)["value"]
+        # Match the exact source X used by the immutable guide rows.
+        near=g.node(key+" station index","GeometryNodeSampleNearest",domain="POINT")
+        g.wire(near,Geometry=i["stations"],Sample_Position=g.combine(key+" query",x,0.))
+        j=g.output(near,"Index")
+        def fetch(label,name):
+            return sample_point(g,key+" "+label,i["stations"],read_point(g,key+" read "+label,name,"FLOAT"),j,"FLOAT")
+        return orient(key+" signed X",choose(key+" station",eq(key+" exact",s,fetch("S",MAP_S)),x,fetch("X",MAP_X)))
+    L=inverse("Limit A",orient("Outer S",left));R=inverse("Limit B",orient("Inner S",right))
+    n=inverse("Nominal A",outer_s);f=inverse("Nominal B",inner_s)
+    U=inverse("Source A",orient("Physical outer",u));V=inverse("Source B",orient("Physical inner",v))
+    # Angles travel with their X/Y channels. Positive rotation around the bend
+    # axis sends +Y towards -X. Limit slopes against BOTH physical depth extrema.
+    swapped=gt("Reversed controls",i["x"],i["y"])
+    da=sub("Lowest depth",i["ymin"],i["origin"]);db=sub("Highest depth",i["ymax"],i["origin"])
+    def rotation_room(key,room):
+        # Keep acute tips out of the Boolean tolerance band. Exact contacts
+        # were welded above and use no extra row, regardless of this guard.
+        guard=high(key+" cutter guard",MIN_ZERO_SPAN,mul(key+" relative guard",room,.001))
+        return high(key+" available",0.,sub(key+" remaining gap",room,guard))
+    def slope(key,angle,x,pin):
+        raw=orient(key+" arm slope",mul(key+" rotation",-1.,g.math(key+" tangent","TANGENT",angle)))
+        dl=mul(key+" minimum offset",raw,da);dh=mul(key+" maximum offset",raw,db)
+        def fit(label,room,reach):
+            available=rotation_room(key+label,room)
+            return choose(key+label+" reduction",gt(key+label+" outside",reach,available),1.,
+                          g.math(key+label+" factor","DIVIDE",available,reach))
+        c0=fit(" outer",sub(key+" left room",x,L),mul(key+" left reach",-1.,low(key+" minimum",dl,dh)))
+        c1=fit(" inner",sub(key+" right room",R,x),high(key+" maximum",dl,dh))
+        c=choose(key+" pinned",pin,low(key+" independent limit",c0,c1),0.)
+        m=mul(key+" slope",raw,c)
+        return m,g.compare(key+" rotation limited","NOT_EQUAL",raw,m)
+    m0,c0=slope("Outer",choose("Outer angle",swapped,ax,ay),U,eq("At outer limit",u,left))
+    m1,c1=slope("Inner",choose("Inner angle",swapped,ay,ax),V,eq("At inner limit",v,right))
+    gap=sub("Source interval",V,U);diff=sub("Closing slope",m0,m1)
+    reach=high("Worst convergence",mul("At first depth",diff,da),mul("At last depth",diff,db))
+    space=rotation_room("Between planes",gap)
+    collision=gt("Crossing planes",reach,space)
+    limit=choose("Joint slope limit",collision,1.,g.math("Maximum angular fraction","DIVIDE",space,reach))
+    m0=mul("Safe outer rotation",m0,limit);m1=mul("Safe inner rotation",m1,limit)
+    # A disabled side is the identity, including for Exact Main.
+    remap=and_all(g,"Source remapping active",active,g.boolean("Actual remap","NOT",neutral))
+    def control(key,limit,base,actual):
+        return g.switch(key+" enabled","VECTOR",remap,(0.,0.,0.),g.combine(key+" record",limit,base,actual))
+    outer=control("Outer",L,n,U);inner=control("Inner",R,f,V)
+    slopes=g.switch("Enabled angles","VECTOR",remap,(0.,0.,0.),g.combine("Slope record",m0,m1,i["origin"]))
+    clipped=either("Angle or scale limited",either("Outer or inner limited",c0,c1),
+                   either("Coincident or crossed",collision,g.boolean("Collapsed scale","NOT",valid_span)))
+    for key,val in (("active",active),("near",outer_s),("far",inner_s),("outer",outer),("inner",inner),
+                    ("slope",slopes),("limited",g.boolean("Active limits","AND",active,clipped)),("zero",zero)):
+        g.put(g.ins(o,key),val)
     return g
 
 
-def build_thickness_zone_limits(bpy,snapper):
-    """Resolve four distances once in the final occupied reference interval."""
+def build_thickness_zone_limits(bpy,side):
     fields=(("knots","Mapping knots","GEO"),("stations","Mapped guide stations","GEO"),
         ("main","Main uniform weight","FLOAT"),("start","Start uniform weight","FLOAT"),("end","End uniform weight","FLOAT"),
         *TRANSITION_INPUTS)
     outputs=(("active0","Start active","BOOL"),("active1","End active","BOOL"),("l0","Start outer boundary","FLOAT"),
         ("l1","Start inner boundary","FLOAT"),("r0","End inner boundary","FLOAT"),("r1","End outer boundary","FLOAT"),
-        ("valid","Represented zones valid","BOOL"),("limited","Distances limited","BOOL"),("zero","Missing positive transition","BOOL"),
-        ("snap_failed","No compatible snap","BOOL"))
-    g,i,o=stage(bpy,"Thickness zone limits",fields,outputs)
-    add=lambda k,a,b:g.math(k,"ADD",a,b)
-    sub=lambda k,a,b:g.math(k,"SUBTRACT",a,b)
-    mul=lambda k,a,b:g.math(k,"MULTIPLY",a,b)
-    # Use full endpoint distances throughout, including in the capacity check.
-    maximum=lambda k,a,b:g.math(k,"MAXIMUM",a,b)
-    eq=lambda k,a,b:g.compare(k,"EQUAL",a,b)
-    pos=lambda k,a:g.compare(k,"GREATER_THAN",a,0.)
-    NOT=lambda k,a:g.boolean(k,"NOT",a)
-    OR=lambda k,a,b:g.boolean(k,"OR",a,b)
-    def divide(k,a,b):
-        return g.math(k,"DIVIDE",a,g.switch(k+" positive denominator","FLOAT",pos(k+" denominator",b),1.,b))
-    ss=read_point(g,"Occupied reference coordinate",MAP_S,"FLOAT")
-    size=g.node("Mapping knot count","GeometryNodeAttributeDomainSize",component="MESH");g.wire(size,Geometry=i["knots"])
-    last=sub("Last knot index",g.output(size,"Point Count"),1.)
-    q=sample_point(g,"Occupied start",i["knots"],ss,0,"FLOAT")
-    r=sample_point(g,"Occupied end",i["knots"],ss,last,"FLOAT")
-    L=sub("Occupied length",r,q)
-    near=[];far=[];active=[];zero=[]
-    for j,side in enumerate(("start","end")):
-        k=side.title()
-        a,b=ordered_transition_cuts(g,k,i["x"+str(j)],i["y"+str(j)])
-        different=g.compare(k+" differs from Main","NOT_EQUAL",i[side],i["main"])
-        use=g.boolean(k+" active","AND",different,g.compare(k+" distinct cuts","GREATER_THAN",b,a))
-        zero.append(and_all(g,k+" coincident cuts",different,pos(k+" nonzero request",b),eq(k+" identical",a,b)))
-        active.append(use)
-        near.append(g.switch(k+" nearer distance","FLOAT",use,0.,a))
-        far.append(g.switch(k+" farther distance","FLOAT",use,0.,b))
-
-    # Same dev.3 reserve and proportional limiting, only for out-of-range requests.
-    # Normalise before adding to avoid overflow. Every fitting cut keeps its input exactly.
-    both=and_all(g,"Both active sides",*active)
-    cap=maximum("Nonnegative capacity",0.,g.switch("Single or two-sided capacity","FLOAT",both,L,sub("Reserve for competing sides",L,RESERVE)))
-    largest=maximum("Largest active distance",*far)
-    scaled=[divide("Normalize far "+str(j),v,largest) for j,v in enumerate(far)]
-    unit=divide("Safe proportional unit",cap,add("Total footprint",*scaled))
-    scale=g.compare("Proportional limiting needed","GREATER_THAN",largest,unit)
-    effective=[]
-    for j in range(2):
-        k=("Start","End")[j]
-        outer=mul(k+" limited near",divide(k+" near fraction",near[j],largest),unit)
-        inner=mul(k+" limited far",scaled[j],unit)
-        a=g.switch(k+" effective near","FLOAT",scale,near[j],outer)
-        b=g.switch(k+" effective far","FLOAT",scale,far[j],inner)
-        active[j]=g.boolean(k+" effective","AND",active[j],pos(k+" positive extent",b))
-        distance=add if j==0 else sub
-        origin=q if j==0 else r
-        effective.extend((distance(k+" outer S",origin,a),distance(k+" inner S",origin,b)))
-    l0,l1,r1,r0=effective
-
-    # Rank each endpoint independently. Never let a failed snap turn two cuts into one.
-    snapped=[];available=[]
-    for j,(key,target) in enumerate(zip(("Start outer","Start inner","End outer","End inner"),effective)):
-        act=active[j//2]
-        snap=g.call(key+" snap",snapper,stations=i["stations"],q=q,r=r,target=target,end=j>=2,rule=i["rule"])
-        snapped.append(g.switch(key+" candidate","FLOAT",act,target,snap["s"]))
-        available.append(OR(key+" found or unused",NOT(key+" unused",act),snap["found"]))
-    a,b,d,c=snapped
-    compatible=and_all(g,"Snapped cuts compatible",*available,
-        OR("Snapped start width",NOT("Start unused",active[0]),g.compare("Start ordered","LESS_THAN",a,b)),
-        OR("Snapped end width",NOT("End unused",active[1]),g.compare("End ordered","LESS_THAN",c,d)),
-        g.compare("Snapped Main fits","GREATER_EQUAL",sub("Snapped Main span",c,b),
-                  g.switch("Snapped reserve","FLOAT",both,0.,RESERVE)))
-    requested_snap=and_all(g,"Snap requested for active zones",i["snap"],OR("Either transition",*active))
-    use_snap=g.switch("Only requested Snap needs stations","BOOLEAN",requested_snap,False,compatible)
-    failed=g.boolean("No compatible snap","AND",requested_snap,NOT("Manual positions",use_snap))
-    l0,l1,r1,r0=[g.switch("Resolve cut "+str(j),"FLOAT",use_snap,raw,snapped[j]) for j,raw in enumerate(effective)]
-    finite=[]
-    for key in ("x0","y0","x1","y1"):
-        finite.append(and_all(g,key+" finite nonnegative",g.compare(key+" lower","GREATER_EQUAL",i[key],0.),
-            g.compare(key+" upper","LESS_EQUAL",i[key],3.402823e38)))
-    for key in ("main","start","end"):
-        finite.append(and_all(g,key+" range",g.compare(key+" lower","GREATER_EQUAL",i[key],0.),
-            g.compare(key+" upper","LESS_EQUAL",i[key],1.)))
-    valid=and_all(g,"Safe represented boundaries",*finite,pos("Occupied span positive",L),
-        g.compare("Start within occupied interval","GREATER_EQUAL",l0,q),g.compare("End within occupied interval","LESS_EQUAL",r1,r),
-        g.compare("Transitions do not overlap","LESS_EQUAL",l1,r0),
-        OR("Start absent or strictly positive width",NOT("Start absent",active[0]),g.compare("Start represented width","GREATER_THAN",l1,l0)),
-        OR("End absent or strictly positive width",NOT("End absent",active[1]),g.compare("End represented width","GREATER_THAN",r1,r0)))
-    clipped=scale
-    for k,v in (("active0",active[0]),("active1",active[1]),("l0",l0),("l1",l1),("r0",r0),("r1",r1),
-                ("valid",valid),("limited",clipped),("zero",OR("Either missing transition",*zero)),("snap_failed",failed)):
-        g.put(g.ins(o,k),v)
+        ("valid","Represented zones valid","BOOL"),("limited","Source scale or angle limited","BOOL"),("zero","Coincident cuts","BOOL"),
+        *((k,k,"VECTOR") for k in TRANSIT_DATA))
+    g,i,o=stage(bpy,"Straight transit limits",fields,outputs)
+    S=read_point(g,"Mapped S",MAP_S,"FLOAT")
+    q=point_stat(g,"Start S",i["knots"],S,output="Min")
+    r=point_stat(g,"End S",i["knots"],S)
+    lo=g.math("First unfrozen S","ADD",q,i["f0"])
+    hi=g.math("Last unfrozen S","SUBTRACT",r,i["f1"])
+    tag=read_point(g,"Arc semantics",GUIDE_TAG,"INT")
+    arms=[]
+    for j,(name,flag,near,far) in enumerate((("start",TAG_A,"l0","l1"),("end",TAG_B,"r1","r0"))):
+        s=point_stat(g,name+" arc",i["stations"],S,tag_flag(g,name+" arc tag",tag,flag))
+        out=g.call(name+" transit",side,knots=i["knots"],stations=i["stations"],end=bool(j),
+            start=q,stop=r,lower=lo,upper=hi,arc=s,different=g.compare(name+" different","NOT_EQUAL",i[name],i["main"]),
+            **{k:i[k+str(j)] for k in ("x","y","scale","pivot","angles")},**{k:i[k] for k in ("ymin","ymax","origin")})
+        arms.append(out)
+        for key,val in zip(TRANSIT_DATA[3*j:3*j+3],("outer","inner","slope")):g.put(g.ins(o,key),out[val])
+        g.put(g.ins(o,"active"+str(j)),out["active"])
+        g.put(g.ins(o,near),out["near"]);g.put(g.ins(o,far),out["far"])
+    for k in ("limited","zero"):g.put(g.ins(o,k),g.boolean("Either "+k,"OR",arms[0][k],arms[1][k]))
+    g.put(g.ins(o,"valid"),g.compare("Positive original interval","GREATER_THAN",r,q))
     return g
 
 
@@ -4087,7 +4213,7 @@ def build_thickness_zones(bpy,sections,paired,limits):
         *TRANSITION_INPUTS)
     g,i,o=stage(bpy,"Thickness compensation sections",fields,
         (("mapped_out","Mapping with actual section stations","BUNDLE"),("table","Section table","GEO"),("valid","Sections valid","BOOL"),
-         ("limited","Distances limited","BOOL"),("zero","Missing transition","BOOL"),("snap_failed","Snap unavailable","BOOL"),("rejected","Zones rejected","BOOL")))
+         ("limited","Distances limited","BOOL"),("zero","Missing transition","BOOL"),("rejected","Zones rejected","BOOL")))
     mapped=g.unpack("Original mapping",MAP_ITEMS,i["map"])
     base=g.call("Unchanged Main sections",sections,guide=i["guide"],guide_valid=i["guide_valid"],mode=i["main"])
     lim=g.call("Resolve actual transition boundaries",limits,knots=mapped["knots"],stations=mapped["stations"],
@@ -4193,6 +4319,8 @@ def build_thickness_zones(bpy,sections,paired,limits):
         return g.switch(k+" exact Main at inner","VECTOR",eq(k+" at inner boundary",sfield,inner),blended,M)
     left=region("Start",i["start"],lim["l0"],lim["l1"],A,0,True)
     right=region("End",i["end"],lim["r1"],lim["r0"],B,last,False)
+    left=g.switch("Retain same Start basis","VECTOR",eq("Start matches Main",i["start"],i["main"]),left,M)
+    right=g.switch("Retain same End basis","VECTOR",eq("End matches Main",i["end"],i["main"]),right,M)
     basis=g.switch("Use Start regional sections","VECTOR",and_all(g,"Start side of Main",lim["active0"],
         g.compare("At or before start inner","LESS_EQUAL",sfield,lim["l1"])),M,left)
     basis=g.switch("Use End regional sections","VECTOR",and_all(g,"End side of Main",lim["active1"],
@@ -4200,6 +4328,8 @@ def build_thickness_zones(bpy,sections,paired,limits):
     table=store_point(g,"Sample original reference path",rows,SECTION_P,"FLOAT_VECTOR",P)
     table=store_point(g,"Store zoned section basis",table,SECTION_M,"FLOAT_VECTOR",basis)
     table=store_point(g,"Store original tangent",table,SECTION_T,"FLOAT_VECTOR",T)
+    for key in TRANSIT_DATA:
+        table=store_point(g,"Bind "+key,table,key,"FLOAT_VECTOR",lim[key])
     table=g.set_position("Ordered reference lookup",table,g.combine("Section lookup S",sfield,0.))
     safe=and_all(g,"All active zones represented and compatible",lim["valid"],offset["valid"],uniform["valid"],*safe_checks)
     use=g.switch("Only active zones require extra section validation","BOOLEAN",any_active,False,safe)
@@ -4209,7 +4339,7 @@ def build_thickness_zones(bpy,sections,paired,limits):
     rejected=OR("Invalid request or unsafe active zone",NOT("Invalid represented zone request",lim["valid"]),
         g.switch("Only active zone rejection","BOOLEAN",any_active,False,NOT("Active configuration unsafe",safe)))
     for k,v in (("mapped_out",outmap),("table",outtable),("valid",base["valid"]),("limited",lim["limited"]),("zero",lim["zero"]),
-                ("snap_failed",lim["snap_failed"]),("rejected",rejected)):
+                ("rejected",rejected)):
         g.put(g.ins(o,k),v)
     return g
 
@@ -4699,7 +4829,7 @@ def build_follow_cut_plan(bpy,base,union):
     return g
 
 
-def build_finalized_flat_candidate(bpy,plan, *, follow=False):
+def build_finalized_flat_candidate(bpy,plan, *, follow=False, transit=None):
     """D07 full represented native row union and its one-to-one preview wire.
 
     Uses the actual same cut-planning kernel over the entire finite range,
@@ -4738,6 +4868,12 @@ def build_finalized_flat_candidate(bpy,plan, *, follow=False):
     for attr,kind in attrs:
         value=sample_point(g,"Read actual row "+attr,rows,read_point(g,"Row field "+attr,attr,kind),idx,kind)
         wire=store_point(g,"Guide row metadata "+attr,wire,attr,kind,value)
+    if transit:
+        # The canonical table stays nominal. The guide preview displays
+        # the physical intersection of each plane with the flat guide.
+        actual=g.call("Physical flat guide",transit,table=i["sections"],x=x,y=0.)["source"]
+        wire=g.set_position("Physical source positions",wire,g.combine("Guide axis",actual,0.))
+        wire=store_point(g,"Physical X metadata",wire,MAP_X,"FLOAT",actual)
     g.put(g.ins(o,"rows"),empty_when(g,"Valid complete rows only",valid,rows))
     g.put(g.ins(o,"wire"),empty_when(g,"Valid complete wire only",valid,wire))
     g.put(g.ins(o,"valid"),valid)
@@ -4774,7 +4910,7 @@ def capture_triangle_source(g,geo):
     return g.output(g.wire(n,Geometry=geo,Name=TRI_SOURCE,Value=pos))
 
 
-def build_island_slicing(bpy,plan,repeat, *, follow=False, post=None, canonical=False):
+def build_island_slicing(bpy,plan,repeat, *, follow=False, post=None, canonical=False, transit=None):
     """D07/D08: dispatch immutable original selected mesh islands independently.
     All islands use the same global mapping and section table. No Join weld.
     A zero-span island has an empty strict-interior cut plan, not a fallback.
@@ -4819,6 +4955,12 @@ def build_island_slicing(bpy,plan,repeat, *, follow=False, post=None, canonical=
     bounds=g.node("This island actual bounds","GeometryNodeBoundBox");g.wire(bounds,Geometry=component)
     lo,_,_=g.xyz("This island minimum X",g.output(bounds,"Min"))
     hi,_,_=g.xyz("This island maximum X",g.output(bounds,"Max"))
+    if transit:
+        pos=g.output(g.node("Prepared coordinates","GeometryNodeInputPosition"),"Position")
+        x,y,_=g.xyz("Island filter point",pos)
+        projected=g.call("Bounds along ordered cuts",transit,table=i["sections"],x=x,y=y)["nominal"]
+        lo=point_stat(g,"Lowest nominal X",component,projected,output="Min")
+        hi=point_stat(g,"Highest nominal X",component,projected)
     if canonical:
         p=g.call("Filter finalized rows to this original island",plan,rows=i["rows"],valid_in=i["valid_in"],min_x=lo,max_x=hi)
     else:
@@ -4827,7 +4969,9 @@ def build_island_slicing(bpy,plan,repeat, *, follow=False, post=None, canonical=
         p=g.call("Plan restricted to this original island",plan,stations=i["stations"],knots=i["knots"],
             sections=i["sections"],valid_in=i["valid_in"],min_x=lo,max_x=hi,optimize=i["optimize"],**extra)
     cleanup_args={"cleanup":i["cleanup"]} if "cleanup" in repeat.io else {}
+    if transit:cleanup_args["table"]=i["sections"]
     sliced=g.call("Slice only this island",repeat,geo=component,plan=p["plan"],plan_valid=p["valid"],collect=i["collect"],**cleanup_args)
+    cleanup_args.pop("table",None)
     island_valid=and_all(g,"Actual plan and partition checks",p["valid"],sliced["valid"])
     result=empty_when(g,"Discard invalid island output",island_valid,sliced["cut"])
     valid=g.boolean("Accumulate every island validity","AND",g.output(ri,"AllValid"),island_valid)
@@ -4837,9 +4981,16 @@ def build_island_slicing(bpy,plan,repeat, *, follow=False, post=None, canonical=
     if post:
         paired,deform,planar_repeat=post
         pos=g.output(g.node("Sliced component vertex","GeometryNodeInputPosition"),"Position")
-        x,_,_=g.xyz("Sliced source coordinate",pos)
+        x,y,z=g.xyz("Sliced source coordinate",pos)
+        prepared=result
+        if transit:
+            # UV interpolation already happened on the untouched source.
+            # Capture the same nominal coordinates that D11 evaluates.
+            x=g.call("Restore section abscissa",transit,table=i["sections"],x=x,y=y)["nominal"]
+            prepared=g.set_position("Nominal source for deformation",result,g.combine("Remapped XYZ",x,y,z))
+            x=g.xyz("Reading nominal X",pos)[0]
         mapped=g.call("Forward per-original-island map",paired,knots=i["knots"],x=x,inverse=False)["value"]
-        D=g.call("Actual original island deformation",deform,geo=capture_triangle_source(g,result),table=i["sections"],valid=island_valid,
+        D=g.call("Actual original island deformation",deform,geo=capture_triangle_source(g,prepared),table=i["sections"],valid=island_valid,
             s=mapped,angle=i["angle"],depth=i["depth"])
         # Preserve a separate complete D09 checkpoint before optional Planar
         # cuts. A single failed support must never discard a valid bend.
@@ -7553,7 +7704,7 @@ def build_preview_candidate(bpy):
 def public_value_matches(param,actual):
     """Compare RNA read-back with the agreed default, allowing float32 rounding."""
     expected=param.default
-    if param.kind in ("PAIR","VECTOR"):
+    if param.kind in ("PAIR","ANGLES","VECTOR"):
         actual=tuple(actual)
         return len(actual)==len(expected) and all(isclose(a,b,rel_tol=1e-6,abs_tol=1e-8) for a,b in zip(actual,expected))
     if param.kind in ("ANGLE","FLOAT","DIST","PERCENT"):
@@ -7610,7 +7761,7 @@ def initialize_modifier_inputs(mod,ids):
                 raise BuildError("Selective must start in VALUE mode")
             if not public_value_matches(p,actual):
                 raise BuildError(f"modifier value {actual!r} != {p.default!r}")
-            values[p.key]=list(actual) if p.kind in ("PAIR","VECTOR") else actual
+            values[p.key]=list(actual) if p.kind in ("PAIR","ANGLES","VECTOR") else actual
         except Exception as exc:
             raise BuildError(f"{p.key} ({ids[p.key]}): modifier read-back failed: {exc}") from exc
     return values
@@ -7754,8 +7905,8 @@ def generate(obj=None):
         for key in THICKNESS_ZONE_KEYS:
             p=BY_KEY[key]
             root.interface(p.key,p.label,p.kind,default=p.default,panel=thickness_panel,limits=p.limits,description=p.description)
-        # Keep the dev.3 socket identifiers. Put both distance pairs together in the UI.
-        root.tree.interface.move_to_parent(root.io["thickness_end_cuts"],thickness_panel,4)
+        # Keep the accepted Start/End pair identifiers 61 and 63. Retire Snap Zones.
+        root.tree.interface.move_to_parent(root.io["thickness_end_cuts"],thickness_panel,8)
         i=root.inputs();o=root.outputs()
         # Keep a panel's inputs near their consumers.
         local_inputs={name:root.node(name+" inputs","NodeGroupInput") for name in panels}
@@ -7827,18 +7978,19 @@ def generate(obj=None):
         uv_check=build_cleanup_uv_witness(bpy);groups.append(uv_check)
         dissolve_one=build_cleanup_one(bpy,uv_check);groups.append(dissolve_one)
         slice_birth=build_cut_birth(bpy);groups.append(slice_birth)
-        slice_cleanup=build_cleanup_slice_vertices(bpy,dissolve_one);groups.append(slice_cleanup)
+        transit=build_transit_coordinate(bpy);groups.append(transit)
+        slice_cleanup=build_cleanup_slice_vertices(bpy,dissolve_one,transit=True);groups.append(slice_cleanup)
         support_birth=build_cut_birth(bpy,planar=True);groups.append(support_birth)
         support_cleanup=build_cleanup_slice_vertices(bpy,dissolve_one,planar=True);groups.append(support_cleanup)
         cut=build_axis_cut(bpy);groups.append(cut)
         boundary_agreement=build_cut_boundary_agreement(bpy);groups.append(boundary_agreement)
         paired_cleanup=build_peel_pair(bpy,slice_cleanup,boundary_agreement,runtime=True);groups.append(paired_cleanup)
-        legacy_repeat=build_axis_repeat(bpy,cut,guard=True);groups.append(legacy_repeat)
-        peel_repeat=build_axis_repeat(bpy,cut,guard=True,birth=slice_birth,cleanup=slice_cleanup,pair=paired_cleanup);groups.append(peel_repeat)
+        legacy_repeat=build_axis_repeat(bpy,cut,guard=True,transit=transit);groups.append(legacy_repeat)
+        peel_repeat=build_axis_repeat(bpy,cut,guard=True,birth=slice_birth,cleanup=slice_cleanup,pair=paired_cleanup,transit=transit);groups.append(peel_repeat)
         repeat=build_repeat_choice(bpy,legacy_repeat,peel_repeat);groups.append(repeat)
         sections=build_section_table(bpy);groups.append(sections)
-        zone_snap=build_thickness_zone_snap(bpy);groups.append(zone_snap)
-        zone_limits=build_thickness_zone_limits(bpy,zone_snap);groups.append(zone_limits)
+        arm=build_transit_side(bpy,paired_field);groups.append(arm)
+        zone_limits=build_thickness_zone_limits(bpy,arm);groups.append(zone_limits)
         zone_sections=build_thickness_zones(bpy,sections,paired_field,zone_limits);groups.append(zone_sections)
         side_weights={key:root.math(key+" uniform weight","DIVIDE",
             root.math(key+" remaining percentage","SUBTRACT",100.,values[key]),100.) for key in ("thickness_start","thickness_end")}
@@ -7846,7 +7998,12 @@ def generate(obj=None):
             start=side_weights["thickness_start"],end=side_weights["thickness_end"],
             x0=pairs["thickness_start_cuts"][0],y0=pairs["thickness_start_cuts"][1],
             x1=pairs["thickness_end_cuts"][0],y1=pairs["thickness_end_cuts"][1],
-            snap=values["thickness_snap"],rule=values["snap_rule"])
+            scale0=values["thickness_start_scale"],scale1=values["thickness_end_scale"],
+            pivot0=values["thickness_start_pivot"],pivot1=values["thickness_end_pivot"],
+            angles0=values["thickness_start_angles"],angles1=values["thickness_end_angles"],
+            f0=solution["f0_out"],f1=solution["f1_out"],
+            ymin=root.xyz("Minimum shape depth",prepared["actual_min"])[1],ymax=root.xyz("Maximum shape depth",prepared["actual_max"])[1],
+            origin=root.math("Flat guide depth","MULTIPLY",root.math("Signed turn","SIGN",values["angle"]),values["curve_depth"]))
         final_length=build_final_length(bpy);groups.append(final_length)
         resize_data=root.call("Final length controls",final_length,table=zone["table"],
             knots=root.unpack("Length references",MAP_ITEMS,mapping)["knots"],custom=resize,target=values["custom_length"],
@@ -7857,13 +8014,13 @@ def generate(obj=None):
         support_stations=build_support_stations(bpy,paired_field);groups.append(support_stations)
         follow_union=build_follow_cut_union(bpy);groups.append(follow_union)
         follow_plan=build_follow_cut_plan(bpy,plan,follow_union);groups.append(follow_plan)
-        finalized=build_finalized_flat_candidate(bpy,follow_plan,follow=True);groups.append(finalized)
+        finalized=build_finalized_flat_candidate(bpy,follow_plan,follow=True,transit=transit);groups.append(finalized)
         filter_plan=build_finalized_plan_filter(bpy);groups.append(filter_plan)
         planar_rows=build_planar_support_rows(bpy);groups.append(planar_rows)
         support_guides=build_support_guides(bpy,support_stations,planar_rows);groups.append(support_guides)
         planar_cut=build_axis_cut(bpy,planar=True);groups.append(planar_cut)
         planar_repeat=build_planar_support_repeat(bpy,planar_cut,birth=support_birth,cleanup=support_cleanup);groups.append(planar_repeat)
-        islands=build_island_slicing(bpy,filter_plan,repeat,canonical=True,post=(paired_field,deform,planar_repeat));groups.append(islands)
+        islands=build_island_slicing(bpy,filter_plan,repeat,canonical=True,transit=transit,post=(paired_field,deform,planar_repeat));groups.append(islands)
         paired_pipeline=build_paired_deform_pipeline(bpy,sections,filter_plan,islands,paired_field,deform,
             supports=support_stations,planar=planar_rows,finalized=finalized,recover=True,support_guides=support_guides,external_sections=True);groups.append(paired_pipeline)
         support_args=dict(start=values["support_start"],end=values["support_end"],placement=values["support_placement"],
@@ -7998,9 +8155,8 @@ def generate(obj=None):
         zone_upstream=and_all(root,"Valid selected output for thickness diagnostics",split["has_faces"],after["valid"],
             root.unpack("Original mapping validity for warnings",MAP_ITEMS,mapping)["valid"])
         zone_display=root.switch("Only requested previews need thickness upstream validity","BOOLEAN",zone_requested,False,zone_upstream)
-        for key,message in (("limited","Thickness Compensation zone distances were limited to the available mapped length."),
+        for key,message in (("limited","Transit scale or angle limited to keep cuts inside a free arm and prevent crossings."),
                             ("zero","Thickness Compensation: coincident cuts disable that transition. Main used on that side."),
-                            ("snap_failed","Thickness Compensation: incompatible snapped cuts. Manual cut distances retained."),
                             ("rejected","Thickness Compensation: requested zones cannot be represented safely. Showing the complete Main compensation.")):
             warning=root.node("Thickness "+key+" warning","GeometryNodeWarning",warning_type="WARNING")
             root.wire(warning,Show=root.switch("Only displayed thickness "+key,"BOOLEAN",zone_display,False,zone[key]),Message=message)

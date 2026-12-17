@@ -61,6 +61,7 @@ set_inputs(origin_anchor="Corner",axis="Z",angle=math.pi/2,size_mode="Radius",ra
            thickness_start_cuts=(.7,1.2),thickness_end_cuts=(.7,1.2),freeze=(.5,.5))
 base=run("Sliced Mesh")
 l,d=length()
+reference=run()
 close(l,3.)
 set_inputs(length_mode="Custom Length",custom_length=4.)
 assert run("Sliced Mesh")==base,"Custom Length moved source cuts or UVs"
@@ -71,10 +72,136 @@ for j,(a,b) in enumerate(zip(d,d2,strict=True)):
     close(b,a if mid<.5 or mid>2.5 else a*1.5)
 set_inputs(custom_length=2.)
 close(length()[0],2.)
+set_inputs(custom_length=1.)
+assert run("Result",True)==reference
+assert any("no free span" in w.message for w in mod.node_warnings)
 set_inputs(freeze=(0.,0.),length_mode="Original Length")
 orig=run()
 set_inputs(length_mode="Custom Length",custom_length=4.5)
 scaled=run()
 for p,q in zip(orig["vertices"],scaled["vertices"],strict=True):
     assert math.dist((1.5*p[0],1.5*p[1],p[2]),q)<2e-5,(p,q)
-print("PASS: fixed source cuts, freeze exclusion and custom path length",flush=True)
+# Snap Freeze with the origin at the source endpoint. The actual contacts
+# at the arc and the guide end differ from both requested freeze distances.
+for v in flat.vertices:v.co.x+=1.5
+flat.update()
+set_inputs(length_mode="Original Length",alignment="Guide Start",
+           bounds_min=(0.,-.5,0.),bounds_max=(3.,.5,3.),snap_freeze=True,freeze=(1.24,.01))
+snapped=run("Sliced Mesh")
+before=length()[1]
+close(before[0],1.3)
+close(before[-1],3.-2.6-3*.4*math.sin(math.pi/12))
+set_inputs(length_mode="Custom Length",custom_length=4.)
+assert run("Sliced Mesh")==snapped
+total,after=length()
+close(total,4.)
+close(before[0],after[0])
+close(before[-1],after[-1])
+set_inputs(alignment="Bend Middle",bounds_min=(-1.5,-.5,0.),bounds_max=(1.5,.5,3.),snap_freeze=False)
+print("PASS: fixed source cuts, freeze exclusion, snapped length and custom path length",flush=True)
+
+# Independent source mapping on a sheet spanning the depth of the profile.
+obj.data=wide
+set_inputs(length_mode="Original Length",freeze=(.5,.5),segments=3)
+def slices(warn=False):
+    out=run("Sliced Mesh",warn)
+    assert set(out["uv"])=={"UVMap","Lightmap"}
+    for layer in out["uv"].values():
+        for j,uv in zip((j for face in out["faces"] for j in face),layer,strict=True):
+            x,y,z=out["vertices"][j]
+            close(uv[0],(x+1.5)/3.)
+            close(uv[1],y+z)
+    return out
+
+def edge_rows(out,y):
+    return sorted(x for x,depth,z in out["vertices"] if abs(depth-y)<2e-5)
+
+def contains(values,targets):
+    for x in targets:
+        assert min(abs(x-u) for u in values)<2e-5,(values,targets)
+
+def same_shape(a,b):
+    assert len(a["vertices"])==len(b["vertices"]) and len(a["faces"])==len(b["faces"])
+    for xyz in a["vertices"]:
+        assert min(math.dist(xyz,r) for r in b["vertices"])<2e-5,(xyz,b["vertices"])
+
+for cleanup in (True,False):
+    set_inputs(cleanup_cuts=cleanup,thickness_start_cuts=(.7,1.2),thickness_end_cuts=(.7,1.2),
+          thickness_start_scale=100.,thickness_end_scale=100.,thickness_start_pivot=.5,thickness_end_pivot=.5,
+          thickness_start_angles=(0.,0.),thickness_end_angles=(0.,0.))
+    orig=slices()
+    rows=edge_rows(orig,.25)
+    contains(rows,[-1.,-.8,-.3,.3,.8,1.])
+    bent=run()
+    # Opposing steep rotations would intersect each other and the protected cuts.
+    set_inputs(thickness_start_angles=(-1.35,1.35),thickness_end_angles=(1.35,-1.35))
+    saturated=slices(True)
+    assert any("angle limited" in w.message for w in mod.node_warnings)
+    for y in (-.25,.25):
+        edge=edge_rows(saturated,y)
+        assert len(edge)==len(rows) and min(b-a for a,b in zip(edge,edge[1:]))>5e-5,edge
+        contains(edge,[-1.,1.])
+    same_shape(bent,run("Result",True))
+    set_inputs(thickness_start_angles=(0.,0.),thickness_end_angles=(0.,0.))
+    for t in (0.,.3,.5,1.):
+        set_inputs(thickness_start_pivot=t,thickness_end_pivot=t,thickness_start_scale=80.,thickness_end_scale=80.)
+        test=slices()
+        for y in (-.25,.25):
+            contains(edge_rows(test,y),[-1.,-.8+.1*t,-.4+.1*t,.4-.1*t,.8-.1*t,1.])
+        same_shape(bent,run())
+        set_inputs(thickness_start_cuts=(1.2,.7),thickness_end_cuts=(1.2,.7))
+        assert test==slices()
+        set_inputs(thickness_start_cuts=(.7,1.2),thickness_end_cuts=(.7,1.2))
+    set_inputs(thickness_start_pivot=.5,thickness_end_pivot=.5,thickness_start_scale=150.,thickness_end_scale=80.)
+    contains(edge_rows(slices(),.25),[-.925,-.175,.35,.75])
+    same_shape(bent,run())
+    set_inputs(thickness_start_scale=80.,thickness_start_angles=(math.atan(.2),math.atan(-.1)),
+               thickness_end_angles=(math.atan(-.3),math.atan(.15)))
+    test=slices()
+    for y in (-.25,.25):
+        contains(edge_rows(test,y),[-1.,-.75-.2*y,-.35+.1*y,.35-.15*y,.75+.3*y,1.])
+    same_shape(bent,run())
+    set_inputs(length_mode="Custom Length",custom_length=4.)
+    assert slices()==test
+    set_inputs(length_mode="Original Length")
+    print("PASS: scale, pivot, independent angles, UV, geometry",cleanup,flush=True)
+    # Just one pinned side per arm. At the freeze, Y scales towards X.
+    # At the arc, X scales towards Y. Ignore the pinned angles only.
+    set_inputs(thickness_start_cuts=(0.,1.1),thickness_end_cuts=(.7,2.),
+               thickness_start_scale=80.,thickness_end_scale=80.,
+               thickness_start_angles=(.4,0.),thickness_end_angles=(0.,-.4))
+    anchored=slices(True)
+    for y in (-.25,.25):
+        edge=edge_rows(anchored,y)
+        arc=min(x for x in rows if x>.1)
+        contains(edge,[-1.,-.52,arc,arc+.8*(.8-arc),1.])
+    # Both edges hit existing planes. No independent row survives.
+    set_inputs(thickness_start_angles=(0.,0.),thickness_end_angles=(0.,0.),thickness_start_scale=100.,thickness_end_scale=100.,
+               thickness_start_cuts=(0.,0.),thickness_end_cuts=(0.,0.))
+    no_transit=slices()
+    set_inputs(thickness_start_cuts=(.2,2.),thickness_end_cuts=(2.,.2))
+    assert slices()==no_transit
+    set_inputs(thickness_start_angles=(.4,-.4),thickness_end_angles=(.5,-.5),
+               thickness_start_scale=150.,thickness_end_scale=80.)
+    assert slices(True)==no_transit
+    print("PASS: Freeze / arc contacts reuse the same planes",cleanup,flush=True)
+
+set_inputs(cleanup_cuts=True,freeze=(0.,0.),curve_depth=.07,
+           thickness_start_cuts=(.65,1.1),thickness_end_cuts=(.65,1.1),
+           thickness_start_scale=95.,thickness_end_scale=105.,
+           thickness_start_angles=(.12,-.13),thickness_end_angles=(-.08,.19),
+           length_mode="Custom Length",custom_length=3.2)
+assert len(slices()["vertices"])>4
+set_inputs(curve_depth=0.,angle=-math.pi/2)
+negative=slices()
+assert len(negative["vertices"])>4 and len(run()["faces"])==len(negative["faces"])
+set_inputs(angle=math.pi/2,triangulate=True)
+for method in ("Beauty","Symmetric","Symmetric Alternate"):
+    set_inputs(tri_method=method)
+    result=run()
+    assert all(len(f)==3 for f in result["faces"]),method
+set_inputs(triangulate=False,support_start=True,support_end=True,support_gap=(.35,0.))
+for method in ("Follow Profile","Planar"):
+    set_inputs(support_placement=method)
+    assert len(run()["faces"])>len(negative["faces"])
+print("PASS: offset guide, negative bend, triangulation and supports",flush=True)
