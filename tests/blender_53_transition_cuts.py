@@ -30,7 +30,18 @@ panel = [s for s in mod.node_group.interface.items_tree if s.item_type=="SOCKET"
 assert [s.name for s in panel]==["Main","Start","End","Transit Mode","Symmetric","Position","End Position"]
 manual = [s for s in mod.node_group.interface.items_tree if s.item_type=="SOCKET" and s.parent
           and s.parent.name=="Manual Transit"]
-assert all(s.parent.parent.name=="Advanced" for s in manual)
+assert manual and all(s.parent.parent.name=="Thickness Compensation" for s in manual)
+assert manual[0].parent.position==panel[-1].position+1
+for side in ("start","end"):
+    item=next(s for s in manual if s.identifier==ids["thickness_"+side+"_scale"])
+    assert (item.subtype,item.min_value,item.default_value,item.max_value)==("PERCENTAGE",50.,100.,150.)
+    value=getattr(mod.properties.inputs,item.identifier)
+    prop=value.bl_rna.properties["value"]
+    assert (prop.soft_min,prop.soft_max)==(50.,150.)
+    assert prop.hard_min<=25. and prop.hard_max>=200.
+    for typed in (25.,200.,100.):
+        value.value=typed
+        assert value.value==typed
 panel=panel[:3]+manual
 assert [s.name for s in panel]==["Main","Start","End","Start Transit","Start Scale","Start Pivot","Start Cut Angle",
                                   "End Transit","End Scale","End Pivot","End Cut Angle"], [s.name for s in panel]

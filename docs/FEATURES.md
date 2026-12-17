@@ -237,4 +237,8 @@ G3-58 / TEST 09: endpoint conversion перед существующим D06 cla
 ## R45 · Ветка 1.4
 
 - F61. Invert Selective рядом с Selective меняет выбранную часть, сохраняя исходный атрибут. Для стека из двух модификаторов оставить Only Selective выключенным на обоих.
-- F66. Thickness Compensation → Transit Mode. По умолчанию Automatic, Symmetric включён. Position задаёт долю доступного прямого плеча. При выключенной связи End Position управляет второй стороной. В Manual действуют пары параметров из Advanced → Manual Transit. Коррекция масштаба и угла локальная в обоих режимах.
+- F66. Thickness Compensation → Transit Mode. По умолчанию Automatic, Symmetric включён. Position задаёт долю доступного прямого плеча. При выключенной связи End Position управляет второй стороной. В Manual действуют пары параметров из Thickness Compensation → Manual Transit (R46). Коррекция масштаба и угла локальная в обоих режимах.
+
+## R46 · F66
+
+Панель Manual Transit вложена в Thickness Compensation. У Start Scale и End Scale рабочий диапазон мыши 50–150%, начальное значение 100%. Числовой ввод сохраняет более широкий диапазон. [Установка](LOCAL_TRANSIT_1_4.md).

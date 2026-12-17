@@ -57,6 +57,7 @@ class GeneratorContract(unittest.TestCase):
         for side in ("start","end"):
             key="thickness_"+side+"_"
             self.assertEqual(z.BY_KEY[key+"scale"].default,100.)
+            self.assertEqual(z.BY_KEY[key+"scale"].limits,(50.,150.))
             self.assertEqual(z.BY_KEY[key+"pivot"].default,.5)
             self.assertEqual(z.BY_KEY[key+"pivot"].limits,(0.,1.))
             self.assertEqual(z.BY_KEY[key+"angles"].default,(0.,0.))

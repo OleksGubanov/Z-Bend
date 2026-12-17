@@ -55,7 +55,14 @@ if "--build" not in sys.argv and "transit_mode" in ids:
     assert tuple(value(k) for k in ('thickness_compensation','thickness_start','thickness_end'))==(0.,100.,100.)
     close(np.array(value('freeze')),np.array([.58,.58]))
     panels={p.name:p for p in mod.node_group.interface.items_tree if p.item_type=='PANEL'}
-    assert panels['Manual Transit'].parent.name=='Advanced'
+    detail=panels['Manual Transit']
+    assert detail.parent==panels['Thickness Compensation'],detail.parent.name
+    items={s.identifier:s for s in detail.interface_items}
+    for key in ('thickness_start_scale','thickness_end_scale'):
+        scale=items[ids[key]]
+        prop=getattr(mod.properties.inputs,ids[key]).bl_rna.properties['value']
+        assert (scale.min_value,scale.default_value,scale.max_value)==(50.,100.,150.)
+        assert (prop.soft_min,prop.soft_max)==(50.,150.) and prop.hard_min<50. and prop.hard_max>150.
     for key,show in (('Thickness Compensation',True),('Manual Transit',False)):
         assert getattr(mod.properties.panels,'open_'+str(panels[key].identifier))==show
     saved=pair()

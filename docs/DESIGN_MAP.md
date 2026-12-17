@@ -215,3 +215,7 @@ D06 → расчёт исходной длины и фактических Freez
 - F66 → Automatic или Manual → ограничители по фактическим Freeze и дуге → канонические станции D07 → исходная нарезка D08.
 - D08 → локальный перенос X каждого исходного острова → захват координат для D11 → прежние D09 и D10. Sliced Mesh остаётся до переноса. Custom Mesh Length применяется в расчёте итогового пути по R44.
 - Проверки в tests/blender_53_local_transit.py, tests/blender_53_shared_mask.py, tests/blender_53_transit.py и tests/blender_53_transition_cuts.py.
+
+## R46 · F66 и проверка D09
+
+Изменены только параметры интерфейса ROOT и родитель панели. [Скрипт обновления](../tools/update_transit_controls.py) переносит существующую панель без пересборки. [Аудит нарезки и результата](../tools/audit_local_transit.py) сопоставляет D08 и итоговый Result на одном меше.

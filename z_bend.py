@@ -119,14 +119,14 @@ PARAMS = (
     P("thickness_start","Thickness Compensation","Start","PERCENT",100.,(0.,100.),description="Compensation from the mapped start up to the nearer Start Cut."),
     P("thickness_end","Thickness Compensation","End","PERCENT",100.,(0.,100.),description="Compensation from the mapped end up to the nearer End Cut."),
     P("thickness_start_cuts","Thickness Compensation","Start Transit","PAIR",(0.,0.),(0.,None),description="Two distances from the start, in either order. Constrained between Freeze and the arc. Equal values disable this transit."),
-    P("thickness_start_scale","Thickness Compensation","Start Scale","PERCENT",100.,(.01,None),description="Source span before bending. A smaller value uses a shorter part of the original mesh."),
+    P("thickness_start_scale","Thickness Compensation","Start Scale","PERCENT",100.,(50.,150.),description="Source span before bending, measured from the start. Drag from 50% to 150% or type another positive percentage. 100% keeps the original width."),
     P("thickness_end_cuts","Thickness Compensation","End Transit","PAIR",(0.,0.),(0.,None),description="Two distances from the end, in either order. Constrained between Freeze and the arc. Equal values disable this transit."),
     P("thickness_start_pivot","Thickness Compensation","Start Pivot","FLOAT",.5,(0.,1.),description="0 holds the outer cut, 1 holds the cut towards the bend. Boundary contacts stay fixed."),
     P("thickness_start_angles","Thickness Compensation","Start Cut Angle","ANGLES",(0.,0.),(-pi/2+.001,pi/2-.001),description="X and Y rotate their corresponding cuts around the guide. Boundary contacts stay square."),
-    P("thickness_end_scale","Thickness Compensation","End Scale","PERCENT",100.,(.01,None),description="Source span before bending, measured from the end."),
+    P("thickness_end_scale","Thickness Compensation","End Scale","PERCENT",100.,(50.,150.),description="Source span before bending, measured from the end. Drag from 50% to 150% or type another positive percentage. 100% keeps the original width."),
     P("thickness_end_pivot","Thickness Compensation","End Pivot","FLOAT",.5,(0.,1.),description="0 holds the outer cut, 1 holds the cut towards the bend. Boundary contacts stay fixed."),
     P("thickness_end_angles","Thickness Compensation","End Cut Angle","ANGLES",(0.,0.),(-pi/2+.001,pi/2-.001),description="X and Y rotate their corresponding cuts around the guide. Boundary contacts stay square."),
-    P("transit_mode","Thickness Compensation","Transit Mode","MENU","Automatic",entries=("Automatic","Manual"),description="Automatic links a cut to the Freeze boundary and places the other on the remaining straight arm. Manual uses independent distances and angles in Advanced > Manual Transit."),
+    P("transit_mode","Thickness Compensation","Transit Mode","MENU","Automatic",entries=("Automatic","Manual"),description="Automatic links a cut to the Freeze boundary and places the other on the remaining straight arm. Manual uses independent distances and angles in Thickness Compensation > Manual Transit."),
     P("transit_symmetric","Thickness Compensation","Symmetric","BOOL",True,description="Use Position for both arms. Automatic angles are mirrored for equal compensation."),
     P("transit_position","Thickness Compensation","Position","PERCENT",57.4,(0.,100.),description="Free cut on the start arm or both arms. 0 disables this transition. 100 reaches the arc."),
     P("transit_end_position","Thickness Compensation","End Position","PERCENT",57.4,(0.,100.),description="Independent end cut when Symmetric is off. Measured from the end Freeze to the arc."),
@@ -8053,7 +8053,7 @@ def generate(obj=None):
             p=BY_KEY[key]
             root.interface(key,p.label,p.kind,default=p.default,panel=thickness_panel,limits=p.limits,description=p.description)
         detail=root.tree.interface.new_panel(name="Manual Transit",default_closed=True)
-        root.tree.interface.move_to_parent(detail,panels["Advanced"],len(panels["Advanced"].interface_items))
+        root.tree.interface.move_to_parent(detail,thickness_panel,len(thickness_panel.interface_items))
         for arm_key in ("start","end"):
             for opt in ("cuts","scale","pivot","angles"):
                 root.tree.interface.move_to_parent(root.io["thickness_"+arm_key+"_"+opt],detail,len(detail.interface_items))
