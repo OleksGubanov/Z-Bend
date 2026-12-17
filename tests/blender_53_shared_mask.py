@@ -17,6 +17,46 @@ else:first=obj.modifiers[0]
 ids=json.loads(first.node_group["Z_Bend_public_socket_ids"])
 assert 'invert_selective' in ids,'Missing Invert Selective'
 assert getattr(first.properties.inputs,ids["invert_selective"]).value is False
+def check_example():
+    scene=bpy.data.scenes["Z-Bend 1.4 • Selective"]
+    assert len(scene.objects)==1
+    example=scene.objects[0]
+    assert len(example.modifiers)==2
+    previous=bpy.context.window.scene
+    try:
+        bpy.context.window.scene=scene
+        assert bpy.context.active_object==example and example.select_get()
+        for j,m in enumerate(example.modifiers):
+            assert m.node_group==first.node_group
+            def setting(k):return getattr(m.properties.inputs,ids[k])
+            assert setting("selective").type=='ATTRIBUTE' and setting("selective").attribute_name=="Bend_A"
+            assert setting("invert_selective").value==bool(j)
+            assert not setting("only_selective").value
+        def sides():
+            example.update_tag()
+            dg=bpy.context.evaluated_depsgraph_get()
+            dg.update()
+            evaluated=example.evaluated_get(dg).data
+            assert not [w.message for m in example.modifiers for w in m.node_warnings]
+            parts=[Counter(),Counter()]
+            for face in evaluated.polygons:
+                mask=evaluated.attributes['Bend_A'].data[face.index].value
+                assert (face.center.z>1.5)==mask
+                parts[int(not mask)][tuple(sorted(tuple(evaluated.vertices[n].co) for n in face.vertices))]+=1
+            return parts
+        both=sides()
+        for part in (0,1):
+            inactive=example.modifiers[1-part]
+            inactive.show_viewport=False
+            only=sides()
+            assert only[part]==both[part] and only[1-part]!=both[1-part]
+            inactive.show_viewport=True
+    finally:
+        bpy.context.window.scene=previous
+    print("PASS: Selective scene, two independent islands share Bend_A",flush=True)
+if bpy.data.filepath and "transit_mode" in ids:
+    check_example()
+
 mesh=bpy.data.meshes.new("Two separate islands")
 mesh.from_pydata([v for z in (0.,1.6) for v in [(-1.5,0.,z),(1.5,0.,z),(1.5,0.,z+1.25),(-1.5,0.,z+1.25)]],
                  [],[(0,1,2,3),(4,5,6,7)])
@@ -71,6 +111,13 @@ for part in (0,1):
     configure(first,part)
     second=obj.modifiers.new('Complement','NODES')
     second.node_group=first.node_group
+    # A modifier created on a saved example starts with group defaults, not
+    # the first modifier's saved Freeze, guide and mapping. Match the fixture.
+    for k,identifier in ids.items():
+        if k=="selective":continue
+        v=getattr(first.properties.inputs,identifier).value
+        if z_bend.BY_KEY[k].kind in ("PAIR","ANGLES","VECTOR"):v=tuple(v)
+        getattr(second.properties.inputs,identifier).value=v
     configure(second,1-part)
     assert snapshot()==solo,part
     obj.modifiers.remove(second)

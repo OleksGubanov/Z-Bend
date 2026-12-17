@@ -1,6 +1,8 @@
 # Z-Bend 1.3 · Transit Mapping
 
-[Открыть пример для Blender 5.3.x](../examples/Z-Bend-1.3-Transit.blend?raw=true) · [Скачать генератор](../z_bend.py?raw=true) · [Принятая основа dev.3](https://github.com/OleksGubanov/Z-Bend/commit/38676c235e856b202dee25053831eb554cf87c36)
+> Историческая версия. В текущей ветке доступны [Automatic и локальная коррекция 1.4](LOCAL_TRANSIT_1_4.md).
+
+[Открыть пример для Blender 5.3.x](../examples/Z-Bend-1.3-Transit.blend?raw=true) · [Генератор 1.3](https://github.com/OleksGubanov/Z-Bend/raw/5b1cced942f1c1ac0e0ab81d41d5788268641be7/z_bend.py) · [Принятая основа dev.3](https://github.com/OleksGubanov/Z-Bend/commit/38676c235e856b202dee25053831eb554cf87c36)
 
 Это отдельная экспериментальная ветка. В файле выбрана демонстрационная рама с модификатором Geometry Nodes и встроенной контрольной текстурой. Скрипты при открытии не нужны. Для переноса через **File → Append → Object** добавьте **Window | Z-Bend**, скопируйте модификатор и проверьте **Bounds** нового меша. Для чистой установки запустите генератор на активном меше. Удалённый переключатель **Snap Zones** и новый **Start Scale** используют один номер сокета. Устанавливайте новый модификатор отдельно от старого.
 
