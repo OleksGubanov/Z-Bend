@@ -126,8 +126,8 @@ PARAMS = (
     P("thickness_end_scale","Thickness Compensation","End Scale","PERCENT",100.,(50.,150.),description="Source span before bending, measured from the end. Drag from 50% to 150% or type another positive percentage. 100% keeps the original width."),
     P("thickness_end_pivot","Thickness Compensation","End Pivot","FLOAT",.5,(0.,1.),description="0 holds the outer cut, 1 holds the cut towards the bend. Boundary contacts stay fixed."),
     P("thickness_end_angles","Thickness Compensation","End Cut Angle","ANGLES",(0.,0.),(-pi/2+.001,pi/2-.001),description="X and Y rotate their corresponding cuts around the guide. Boundary contacts stay square."),
-    P("transit_mode","Thickness Compensation","Transit Mode","MENU","Automatic",entries=("Automatic","Manual"),description="Automatic links a cut to the Freeze boundary and places the other on the remaining straight arm. Manual uses independent distances and angles in Thickness Compensation > Manual Transit."),
-    P("transit_symmetric","Thickness Compensation","Symmetric","BOOL",True,description="Use Position for both arms. Automatic angles are mirrored for equal compensation."),
+    P("transit_mode","Thickness Compensation","Transit Mode","MENU","Automatic",entries=("Automatic","Manual"),description="Automatic fits the free cut angle and scale to the local profile and bent lengths. Manual uses independent distances and angles in Thickness Compensation > Manual Transit."),
+    P("transit_symmetric","Thickness Compensation","Symmetric","BOOL",True,description="Use the same Position for both arms. Angle and scale are fitted independently to each arm."),
     P("transit_position","Thickness Compensation","Position","PERCENT",57.4,(0.,100.),description="Free cut on the start arm or both arms. 0 disables this transition. 100 reaches the arc."),
     P("transit_end_position","Thickness Compensation","End Position","PERCENT",57.4,(0.,100.),description="Independent end cut when Symmetric is off. Measured from the end Freeze to the arc."),
 )
@@ -4011,7 +4011,7 @@ TAG_THICKNESS=32
 
 TRANSITION_INPUTS=(
     ("auto","Automatic placement","BOOL"),("position0","Start fraction","FLOAT"),
-    ("position1","End fraction","FLOAT"),("turn","Bend angle","ANGLE"),
+    ("position1","End fraction","FLOAT"),
     ("x0","Start X","DIST"),("y0","Start Y","DIST"),("scale0","Start Scale","PERCENT"),
     ("pivot0","Start Pivot","FLOAT"),("angles0","Start Cut Angle","ANGLES"),
     ("x1","End X","DIST"),("y1","End Y","DIST"),("scale1","End Scale","PERCENT"),
@@ -4143,6 +4143,11 @@ def build_transit_side(bpy,paired):
     return g
 
 
+# (protected end, chosen station, arc or opposite protection) in the
+# unscaled S chart. Only active interior Automatic cuts have three rows.
+AUTO_ROWS=(("fit0","Start fit stations","VECTOR"),("fit1","End fit stations","VECTOR"))
+
+
 def build_thickness_zone_limits(bpy,side):
     fields=(("knots","Mapping knots","GEO"),("stations","Mapped guide stations","GEO"),
         ("main","Main uniform weight","FLOAT"),("start","Start uniform weight","FLOAT"),("end","End uniform weight","FLOAT"),
@@ -4150,7 +4155,7 @@ def build_thickness_zone_limits(bpy,side):
     outputs=(("active0","Start active","BOOL"),("active1","End active","BOOL"),("l0","Start outer boundary","FLOAT"),
         ("l1","Start inner boundary","FLOAT"),("r0","End inner boundary","FLOAT"),("r1","End outer boundary","FLOAT"),
         ("valid","Represented zones valid","BOOL"),("limited","Source scale or angle limited","BOOL"),("zero","Coincident cuts","BOOL"),
-        *((k,k,"VECTOR") for k in TRANSIT_DATA))
+        *AUTO_ROWS,*((k,k,"VECTOR") for k in TRANSIT_DATA))
     g,i,o=stage(bpy,"Straight transit limits",fields,outputs)
     S=read_point(g,"Mapped S",MAP_S,"FLOAT")
     q=point_stat(g,"Start S",i["knots"],S,output="Min")
@@ -4172,19 +4177,21 @@ def build_thickness_zone_limits(bpy,side):
         usable=and_all(g,name+" free cut available",g.compare(name+" nonempty","GREATER_THAN",offset,EPS_GUIDE),
             g.compare(name+" arm exists","GREATER_THAN",span,EPS_GUIDE))
         interior=g.compare(name+" away from arc","GREATER_THAN",g.math(name+" remaining","SUBTRACT",span,offset),EPS_GUIDE)
-        contrast=g.math(name+" thickness difference","SUBTRACT",i["main"],i[name])
-        angle=g.math(name+" compensated angle","MULTIPLY",contrast,
-                     g.math(name+" mirrored quarter turn","MULTIPLY",i["turn"],-.25 if j else .25))
-        tilt=g.switch(name+" square at contact","FLOAT",and_all(g,name+" can rotate",usable,interior),0.,angle)
+        # Resolve section stations first. Physical plane fitting requires
+        # the resulting basis and the final free-length factor.
         overrides=dict(x=g.switch(name+" outer contact","FLOAT",usable,0.,i["f"+str(j)]),
                        y=g.switch(name+" inner distance","FLOAT",usable,0.,free),
-                       scale=100.,pivot=.5,angles=g.combine(name+" automatic tilt",0.,tilt))
+                       scale=100.,pivot=.5,angles=(0.,0.,0.))
         controls={k:g.switch(name+" automatic "+k,"VECTOR" if k=="angles" else "FLOAT",
                               i["auto"],i[k+str(j)],v) for k,v in overrides.items()}
         out=g.call(name+" transit",side,knots=i["knots"],stations=i["stations"],end=bool(j),
             start=q,stop=r,lower=lo,upper=hi,arc=s,different=g.compare(name+" different","NOT_EQUAL",i[name],i["main"]),
             **controls,**{k:i[k] for k in ("ymin","ymax","origin")})
         arms.append(out)
+        fit=and_all(g,name+" adjustable cut",i["auto"],usable,interior,out["active"],
+            g.compare(name+" distinct from contact","NOT_EQUAL",out["far"],inner))
+        g.put(g.ins(o,"fit"+str(j)),g.switch(name+" fit rows","VECTOR",fit,(0.,0.,0.),
+            g.combine(name+" nominal rows",out["near"],out["far"],inner)))
         for key,val in zip(TRANSIT_DATA[3*j:3*j+3],("outer","inner","slope")):g.put(g.ins(o,key),out[val])
         g.put(g.ins(o,"active"+str(j)),out["active"])
         g.put(g.ins(o,near),out["near"]);g.put(g.ins(o,far),out["far"])
@@ -4242,7 +4249,7 @@ def build_thickness_zones(bpy,sections,paired,limits):
         *TRANSITION_INPUTS)
     g,i,o=stage(bpy,"Thickness compensation sections",fields,
         (("mapped_out","Mapping with actual section stations","BUNDLE"),("table","Section table","GEO"),("valid","Sections valid","BOOL"),
-         ("limited","Distances limited","BOOL"),("zero","Missing transition","BOOL"),("rejected","Zones rejected","BOOL")))
+         ("limited","Distances limited","BOOL"),("zero","Missing transition","BOOL"),("rejected","Zones rejected","BOOL"),*AUTO_ROWS))
     mapped=g.unpack("Original mapping",MAP_ITEMS,i["map"])
     base=g.call("Unchanged Main sections",sections,guide=i["guide"],guide_valid=i["guide_valid"],mode=i["main"])
     lim=g.call("Resolve actual transition boundaries",limits,knots=mapped["knots"],stations=mapped["stations"],
@@ -4362,6 +4369,8 @@ def build_thickness_zones(bpy,sections,paired,limits):
     table=g.set_position("Ordered reference lookup",table,g.combine("Section lookup S",sfield,0.))
     safe=and_all(g,"All active zones represented and compatible",lim["valid"],offset["valid"],uniform["valid"],*safe_checks)
     use=g.switch("Only active zones require extra section validation","BOOLEAN",any_active,False,safe)
+    for k,_,_ in AUTO_ROWS:
+        g.put(g.ins(o,k),g.switch(k+" accepted rows","VECTOR",use,(0.,0.,0.),lim[k]))
     outrows=g.switch("Keep original or augmented stations","GEOMETRY",use,stations,rows)
     outtable=g.switch("Keep exact Main or zoned table","GEOMETRY",use,base["table"],table)
     outmap=g.pack("Shared actual mapping",MAP_ITEMS,dict(knots=knots,stations=outrows,valid=mapped["valid"]))
@@ -4422,6 +4431,106 @@ def scaled_path_point(g,key,table,s,p):
     fixed=g.switch(key+" end clamp","VECTOR",g.compare(key+" after free","GREATER_THAN",s,b),fixed,p1)
     moved=g.vector_math(key+" adjusted point","ADD",p,vscale(g,key+" length displacement",fixed,d))
     return g.switch(key+" has adjustment","VECTOR",g.compare(key+" active","NOT_EQUAL",d,0.),p,moved)
+
+
+def build_auto_transit_fit(bpy,paired,arm):
+    """Balance the longitudinal stretch of two adjacent spans at each skin.
+
+    The ordered S rows and D09 basis are immutable. Only the source plane
+    changes. Fit in mesh X, then convert the intercept back to Scale in S
+    so Automatic goes through the same arm constraints as a manual edit.
+    """
+    fields=(("geo","Prepared source","GEO"),("table","Resolved sections","GEO"),
+        ("knots","Paired map","GEO"),("stations","Station map","GEO"),("end","End side","BOOL"),
+        ("rows","Outer, free and last S","VECTOR"),("ymin","Minimum Y","FLOAT"),
+        ("ymax","Maximum Y","FLOAT"),("origin","Guide depth","FLOAT"))
+    g,i,o=stage(bpy,"Fit automatic transit",fields,(("use","Fitted plane","BOOL"),
+        ("outer","Outer control","VECTOR"),("inner","Inner control","VECTOR"),
+        ("slope","Plane slopes","VECTOR"),("limited","Limited","BOOL")))
+    add=lambda k,a,b:g.math(k,"ADD",a,b)
+    sub=lambda k,a,b:g.math(k,"SUBTRACT",a,b)
+    mul=lambda k,a,b:g.math(k,"MULTIPLY",a,b)
+    div=lambda k,a,b:g.math(k,"DIVIDE",a,b)
+    gt=lambda k,a,b:g.compare(k,"GREATER_THAN",a,b)
+    table=i["table"]
+    a,b,r=g.xyz("Nominal stations",i["rows"])
+    enabled=g.compare("Interior free cut","NOT_EQUAL",a,b)
+
+    # A and B are mandatory table rows. R can be the opposite Freeze
+    # inside a segment, so sample its interpolated basis as in D09.
+    def mandatory(key,s):
+        node=g.node(key+" row","GeometryNodeSampleNearest",domain="POINT")
+        g.wire(node,Geometry=table,Sample_Position=g.combine(key+" query",s,0.))
+        def get(label,attr,kind="FLOAT_VECTOR"):
+            return sample_point(g,key+" "+label,table,read_point(g,key+" read "+label,attr,kind),g.output(node,"Index"),kind)
+        return get("point",SECTION_P),get("basis",SECTION_M),get("source",MAP_X,"FLOAT")
+    pa,ma,xa=mandatory("Outer",a)
+    pb,mb,xb=mandatory("Free",b)
+    pr,mr,_=thickness_sample_sections(g,"Last",table,r,full=True)
+    xr=g.call("Last source X",paired,knots=i["knots"],x=r,inverse=True)["value"]
+
+    # Intersect source edges numerically with the nominal plane. Long
+    # low-poly faces may have no vertices between Freeze and the arc.
+    edges=g.node("Profile edges","GeometryNodeInputMeshEdgeVertices")
+    x0,y0,_=g.xyz("First endpoint",g.output(edges,"Position 1"))
+    x1,y1,_=g.xyz("Last endpoint",g.output(edges,"Position 2"))
+    across=and_all(g,"Edges across cut",g.compare("Has X extent","NOT_EQUAL",x0,x1),
+        g.compare("Reaches low side","LESS_EQUAL",g.math("Edge low","MINIMUM",x0,x1),xb),
+        g.compare("Reaches high side","GREATER_EQUAL",g.math("Edge high","MAXIMUM",x0,x1),xb))
+    t=div("Crossing fraction",sub("Crossing offset",xb,x0),sub("Edge span",x1,x0))
+    y=add("Profile depth",y0,mul("Depth offset",t,sub("Edge rise",y1,y0)))
+    stat=g.node("Local profile envelope","GeometryNodeAttributeStatistic",data_type="FLOAT_VECTOR",domain="EDGE")
+    g.wire(stat,Geometry=i["geo"],Selection=across,Attribute=g.combine("Depth and presence",y,1.))
+    low=g.xyz("Profile minimum",g.output(stat,"Min"))[0]
+    high,present,_=g.xyz("Profile maximum",g.output(stat,"Max"))
+
+    # Both spans are within the unfrozen interval, so their centreline
+    # deltas receive exactly D09's length factor. The basis never scales.
+    name="Z_Bend_LengthFactor"
+    k=add("Effective longitudinal factor",1.,sample_point(g,"Length change",table,
+        read_point(g,"Stored length change",name,"FLOAT"),0,"FLOAT"))
+    def delta(key,p0,m0,p1,m1):
+        dp=vscale(g,key+" resized",g.vector_math(key+" delta P","SUBTRACT",p1,p0),k)
+        return dp,g.vector_math(key+" delta M","SUBTRACT",m1,m0)
+    first=delta("Transit",pa,ma,pb,mb)
+    second=delta("Remainder",pb,mb,pr,mr)
+    span=sub("Signed source span",xr,xa)
+    def target(key,depth):
+        offset=sub(key+" depth from guide",depth,i["origin"])
+        def length(label,pair):
+            dp,dm=pair
+            return vlength(g,key+label+" length",g.vector_math(key+label+" bent interval","ADD",dp,
+                vscale(g,key+label+" profile offset",dm,offset)))
+        u=length(" transit",first);v=length(" remainder",second)
+        fraction=div(key+" material fraction",u,add(key+" total",u,v))
+        return add(key+" target X",xa,mul(key+" source width",span,fraction))
+    xlow=target("Low",low);xhigh=target("High",high)
+    width=sub("Local thickness",high,low)
+    slope=g.switch("Single layer is square","FLOAT",gt("Two layers",width,EPS_GUIDE),0.,
+        div("Plane slope",sub("Target separation",xhigh,xlow),width))
+    centre=add("Plane intercept",xlow,mul("Shift to guide",slope,sub("Guide above low layer",i["origin"],low)))
+    mapped=g.call("Intercept in S",paired,knots=i["knots"],x=centre,inverse=False)["value"]
+    sign=g.switch("Arm orientation","FLOAT",i["end"],1.,-1.)
+    dist=lambda key,s:mul(key+" distance",sign,sub(key+" offset",s,a))
+    nominal=dist("Nominal",b)
+    fitted=dist("Fitted",mapped)
+    # Use the exact original plane if there is no crossing or no interior
+    # intercept. Never replace a nominal station by a different contact.
+    usable=and_all(g,"Representable fit",gt("Profile present",present,0.),gt("After outer",fitted,EPS_GUIDE),
+        gt("Before arc",sub("Room after intercept",dist("Last",r),fitted),EPS_GUIDE))
+    use=g.switch("Only automatic free cuts","BOOLEAN",enabled,False,usable)
+    scale=mul("Auto Scale",100.,div("Ratio in S",fitted,nominal))
+    angle=g.math("Auto Angle","ARCTANGENT",mul("Angle sign",-1.,slope))
+    lower=g.switch("Lower contact","FLOAT",i["end"],a,r)
+    upper=g.switch("Upper contact","FLOAT",i["end"],r,a)
+    fit=g.call("Constrain fitted plane",arm,knots=i["knots"],stations=i["stations"],end=i["end"],
+        start=lower,stop=upper,lower=lower,upper=upper,arc=r,different=True,
+        x=0.,y=nominal,scale=scale,pivot=.5,angles=g.combine("Only free cut rotates",0.,angle),
+        **{key:i[key] for key in ("ymin","ymax","origin")})
+    g.put(g.ins(o,"use"),use)
+    g.put(g.ins(o,"limited"),g.switch("Only requested limits","BOOLEAN",use,False,fit["limited"]))
+    for key in ("outer","inner","slope"):g.put(g.ins(o,key),fit[key])
+    return g
 
 
 def build_deform_sections(bpy):
@@ -8149,22 +8258,33 @@ def generate(obj=None):
         position=root.math("Position fraction","MULTIPLY",values["transit_position"],.01)
         end_position=root.switch("Link arm fractions","FLOAT",values["transit_symmetric"],
             root.math("End position fraction","MULTIPLY",values["transit_end_position"],.01),position)
+        profile_depth=dict(ymin=root.xyz("Minimum shape depth",prepared["actual_min"])[1],
+            ymax=root.xyz("Maximum shape depth",prepared["actual_max"])[1],
+            origin=root.math("Flat guide depth","MULTIPLY",root.math("Signed turn","SIGN",values["angle"]),values["curve_depth"]))
+        references=root.unpack("Length references",MAP_ITEMS,mapping)
         zone=root.call("Thickness compensation",zone_sections,guide=after["bent"],guide_valid=after["valid"],map=mapping,main=uniform_weight,
-            auto=auto_mode,position0=position,position1=end_position,turn=values["angle"],
+            auto=auto_mode,position0=position,position1=end_position,
             start=side_weights["thickness_start"],end=side_weights["thickness_end"],
             x0=pairs["thickness_start_cuts"][0],y0=pairs["thickness_start_cuts"][1],
             x1=pairs["thickness_end_cuts"][0],y1=pairs["thickness_end_cuts"][1],
             scale0=values["thickness_start_scale"],scale1=values["thickness_end_scale"],
             pivot0=values["thickness_start_pivot"],pivot1=values["thickness_end_pivot"],
             angles0=values["thickness_start_angles"],angles1=values["thickness_end_angles"],
-            f0=solution["f0_out"],f1=solution["f1_out"],
-            ymin=root.xyz("Minimum shape depth",prepared["actual_min"])[1],ymax=root.xyz("Maximum shape depth",prepared["actual_max"])[1],
-            origin=root.math("Flat guide depth","MULTIPLY",root.math("Signed turn","SIGN",values["angle"]),values["curve_depth"]))
+            f0=solution["f0_out"],f1=solution["f1_out"],**profile_depth)
         final_length=build_final_length(bpy);groups.append(final_length)
         resize_data=root.call("Final length controls",final_length,table=zone["table"],
-            knots=root.unpack("Length references",MAP_ITEMS,mapping)["knots"],custom=resize,target=values["custom_length"],
+            knots=references["knots"],custom=resize,target=values["custom_length"],
             f0=solution["f0_out"],f1=solution["f1_out"],span=root.math("Effective mesh span","SUBTRACT",bx,ax))
+        fit_arm=build_auto_transit_fit(bpy,paired_field,arm);groups.append(fit_arm)
         zone["table"]=resize_data["table_out"]
+        for j,name in enumerate(("Start","End")):
+            fit=root.call(name+" automatic transit",fit_arm,geo=prepared["geo_out"],table=resize_data["table_out"],
+                knots=references["knots"],stations=references["stations"],end=bool(j),rows=zone["fit"+str(j)],**profile_depth)
+            updated=zone["table"]
+            for key,val in zip(TRANSIT_DATA[3*j:3*j+3],("outer","inner","slope")):
+                updated=store_point(root,"Balance "+key,updated,key,"FLOAT_VECTOR",fit[val])
+            zone["table"]=root.switch(name+" fitted controls","GEOMETRY",fit["use"],zone["table"],updated)
+            zone["limited"]=root.boolean(name+" or previous limit","OR",zone["limited"],fit["limited"])
         deform=build_deform_sections(bpy);groups.append(deform)
         plan=build_cut_plan(bpy);groups.append(plan)
         support_stations=build_support_stations(bpy,paired_field);groups.append(support_stations)

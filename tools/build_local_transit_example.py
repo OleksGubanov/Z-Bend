@@ -23,7 +23,7 @@ bpy.data.orphans_purge(do_recursive=True)
 mod,report=z_bend.generate(obj)
 assert not report["errors"],report["errors"]
 ids=json.loads(mod.node_group["Z_Bend_public_socket_ids"])
-# Q141A. Preload a matching manual configuration for a direct comparison.
+# Preserve the former quarter-turn preset in Manual for an A/B comparison.
 fraction=100.*.52/(1.5-.02/math.sqrt(2.)-.58)
 saved.update(length_mode="Custom Length",custom_length=3.2,angle=math.pi/2.,invert=False,
     freeze=(.58,.58),snap_freeze=False,thickness_compensation=0.,thickness_start=100.,thickness_end=100.,
@@ -51,16 +51,20 @@ note.from_string("""Z-Bend 1.4  /  Local Transit
 
 Thickness Compensation → Transit Mode → Automatic
 В примере угол 90°, Main 0%, Start и End 100%. Freeze с обеих сторон 580 мм.
-Position 57,404% ставит свободный рез в 1100 мм от торца.
+Position 57,404% задаёт сечение в 1100 мм от торца до изменения длины.
 0% отключает переход. На 100% он доходит до дуги и оба реза прямые.
 Снимите Symmetric, чтобы отдельно задать End Position.
-Для этой рамы угол свободного реза равен +22,5° у Start и −22,5° у End.
+Угол и масштаб свободного реза вычисляются для каждой стороны по профилю
+и длинам после изгиба. При изменении Custom Mesh Length исходный рез может
+сместиться. Цель расчёта — выровнять шаг клеток по обе стороны от реза
+на каждой стенке. Внутренняя и наружная стенки сохраняют разный шаг.
 
 В Thickness Compensation выберите Transit Mode → Manual и раскройте Manual Transit.
 Тут можно отдельно задать расстояния, углы, Scale и Pivot.
 Оба Scale мышью меняются от 50% до 150%. Для значений вне диапазона введите
 число с клавиатуры. При одинаковых расстояниях переход выключен.
-Для сравнения выставьте оба Cut Angle в 0°. Pivot работает при Scale,
+В Manual сохранён прежний вариант с углами ±22,5° и Scale 100%.
+Для прямого реза задайте оба Cut Angle в 0°. Pivot работает при Scale,
 отличном от 100%, и двух свободных границах на этой стороне.
 Наклон и масштаб могут подвинуть соседние вершины в месте прохода реза.
 Advanced → Preview → Sliced Mesh показывает нарезку до изгиба.

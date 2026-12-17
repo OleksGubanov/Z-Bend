@@ -94,6 +94,8 @@ setv(freeze=(.58,.58),thickness_start_scale=100.,thickness_end_scale=100.,
      thickness_start_cuts=(1.1,.58),thickness_end_cuts=(1.1,.58),
      thickness_start_angles=(math.pi/8,0.),thickness_end_angles=(-math.pi/8,0.))
 manual=pair()
+assert np.array_equal(pair(custom_length=4.)[0],manual[0])
+setv(custom_length=3.2)
 # Exact relative position of the 1100 mm manual cut on this 90 degree guide.
 fraction=100.*(.52/(1.5-.02/math.sqrt(2.)-.58))
 automatic=pair(transit_mode='Automatic',transit_symmetric=True,transit_position=fraction,
@@ -104,21 +106,39 @@ def layer(sample,side,depth):
     ii=np.flatnonzero((a[:,0]*side>0)&(a[:,0]*side<1.01)&(abs(a[:,1]-depth)<1e-5)&(abs(a[:,2]-2.905)<1e-5))
     ii=ii[np.argsort(-a[ii,0]*side)]
     return 1.5-a[ii,0]*side,b[ii]
-for depth in (.183,-.183):
+def check_fit(sample,reference,position):
+    # Independent oracle: compare two real edge lengths on *each* wall
+    # after deformation, never the private section controls of the graph.
     for side in (-1,1):
-        flat,world=layer(automatic,side,depth)
-        close(flat,np.array([.58,1.1-math.tan(math.pi/8)*depth,1.5-.02/math.sqrt(2)]))
-        close(world,layer(manual,side,depth)[1])
-        close(flat,layer(manual,side,depth)[0])
-if "--build" not in sys.argv:
-    for depth in (.183,-.183):
-        for side in (-1,1):
-            flat,world=layer(saved,side,depth)
-            close(flat,np.array([.58,1.1-math.tan(math.pi/8)*depth,1.5-.02/math.sqrt(2)]))
+        cuts=[]
+        for depth in (.183,-.183):
+            flat,world=layer(sample,side,depth)
+            other,goal=layer(reference,side,depth)
+            assert len(flat)==len(other)==3,(flat,other)
+            close(world,goal)
+            close(flat[[0,2]],other[[0,2]])
             step=50.*np.linalg.norm(np.diff(world,axis=0),axis=1)/np.diff(flat)
-            print("Cell mm",side,depth,step.round(2),flush=True)
-            close(step,50.*np.linalg.norm(np.diff(layer(saved,-side,depth)[1],axis=0),axis=1)/np.diff(flat),.001)
-assert np.array_equal(pair(custom_length=4.)[0],automatic[0])
+            print("Cell mm",side,depth,step.round(4),flush=True)
+            assert min(step)>0 and abs(step[0]-step[1])<.002,step
+            cuts.append(flat[1])
+        angle=math.degrees(math.atan((cuts[1]-cuts[0])/.366))
+        scale=100.*(np.mean(cuts)-flat[0])/((flat[2]-flat[0])*position/100.)
+        print("Effective fit",side,round(scale,5),round(-side*angle,5),flush=True)
+        assert 0.<angle<22.5 and 0.<scale<100.
+check_fit(automatic,manual,fraction)
+if "--build" not in sys.argv:
+    for side in (-1,1):
+        for depth in (.183,-.183):
+            close(layer(saved,side,depth)[0],layer(automatic,side,depth)[0])
+            close(layer(saved,side,depth)[1],layer(automatic,side,depth)[1])
+longer=pair(custom_length=4.)
+assert not np.array_equal(longer[0],automatic[0])
+for side in (-1,1):
+    for depth in (.183,-.183):
+        flat,world=layer(longer,side,depth)
+        step=50.*np.linalg.norm(np.diff(world,axis=0),axis=1)/np.diff(flat)
+        close(flat[[0,2]],layer(automatic,side,depth)[0][[0,2]])
+        assert abs(step[0]-step[1])<.002,step
 independent=pair(custom_length=3.2,transit_symmetric=False,transit_end_position=35.)
 close(layer(independent,-1,.183)[0],layer(automatic,-1,.183)[0])
 assert abs(layer(independent,1,.183)[0][1]-layer(automatic,1,.183)[0][1])>.1
@@ -139,7 +159,38 @@ for side in (-1,1):
     for depth in (-.183,.183):
         close(layer(neg,side,depth)[0],layer(automatic,side,-depth)[0])
 setv(angle=math.pi/2.,thickness_end_pivot=.5)
-print("PASS: End Pivot, Automatic equals manual mirrored cuts, 0/100 contacts, negative bend, split positions, Custom Length",flush=True)
+print("PASS: End Pivot, Auto balance, 0/100 contacts, negative bend, split positions, Custom Length",flush=True)
+
+# Short shoulders from the 1.4 investigation. At the cut the real profile
+# reaches +/-183 mm, while the remote hardware reaches +/-189 mm.
+setv(radius=(.05,0.),segments=2,freeze=(1.,1.),bounds_mode="Auto",length_mode="Fit Guide",
+     alignment="Guide Start",transit_mode="Manual",thickness_start_cuts=(1.2583,1.),
+     thickness_end_cuts=(1.2583,1.),thickness_start_scale=100.,thickness_end_scale=100.,
+     thickness_start_angles=zero,thickness_end_angles=zero)
+neutral=pair()
+short=pair(transit_mode="Automatic",transit_position=57.4)
+check_fit(short,neutral,57.4)
+assert np.array_equal(pair(custom_length=6.)[0],short[0])
+# Same guide, thinner profile and a depth offset. A remote increase
+# in the size of hardware must not substitute for a wall measurement.
+frame=obj.data
+obj.data=frame.copy()
+for v in obj.data.vertices:v.co.y*=.5
+obj.data.update()
+thin=pair(curve_depth=.025,thickness_end=65.)
+for side in (-1,1):
+    for depth in (.0915,-.0915):
+        flat,world=layer(thin,side,depth)
+        assert len(flat)==3
+        step=50.*np.linalg.norm(np.diff(world,axis=0),axis=1)/np.diff(flat)
+        assert abs(step[0]-step[1])<.002,step
+        assert abs(layer(short,side,depth*2.)[0][1]-flat[1])>.001
+assert abs(layer(thin,1,.0915)[0][1]-layer(thin,-1,.0915)[0][1])>.001
+obj.data=frame
+setv(curve_depth=0.,thickness_end=100.)
+print("PASS: Fit Guide, changed profile, Curve Depth and independent compensation",flush=True)
+setv(radius=(.02,0.),segments=1,freeze=(.58,.58),bounds_mode="Custom",length_mode="Custom Length",
+     alignment="Bend Middle",custom_length=3.2,transit_position=fraction)
 # A vertex at 1050 mm lies in the sweep of the End cut (1024 -> 1100).
 # Its neighbours at 700 and 1260 mm and a disconnected tag must not move.
 coords=[];faces=[]
@@ -197,3 +248,30 @@ close(base[4],updated[4])
 ratio=winding(updated)/winding(base)
 assert ratio>0.01,(base,updated,ratio)
 print("PASS: oblique input triangle maintains winding",ratio,flush=True)
+
+# No vertices inside either working span. Each half has its own depth
+# envelope. A single planar skin still needs a scale but has no tilt.
+setv(transit_mode="Automatic",thickness_compensation=0.,thickness_start=100.,thickness_end=100.,
+     transit_symmetric=True,transit_position=fraction)
+for profiles in (((-.145,.12),(-.055,.08)),((.125,),(-.1,))):
+    coords=[];faces=[]
+    for side,depths in zip((-1,1),profiles):
+        for depth in depths:add_strip([3.,1.5] if side<0 else [0.,1.5],depth)
+    mesh=bpy.data.meshes.new("Local profiles")
+    mesh.from_pydata(coords,[],faces)
+    mesh.update()
+    uv=mesh.uv_layers.new(name="UVMap")
+    for l in mesh.loops:
+        x,y,z=coords[l.vertex_index]
+        uv.data[l.index].uv=(x,z)
+    obj.data=mesh
+    a,b,_=pair()
+    for side,depths in zip((-1,1),profiles):
+        for depth in depths:
+            ii=np.flatnonzero((a[:,0]*side>.001)&(a[:,0]*side<1.)&
+                              (abs(a[:,1]-depth)<1e-5)&(abs(a[:,2])<1e-5))
+            ii=ii[np.argsort(-a[ii,0]*side)]
+            assert len(ii)==3,(profiles,a[ii])
+            step=50.*np.linalg.norm(np.diff(b[ii],axis=0),axis=1)/np.abs(np.diff(a[ii,0]))
+            assert abs(step[0]-step[1])<.002,(profiles,step)
+    print("PASS: local layers on sparse arms",profiles,flush=True)
