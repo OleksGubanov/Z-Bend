@@ -4214,6 +4214,57 @@ def build_thickness_zones(bpy,sections,paired,limits):
     return g
 
 
+# Keep the pre-scale S metric for every cut, lookup and support. Store only
+# uniform scale data on the private D09 table, never on the source mesh.
+LENGTH_DATA=(("Factor","FLOAT"),("Start","FLOAT"),("End","FLOAT"),
+             ("P0","FLOAT_VECTOR"),("P1","FLOAT_VECTOR"))
+
+def build_final_length(bpy):
+    fields=(("table","Reference sections","GEO"),("knots","Original map","GEO"),
+        ("custom","Use custom length","BOOL"),("target","Target length","DIST"),
+        ("f0","Actual Freeze start","FLOAT"),("f1","Actual Freeze end","FLOAT"),
+        ("span","Original span","FLOAT"))
+    g,i,o=stage(bpy,"Final longitudinal scale",fields,
+        (("table_out","Final section controls","GEO"),("invalid","No free length","BOOL")))
+    S=read_point(g,"Mapped stations",MAP_S,"FLOAT")
+    q=point_stat(g,"Occupied start",i["knots"],S,output="Min")
+    r=point_stat(g,"Occupied end",i["knots"],S)
+    frozen=g.math("Protected total","ADD",i["f0"],i["f1"])
+    free=g.math("Available length","SUBTRACT",i["span"],frozen)
+    target=g.math("Requested free length","SUBTRACT",i["target"],frozen)
+    k=g.math("Free length ratio","DIVIDE",target,free)
+    changed=g.boolean("Custom resize","AND",i["custom"],g.compare("Different length","NOT_EQUAL",i["span"],i["target"]))
+    fits=and_all(g,"Valid custom scale",g.compare("Free length available","GREATER_THAN",free,0.),
+        g.compare("Positive ratio","GREATER_THAN",k,0.),g.compare("Finite ratio","LESS_EQUAL",k,3.402823e38))
+    use=g.boolean("Scale requested and feasible","AND",changed,fits)
+    invalid=g.boolean("Not enough free length","AND",changed,g.boolean("Invalid ratio","NOT",fits))
+    a=g.math("Free start S","ADD",q,i["f0"])
+    b=g.math("Free end S","SUBTRACT",r,i["f1"])
+    p0=thickness_sample_sections(g,"Freeze start contact",i["table"],a,full=True)[0]
+    p1=thickness_sample_sections(g,"Freeze end contact",i["table"],b,full=True)[0]
+    # With no protection the free arms extend beyond the occupied interval.
+    a=g.switch("Start tail","FLOAT",g.compare("Freeze at start","GREATER_THAN",i["f0"],0.),-3.402823e38,a)
+    b=g.switch("End tail","FLOAT",g.compare("Freeze at end","GREATER_THAN",i["f1"],0.),3.402823e38,b)
+    table=i["table"]
+    for (key,kind),value in zip(LENGTH_DATA,(g.math("Scale increment","SUBTRACT",k,1.),a,b,p0,p1)):
+        table=store_point(g,"Store length "+key,table,"Z_Bend_Length"+key,kind,value)
+    g.put(g.ins(o,"table_out"),g.switch("Original or resized sections","GEOMETRY",use,i["table"],table))
+    g.put(g.ins(o,"invalid"),invalid)
+    return g
+
+
+def scaled_path_point(g,key,table,s,p):
+    """P + (k - 1) P(clamp(S)). The frozen parts translate rigidly.
+    No multiplier on the section basis, profile depth or height.
+    """
+    d,a,b,p0,p1=[sample_point(g,key+" constant "+item,table,
+        read_point(g,key+" data "+item,"Z_Bend_Length"+item,kind),0,kind) for item,kind in LENGTH_DATA]
+    fixed=g.switch(key+" start clamp","VECTOR",g.compare(key+" before free","LESS_THAN",s,a),p,p0)
+    fixed=g.switch(key+" end clamp","VECTOR",g.compare(key+" after free","GREATER_THAN",s,b),fixed,p1)
+    moved=g.vector_math(key+" adjusted point","ADD",p,vscale(g,key+" length displacement",fixed,d))
+    return g.switch(key+" has adjustment","VECTOR",g.compare(key+" active","NOT_EQUAL",d,0.),p,moved)
+
+
 def build_deform_sections(bpy):
     """D09 isolated point deformation. Caller supplies already-sliced mesh,
     validated section table and the actual D06 forward-mapped S field.
@@ -4260,6 +4311,7 @@ def build_deform_sections(bpy):
             vscale(g,key+" tangent extension",sample(key+" endpoint tangent",T,j),g.math(key+" signed distance","SUBTRACT",s,endpoint)))
         base=g.switch(key+" reference path","VECTOR",outside,base,tail)
         basis=g.switch(key+" constant normal","VECTOR",outside,basis,sample(key+" endpoint M",M,j))
+    base=scaled_path_point(g,"Final mesh length",table,s,base)
     p=g.output(g.node("Original sliced vertex","GeometryNodeInputPosition"),"Position")
     _,y,z=g.xyz("Original vertex coordinates",p)
     sign=g.math("Effective turn sign","SIGN",i["angle"])
@@ -4893,7 +4945,13 @@ def build_paired_deform_pipeline(bpy,sections,plan,islands,paired,deform, *, sup
     if support_guides:
         routed=g.call("Support guides",support_guides,**{k:i[k] for k in support_guides.io if support_guides.io[k].in_out=="INPUT"})
         common.update(support_rows=routed["rows"],support_valid=routed["valid"])
-        plane={"planes":routed["planes"],"valid":routed["planes_valid"]}
+        planes=routed["planes"]
+        if external_sections:
+            moved=scaled_path_point(g,"Planar support length",sec["table"],read_point(g,"Plane S",MAP_S,"FLOAT"),
+                read_point(g,"Guide plane point",SUPPORT_P,"FLOAT_VECTOR"))
+            planes=store_point(g,"Adjust support plane origin",planes,SUPPORT_P,"FLOAT_VECTOR",moved)
+            planes=g.set_position("Place scaled support planes",planes,read_point(g,"Final support point",SUPPORT_P,"FLOAT_VECTOR"))
+        plane={"planes":planes,"valid":routed["planes_valid"]}
     elif supports:
         D=g.call("Reference support station resolver",supports,guide=i["guide"],guide_valid=i["guide_valid"],
             knots=i["knots"],mapping_valid=i["mapping_valid"],**{k:i[k] for k in ("start","end","g0","g1")})
@@ -7320,7 +7378,7 @@ def build_mapping_choice(bpy,automatic,unsnapped,fit_snap,fixed_snap):
             ("offset","Placement offset","DIST"),("f0","Freeze start","DIST"),("f1","Freeze end","DIST"),
             ("snap","Snap freeze","BOOL"),("rule","Snap rule","INT"),("manual","Manual","BOOL"),
             ("width","Bend width","PERCENT"),("bias","Allocation bias","FLOAT"))
-    g,controls,o=stage(bpy,"Map length",fields,(("map","Mapping","BUNDLE"),))
+    g,controls,o=stage(bpy,"Map length",fields,(("map","Mapping","BUNDLE"),("f0_out","Effective start","FLOAT"),("f1_out","Effective end","FLOAT")))
 
     # Each branch reads its own public controls next to the solver. Only
     # actual computed values (e.g. the automatic interval) cross branches.
@@ -7345,6 +7403,9 @@ def build_mapping_choice(bpy,automatic,unsnapped,fit_snap,fixed_snap):
                     g.pack("Automatic map",MAP_ITEMS,auto),g.pack("Manual map",MAP_ITEMS,manual))
     snapped=g.switch("Snapped length mode","BUNDLE",fit,g.pack("Fixed map",MAP_ITEMS,fixed_solution),
                      g.pack("Fit map",MAP_ITEMS,fit_solution))
+    for k in ("f0","f1"):
+        snapped_freeze=g.switch(k+" fitted or fixed","FLOAT",fit,fixed_solution[k+"_out"],fit_solution[k+"_out"])
+        g.put(g.ins(o,k+"_out"),g.switch(k+" actual freeze","FLOAT",active,auto[k+"_out"],snapped_freeze))
     g.put(g.ins(o,"map"),g.switch("Requested map","BUNDLE",active,direct,snapped))
     return g
 
@@ -7357,7 +7418,7 @@ def build_origin_anchor(bpy):
     """
     fields=(("geo","Finished geometry","GEO"),("active","Place output","BOOL"),("guide","Original guide","GEO"),
             ("mode","Anchor","INT"),("before","Length before","DIST"),("axis","Bend axis","INT"),
-            ("invert","Invert bend","BOOL"),("offset","Local offset","VECTOR"))
+            ("invert","Invert bend","BOOL"),("offset","Local offset","VECTOR"),("table","Length controls","GEO"))
     g,i,o=stage(bpy,"Origin Anchor",fields,(("result","Placed geometry","GEO"),))
     guide=i["guide"]
     pos=g.output(g.node("Position","GeometryNodeInputPosition"),"Position")
@@ -7392,6 +7453,10 @@ def build_origin_anchor(bpy):
     point=g.switch("Middle or start","VECTOR",g.compare("Use middle","EQUAL",i["mode"],1,"INT"),start,middle)
     point=g.switch("Use end point","VECTOR",g.compare("Use end","EQUAL",i["mode"],2,"INT"),point,end)
     point=g.switch("Use corner point","VECTOR",g.compare("Use corner","EQUAL",i["mode"],3,"INT"),point,corner)
+    anchor_s=g.switch("Middle or start S","FLOAT",g.compare("Middle ref","EQUAL",i["mode"],1,"INT"),0.,middle_s)
+    anchor_s=g.switch("End S","FLOAT",g.compare("End ref","EQUAL",i["mode"],2,"INT"),anchor_s,point_stat(g,"Final S",guide,distance))
+    anchor_s=g.switch("Corner S","FLOAT",g.compare("Corner ref","EQUAL",i["mode"],3,"INT"),anchor_s,middle_s)
+    point=scaled_path_point(g,"Length anchor",i["table"],anchor_s,point)
     factors=g.combine("Invert length",g.switch("Length sign","FLOAT",i["invert"],1.,-1.),1.,1.)
     local=axis_coordinates(g,g.vector_math("Orient anchor","MULTIPLY",point,factors),i["axis"],inverse=True)
     delta=g.vector_math("Place anchor at offset","SUBTRACT",i["offset"],local)
@@ -7750,11 +7815,14 @@ def generate(obj=None):
         exterior_rank=build_snap_straights(bpy,freeze_fit=True,exterior=True);groups.append(exterior_rank)
         exterior_joint=build_exterior_snap_manual(bpy,auto,exterior_rank,manual_fixed,paired_field,extended=True,witness=True);groups.append(exterior_joint)
         mapper=build_mapping_choice(bpy,auto,manual_unsnapped,fit_joint,exterior_joint);groups.append(mapper)
-        mapping=root.call("Map length",mapper,
+        resize=root.compare("Custom final length","EQUAL",values["length_mode"],2,"INT")
+        planning_mode=root.switch("Custom plans in original coordinates","INT",resize,values["length_mode"],1)
+        solution=root.call("Map length",mapper,
             guide=after["bent"],guide_valid=after["valid"],length=after["length"],selected=split["has_faces"],
-            a=ax,b=bx,mode=values["length_mode"],custom=values["custom_length"],alignment=values["alignment"],offset=values["placement"],
+            a=ax,b=bx,mode=planning_mode,custom=values["custom_length"],alignment=values["alignment"],offset=values["placement"],
             f0=pairs["freeze"][0],f1=pairs["freeze"][1],snap=values["snap_freeze"],rule=values["snap_rule"],
-            manual=values["manual"],width=values["width"],bias=values["bias"])["map"]
+            manual=values["manual"],width=values["width"],bias=values["bias"])
+        mapping=solution["map"]
 
         uv_check=build_cleanup_uv_witness(bpy);groups.append(uv_check)
         dissolve_one=build_cleanup_one(bpy,uv_check);groups.append(dissolve_one)
@@ -7779,6 +7847,11 @@ def generate(obj=None):
             x0=pairs["thickness_start_cuts"][0],y0=pairs["thickness_start_cuts"][1],
             x1=pairs["thickness_end_cuts"][0],y1=pairs["thickness_end_cuts"][1],
             snap=values["thickness_snap"],rule=values["snap_rule"])
+        final_length=build_final_length(bpy);groups.append(final_length)
+        resize_data=root.call("Final length controls",final_length,table=zone["table"],
+            knots=root.unpack("Length references",MAP_ITEMS,mapping)["knots"],custom=resize,target=values["custom_length"],
+            f0=solution["f0_out"],f1=solution["f1_out"],span=root.math("Effective mesh span","SUBTRACT",bx,ax))
+        zone["table"]=resize_data["table_out"]
         deform=build_deform_sections(bpy);groups.append(deform)
         plan=build_cut_plan(bpy);groups.append(plan)
         support_stations=build_support_stations(bpy,paired_field);groups.append(support_stations)
@@ -7847,7 +7920,7 @@ def generate(obj=None):
         # the selected branch. Use the existing D12 restored selected output
         # (not its joined result) and preserve the bypass verbatim.
         anchor=build_origin_anchor(bpy);groups.append(anchor)
-        anchor_args=dict(guide=unified_out["bent"],mode=values["origin_anchor"],before=lengths[0],
+        anchor_args=dict(table=zone["table"],guide=unified_out["bent"],mode=values["origin_anchor"],before=lengths[0],
                          axis=values["axis"],invert=values["invert"],offset=values["anchor_offset"])
         placed_selected=root.call("Final position",anchor,geo=finished["selected"],active=selected_ok,**anchor_args)["result"]
         joined=root.join("Join positioned selection and untouched bypass",placed_selected,split["bypass"])
@@ -7860,6 +7933,9 @@ def generate(obj=None):
             defined=root.boolean("Custom or actual selected bounds","OR",use_custom,split["has_faces"]),
             axis=values["axis"],mx=values["mirror_x"],my=values["mirror_y"],mz=values["mirror_z"])
         preview=build_preview_candidate(bpy);groups.append(preview)
+        guide_pos=root.output(root.node("Preview path position","GeometryNodeInputPosition"),"Position")
+        preview_guide=root.set_position("Resized bent guide",after["bent"],scaled_path_point(root,"Preview metric",zone["table"],
+            read_point(root,"Preview station",MAP_S,"FLOAT"),guide_pos))
         if OPT21_ISOLATED_PREVIEW:
             # One independently demanded geometry route per preview. The
             # dynamic group accepting all six stage inputs was observed to
@@ -7867,7 +7943,7 @@ def generate(obj=None):
             # Fixed-mode copies share the same D13 node tree; no duplication
             # of its implementation or change of coordinate/validity rules.
             preview_inputs=(
-                ("bent",after["bent"],after["valid"]),
+                ("bent",preview_guide,after["valid"]),
                 ("flat",candidate["flat"],candidate["preview_flat_valid"] if OPT21_DIRECT_PREVIEW_CHECKS else checks["flat"]),
                 ("prepared",prepared["geo_out"],split["has_faces"]),
                 ("sliced",candidate["sliced"],candidate["preview_slicing_valid"] if OPT21_DIRECT_PREVIEW_CHECKS else checks["slicing"]),
@@ -7888,7 +7964,7 @@ def generate(obj=None):
             preview_out=root.call("D13 Requested preview",preview,mode=values["preview"],
                 axis=values["axis"],invert=values["invert"],radius=values["point_size"],
                 result=positioned_result,result_valid=result_valid,
-                bent=after["bent"],bent_valid=after["valid"],flat=candidate["flat"],flat_valid=checks["flat"],
+                bent=preview_guide,bent_valid=after["valid"],flat=candidate["flat"],flat_valid=checks["flat"],
                 prepared=prepared["geo_out"],prepared_valid=split["has_faces"],
                 sliced=candidate["sliced"],sliced_valid=checks["slicing"],
                 cutters=root.join("Prepared mesh and actual slicing cutters",prepared["geo_out"],candidate["cutters"]),
@@ -7928,6 +8004,9 @@ def generate(obj=None):
                             ("rejected","Thickness Compensation: requested zones cannot be represented safely. Showing the complete Main compensation.")):
             warning=root.node("Thickness "+key+" warning","GeometryNodeWarning",warning_type="WARNING")
             root.wire(warning,Show=root.switch("Only displayed thickness "+key,"BOOLEAN",zone_display,False,zone[key]),Message=message)
+        length_warning=root.node("Custom length warning","GeometryNodeWarning",warning_type="WARNING")
+        root.wire(length_warning,Show=root.boolean("Invalid selected length","AND",split["has_faces"],resize_data["invalid"]),
+                  Message="Custom Mesh Length leaves no free span outside Freeze. Using Original Length.")
         output=status["result"]
         root.put(root.ins(o,"result"),output)
         missing=[p.key for p in PARAMS if not raw[p.key].links]
