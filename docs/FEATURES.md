@@ -246,3 +246,7 @@ G3-58 / TEST 09: endpoint conversion перед существующим D06 cla
 ## R47 · F66
 
 В Automatic угол и масштаб свободного реза рассчитываются совместно и отдельно для каждого плеча. Symmetric по-прежнему связывает Position. При различии профиля, компенсации или доступной длины плеч итоговые углы и масштабы могут различаться. Параметры Manual сохранены. [Примеры и ограничения](LOCAL_TRANSIT_1_4.md).
+
+## R48 · [Guide Mapping](GUIDE_MAPPING.md)
+
+F67. Custom on Guide и независимые Cut Length / Final Length. F68. Общие вершины Snap Freeze и Straight, сохранение угла на границе.

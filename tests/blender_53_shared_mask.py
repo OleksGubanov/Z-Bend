@@ -6,6 +6,8 @@ assert bpy.app.version[:2]==(5,3)
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 import z_bend
 
+if bpy.context.scene.name=="Guide • Wall + Window":
+    bpy.context.window.scene=bpy.data.scenes["Z-Bend 1.4 • Local Transit"]
 obj=bpy.context.object
 if not obj or not obj.modifiers:
     bpy.ops.wm.read_factory_settings(use_empty=True)

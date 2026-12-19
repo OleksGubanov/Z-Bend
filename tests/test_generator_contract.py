@@ -7,8 +7,11 @@ import z_bend as z
 
 class GeneratorContract(unittest.TestCase):
     def test_manifest_ids_order_and_count(self):
-        self.assertEqual(len(z.PARAMS),61)
-        self.assertEqual(len(z.BY_KEY),61)
+        self.assertEqual(len(z.PARAMS),62)
+        self.assertEqual(len(z.BY_KEY),62)
+        self.assertEqual(z.BY_KEY["length_mode"].entries,("Fit Guide","Original Length","Custom Length","Custom on Guide"))
+        self.assertEqual(z.BY_KEY["cut_length"].default,0.)
+        self.assertEqual(z.BY_KEY["custom_length"].label,"Final Length")
         self.assertEqual(z.PARAMS[0].key,"selective")
         self.assertFalse(z.BY_KEY["invert_selective"].default)
         self.assertEqual(z.BY_KEY["transit_mode"].default,"Automatic")

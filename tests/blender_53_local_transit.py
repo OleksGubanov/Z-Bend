@@ -6,6 +6,8 @@ import numpy as np
 
 assert bpy.app.version[:2]==(5,3)
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+if bpy.context.scene.name=="Guide • Wall + Window":
+    bpy.context.window.scene=bpy.data.scenes["Z-Bend 1.4 • Local Transit"]
 obj=bpy.context.object
 assert obj.name=="Window | Z-Bend"
 if "--build" in sys.argv:
@@ -46,7 +48,8 @@ def close(a,b,eps=2e-5):
     assert err<eps,err
 zero=(0.,0.)
 if "--build" not in sys.argv and "transit_mode" in ids:
-    assert len(ids)==61 and mod.show_render and mod.show_viewport
+    assert len(ids)==(62 if "cut_length" in ids else 61) and mod.show_render and mod.show_viewport
+    if "cut_length" in ids:assert value("cut_length")==0.
     assert not bpy.data.libraries and bpy.data.images["UV • 50 mm"].packed_file
     assert value('preview')=='Result' and value('transit_symmetric')
     assert not value('invert_selective') and not value('invert')

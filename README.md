@@ -1,5 +1,11 @@
 # Z-Bend
 
+## Guide Mapping · экспериментальная ветка от 1.4
+
+[Сцена для Blender 5.3.x](examples/Z-Bend-Guide-Mapping.blend?raw=true) · [Генератор](z_bend.py?raw=true) · [Управление, проверки и ограничения](docs/GUIDE_MAPPING.md)
+
+Для совмещения со стеной выберите Custom on Guide. Для раздельного управления используйте Custom Length с положительным Cut Length и изменяйте Final Length после нарезки. В примере рама размещена вручную в сегментах 3 и 7.
+
 ## Z-Bend 1.4 · Local Transit
 
 [Скачать настроенную раму для Blender 5.3.x](examples/Z-Bend-1.4-Local-Transit.blend?raw=true) · [Генератор](z_bend.py?raw=true) · [Настройки и проверки](docs/LOCAL_TRANSIT_1_4.md)
