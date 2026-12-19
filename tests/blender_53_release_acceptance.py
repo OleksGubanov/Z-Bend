@@ -52,17 +52,30 @@ def main(path):
     # Joint public controls, not merely isolated stage tests.
     # Both signs, all length modes, all snap directions, both support placements.
     for (asset, mesh), length_mode, rule, support, degrees in product(
-            models.items(), ("Fit Guide", "Original Length", "Custom Length"),
+            models.items(), ("Fit Guide", "Original Length", "Custom Length", "Custom on Guide"),
             ("Previous", "Nearest", "Next"), ("Planar", "Follow Profile"), (-90, 90)):
         obj.data = mesh
         source = qa.snapshot(mesh)
         opts = dict(length=(1.5, 1.75), setback=(.5, .5), angle=math.radians(degrees),
-                    length_mode=length_mode, custom_length=2.8, alignment="Bend Middle",
+                    length_mode=length_mode, cut_length=2.8, alignment="Bend Middle",
                     manual=True, width=15., bias=.2, freeze=(.15, .2), snap_freeze=True,
                     margins=(1.1, 1.35), snap_margins=True, snap_rule=rule,
                     support_start=True, support_end=True, support_gap=(.02, .035),
                     support_placement=support, origin_anchor="Corner",
                     anchor_offset=(.125, -.25, .5), triangulate=False)
+        if asset=="window_frame" and length_mode.startswith("Custom"):
+            # The sample frame is 0.3125 m wide. In the old fixture 2.8 m
+            # was a post-cut scale. At that *cut* span the two snapped
+            # edges do not fit the requested manual allocation. Keep this
+            # as an explicit conflict case, then test a valid window too.
+            def conflict():
+                reset(**opts)
+                assert qa.evaluated(obj)==source
+                messages=[w.message for w in mod.node_warnings]
+                assert len(messages)==1 and "Manual Mapping cannot fit" in messages[0],messages
+                return dict(warnings=messages)
+            record(f"conflict/{asset}/{length_mode}/{rule}/{support}/{degrees}",conflict,settings=opts)
+            opts=dict(opts,cut_length=.5)
         def joint():
             reset(**opts)
             guide = qa.evaluated(obj)

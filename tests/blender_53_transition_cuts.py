@@ -51,7 +51,7 @@ assert all(panel[n].dimensions==2 and panel[n].subtype=="EULER" for n in (6,10))
 def set_inputs(**values):
     for key,value in values.items():
         getattr(mod.properties.inputs,ids[key]).value=value
-set_inputs(transit_mode="Manual",size_mode="Radius",radius=(.02,0.),segments=1,thickness_start=100.,thickness_end=100.,
+set_inputs(transit_mode="Manual",size_mode="Radius",radius=.02,segments=1,thickness_start=100.,thickness_end=100.,
            thickness_compensation=0.,length_mode="Original Length",alignment="Bend Middle",
            origin_anchor="Corner",bounds_mode="Custom",bounds_min=(-1.5,-.5,0.),bounds_max=(1.5,.5,3.),invert=True)
 

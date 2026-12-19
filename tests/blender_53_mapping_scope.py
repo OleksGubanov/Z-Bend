@@ -25,9 +25,9 @@ def main(path):
     ids=json.loads(mod.node_group["Z_Bend_public_socket_ids"])
     rows=[]
     source=qa.snapshot(data)
-    for length, snap, manual, freeze in product(("Fit Guide","Original Length","Custom Length"), (False,True), (False,True), ((0.,0.),(.15,.2))):
+    for length, snap, manual, freeze in product(("Fit Guide","Original Length","Custom Length","Custom on Guide"), (False,True), (False,True), ((0.,0.),(.15,.2))):
         settings=dict(length=(1.5,1.75),setback=(.5,.5),angle=math.pi/2,
-                      length_mode=length,custom_length=2.8,alignment="Bend Middle",
+                      length_mode=length,cut_length=2.8,alignment="Bend Middle",
                       manual=manual,width=15.,bias=.2,freeze=freeze,snap_freeze=snap,
                       margins=(1.1,1.35),snap_margins=True,snap_rule="Nearest",
                       support_start=True,support_end=True,support_gap=(.02,.035),

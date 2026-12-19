@@ -20,12 +20,20 @@ assert len(ids)==61
 original=bpy.context.scene
 def snapshot(m):
     settings={}
-    for key,identifier in ids.items():
+    socket_ids=json.loads(m.node_group["Z_Bend_public_socket_ids"])
+    for key,identifier in socket_ids.items():
+        if key=="custom_length":
+            # This 1.4 sample used the original source interval during cutting.
+            settings["cut_length"]=0.
+            continue
         socket=getattr(m.properties.inputs,identifier)
         if key=="selective" and socket.type=="ATTRIBUTE":
             settings[key]=socket.attribute_name
         else:
             v=socket.value
+            if key=="radius" and not isinstance(v,(float,int)):
+                assert v[1] in (0.,v[0])
+                v=v[0]
             settings[key]=tuple(v) if z.BY_KEY[key].kind in ("PAIR","ANGLES","VECTOR") else v
     return settings
 
@@ -36,7 +44,8 @@ assert not report["errors"],report["errors"]
 tree=tmp.node_group
 window.modifiers.remove(tmp)
 new_ids=json.loads(tree["Z_Bend_public_socket_ids"])
-assert all(new_ids[k]==v for k,v in ids.items()) and len(new_ids)==62
+assert all(new_ids[k]==v for k,v in ids.items() if k!="custom_length")
+assert len(new_ids)==61 and new_ids["cut_length"]=="Socket_75" and "custom_length" not in new_ids
 
 def setup(mod,settings,panels=()):
     mod.node_group=tree
@@ -62,7 +71,7 @@ radius=4.2
 step=2.*radius*sin(pi/36.)
 length=4.*step+.58
 half=(2.+9.*step)*.5
-guide=dict(angle=pi/2,length=(radius+1.,0.),size_mode="Setback",setback=(radius,0.),
+guide=dict(angle=pi/2,length=(radius+1.,0.),size_mode="Radius",radius=radius,setback=(radius,0.),
     segments=9,profile=.5,alignment="Bend Middle",origin_anchor="Middle",
     thickness_compensation=100.,thickness_start=100.,thickness_end=100.)
 scene=bpy.data.scenes.new("Guide • Wall + Window")
@@ -79,8 +88,8 @@ def add(name,data,options,panels):
 
 frame=add("Window | Segments 3 + 7",window.data,
     dict(bounds_mode="Custom",bounds_min=(-1.5,-.5,0.),bounds_max=(1.5,.5,3.),
-         length_mode="Custom on Guide",freeze=(.58,.58),cut_length=length,custom_length=0.),
-    ("Mapping","Freeze"))
+         length_mode="Custom on Guide",freeze=(.58,.58),cut_length=length),
+    ("Guide Shape","Mapping","Freeze"))
 # Manifold wall with a through opening. All guide cuts are made by Z-Bend.
 xs=(-half,-length/2.,length/2.,half)
 zs=(-.48,-.01,3.01,3.49)
@@ -139,7 +148,6 @@ for area in bpy.context.screen.areas:
     if area.type=="PROPERTIES":area.spaces.active.context="MODIFIER"
 
 note=bpy.data.texts["Z-Bend • Как пользоваться"]
-old_help=note.as_string().replace("Custom Mesh Length","Final Length")
 note.from_string(f"""Z-Bend  /  Guide Mapping  /  экспериментальная сборка для Blender 5.3.x
 Все три сцены работают без Python.
 
@@ -158,15 +166,21 @@ Guide Shape и Origin Anchor. Рама занимает часть направ�
 Номера считаются от 1, без прямых плеч. Расстановка здесь выполнена вручную.
 Snap Freeze выключен. Он прижимает границу к точке, поэтому изменит этот запас.
 
-Custom Length даёт два значения. При положительном Cut Length менять
-Final Length можно без сдвига исходных резов. Если длины различаются,
-рама перестаёт повторять путь стены. Final Length = 0 сохраняет длину нарезки.
-Cut Length = 0 возвращает расчёт 1.4 по исходному размеру. В этом случае
-Automatic по-прежнему подгоняет наклон локального перехода под итоговую длину.
+Оба режима Custom используют одно поле Cut Length. Ноль означает исходную
+длину. После нарезки дополнительного растяжения нет.
 Advanced → Preview → Sliced Mesh показывает резы на прямом меше.
 Верните Result перед применением или экспортом.
 
-Сцена Z-Bend 1.4 • Local Transit сохраняет прежние значения.
-"""+old_help)
+Guide Shape → Size Mode → Radius
+Для стены и рамы задан радиус 4200 мм. При повороте 90° точки касания
+отстоят от угла на 4200 мм, центр лежит на диагонали квадрата.
+При Profile = 0.500 вершины изгиба лежат на окружности. Между вершинами
+идут прямые рёбра. Другие значения Profile меняют форму дуги.
+Если на коротком плече не хватает места, радиус ограничивается.
+Setback и Straight Length по-прежнему задаются для двух плеч. Y = 0 повторяет X.
+
+В сцене Z-Bend 1.4 • Local Transit сохранены настройки переходов.
+У окна Cut Length = 0, нарезка по исходному размеру.
+""")
 bpy.context.preferences.filepaths.save_version=0
 assert "FINISHED" in bpy.ops.wm.save_as_mainfile(filepath=str(dest),compress=True,check_existing=False)

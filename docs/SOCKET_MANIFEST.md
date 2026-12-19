@@ -16,7 +16,7 @@
 | Shape / Length Before/After | 2D Distance | (1.5,0) | nonnegative, длина от Corner; 0=inherit only second | П |
 | Shape / Size Mode | Menu Setback/Radius/Straight Length | Setback | всегда | П |
 | Shape / Setback | 2D Distance | (0.5,0) | Size Mode Setback | П |
-| Shape / Radius | 2D Distance | (0.5,0) | Radius | П (116 A) |
+| Shape / Radius | Distance | 0.5 | Radius | П (R49) |
 | Shape / Straight Length | 2D Distance | (1,0) | Straight Length | П (116 A) |
 | Shape / Profile | Float | +0.5 | -1..1 | П |
 | Shape / Segments | Integer | 8 | >=1; не произвольный hard max | П |
@@ -26,10 +26,10 @@
 | Bounds / Min | Vector3 Distance | (0,-0.5,0) | Custom only, canonical coordinates | П |
 | Bounds / Max | Vector3 Distance | (4,0.5,1) | Custom only, canonical coordinates | П |
 | Bounds / Show Bounds | Boolean | OFF | Auto/Custom, viewport setup, before Apply switch OFF | П (R31) |
-| Mapping / Length Mode | Menu Fit Guide / Original Length / Custom Length | Fit Guide | всегда | П (126 A) |
-| Mapping / Custom Mesh Length | Distance | 4 | Custom Length only, >0 effective | П |
-| Mapping / Guide Alignment | Menu Guide Start/Bend Start/Bend Middle/Bend End/Guide End | Guide Start | Original Length / Custom Length | П anchor |
-| Mapping / Placement Offset | signed Distance | 0 | Original Length / Custom Length | П |
+| Mapping / Length Mode | Menu Fit Guide / Original Length / Custom Length / Custom on Guide | Fit Guide | всегда | П (R48–49) |
+| Mapping / Cut Length | Distance | 0 | Оба Custom, 0 берёт исходную длину | П (R49) |
+| Mapping / Guide Alignment | Menu Guide Start/Bend Start/Bend Middle/Bend End/Guide End | Guide Start | Original Length / Custom Length / Custom on Guide | П anchor |
+| Mapping / Placement Offset | signed Distance | 0 | Original Length / Custom Length / Custom on Guide | П |
 | Mapping / Manual Mapping | Boolean | OFF | все Length Modes | П |
 | Mapping / Bend Width | signed Percent | 0% | Manual; UI range -100..+100; >=-100% mathematical request, no new graph upper clamp; step .1 if exposed | П (TEST 06 UI) |
 | Mapping / Allocation Bias | Float | 0 | Manual; -1..1 | П |

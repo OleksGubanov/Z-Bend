@@ -54,7 +54,7 @@ def length():
     distances=[math.dist(a,b) for a,b in zip(points,points[1:])]
     return sum(distances),distances
 
-set_inputs(transit_mode="Manual",origin_anchor="Corner",axis="Z",angle=math.pi/2,size_mode="Radius",radius=(.2,0.),
+set_inputs(transit_mode="Manual",origin_anchor="Corner",axis="Z",angle=math.pi/2,size_mode="Radius",radius=.2,
            segments=3,length_mode="Original Length",alignment="Bend Middle",invert=True,
            bounds_mode="Custom",bounds_min=(-1.5,-.5,0.),bounds_max=(1.5,.5,3.),
            thickness_compensation=0.,thickness_start=100.,thickness_end=100.,
@@ -63,24 +63,24 @@ base=run("Sliced Mesh")
 l,d=length()
 reference=run()
 close(l,3.)
-set_inputs(length_mode="Custom Length",custom_length=4.)
-assert run("Sliced Mesh")==base,"Custom Length moved source cuts or UVs"
-l2,d2=length()
-close(l2,4.)
-for j,(a,b) in enumerate(zip(d,d2,strict=True)):
-    mid=sum(d[:j])+a/2
-    close(b,a if mid<.5 or mid>2.5 else a*1.5)
-set_inputs(custom_length=2.)
-close(length()[0],2.)
-set_inputs(custom_length=1.)
-assert run("Result",True)==reference
-assert any("no free span" in w.message for w in mod.node_warnings)
+# A length change reprojects the same bend onto new source cuts. Both
+# protected intervals and the chord lengths on the guide remain fixed.
+for mode in ("Custom Length","Custom on Guide"):
+    set_inputs(length_mode=mode,cut_length=0.)
+    assert run("Sliced Mesh")==base and run()==reference
+    for target in (4.,2.,4.5):
+        set_inputs(cut_length=target)
+        assert run("Sliced Mesh")!=base
+        total,edges=length()
+        close(total,target)
+        close(edges[0],.5)
+        close(edges[-1],.5)
+        chord=2.*.2*math.sin(math.pi/12.)
+        assert sum(abs(edge-chord)<2e-5 for edge in edges)==3,edges
 set_inputs(freeze=(0.,0.),length_mode="Original Length")
 orig=run()
-set_inputs(length_mode="Custom Length",custom_length=4.5)
-scaled=run()
-for p,q in zip(orig["vertices"],scaled["vertices"],strict=True):
-    assert math.dist((1.5*p[0],1.5*p[1],p[2]),q)<2e-5,(p,q)
+set_inputs(length_mode="Custom Length",cut_length=3.)
+assert orig==run()
 # Snap Freeze with the origin at the source endpoint. The actual contacts
 # at the arc and the guide end differ from both requested freeze distances.
 for v in flat.vertices:v.co.x+=1.5
@@ -91,14 +91,14 @@ snapped=run("Sliced Mesh")
 before=length()[1]
 close(before[0],1.3)
 close(before[-1],3.-2.6-3*.4*math.sin(math.pi/12))
-set_inputs(length_mode="Custom Length",custom_length=4.)
+set_inputs(length_mode="Custom Length",cut_length=3.)
 assert run("Sliced Mesh")==snapped
 total,after=length()
-close(total,4.)
+close(total,3.)
 close(before[0],after[0])
 close(before[-1],after[-1])
 set_inputs(alignment="Bend Middle",bounds_min=(-1.5,-.5,0.),bounds_max=(1.5,.5,3.),snap_freeze=False)
-print("PASS: fixed source cuts, freeze exclusion, snapped length and custom path length",flush=True)
+print("PASS: fixed guide chords, freeze exclusion, snapped length and Cut Length",flush=True)
 
 # Independent source mapping on a sheet spanning the depth of the profile.
 obj.data=wide
@@ -161,7 +161,7 @@ for cleanup in (True,False):
     for y in (-.25,.25):
         contains(edge_rows(test,y),[-1.,-.75-.2*y,-.35+.1*y,.35-.15*y,.75+.3*y,1.])
     same_shape(bent,run())
-    set_inputs(length_mode="Custom Length",custom_length=4.)
+    set_inputs(length_mode="Custom Length",cut_length=3.)
     assert slices()==test
     set_inputs(length_mode="Original Length")
     print("PASS: scale, pivot, independent angles, UV, geometry",cleanup,flush=True)
@@ -190,7 +190,7 @@ set_inputs(cleanup_cuts=True,freeze=(0.,0.),curve_depth=.07,
            thickness_start_cuts=(.65,1.1),thickness_end_cuts=(.65,1.1),
            thickness_start_scale=95.,thickness_end_scale=105.,
            thickness_start_angles=(.12,-.13),thickness_end_angles=(-.08,.19),
-           length_mode="Custom Length",custom_length=3.2)
+           length_mode="Custom Length",cut_length=3.2)
 assert len(slices()["vertices"])>4
 set_inputs(curve_depth=0.,angle=-math.pi/2)
 negative=slices()

@@ -4,7 +4,9 @@
 
 [Сцена для Blender 5.3.x](examples/Z-Bend-Guide-Mapping.blend?raw=true) · [Генератор](z_bend.py?raw=true) · [Управление, проверки и ограничения](docs/GUIDE_MAPPING.md)
 
-Для совмещения со стеной выберите Custom on Guide. Для раздельного управления используйте Custom Length с положительным Cut Length и изменяйте Final Length после нарезки. В примере рама размещена вручную в сегментах 3 и 7.
+На раме откройте **Guide Shape → Size Mode → Radius**. Одно значение задаёт радиус направляющей. В примере он равен 4200 мм. Setback и Straight Length сохраняют два поля.
+
+В **Mapping** оба режима Custom используют только **Cut Length**. При изменении ширины рамы Freeze сохраняет масштаб краёв. Для более плавной формы можно увеличить Segments на раме и стене. Резы внутри стоек допустимы.
 
 ## Z-Bend 1.4 · Local Transit
 

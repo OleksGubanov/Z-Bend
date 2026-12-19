@@ -7,11 +7,14 @@ import z_bend as z
 
 class GeneratorContract(unittest.TestCase):
     def test_manifest_ids_order_and_count(self):
-        self.assertEqual(len(z.PARAMS),62)
-        self.assertEqual(len(z.BY_KEY),62)
+        self.assertEqual(len(z.PARAMS),61)
+        self.assertEqual(len(z.BY_KEY),61)
         self.assertEqual(z.BY_KEY["length_mode"].entries,("Fit Guide","Original Length","Custom Length","Custom on Guide"))
         self.assertEqual(z.BY_KEY["cut_length"].default,0.)
-        self.assertEqual(z.BY_KEY["custom_length"].label,"Final Length")
+        self.assertNotIn("custom_length",z.BY_KEY)
+        self.assertNotIn("Final Length",[p.label for p in z.PARAMS])
+        self.assertEqual(z.BY_KEY["radius"].kind,"DIST")
+        self.assertEqual(z.BY_KEY["radius"].default,.5)
         self.assertEqual(z.PARAMS[0].key,"selective")
         self.assertFalse(z.BY_KEY["invert_selective"].default)
         self.assertEqual(z.BY_KEY["transit_mode"].default,"Automatic")
@@ -48,7 +51,7 @@ class GeneratorContract(unittest.TestCase):
         self.assertEqual(z.BY_KEY["tri_method"].default,"Symmetric")
 
     def test_separate_pair_semantics(self):
-        self.assertEqual(z.INHERITED,{"length","setback","radius","straight_length","support_gap"})
+        self.assertEqual(z.INHERITED,{"length","setback","straight_length","support_gap"})
         self.assertEqual(z.INDEPENDENT,{"freeze","margins","thickness_start_cuts","thickness_end_cuts"})
         self.assertFalse(z.INHERITED & z.INDEPENDENT)
         self.assertEqual({p.key for p in z.PARAMS if p.kind=="PAIR"},z.INHERITED|z.INDEPENDENT)

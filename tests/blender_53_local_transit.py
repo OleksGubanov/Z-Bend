@@ -20,7 +20,12 @@ else:
     mod=obj.modifiers[0]
 ids=json.loads(mod.node_group['Z_Bend_public_socket_ids'])
 def setv(**kw):
-    for k,v in kw.items():getattr(mod.properties.inputs,ids[k]).value=v
+    for k,v in kw.items():
+        if "cut_length" not in ids and k=="radius":v=(v,0.)
+        getattr(mod.properties.inputs,ids[k]).value=v
+# Keep regression coverage of the archived 1.4 file as well.
+def length_options(cut,legacy):
+    return dict(cut_length=cut) if "cut_length" in ids else dict(custom_length=legacy)
 def value(k):return getattr(mod.properties.inputs,ids[k]).value
 def evaluate(preview):
     setv(preview=preview)
@@ -48,12 +53,13 @@ def close(a,b,eps=2e-5):
     assert err<eps,err
 zero=(0.,0.)
 if "--build" not in sys.argv and "transit_mode" in ids:
-    assert len(ids)==(62 if "cut_length" in ids else 61) and mod.show_render and mod.show_viewport
+    assert len(ids)==61 and mod.show_render and mod.show_viewport
     if "cut_length" in ids:assert value("cut_length")==0.
     assert not bpy.data.libraries and bpy.data.images["UV • 50 mm"].packed_file
     assert value('preview')=='Result' and value('transit_symmetric')
     assert not value('invert_selective') and not value('invert')
-    assert value("length_mode")=="Custom Length" and abs(value("custom_length")-3.2)<1e-6
+    assert value("length_mode")=="Custom Length"
+    if "cut_length" not in ids:assert abs(value("custom_length")-3.2)<1e-6
     assert abs(value('transit_position')-100.*(.52/(1.5-.02/math.sqrt(2.)-.58)))<1.e-4
     assert tuple(value(k) for k in ('thickness_compensation','thickness_start','thickness_end'))==(0.,100.,100.)
     close(np.array(value('freeze')),np.array([.58,.58]))
@@ -78,11 +84,11 @@ if 'transit_mode' in ids:
     assert value('transit_mode')=='Automatic'
     setv(transit_mode='Manual')
 setv(origin_anchor='Corner',axis='Z',invert=False,angle=math.pi/2,length=(1.5,0.),size_mode='Radius',
-     radius=(.02,0.),segments=1,thickness_compensation=0.,thickness_start=100.,thickness_end=100.,
+     radius=.02,segments=1,thickness_compensation=0.,thickness_start=100.,thickness_end=100.,
      thickness_start_cuts=(1.235,1.486),thickness_end_cuts=(1.235,1.486),
      thickness_start_angles=zero,thickness_end_angles=zero,thickness_start_scale=100.,thickness_end_scale=100.,
      bounds_mode='Custom',bounds_min=(-1.5,-.5,0.),bounds_max=(1.5,.5,3.),freeze=zero,
-     length_mode='Custom Length',custom_length=3.2,alignment='Bend Middle',cleanup_cuts=True)
+     length_mode='Custom Length',**length_options(0.,3.2),alignment='Bend Middle',cleanup_cuts=True)
 ref=pair()
 assert len(ref[0])==1936
 fixed=original(ref)
@@ -97,8 +103,8 @@ setv(freeze=(.58,.58),thickness_start_scale=100.,thickness_end_scale=100.,
      thickness_start_cuts=(1.1,.58),thickness_end_cuts=(1.1,.58),
      thickness_start_angles=(math.pi/8,0.),thickness_end_angles=(-math.pi/8,0.))
 manual=pair()
-assert np.array_equal(pair(custom_length=4.)[0],manual[0])
-setv(custom_length=3.2)
+assert np.array_equal(pair(**length_options(3.,4.))[0],manual[0])
+setv(**length_options(0.,3.2))
 # Exact relative position of the 1100 mm manual cut on this 90 degree guide.
 fraction=100.*(.52/(1.5-.02/math.sqrt(2.)-.58))
 automatic=pair(transit_mode='Automatic',transit_symmetric=True,transit_position=fraction,
@@ -134,15 +140,25 @@ if "--build" not in sys.argv:
         for depth in (.183,-.183):
             close(layer(saved,side,depth)[0],layer(automatic,side,depth)[0])
             close(layer(saved,side,depth)[1],layer(automatic,side,depth)[1])
-longer=pair(custom_length=4.)
+longer=pair(**length_options(4.,4.))
 assert not np.array_equal(longer[0],automatic[0])
 for side in (-1,1):
     for depth in (.183,-.183):
         flat,world=layer(longer,side,depth)
+        if "cut_length" in ids:
+            # The guide endpoint now cuts the frozen interval at its real
+            # station. Its protected sub-edge keeps the original UV scale.
+            assert len(flat)==4
+            close(flat[:2],np.array([2.-(1.5-.02+.02/math.sqrt(2)),.58]))
+            close(np.linalg.norm(world[1]-world[0]),flat[1]-flat[0])
+            flat,world=flat[1:],world[1:]
         step=50.*np.linalg.norm(np.diff(world,axis=0),axis=1)/np.diff(flat)
-        close(flat[[0,2]],layer(automatic,side,depth)[0][[0,2]])
+        original_limits=layer(automatic,side,depth)[0][[0,2]]
+        if "cut_length" in ids:
+            original_limits[1]=1.5-(1.5-original_limits[1])*(3.-1.16)/(4.-1.16)
+        close(flat[[0,2]],original_limits)
         assert abs(step[0]-step[1])<.002,step
-independent=pair(custom_length=3.2,transit_symmetric=False,transit_end_position=35.)
+independent=pair(**length_options(0.,3.2),transit_symmetric=False,transit_end_position=35.)
 close(layer(independent,-1,.183)[0],layer(automatic,-1,.183)[0])
 assert abs(layer(independent,1,.183)[0][1]-layer(automatic,1,.183)[0][1])>.1
 for pos in (0.,100.):
@@ -166,14 +182,14 @@ print("PASS: End Pivot, Auto balance, 0/100 contacts, negative bend, split posit
 
 # Short shoulders from the 1.4 investigation. At the cut the real profile
 # reaches +/-183 mm, while the remote hardware reaches +/-189 mm.
-setv(radius=(.05,0.),segments=2,freeze=(1.,1.),bounds_mode="Auto",length_mode="Fit Guide",
+setv(radius=.05,segments=2,freeze=(1.,1.),bounds_mode="Auto",length_mode="Fit Guide",
      alignment="Guide Start",transit_mode="Manual",thickness_start_cuts=(1.2583,1.),
      thickness_end_cuts=(1.2583,1.),thickness_start_scale=100.,thickness_end_scale=100.,
      thickness_start_angles=zero,thickness_end_angles=zero)
 neutral=pair()
 short=pair(transit_mode="Automatic",transit_position=57.4)
 check_fit(short,neutral,57.4)
-assert np.array_equal(pair(custom_length=6.)[0],short[0])
+assert np.array_equal(pair(**length_options(6.,6.))[0],short[0])
 # Same guide, thinner profile and a depth offset. A remote increase
 # in the size of hardware must not substitute for a wall measurement.
 frame=obj.data
@@ -192,8 +208,8 @@ assert abs(layer(thin,1,.0915)[0][1]-layer(thin,-1,.0915)[0][1])>.001
 obj.data=frame
 setv(curve_depth=0.,thickness_end=100.)
 print("PASS: Fit Guide, changed profile, Curve Depth and independent compensation",flush=True)
-setv(radius=(.02,0.),segments=1,freeze=(.58,.58),bounds_mode="Custom",length_mode="Custom Length",
-     alignment="Bend Middle",custom_length=3.2,transit_position=fraction)
+setv(radius=.02,segments=1,freeze=(.58,.58),bounds_mode="Custom",length_mode="Custom Length",
+     alignment="Bend Middle",**length_options(0.,3.2),transit_position=fraction)
 # A vertex at 1050 mm lies in the sweep of the End cut (1024 -> 1100).
 # Its neighbours at 700 and 1260 mm and a disconnected tag must not move.
 coords=[];faces=[]
